@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -187,9 +188,10 @@ class MockComfy:
         self.server.server_close()
 
 
-def run_cli(script: Path, *args: object) -> subprocess.CompletedProcess[str]:
+def run_cli(script: Path, *args: object, env: dict | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run([sys.executable, str(script), *map(str, args)],
-                          capture_output=True, text=True, encoding="utf-8", check=False)
+                          capture_output=True, text=True, encoding="utf-8", check=False,
+                          env={**os.environ, **env} if env else None)
 
 
 def make_building(path: Path, size: tuple[int, int] = (1672, 941)) -> None:
@@ -213,14 +215,16 @@ def prepare_job(root: Path, *extra: object, image: Path | None = None, prefix: s
 class BaseUrlTests(unittest.TestCase):
     def test_accepts_loopback_addresses(self) -> None:
         for url in ("http://127.0.0.1:8188", "http://localhost:8188/", "http://[::1]:8188",
-                    "http://127.0.0.1"):
+                    "http://127.0.0.1", "http://127.0.0.2:8188", "http://LOCALHOST:8188"):
             with self.subTest(url=url):
                 self.assertFalse(cc.validate_base_url(url).endswith("/"))
 
     def test_rejects_remote_credentials_and_odd_schemes(self) -> None:
         for url in ("http://example.com:8188", "http://192.168.0.5:8188", "https://127.0.0.1:8188",
                     "ftp://127.0.0.1", "http://user:pw@127.0.0.1:8188", "127.0.0.1:8188", "",
-                    "http://127.0.0.1:99999", "http://127.0.0.1:8188/path?x=1"):
+                    "http://127.0.0.1:99999", "http://127.0.0.1:8188/path?x=1",
+                    "http://127.300.1.1:8188", "http://127.0.0.1.1:8188", "http://127.0.0.1.evil.com:8188",
+                    "http://localhost.evil.com", "http://0.0.0.0:8188", "http://999.1.1.1"):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 cc.validate_base_url(url)
 
@@ -508,6 +512,20 @@ class RunJobTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_cp949_console_with_unprintable_path_character_still_succeeds(self) -> None:
+        cp949 = {"PYTHONIOENCODING": "cp949:strict", "PYTHONUTF8": "0"}
+        with tempfile.TemporaryDirectory() as folder, MockComfy() as mock:
+            root = Path(folder) / ("작업" + chr(0x1F3E0))
+            prepared = run_cli(RENDER_GUARD, "--prepare", "--prompt", "a cabin", "--out-dir", root,
+                               "--prefix", "enc", env=cp949)
+            self.assertEqual(prepared.returncode, 0, prepared.stderr)
+            job = Path(json.loads(prepared.stdout)["job_file"])
+            done = run_cli(CONNECTOR, "--run", "--job", job, "--comfy-url", mock.base, "--steps", 4,
+                           "--seed", 1, env=cp949)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertTrue(Path(json.loads(done.stdout)["raw_output"]).is_file())
+        offline = run_cli(CONNECTOR, "--check", "--comfy-url", "http://127.0.0.1:9", env=cp949)
+        self.assertEqual(offline.returncode, 3, offline.stdout + offline.stderr)
     def test_offline_gives_exit_3_and_start_guidance(self) -> None:
         with MockComfy() as mock:
             base = mock.base

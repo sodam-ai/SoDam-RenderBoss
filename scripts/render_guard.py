@@ -303,7 +303,7 @@ def main() -> int:
     except (ValueError, OSError, TypeError, json.JSONDecodeError,
             Image.DecompressionBombError) as exc:
         parser.error(str(exc))
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    builtin_guard.emit_json(result)
     return 0 if (not result.get("errors") and result.get("aspect_ratio_pass", True) and
                  result.get("requested_size_pass") is not False and
                  result.get("ok", True)) else 2

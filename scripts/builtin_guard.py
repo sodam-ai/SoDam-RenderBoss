@@ -7,6 +7,7 @@ import argparse
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -22,6 +23,21 @@ OUTPUT_DIMENSIONS = {
            "5:4": (2304, 1856), "9:16": (1536, 2752), "16:9": (2752, 1536),
            "21:9": (3168, 1344)},
 }
+
+
+def emit_json(result: dict) -> None:
+    """Print a result as JSON without crashing on consoles that cannot show some characters.
+
+    A Korean Windows console is cp949; a folder name with an emoji would otherwise raise
+    UnicodeEncodeError *after* the work is already done. Fall back to ASCII-escaped (still valid) JSON.
+    """
+    text = json.dumps(result, ensure_ascii=False, indent=2)
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    try:
+        text.encode(encoding)
+    except (UnicodeEncodeError, LookupError):
+        text = json.dumps(result, ensure_ascii=True, indent=2)
+    print(text)
 
 
 def parse_pixel_size(value: str | None) -> tuple[int, int] | None:
@@ -241,7 +257,7 @@ def main() -> int:
     except (ValueError, OSError, TypeError, json.JSONDecodeError,
             Image.DecompressionBombError) as exc:
         parser.error(str(exc))
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    emit_json(result)
     return 0 if result.get("aspect_ratio_pass", True) else 2
 
 

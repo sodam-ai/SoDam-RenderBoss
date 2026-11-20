@@ -11,8 +11,10 @@ API key, talks only to loopback addresses unless --allow-remote is given, and ne
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import io
+import ipaddress
 import json
 import math
 import os
@@ -76,7 +78,10 @@ def validate_base_url(url: str, allow_remote: bool = False) -> str:
     host = parsed.hostname
     if not host:
         raise ValueError("ComfyUI address has no host")
-    loopback = host == "localhost" or host == "::1" or re.fullmatch(r"127(\.\d{1,3}){3}", host) is not None
+    try:
+        loopback = ipaddress.ip_address(host).is_loopback
+    except ValueError:  # not an IP literal: only the name "localhost" is accepted
+        loopback = host == "localhost"
     if not loopback and not allow_remote:
         raise ValueError("Only this PC (127.0.0.1 / localhost) is allowed; building images must not leave "
                          "the machine. Use --allow-remote only if you accept that.")
@@ -161,6 +166,7 @@ class ComfyClient:
               limit: int = MAX_JSON_BYTES, timeout: float | None = None) -> bytes:
         request = urllib.request.Request(self.base + path, data=body, method=method, headers=headers or {})
         try:
+            # Only plain http to a validated loopback host reaches this point (see validate_base_url).
             with self.opener.open(request, timeout=timeout or self.timeout) as response:
                 data = response.read(limit + 1)
         except urllib.error.HTTPError as exc:
@@ -254,10 +260,8 @@ class ComfyClient:
 
     def cancel_queued(self, prompt_id: str) -> None:
         """Remove only OUR item if it is still waiting. Never /interrupt: that would stop someone else's job."""
-        try:
+        with contextlib.suppress(ConnectorError):
             self._json("POST", "/queue", {"delete": [prompt_id]}, timeout=10)
-        except ConnectorError:
-            pass
 
     def wait(self, prompt_id: str, timeout: float, poll: float = 1.5) -> dict:
         deadline = time.monotonic() + timeout
@@ -332,8 +336,13 @@ def load_job(job_path: Path) -> dict:
 
 def _write_atomic(path: Path, data: bytes) -> None:
     temporary = path.with_name(path.name + ".part")
-    temporary.write_bytes(data)
-    os.replace(temporary, path)
+    try:
+        temporary.write_bytes(data)
+        os.replace(temporary, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            temporary.unlink()
+        raise
 
 
 def run_job(job_path: Path, client: ComfyClient, seed: int | None = None, steps: int = 30,
@@ -380,7 +389,7 @@ def run_job(job_path: Path, client: ComfyClient, seed: int | None = None, steps:
         "steps": steps,
     }
     if edit:
-        uploaded = [client.upload(_png_bytes(Path(path), size)) for path, size in zip(job["images"], sizes)]
+        uploaded = [client.upload(_png_bytes(Path(path), size)) for path, size in zip(job["images"], sizes, strict=True)]
         values["image"] = uploaded[0]
         workflow = fill_template(load_template("qwen-image-edit-2511"), values)
         for offset, name in enumerate(uploaded[1:], start=2):
@@ -439,13 +448,12 @@ def main() -> int:
             result = run_job(args.job, client, seed=args.seed, steps=args.steps,
                              timeout=args.timeout, unet=args.unet)
     except ComfyOffline as exc:
-        print(json.dumps({"ok": False, "offline": True, "message": str(exc), "still_works": STILL_WORKS},
-                         ensure_ascii=False, indent=2))
+        builtin_guard.emit_json({"ok": False, "offline": True, "message": str(exc), "still_works": STILL_WORKS})
         return 3
     except (ValueError, TypeError, OSError, ConnectorError, json.JSONDecodeError,
             Image.DecompressionBombError) as exc:
         parser.error(str(exc))
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    builtin_guard.emit_json(result)
     return 0
 
 
