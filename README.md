@@ -46,7 +46,7 @@
 - "이 건물 외관 사진을 석양 조명으로 바꿔줘. 층수·창·입구·간판은 그대로"
 - "목조 2층 도서관 외관 이미지를 16:9로 새로 만들어줘"
 
-Claude가 `render_guard.py --prepare` → `comfy_connector.py --run` → `render_guard.py --finalize` → 검수 순서로 진행합니다. ComfyUI가 꺼져 있으면(종료코드 3) **자동으로 켜지 않고** 켜 달라고 안내합니다. ComfyUI가 기본 주소(`http://127.0.0.1:8188`)가 아니면 `--comfy-url` 또는 환경변수 `RENDERBOSS_COMFY_URL`로 알려 주세요. 보안상 **이 PC 안의 주소만** 허용됩니다.
+Claude가 `render_guard.py --prepare` → `comfy_connector.py --run` → `render_guard.py --finalize` → 검수 순서로 진행합니다. ComfyUI가 꺼져 있으면(종료코드 3) **자동으로 켜지 않고** 켜 달라고 안내합니다. ComfyUI가 기본 주소(`http://127.0.0.1:8188`)가 아니면 `--comfy-url` 또는 환경변수 `RENDERBOSS_COMFY_URL`로 알려 주세요. 보안상 기본은 **이 PC 안의 주소만** 허용됩니다. 다른 PC의 ComfyUI를 쓰려면 `--allow-remote`를 직접 붙여야 하며, 이때 이미지가 **암호화 없이(http) 네트워크로** 나가므로 믿을 수 있는 사설망에서만 쓰세요.
 
 ## 실측 결과 (개발 PC 1대, 2026-11-20)
 
@@ -56,7 +56,7 @@ Claude가 `render_guard.py --prepare` → `comfy_connector.py --run` → `render
 | 새 이미지(16:9) | 약 128초, 1792×1008 |
 | 참조 이미지를 함께 쓴 편집 | 약 130초, 정상 완료 |
 | 출력 비율 | 입력과 같은 비율로 작업(1672×941 → 1392×784, 오차 0.06%) |
-| 자동 시험 | 전체 100개 통과 |
+| 자동 시험 | 전체 102개 통과 |
 
 ## 한계와 주의 (꼭 읽어 주세요)
 

@@ -46,7 +46,7 @@ Just ask. For example:
 - "Change this building exterior photo to warm sunset lighting. Keep floors, windows, entrance and signage unchanged."
 - "Create an exterior image of a two-storey timber library in 16:9."
 
-Claude runs `render_guard.py --prepare`, `comfy_connector.py --run`, `render_guard.py --finalize`, then the review. If ComfyUI is off (exit code 3) it **does not start it** and asks you to start it. If ComfyUI is not at the default address (`http://127.0.0.1:8188`), pass `--comfy-url` or set the environment variable `RENDERBOSS_COMFY_URL`. For safety **only addresses on this PC** are allowed.
+Claude runs `render_guard.py --prepare`, `comfy_connector.py --run`, `render_guard.py --finalize`, then the review. If ComfyUI is off (exit code 3) it **does not start it** and asks you to start it. If ComfyUI is not at the default address (`http://127.0.0.1:8188`), pass `--comfy-url` or set the environment variable `RENDERBOSS_COMFY_URL`. For safety, by default **only addresses on this PC** are allowed. To use ComfyUI on another machine you must add `--allow-remote` yourself; images are then sent **unencrypted (plain http)** over the network, so use it only on a trusted private network.
 
 ## Measured results (one development PC, 2026-11-20)
 
@@ -56,7 +56,7 @@ Claude runs `render_guard.py --prepare`, `comfy_connector.py --run`, `render_gua
 | New image (16:9) | About 128 s, 1792x1008 |
 | Edit with a reference image | About 130 s, completed normally |
 | Output proportions | Worked at the input's proportions (1672x941 -> 1392x784, 0.06 % difference) |
-| Automated tests | All 100 pass |
+| Automated tests | All 102 pass |
 
 ## Limits and cautions (please read)
 

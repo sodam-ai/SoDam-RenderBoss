@@ -54,6 +54,13 @@ class SkillTests(unittest.TestCase):
         self.assertIn("자동으로 켜지 말고", body)
         self.assertIn("/interrupt", body)
 
+    def test_skill_allows_remote_comfyui_only_with_the_users_consent(self) -> None:
+        """--allow-remote sends images over the network unencrypted: the skill must gate it on the user."""
+        body = SKILL.read_text(encoding="utf-8")
+        self.assertIn("--allow-remote", body)
+        self.assertIn("동의", body)
+        self.assertIn("127.0.0.1", body)
+
     def test_no_machine_specific_paths_or_secrets(self) -> None:
         for path in (SKILL, AGENT, HOOK):
             text = path.read_text(encoding="utf-8")

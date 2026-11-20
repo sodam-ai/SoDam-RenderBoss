@@ -99,6 +99,13 @@ class ReadmeTests(unittest.TestCase):
                 with self.subTest(readme=readme, text=text):
                     self.assertIn(text, body)
 
+    def test_readmes_describe_the_remote_opt_in_and_its_risk(self) -> None:
+        for readme, warning in (("README.md", "암호화"), ("README.en.md", "unencrypted")):
+            body = (ROOT / readme).read_text(encoding="utf-8")
+            with self.subTest(readme=readme):
+                self.assertIn("--allow-remote", body)
+                self.assertIn(warning, body)
+
     def test_html_readmes_are_in_sync_with_markdown(self) -> None:
         for markdown, page in (("README.md", "README.html"), ("README.en.md", "README.en.html")):
             title = (ROOT / markdown).read_text(encoding="utf-8").splitlines()[0].lstrip("# ").strip()
