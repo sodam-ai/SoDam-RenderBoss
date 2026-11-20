@@ -178,6 +178,13 @@ def prepare(args: argparse.Namespace) -> dict:
 
 def verify(args: argparse.Namespace) -> dict:
     job = json.loads(args.job.read_text(encoding="utf-8"))
+    if not isinstance(job, dict):
+        raise TypeError("Job file must contain a JSON object")
+    for field in ("target_aspect_ratio", "requested_resolution"):
+        if field not in job:
+            raise ValueError(f"Job file is missing required field: {field}")
+    if job["target_aspect_ratio"] not in RATIOS:
+        raise ValueError("Job file has an invalid target aspect ratio")
     if not args.output.is_file():
         raise ValueError(f"Output image does not exist: {args.output}")
     width, height = dimensions(args.output)
@@ -231,7 +238,8 @@ def main() -> int:
             if not args.job or not args.output:
                 raise ValueError("--verify requires --job and --output")
             result = verify(args)
-    except (ValueError, OSError, json.JSONDecodeError) as exc:
+    except (ValueError, OSError, TypeError, json.JSONDecodeError,
+            Image.DecompressionBombError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result.get("aspect_ratio_pass", True) else 2
