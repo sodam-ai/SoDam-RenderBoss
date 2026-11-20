@@ -398,8 +398,9 @@ def run_job(job_path: Path, client: ComfyClient, seed: int | None = None, steps:
         raw_size = produced.size
     error = abs(math.log((raw_size[0] / raw_size[1]) / (working[0] / working[1])))
     if error > RATIO_TOLERANCE:
-        raise ConnectorError(f"ComfyUI returned {raw_size[0]}x{raw_size[1]}, which does not match the requested "
-                             f"proportions {working[0]}x{working[1]}; nothing was saved")
+        raise ConnectorError(f"ComfyUI returned {raw_size[0]}x{raw_size[1]}, which "
+                             "does not match the requested proportions "
+                             f"{working[0]}x{working[1]}; nothing was saved")
     _write_atomic(raw_path, data)
     version = client.check()["comfyui_version"]
     job["engine"] = f"ComfyUI {version} / {chosen_unet}"

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SoDam RenderBoss (Claude Code판)</title>
+<style>:root{--bg:#fff;--fg:#1f2328;--mut:#59636e;--line:#d1d9e0;--code:#f6f8fa;--acc:#0b5fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9198a1;--line:#3d444d;--code:#161b22;--acc:#6ea8ff}}
+body{background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif;margin:0}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.8rem;margin:.4em 0}h2{font-size:1.3rem;margin:1.8em 0 .5em;border-bottom:1px solid var(--line);padding-bottom:.25em}
+a{color:var(--acc)}blockquote{margin:1em 0;padding:.2em 1em;border-left:4px solid var(--line);color:var(--mut)}
+code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.92em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}ul{padding-left:1.4em}</style>
+</head>
+<body>
+<main>
+<h1>SoDam RenderBoss (Claude Code판)</h1>
+<p><a href="README.en.html">English</a></p>
+<p><strong>건물·건축·인테리어 이미지를 이 PC의 ComfyUI로 만들고 고치되, 고치지 않을 부분은 원본 픽셀 그대로 지키는 Claude Code 플러그인입니다.</strong> 이미지 생성 API 키가 필요 없고, 그림은 이 PC의 로컬 ComfyUI(Qwen-Image)가 만듭니다.</p>
+<blockquote><p>상태: <strong>0.1.0 (첫 버전).</strong> 저장소는 비공개입니다. 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.</p></blockquote>
+<h2>무엇을 해 주나요</h2>
+<table><thead><tr><th>하는 일</th><th>설명</th></tr></thead><tbody><tr><td>새 이미지 만들기</td><td>글로 설명하면 건축 이미지를 만듭니다(예: 목조 2층 도서관, 16:9).</td></tr><tr><td>기존 건물 이미지 고치기</td><td>조명·재질·하늘 등을 바꿉니다. 참조 이미지(최대 2장)와 마스크도 쓸 수 있습니다.</td></tr><tr><td>원본 보호</td><td>마스크가 있으면 <strong>마스크 밖은 원본 픽셀 그대로</strong> 복원합니다(투명=고쳐도 됨, 불투명=그대로).</td></tr><tr><td>분리 검수</td><td>만든 쪽과 별개인 읽기 전용 검수자(<code>renderboss-reviewer</code>)가 원본과 결과를 눈으로 비교합니다.</td></tr><tr><td>자동 안내</td><td>"건물 외관 렌더링을 석양으로 바꿔줘"처럼 건축 이미지 작업을 말하면 한 줄 안내가 붙습니다. 작업을 막지 않습니다.</td></tr></tbody></table>
+<p><strong>하지 않는 일:</strong> 영상·CAD·BIM·3D, ComfyUI를 대신 켜는 일, 이미지 해상도 보장.</p>
+<h2>준비물</h2>
+<table><thead><tr><th>필요한 것</th><th>내용</th></tr></thead><tbody><tr><td>Claude Code</td><td>플러그인 사용 가능 버전</td></tr><tr><td>ComfyUI</td><td>내 PC에서 직접 켜 둡니다(이 플러그인은 켜지 않습니다). 확장 <strong>ComfyUI-GGUF</strong> 필요</td></tr><tr><td>모델 파일</td><td><code>qwen-image-edit-2511</code>(편집용 GGUF), <code>qwen-image-2512</code>(생성용 GGUF), <code>qwen_2.5_vl_7b</code>(텍스트 인코더), <code>qwen_image_vae</code> — 이름에 이 글자가 들어 있으면 폴더 위치와 무관하게 찾습니다(양자화는 Q6_K를 우선)</td></tr><tr><td>그래픽카드</td><td>개발 PC(RTX 4090)에서 약 22GB 메모리를 썼습니다. 더 작은 카드는 <strong>미확인</strong></td></tr><tr><td>Python 3 + Pillow</td><td>이미 있으면 그대로 씁니다</td></tr><tr><td>Node.js</td><td>자동 안내 훅에 필요합니다(없어도 작업은 막히지 않고 오류 한 줄만 보입니다)</td></tr></tbody></table>
+<h2>설치</h2>
+<p>비공개 저장소이므로 GitHub에 로그인된 상태여야 합니다. Claude Code에서:</p>
+<pre><code>/plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss</code></pre>
+<p>설치 뒤 <strong>새 세션</strong>을 엽니다. 확인은 폴더의 <code>scripts/render_guard.py --init</code>입니다. 이때 <strong>Pillow가 없으면 사용자 폴더에 자동으로 설치합니다</strong>(원치 않으면 <code>--no-install</code>을 붙이세요).</p>
+<h2>사용법</h2>
+<p>그냥 말하면 됩니다. 예:</p>
+<ul><li>"이 건물 외관 사진을 석양 조명으로 바꿔줘. 층수·창·입구·간판은 그대로"</li><li>"목조 2층 도서관 외관 이미지를 16:9로 새로 만들어줘"</li></ul>
+<p>Claude가 <code>render_guard.py --prepare</code> → <code>comfy_connector.py --run</code> → <code>render_guard.py --finalize</code> → 검수 순서로 진행합니다. ComfyUI가 꺼져 있으면(종료코드 3) <strong>자동으로 켜지 않고</strong> 켜 달라고 안내합니다. ComfyUI가 기본 주소(<code>http://127.0.0.1:8188</code>)가 아니면 <code>--comfy-url</code> 또는 환경변수 <code>RENDERBOSS_COMFY_URL</code>로 알려 주세요. 보안상 <strong>이 PC 안의 주소만</strong> 허용됩니다.</p>
+<h2>실측 결과 (개발 PC 1대, 2026-11-20)</h2>
+<table><thead><tr><th>시험</th><th>결과</th></tr></thead><tbody><tr><td>마스크 편집(1672×941, 하늘 영역만)</td><td>약 120초. 보호 영역 1,101,848픽셀 중 <strong>바뀐 것 0개</strong>, 편집 영역은 대부분 변경</td></tr><tr><td>새 이미지(16:9)</td><td>약 128초, 1792×1008</td></tr><tr><td>참조 이미지를 함께 쓴 편집</td><td>약 130초, 정상 완료</td></tr><tr><td>출력 비율</td><td>입력과 같은 비율로 작업(1672×941 → 1392×784, 오차 0.06%)</td></tr><tr><td>자동 시험</td><td>전체 96개 통과</td></tr></tbody></table>
+<h2>한계와 주의 (꼭 읽어 주세요)</h2>
+<ul><li><strong>해상도는 보장하지 않습니다.</strong> 마스크 없는 편집은 작업 해상도(약 1메가픽셀)로 나옵니다. 마스크 편집은 원본 크기로 합성됩니다.</li><li><strong>건물 형태 보존은 마스크 밖만 픽셀 단위로 보장</strong>됩니다. 마스크 안쪽과 마스크 없는 편집은 눈으로 확인해야 합니다. 눈으로 확인한 사례는 아직 1~2장입니다.</li><li><strong>입력 이미지가 ComfyUI의 <code>input/renderboss/</code> 폴더에 남습니다</strong>(무작위 이름, 삭제 기능 없음). 민감한 이미지는 쓰기 전에 생각해 주세요.</li><li>작업 파일(<code>*_job.json</code>, <code>*_manifest.json</code>)에 <strong>이 PC의 폴더 경로</strong>가 적힙니다. 남에게 보내기 전에 확인하세요. 결과물 폴더(<code>outputs/</code>)는 git에 올리지 마세요.</li><li>자동 안내는 이미지가 아닌 작업에도 가끔 뜰 수 있습니다(예: "AI를 활용한 건설 …"). 안내일 뿐이며 무시해도 됩니다.</li><li>다른 사람이 쓰는 ComfyUI에서는 내 작업이 대기열 뒤에 섭니다. 시간 초과 시 <strong>내 항목만</strong> 취소하며, 다른 작업을 멈추는 명령은 쓰지 않습니다.</li></ul>
+<h2>문제 해결</h2>
+<table><thead><tr><th>증상</th><th>원인과 해결</th></tr></thead><tbody><tr><td>종료코드 3, "ComfyUI is not reachable"</td><td>ComfyUI가 꺼져 있거나 주소가 다릅니다. 켠 뒤 다시 하세요.</td></tr><tr><td>"No … found in ComfyUI"</td><td>필요한 모델 또는 ComfyUI-GGUF 확장이 없습니다. 위 준비물을 확인하세요.</td></tr><tr><td>"Timed out"</td><td>오래 걸렸습니다. 이미 실행 중이면 ComfyUI에서 계속됩니다. <code>--timeout</code>을 늘리세요.</td></tr><tr><td>"already exists"</td><td>같은 <code>--prefix</code>는 다시 못 씁니다(덮어쓰기 방지). 이름을 바꾸거나 <code>--attempt 2</code>.</td></tr><tr><td>"does not match the requested proportions"</td><td>결과 비율이 어긋나 저장하지 않았습니다. 다시 시도하세요.</td></tr></tbody></table>
+<h2>개발·시험</h2>
+<pre><code>python -m unittest discover -s tests
+ruff check scripts tests
+claude plugin validate .</code></pre>
+<h2>라이선스와 계보</h2>
+<p>새 코드는 Apache-2.0, 업스트림 <a href="https://github.com/m174460635/architectural-render-guard">architectural-render-guard</a>의 MIT 고지는 <code>LICENSES/MIT-upstream.txt</code>에 그대로 있습니다. 계보: 업스트림 → SoDam-RenderBoss-Codex → 이 Claude Code판. 자세한 내용은 <code>NOTICE</code>, <code>LICENSE</code>. 입력 이미지와 생성 결과물의 권리는 이 고지에 포함되지 않습니다. <em>이 설명은 참고용이며 법적 효력을 보장하지 않습니다. 공개·상업 배포 전 변호사 확인을 권장합니다.</em></p>
+</main>
+</body>
+</html>
