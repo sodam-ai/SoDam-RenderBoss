@@ -31,10 +31,17 @@
 
 ## Install
 
-The repository is private, so you must be signed in to GitHub. In Claude Code:
+The repository is private, so you must be signed in to GitHub. In a terminal (PowerShell etc.):
 
 ```
-/plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss
+claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss
+```
+
+To do it inside Claude Code, enter these two lines one after the other:
+
+```
+/plugin marketplace add sodam-ai/SoDam-RenderBoss
+/plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
 Then open a **new session**. To check, run `scripts/render_guard.py --init`. Note: **if Pillow is missing it installs it into your user folder automatically** (add `--no-install` to prevent that).
@@ -56,7 +63,7 @@ Claude runs `render_guard.py --prepare`, `comfy_connector.py --run`, `render_gua
 | New image (16:9) | About 128 s, 1792x1008 |
 | Edit with a reference image | About 130 s, completed normally |
 | Output proportions | Worked at the input's proportions (1672x941 -> 1392x784, 0.06 % difference) |
-| Automated tests | All 102 pass |
+| Automated tests | All 103 pass |
 
 ## Limits and cautions (please read)
 

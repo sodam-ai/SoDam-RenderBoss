@@ -73,13 +73,23 @@ class ReadmeTests(unittest.TestCase):
     """The READMEs must stay true to the code (install line, error messages, defaults)."""
 
     def test_both_readmes_have_the_install_line_and_link_each_other(self) -> None:
-        line = "/plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss"
+        line = "claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss"
         ko = (ROOT / "README.md").read_text(encoding="utf-8")
         en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         self.assertIn(line, ko)
         self.assertIn(line, en)
         self.assertIn("README.en.md", ko)
         self.assertIn("README.md", en)
+
+    def test_in_app_install_ids_match_the_manifests(self) -> None:
+        """The in-app two-step install must use the real plugin and marketplace names."""
+        plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["name"]
+        market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))["name"]
+        for readme in ("README.md", "README.en.md"):
+            body = (ROOT / readme).read_text(encoding="utf-8")
+            with self.subTest(readme=readme):
+                self.assertIn("/plugin marketplace add sodam-ai/SoDam-RenderBoss", body)
+                self.assertIn(f"/plugin install {plugin}@{market}", body)
 
     def test_documented_error_messages_exist_in_the_code(self) -> None:
         code = (ROOT / "scripts" / "comfy_connector.py").read_text(encoding="utf-8")
@@ -112,7 +122,7 @@ class ReadmeTests(unittest.TestCase):
             html = (ROOT / page).read_text(encoding="utf-8")
             with self.subTest(page=page):
                 self.assertIn(title, html)
-                self.assertIn("/plugin install sodam-renderboss", html)
+                self.assertIn("claude plugin install sodam-renderboss", html)
                 self.assertNotIn("<script", html.lower())
 
 

@@ -31,10 +31,17 @@
 
 ## 설치
 
-비공개 저장소이므로 GitHub에 로그인된 상태여야 합니다. Claude Code에서:
+비공개 저장소이므로 GitHub에 로그인된 상태여야 합니다. 터미널(PowerShell 등)에서:
 
 ```
-/plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss
+claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss
+```
+
+Claude Code 안에서 하려면 아래 두 줄을 차례로 입력하세요.
+
+```
+/plugin marketplace add sodam-ai/SoDam-RenderBoss
+/plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
 설치 뒤 **새 세션**을 엽니다. 확인은 폴더의 `scripts/render_guard.py --init`입니다. 이때 **Pillow가 없으면 사용자 폴더에 자동으로 설치합니다**(원치 않으면 `--no-install`을 붙이세요).
@@ -56,7 +63,7 @@ Claude가 `render_guard.py --prepare` → `comfy_connector.py --run` → `render
 | 새 이미지(16:9) | 약 128초, 1792×1008 |
 | 참조 이미지를 함께 쓴 편집 | 약 130초, 정상 완료 |
 | 출력 비율 | 입력과 같은 비율로 작업(1672×941 → 1392×784, 오차 0.06%) |
-| 자동 시험 | 전체 102개 통과 |
+| 자동 시험 | 전체 103개 통과 |
 
 ## 한계와 주의 (꼭 읽어 주세요)
 
