@@ -1,0 +1,120 @@
+// SoDam RenderBoss - UserPromptSubmit hint hook.
+// Adds ONE short hint line when the prompt looks like architectural image work.
+// It never blocks, never writes files, never starts programs, never uses the network, and always exits 0.
+import { dirname, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const MAX_SCAN = 3000; // only the beginning of a prompt is examined
+const MAX_STDIN = 8 * 1024 * 1024;
+
+const LATIN = (word) => `(?<![A-Za-z0-9])${word}(?![A-Za-z0-9])`;
+
+// Other tools own these (CAD/BIM/3D/video are out of scope for RenderBoss).
+const EXCLUDED = new RegExp(
+  [
+    "영상", "동영상", "비디오", "도면", "스케치업", "블렌더", "레빗",
+    LATIN("video"), LATIN("cad"), LATIN("bim"), LATIN("3d"), LATIN("dwg"), LATIN("dxf"),
+    LATIN("revit"), LATIN("rhino"), LATIN("sketchup"), LATIN("blender"),
+  ].join("|"),
+  "i",
+);
+
+// Compounds that already mean "architectural visualization" by themselves.
+const COMPOUND = new RegExp(
+  ["건축\\s*시각화", "건축\\s*cg", LATIN("archviz"), LATIN("arch\\s*viz"), "architectural\\s+visuali[sz]ation"].join("|"),
+  "i",
+);
+
+// Building / architecture words.
+const DOMAIN = new RegExp(
+  ["건설", "건축", "인테리어", LATIN("architect(?:ure|ural)?"), LATIN("interior\\s+design"), LATIN("construction")].join("|"),
+  "i",
+);
+const BUILDING = new RegExp(
+  ["건물", "외관", "파사드", "입면", "투시도", "조감도", LATIN("fa(?:c|ç)ade"), "building\\s+(?:exterior|facade|render)"].join("|"),
+  "i",
+);
+
+// Picture words (image-specific on purpose: plain "시각화" also means charts).
+const PICTURE = new RegExp(
+  [
+    "이미지", "그림", "사진", "렌더", "투시도", "조감도", "스케치", "일러스트",
+    "(?<![A-Za-z])cg(?![A-Za-z])", LATIN("images?"), LATIN("photos?"), LATIN("pictures?"), LATIN("renders?"),
+    LATIN("rendering"),
+  ].join("|"),
+  "i",
+);
+
+// Visual edit targets / verbs, used only with building words that have no picture word.
+const VISUAL_VERB = /바꿔|바꾸|바꿀|수정|편집|고쳐|변경|만들|생성|그려|그리|합성|뽑아|\b(?:change|edit|make|generate|modify)\b/i;
+const VISUAL_TARGET = /조명|석양|노을|야경|재질|마감|질감|색상|하늘|날씨|스타일|분위기|밝기|sunset|lighting|material|texture|sky/i;
+const AI_WORD = /(?<![A-Za-z])AI(?![A-Za-z])|인공지능/;
+
+export function looksLikeArchitecturalImageWork(text) {
+  const head = text.slice(0, MAX_SCAN);
+  if (EXCLUDED.test(head)) return false;
+  if (COMPOUND.test(head)) return true;
+  const domain = DOMAIN.test(head);
+  const building = BUILDING.test(head);
+  if (domain && AI_WORD.test(head)) return true;
+  if ((domain || building) && PICTURE.test(head)) return true;
+  if (building && VISUAL_VERB.test(head) && VISUAL_TARGET.test(head)) return true;
+  return false;
+}
+
+function buildHint(scriptsDir) {
+  return (
+    "[RenderBoss] 건축 이미지 생성·편집 작업이라면 sodam-renderboss 절차를 따르세요: " +
+    `(1) python "${scriptsDir}${sep}render_guard.py" --prepare ... ` +
+    `(2) ComfyUI가 켜져 있으면 python "${scriptsDir}${sep}comfy_connector.py" --run --job <job.json>, ` +
+    "꺼져 있으면(종료코드 3) 자동으로 켜지 말고 사용자에게 켜 달라고 안내 " +
+    "(3) render_guard.py --finalize --job <job.json> --output <raw.png> " +
+    "(4) 결과는 renderboss-reviewer로 만든 쪽과 분리해 검수. " +
+    "사용자가 다른 도구나 방법을 지시했거나 이미지 작업이 아니면 이 안내는 무시하세요."
+  );
+}
+
+async function readStdin() {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of process.stdin) {
+    size += chunk.length;
+    if (size > MAX_STDIN) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function main() {
+  const raw = await readStdin();
+  if (!raw) return;
+  let event;
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  if (!event || typeof event !== "object" || typeof event.prompt !== "string") return;
+
+  const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  if (typeof event.cwd === "string" && event.cwd) {
+    const here = resolve(event.cwd);
+    if (here === pluginRoot || here.startsWith(pluginRoot + sep)) return; // developing the plugin itself
+  }
+  if (!looksLikeArchitecturalImageWork(event.prompt)) return;
+
+  const hint = buildHint(resolve(pluginRoot, "scripts"));
+  process.stdout.write(
+    JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: hint } }),
+  );
+}
+
+// Run only when executed as a hook (importing this file for tests must not read stdin).
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  try {
+    await main();
+  } catch {
+    // A hint hook must never disturb the session.
+  }
+  process.exitCode = 0;
+}
