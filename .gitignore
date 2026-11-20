@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+
+.env
+.env.*
+*_api_key.txt
+
+outputs/
+_previews/
+*.log
+
+# Local-only handover and probe files (contain absolute local paths)
+CHECKPOINT.md
+AUDIT.log
+tasks/
+gate0/
+
+.DS_Store
+Thumbs.db
