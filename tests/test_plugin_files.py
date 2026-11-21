@@ -54,6 +54,14 @@ class SkillTests(unittest.TestCase):
         self.assertIn("자동으로 켜지 말고", body)
         self.assertIn("/interrupt", body)
 
+    def test_skill_asks_the_user_once_before_submitting_a_job_to_comfyui(self) -> None:
+        """Submitting uses ~22GB of GPU memory for ~2 minutes and may queue behind others: ask first."""
+        body = SKILL.read_text(encoding="utf-8")
+        self.assertIn("사용자에게 한 번 확인", body)
+        self.assertIn("동의한 뒤에만", body)
+        # the confirmation must come before the --run step in the procedure
+        self.assertLess(body.index("사용자에게 한 번 확인"), body.index("comfy_connector.py --run"))
+
     def test_skill_allows_remote_comfyui_only_with_the_users_consent(self) -> None:
         """--allow-remote sends images over the network unencrypted: the skill must gate it on the user."""
         body = SKILL.read_text(encoding="utf-8")

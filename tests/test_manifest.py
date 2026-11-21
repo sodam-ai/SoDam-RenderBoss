@@ -109,6 +109,12 @@ class ReadmeTests(unittest.TestCase):
                 with self.subTest(readme=readme, text=text):
                     self.assertIn(text, body)
 
+    def test_readmes_mention_the_confirmation_before_submitting(self) -> None:
+        for readme, text in (("README.md", "한 번 확인"), ("README.en.md", "asks you to confirm once")):
+            body = (ROOT / readme).read_text(encoding="utf-8")
+            with self.subTest(readme=readme):
+                self.assertIn(text, body)
+
     def test_readmes_describe_the_remote_opt_in_and_its_risk(self) -> None:
         for readme, warning in (("README.md", "암호화"), ("README.en.md", "unencrypted")):
             body = (ROOT / readme).read_text(encoding="utf-8")

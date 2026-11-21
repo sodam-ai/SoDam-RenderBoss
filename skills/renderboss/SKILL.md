@@ -15,12 +15,13 @@ description: "건물·건축·인테리어 이미지를 새로 만들거나(텍�
 ## 절차 (순서 지키기)
 1. **준비**: `python render_guard.py --prepare --image 원본 [참조…] [--mask 마스크] --locked-subject "…" --style "…" --out-dir outputs/renderboss --prefix 이름` → `…_job.json` 이 생깁니다. 같은 `--prefix`는 다시 못 씁니다(덮어쓰기 방지). 재시도는 `--attempt 2`.
 2. **연결 확인**: `python comfy_connector.py --check`. 종료코드 **3 = ComfyUI가 꺼져 있음** → **자동으로 켜지 말고** 사용자에게 "ComfyUI를 켜 주세요(주소가 다르면 `--comfy-url` 또는 환경변수 `RENDERBOSS_COMFY_URL`)"라고 안내합니다. 꺼져 있어도 준비·마무리·미리보기·검수는 쓸 수 있습니다.
-3. **생성**: `python comfy_connector.py --run --job …_job.json [--steps 30] [--seed N]` → `…_raw.png` (편집 약 2분, 생성 약 2분). 시간이 오래 걸리니 진행 중임을 알립니다.
+3. **생성**: **실행 전에 사용자에게 한 번 확인합니다**(그래픽카드 메모리 약 22GB를 약 2분 쓰고, ComfyUI에 이미 대기 중인 작업이 있으면 그 뒤에 서기 때문입니다). 동의하면 `python comfy_connector.py --run --job …_job.json [--steps 30] [--seed N]` → `…_raw.png` (편집 약 2분, 생성 약 2분). 시간이 오래 걸리니 진행 중임을 알립니다.
 4. **마무리**: `python render_guard.py --finalize --job …_job.json --output …_raw.png` → 마스크 합성(보호 영역 원본 복원)·실제 크기 측정·`…_manifest.json`. 종료코드가 0이 아니면 `errors`를 그대로 보고합니다.
 5. **검수**: `renderboss-reviewer` 서브에이전트에게 원본·결과·manifest 경로를 주어 만든 쪽과 분리해 검수시킵니다. 검수 전에는 "건물 형태 보존"을 단정하지 않습니다(`semantic_review: pending_visual_inspection`).
 
 ## 반드시 지킬 것
 - 원본 파일은 읽기만 합니다. 결과는 새 파일로만 저장하고 기존 파일을 덮어쓰지 않습니다.
+- ComfyUI에 작업을 올리는 `--run`은 **사용자가 동의한 뒤에만** 실행합니다. 준비(`--prepare`)·연결 확인(`--check`)·마무리(`--finalize`)는 동의 없이 해도 됩니다. 사용자가 "지금 돌려 줘"처럼 실행 자체를 명확히 승인했다면 다시 묻지 않습니다.
 - ComfyUI는 이 도구가 켜거나 끄지 않습니다. 다른 사람의 대기열을 멈추는 명령(`/interrupt`)도 쓰지 않습니다.
 - 연결 주소는 기본적으로 이 PC(127.0.0.1)만 허용됩니다. `--allow-remote`(다른 PC의 ComfyUI)는 **사용자가 직접 요청하고, 이미지가 암호화 없이 네트워크로 나간다는 점에 동의했을 때만** 씁니다. 사용자가 말하지 않았다면 먼저 붙이지 않습니다.
 - 실패(시간 초과·모델 없음·0바이트 등)는 숨기지 말고 메시지 그대로 알립니다. 결과가 마음에 안 들면 사용자에게 보여 주고 다시 할지 묻습니다.
