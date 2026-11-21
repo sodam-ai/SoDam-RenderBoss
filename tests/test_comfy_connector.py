@@ -404,6 +404,27 @@ class RunJobTests(unittest.TestCase):
                 self.assertEqual(final.size, original.size)
                 self.assertEqual(final.convert("RGB").getpixel((800, 700)), original.getpixel((800, 700)))
 
+    def test_masked_edit_of_an_odd_ratio_photo_passes_finalize(self) -> None:
+        """Same photo size as the live test (531x376): the masked path must accept the photo's own proportions too."""
+        with tempfile.TemporaryDirectory() as folder, MockComfy() as mock:
+            root = Path(folder)
+            source = root / "building.png"
+            make_building(source, (531, 376))
+            mask = Image.new("RGBA", (531, 376), (0, 0, 0, 255))
+            mask.paste((0, 0, 0, 0), (0, 0, 531, 120))  # top band editable (sky)
+            mask_path = root / "mask.png"
+            mask.save(mask_path)
+            job = prepare_job(root, "--mask", mask_path, image=source)
+            result = self.run_job(job, mock, seed=1, steps=4)
+            done = run_cli(RENDER_GUARD, "--finalize", "--job", job, "--output", result["raw_output"])
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            manifest = json.loads(done.stdout)
+            self.assertTrue(manifest["mask_applied_locally"])
+            self.assertTrue(manifest["aspect_ratio_pass"])
+            with Image.open(manifest["outputs"]["gpt"]) as final, Image.open(source) as original:
+                self.assertEqual(final.size, original.size)
+                self.assertEqual(final.convert("RGB").getpixel((300, 300)), original.getpixel((300, 300)))
+
     def test_photo_with_an_odd_ratio_passes_finalize_end_to_end(self) -> None:
         """Found in a live test: 531x376 (ratio 1.412) is ~6% from the nearest preset (4:3 = 1.333).
 
