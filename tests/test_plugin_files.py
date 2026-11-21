@@ -62,6 +62,13 @@ class SkillTests(unittest.TestCase):
         # the confirmation must come before the --run step in the procedure
         self.assertLess(body.index("사용자에게 한 번 확인"), body.index("comfy_connector.py --run"))
 
+    def test_skill_never_treats_silence_as_a_choice_of_an_unmasked_edit(self) -> None:
+        """Live tests: Claude offered 'no answer = go without a mask'. An unmasked edit can redraw the building
+        (a real run added two columns that the photo does not have), so the user must choose; silence is not consent."""
+        body = SKILL.read_text(encoding="utf-8")
+        self.assertIn("마스크 없는 편집을 임의로 기본값으로 정하지 않습니다", body)
+        self.assertIn("무응답은 동의가 아닙니다", body)
+
     def test_skill_says_edits_keep_the_photos_own_proportions(self) -> None:
         """Claude once told a user an odd-ratio photo would be 'cropped to 4:3'; the skill must say otherwise."""
         body = SKILL.read_text(encoding="utf-8")
