@@ -75,6 +75,8 @@ def validate_base_url(url: str, allow_remote: bool = False) -> str:
         port = parsed.port
     except ValueError as exc:
         raise ValueError("ComfyUI address has an invalid port") from exc
+    if port == 0:
+        raise ValueError("ComfyUI address has an invalid port")
     host = parsed.hostname
     if not host:
         raise ValueError("ComfyUI address has no host")
@@ -401,7 +403,11 @@ def run_job(job_path: Path, client: ComfyClient, seed: int | None = None, steps:
         values.update({"negative": GENERATE_NEGATIVE, "width": working[0], "height": working[1]})
         workflow = fill_template(load_template("qwen-image-2512"), values)
     prompt_id = client.queue(workflow)
-    image = client.wait(prompt_id, timeout, poll)
+    try:
+        image = client.wait(prompt_id, timeout, poll)
+    except KeyboardInterrupt:
+        client.cancel_queued(prompt_id)
+        raise
     data = client.download(image)
     with Image.open(io.BytesIO(data)) as produced:
         raw_size = produced.size

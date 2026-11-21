@@ -224,7 +224,8 @@ class BaseUrlTests(unittest.TestCase):
                     "ftp://127.0.0.1", "http://user:pw@127.0.0.1:8188", "127.0.0.1:8188", "",
                     "http://127.0.0.1:99999", "http://127.0.0.1:8188/path?x=1",
                     "http://127.300.1.1:8188", "http://127.0.0.1.1:8188", "http://127.0.0.1.evil.com:8188",
-                    "http://localhost.evil.com", "http://0.0.0.0:8188", "http://999.1.1.1"):
+                    "http://localhost.evil.com", "http://0.0.0.0:8188", "http://999.1.1.1",
+                    "http://127.0.0.1:0", "http://localhost:0"):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 cc.validate_base_url(url)
 
@@ -515,6 +516,16 @@ class RunJobTests(unittest.TestCase):
             with self.assertRaises(cc.ConnectorError) as raised:
                 self.run_job(job, mock, timeout=0.3)
             self.assertIn("timed out", str(raised.exception).lower())
+            self.assertEqual(mock.queue_deletes, [["pid-1"]])
+            self.assertNotIn("/interrupt", [path for _, path in mock.log])
+
+    def test_keyboard_interrupt_removes_only_our_queue_item(self) -> None:
+        """Ctrl+C while waiting must not leave our job queued on the user's ComfyUI (and still never /interrupt)."""
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder, MockComfy(never_done=True) as mock:
+            job = prepare_job(Path(folder))
+            with patch.object(cc.time, "sleep", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+                self.run_job(job, mock, timeout=30)
             self.assertEqual(mock.queue_deletes, [["pid-1"]])
             self.assertNotIn("/interrupt", [path for _, path in mock.log])
 

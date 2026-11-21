@@ -109,6 +109,16 @@ class BuiltinGuardTests(unittest.TestCase):
             Image.new("RGB", (1152, 816)).save(odd)
             self.assertFalse(builtin_guard.verify(argparse.Namespace(job=old_path, output=odd))["aspect_ratio_pass"])
 
+    def test_expected_ratio_ignores_absurd_or_malformed_source_sizes(self) -> None:
+        """Found while probing: a source_size of 10**400 overflowed and crashed finalize/verify with a traceback."""
+        for bad in ([0, 100], [100, 0], [-5, 10], ["a", 1], [1], [1, 2, 3], None, "531x376", [True, True],
+                    [1.5, 2.0], [10**18, 1], [1, 10**18], [10**400, 1], {"w": 1}):
+            with self.subTest(source_size=bad):
+                job = {"target_aspect_ratio": "4:3", "ratio_basis": "source_image", "source_size": bad}
+                self.assertAlmostEqual(builtin_guard.expected_ratio(job), 4 / 3)
+        good = {"target_aspect_ratio": "4:3", "ratio_basis": "source_image", "source_size": [531, 376]}
+        self.assertAlmostEqual(builtin_guard.expected_ratio(good), 531 / 376)
+
     def test_multiple_references_and_mask_are_recorded(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

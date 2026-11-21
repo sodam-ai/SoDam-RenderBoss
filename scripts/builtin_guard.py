@@ -90,7 +90,8 @@ def expected_ratio(job: dict) -> float:
     """
     source = job.get("source_size")
     if (job.get("ratio_basis") == "source_image" and isinstance(source, list) and len(source) == 2
-            and all(isinstance(value, int) and not isinstance(value, bool) and value > 0 for value in source)):
+            and all(isinstance(value, int) and not isinstance(value, bool) and 0 < value <= 1_000_000
+                    for value in source)):
         return source[0] / source[1]
     return ratio_value(job["target_aspect_ratio"])
 
