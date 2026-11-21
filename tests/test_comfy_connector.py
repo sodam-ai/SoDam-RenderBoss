@@ -404,6 +404,37 @@ class RunJobTests(unittest.TestCase):
                 self.assertEqual(final.size, original.size)
                 self.assertEqual(final.convert("RGB").getpixel((800, 700)), original.getpixel((800, 700)))
 
+    def test_photo_with_an_odd_ratio_passes_finalize_end_to_end(self) -> None:
+        """Found in a live test: 531x376 (ratio 1.412) is ~6% from the nearest preset (4:3 = 1.333).
+
+        The edit keeps the photo's own proportions, so finalize must check against the photo, not the preset;
+        otherwise a perfectly good result is reported as an error after the 2-minute generation.
+        """
+        for size in ((531, 376), (1414, 1000), (1000, 1414)):
+            with self.subTest(size=size), tempfile.TemporaryDirectory() as folder, MockComfy() as mock:
+                root = Path(folder)
+                source = root / "building.png"
+                make_building(source, size)
+                job = prepare_job(root, image=source)
+                result = self.run_job(job, mock, seed=1, steps=4)
+                done = run_cli(RENDER_GUARD, "--finalize", "--job", job, "--output", result["raw_output"])
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                manifest = json.loads(done.stdout)
+                self.assertTrue(manifest["aspect_ratio_pass"])
+                self.assertEqual(manifest["errors"], [])
+
+    def test_explicit_ratio_that_an_edit_cannot_honour_is_still_flagged(self) -> None:
+        """The relaxation applies only to the automatic ratio: an explicit --aspect-ratio stays strict."""
+        with tempfile.TemporaryDirectory() as folder, MockComfy() as mock:
+            root = Path(folder)
+            source = root / "square.png"
+            make_building(source, (1000, 1000))
+            job = prepare_job(root, "--aspect-ratio", "16:9", image=source)
+            result = self.run_job(job, mock, seed=1, steps=4)
+            done = run_cli(RENDER_GUARD, "--finalize", "--job", job, "--output", result["raw_output"])
+            self.assertNotEqual(done.returncode, 0)
+            self.assertFalse(json.loads(done.stdout)["aspect_ratio_pass"])
+
     def test_reference_images_are_uploaded_and_wired(self) -> None:
         with tempfile.TemporaryDirectory() as folder, MockComfy() as mock:
             root = Path(folder)

@@ -82,6 +82,19 @@ def ratio_value(ratio: str) -> float:
     return width / height
 
 
+def expected_ratio(job: dict) -> float:
+    """Width/height the output is expected to have.
+
+    An automatic edit keeps the photo's own proportions (it is never cropped to a preset), so it is checked against
+    the photo. Everything else, and job files written before `ratio_basis` existed, is checked against the preset.
+    """
+    source = job.get("source_size")
+    if (job.get("ratio_basis") == "source_image" and isinstance(source, list) and len(source) == 2
+            and all(isinstance(value, int) and not isinstance(value, bool) and value > 0 for value in source)):
+        return source[0] / source[1]
+    return ratio_value(job["target_aspect_ratio"])
+
+
 def make_prompt(args: argparse.Namespace, ratio: str) -> str:
     if args.image:
         if not args.locked_subject or not (args.style or args.prompt):
@@ -148,6 +161,7 @@ def prepare(args: argparse.Namespace) -> dict:
     size = parse_pixel_size(getattr(args, "size", None))
     if size:
         validate_gpt_size(*size)
+    ratio_basis, source_size_in_job = "preset", None
     ratio = args.aspect_ratio
     if ratio != "auto":
         if size and nearest_ratio(*size) != ratio:
@@ -160,6 +174,7 @@ def prepare(args: argparse.Namespace) -> dict:
         source_size = dimensions(args.image[0])
         ratio = nearest_ratio(*source_size)
         selection_reason = f"nearest supported ratio to primary image {source_size[0]}x{source_size[1]}"
+        ratio_basis, source_size_in_job = "source_image", list(source_size)
     else:
         ratio = "16:9"
         selection_reason = "default text-to-image landscape 2K 16:9"
@@ -183,6 +198,8 @@ def prepare(args: argparse.Namespace) -> dict:
         "reference_size": list(OUTPUT_DIMENSIONS[args.resolution][ratio])
             if args.resolution in OUTPUT_DIMENSIONS else None,
         "geometry_selection_reason": selection_reason,
+        "ratio_basis": ratio_basis,
+        "source_size": source_size_in_job,
         "resolution_guaranteed": False,
         "prompt_file": str(prompt_path.resolve()),
         "review_status": "pending_generation",
@@ -205,7 +222,7 @@ def verify(args: argparse.Namespace) -> dict:
         raise ValueError(f"Output image does not exist: {args.output}")
     width, height = dimensions(args.output)
     target = job["target_aspect_ratio"]
-    ratio_ok = abs(math.log((width / height) / ratio_value(target))) <= 0.03
+    ratio_ok = abs(math.log((width / height) / expected_ratio(job))) <= 0.03
     result = {
         "job_file": str(args.job.resolve()),
         "output": str(args.output.resolve()),

@@ -62,6 +62,11 @@ class SkillTests(unittest.TestCase):
         # the confirmation must come before the --run step in the procedure
         self.assertLess(body.index("사용자에게 한 번 확인"), body.index("comfy_connector.py --run"))
 
+    def test_skill_says_edits_keep_the_photos_own_proportions(self) -> None:
+        """Claude once told a user an odd-ratio photo would be 'cropped to 4:3'; the skill must say otherwise."""
+        body = SKILL.read_text(encoding="utf-8")
+        self.assertIn("원본 사진의 가로세로 비율을 그대로 유지", body)
+
     def test_skill_allows_remote_comfyui_only_with_the_users_consent(self) -> None:
         """--allow-remote sends images over the network unencrypted: the skill must gate it on the user."""
         body = SKILL.read_text(encoding="utf-8")

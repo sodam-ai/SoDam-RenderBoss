@@ -73,6 +73,42 @@ class BuiltinGuardTests(unittest.TestCase):
             checked = builtin_guard.verify(argparse.Namespace(job=Path(result["job_file"]), output=image))
             self.assertFalse(checked["aspect_ratio_pass"])
 
+    def test_verify_accepts_an_edit_result_that_keeps_an_odd_photo_ratio(self) -> None:
+        """531x376 (1.412) is ~6% from the nearest preset 4:3: an automatic edit is checked against the photo."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "input.png"
+            Image.new("RGB", (531, 376)).save(source)
+            prepared = builtin_guard.prepare(args(root, image=[source], prompt="", style="daylight",
+                                                  locked_subject="Two floors"))
+            self.assertEqual(prepared["target_aspect_ratio"], "4:3")  # the preset label is unchanged
+            output = root / "output.png"
+            Image.new("RGB", (1152, 816)).save(output)
+            checked = builtin_guard.verify(argparse.Namespace(job=Path(prepared["job_file"]), output=output))
+            self.assertTrue(checked["aspect_ratio_pass"])
+
+    def test_verify_stays_strict_for_an_explicit_ratio_and_for_old_job_files(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "input.png"
+            Image.new("RGB", (1000, 1000)).save(source)
+            prepared = builtin_guard.prepare(args(root, image=[source], prompt="", style="daylight",
+                                                  locked_subject="Two floors", aspect_ratio="16:9"))
+            square = root / "square.png"
+            Image.new("RGB", (1000, 1000)).save(square)
+            checked = builtin_guard.verify(argparse.Namespace(job=Path(prepared["job_file"]), output=square))
+            self.assertFalse(checked["aspect_ratio_pass"])
+            # a job written before this fix has no ratio_basis: it must keep the old preset-based check
+            old = json.loads(Path(prepared["job_file"]).read_text(encoding="utf-8"))
+            old.pop("ratio_basis", None)
+            old.pop("source_size", None)
+            old["target_aspect_ratio"] = "4:3"
+            old_path = root / "old_job.json"
+            old_path.write_text(json.dumps(old), encoding="utf-8")
+            odd = root / "odd.png"
+            Image.new("RGB", (1152, 816)).save(odd)
+            self.assertFalse(builtin_guard.verify(argparse.Namespace(job=old_path, output=odd))["aspect_ratio_pass"])
+
     def test_multiple_references_and_mask_are_recorded(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
