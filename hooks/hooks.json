@@ -1,0 +1,16 @@
+{
+  "description": "SoDam RenderBoss: 건축 이미지 작업으로 보이는 말에만 한 줄 안내를 더합니다. 작업을 막거나 파일을 쓰지 않습니다.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/renderboss-hint.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
