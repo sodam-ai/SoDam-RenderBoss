@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -107,6 +108,46 @@ class MatchingTests(unittest.TestCase):
     def test_silent_inside_the_plugin_folder_itself(self) -> None:
         self.assertIsNone(hint_for("건물 외관 렌더링을 석양으로 바꿔줘", cwd=str(ROOT)))
         self.assertIsNone(hint_for("건물 외관 렌더링을 석양으로 바꿔줘", cwd=str(ROOT / "scripts")))
+
+    @unittest.skipUnless(os.name == "nt", "only Windows treats upper and lower case folder names as the same folder")
+    def test_silent_inside_the_plugin_folder_whatever_the_letter_case(self) -> None:
+        """Found by the independent Codex review: an upper-case spelling of the same Windows folder was not recognised."""
+        sentence = "건물 외관 렌더링을 석양으로 바꿔줘"
+        for cwd in (str(ROOT).upper(), str(ROOT).lower(), str(ROOT / "scripts").upper(),
+                    str(ROOT / "folder-that-does-not-exist-yet").upper()):
+            with self.subTest(cwd=cwd):
+                self.assertIsNone(hint_for(sentence, cwd=cwd))
+
+    def test_folders_next_to_or_above_the_plugin_folder_still_get_the_hint(self) -> None:
+        """The silent rule must not spill over: a look-alike sibling name and the parent folder are ordinary folders."""
+        sentence = "건물 외관 렌더링을 석양으로 바꿔줘"
+        for cwd in (str(ROOT) + "-copy", str(ROOT) + "2", str(ROOT.parent), str(ROOT.parent / "other-project")):
+            with self.subTest(cwd=cwd):
+                self.assertIsNotNone(hint_for(sentence, cwd=cwd))
+
+    @unittest.skipUnless(os.name == "nt", "case-sensitive folders are checked with a Windows file-system feature")
+    def test_folder_that_differs_only_by_case_is_another_folder_where_the_file_system_says_so(self) -> None:
+        """Second Codex review: folding every path to lower case merged two separate folders on a case-sensitive directory."""
+        sentence = "건물 외관 렌더링을 석양으로 바꿔줘"
+        with tempfile.TemporaryDirectory() as base:
+            enabled = subprocess.run(["fsutil", "file", "setCaseSensitiveInfo", base, "enable"],
+                                     capture_output=True, check=False)
+            if enabled.returncode != 0:
+                self.skipTest("this PC cannot make a case-sensitive folder")
+            plugin = Path(base) / "plug"
+            (plugin / "hooks").mkdir(parents=True)
+            (Path(base) / "PLUG").mkdir()
+            copied = plugin / "hooks" / "renderboss-hint.mjs"
+            shutil.copy(HOOK, copied)
+
+            def prints_hint(cwd: Path) -> bool:
+                done = subprocess.run([NODE, str(copied)], input=prompt_event(sentence, str(cwd)).encode("utf-8"),
+                                      capture_output=True, timeout=10, check=False)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                return bool(done.stdout.strip())
+
+            self.assertFalse(prints_hint(plugin))               # the plugin folder itself stays silent
+            self.assertTrue(prints_hint(Path(base) / "PLUG"))   # a separate folder is an ordinary folder
 
 
 @unittest.skipUnless(NODE, "node is required for hook tests")

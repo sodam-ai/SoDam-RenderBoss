@@ -309,6 +309,17 @@ class ModelPickTests(unittest.TestCase):
 
 
 class ClientTests(unittest.TestCase):
+    def test_error_summary_survives_unexpected_json_shapes(self) -> None:
+        """Found by the independent Codex review: a JSON body that was not the expected object crashed with AttributeError."""
+        for body in ("[]", '"x"', "123", "null", "true", '{"error": []}', '{"node_errors": []}',
+                     '{"node_errors": {"1": []}}', '{"node_errors": {"1": {"errors": [1]}}}',
+                     '{"node_errors": {"1": {"errors": "boom"}}}', "[" * 1000 + "]" * 1000):
+            with self.subTest(body=body):
+                self.assertIsInstance(cc.ComfyClient._summarise(body), str)
+        self.assertIn("bad prompt", cc.ComfyClient._summarise('{"error": {"message": "bad prompt"}}'))
+        self.assertIn("missing node", cc.ComfyClient._summarise(
+            '{"node_errors": {"7": {"errors": [{"message": "missing node", "details": "x"}]}}}'))
+
     def test_check_reports_version_and_devices_without_leaking_paths(self) -> None:
         with MockComfy() as mock:
             info = cc.ComfyClient(mock.base).check()
@@ -493,6 +504,16 @@ class RunJobTests(unittest.TestCase):
             with self.assertRaises(cc.ConnectorError) as raised:
                 self.run_job(job, mock)
             self.assertIn("validation", str(raised.exception).lower())
+
+    def test_non_finite_or_non_positive_timeout_is_rejected_before_anything_is_sent(self) -> None:
+        """Found by the independent Codex review: nan and inf passed the '> 0' check, so the wait never timed out."""
+        for value in (float("nan"), float("inf"), float("-inf"), 0.0, -1.0):
+            with self.subTest(timeout=value), tempfile.TemporaryDirectory() as folder, MockComfy() as mock:
+                job = prepare_job(Path(folder))
+                with self.assertRaises(ValueError):
+                    self.run_job(job, mock, timeout=value)
+                self.assertEqual(mock.log, [])  # nothing at all was sent to the server
+                self.assertEqual(mock.uploads, [])
 
     def test_execution_error_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as folder, MockComfy(history_error=True) as mock:

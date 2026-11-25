@@ -1,6 +1,7 @@
 // SoDam RenderBoss - UserPromptSubmit hint hook.
 // Adds ONE short hint line when the prompt looks like architectural image work.
 // It never blocks, never writes files, never starts programs, never uses the network, and always exits 0.
+import { realpathSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -98,8 +99,20 @@ async function main() {
 
   const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   if (typeof event.cwd === "string" && event.cwd) {
-    const here = resolve(event.cwd);
-    if (here === pluginRoot || here.startsWith(pluginRoot + sep)) return; // developing the plugin itself
+    // Ask the file system for each folder's real spelling (read-only): that settles upper/lower case on Windows
+    // without wrongly merging folders that differ only by case, and it follows junctions and symlinks.
+    // If a folder does not exist, fall back to a plain comparison (case-folded on Windows).
+    let here;
+    let root;
+    try {
+      here = realpathSync.native(resolve(event.cwd));
+      root = realpathSync.native(pluginRoot);
+    } catch {
+      const fold = (path) => (process.platform === "win32" ? path.toLowerCase() : path);
+      here = fold(resolve(event.cwd));
+      root = fold(pluginRoot);
+    }
+    if (here === root || here.startsWith(root + sep)) return; // developing the plugin itself
   }
   if (!looksLikeArchitecturalImageWork(event.prompt)) return;
 
