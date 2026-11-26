@@ -63,7 +63,7 @@ Claude runs `render_guard.py --prepare`, `comfy_connector.py --run`, `render_gua
 | New image (16:9) | About 128 s, 1792x1008 |
 | Edit with a reference image | About 130 s, completed normally |
 | Output proportions | Worked at the input's proportions (1672x941 -> 1392x784, 0.06 % difference) |
-| Automated tests | All 120 pass |
+| Automated tests | All 123 pass |
 
 ## Limits and cautions (please read)
 

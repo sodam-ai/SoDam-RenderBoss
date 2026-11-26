@@ -86,6 +86,24 @@ async function readStdin() {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+// True when `cwd` is the plugin folder or lies inside it (the plugin is being developed, so no hint is wanted).
+// The file system is asked for each folder's real spelling (read-only): that settles upper/lower case on Windows
+// without merging folders that differ only by case, and it follows junctions and symlinks.
+// If the file system cannot answer (missing folder, no permission), only identical spellings count as the same
+// folder: a wrong answer then costs one harmless extra hint line, so there is no guessing about letter case.
+export function isInsidePluginFolder(cwd, pluginRoot, realpath = realpathSync.native) {
+  let here;
+  let root;
+  try {
+    here = realpath(resolve(cwd));
+    root = realpath(resolve(pluginRoot));
+  } catch {
+    here = resolve(cwd);
+    root = resolve(pluginRoot);
+  }
+  return here === root || here.startsWith(root + sep);
+}
+
 async function main() {
   const raw = await readStdin();
   if (!raw) return;
@@ -97,24 +115,12 @@ async function main() {
   }
   if (!event || typeof event !== "object" || typeof event.prompt !== "string") return;
 
-  const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  if (typeof event.cwd === "string" && event.cwd) {
-    // Ask the file system for each folder's real spelling (read-only): that settles upper/lower case on Windows
-    // without wrongly merging folders that differ only by case, and it follows junctions and symlinks.
-    // If a folder does not exist, fall back to a plain comparison (case-folded on Windows).
-    let here;
-    let root;
-    try {
-      here = realpathSync.native(resolve(event.cwd));
-      root = realpathSync.native(pluginRoot);
-    } catch {
-      const fold = (path) => (process.platform === "win32" ? path.toLowerCase() : path);
-      here = fold(resolve(event.cwd));
-      root = fold(pluginRoot);
-    }
-    if (here === root || here.startsWith(root + sep)) return; // developing the plugin itself
-  }
+  // Decide from the text first (in memory, instant): prompts that are not about architectural images never
+  // touch the file system, so a slow folder (a network drive, say) cannot delay them.
   if (!looksLikeArchitecturalImageWork(event.prompt)) return;
+
+  const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  if (typeof event.cwd === "string" && event.cwd && isInsidePluginFolder(event.cwd, pluginRoot)) return;
 
   const hint = buildHint(resolve(pluginRoot, "scripts"));
   process.stdout.write(
@@ -124,6 +130,8 @@ async function main() {
 
 // Run only when executed as a hook (importing this file for tests must not read stdin).
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  // If the host stops reading our output (EPIPE), there is nothing to do: the hook still ends with exit code 0.
+  process.stdout.on("error", () => {});
   try {
     await main();
   } catch {
