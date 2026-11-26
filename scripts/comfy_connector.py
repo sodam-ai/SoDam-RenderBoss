@@ -187,7 +187,9 @@ class ComfyClient:
     def _summarise(text: str) -> str:
         try:
             payload = json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):  # not JSON, or nested so deeply that the parser gives up
+            return text[:300].replace("\n", " ")
+        if not isinstance(payload, dict):  # a server may answer with a list, a string or a number
             return text[:300].replace("\n", " ")
         parts = []
         error = payload.get("error")
@@ -195,9 +197,12 @@ class ComfyClient:
             parts.append(str(error.get("message") or error.get("type") or "error"))
         elif error:
             parts.append(str(error))
-        for node_id, info in list((payload.get("node_errors") or {}).items())[:5]:
-            for item in (info.get("errors") or [])[:2]:
-                parts.append(f"node {node_id}: {item.get('message')} {str(item.get('details') or '')[:120]}")
+        node_errors = payload.get("node_errors")
+        for node_id, info in (list(node_errors.items())[:5] if isinstance(node_errors, dict) else []):
+            errors = info.get("errors") if isinstance(info, dict) else None
+            for item in (errors[:2] if isinstance(errors, list) else []):
+                if isinstance(item, dict):
+                    parts.append(f"node {node_id}: {item.get('message')} {str(item.get('details') or '')[:120]}")
         return "; ".join(parts)[:600] or text[:300]
 
     def _json(self, method: str, path: str, payload: object = None, **kwargs: object) -> object:
@@ -354,8 +359,8 @@ def run_job(job_path: Path, client: ComfyClient, seed: int | None = None, steps:
         raise ValueError("--steps must be between 1 and 150")
     if seed is not None and not 0 <= seed < 2**32:
         raise ValueError("--seed must be between 0 and 4294967295")
-    if timeout <= 0:
-        raise ValueError("--timeout must be positive")
+    if not math.isfinite(timeout) or timeout <= 0:  # nan/inf would make the wait deadline never trigger
+        raise ValueError("--timeout must be positive and finite")
     job = load_job(job_path)
     if len(job["images"]) - 1 > MAX_REFERENCES and job["mode"] == "edit":
         raise ValueError(f"At most {MAX_REFERENCES} reference images are supported besides the primary image")

@@ -122,6 +122,15 @@ class ReadmeTests(unittest.TestCase):
                 self.assertIn("--allow-remote", body)
                 self.assertIn(warning, body)
 
+    def test_readmes_state_the_two_known_input_limits(self) -> None:
+        """The independent review left two inputs unrestricted on purpose (job file size, network-share paths)."""
+        for readme, share, size in (("README.md", "네트워크 공유", "크기를 미리 제한하지 않아"),
+                                    ("README.en.md", "network share", "is not limited before it is read")):
+            body = (ROOT / readme).read_text(encoding="utf-8")
+            with self.subTest(readme=readme):
+                self.assertIn(share, body)
+                self.assertIn(size, body)
+
     def test_html_readmes_are_in_sync_with_markdown(self) -> None:
         for markdown, page in (("README.md", "README.html"), ("README.en.md", "README.en.html")):
             title = (ROOT / markdown).read_text(encoding="utf-8").splitlines()[0].lstrip("# ").strip()

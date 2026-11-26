@@ -63,7 +63,7 @@ Claude runs `render_guard.py --prepare`, `comfy_connector.py --run`, `render_gua
 | New image (16:9) | About 128 s, 1792x1008 |
 | Edit with a reference image | About 130 s, completed normally |
 | Output proportions | Worked at the input's proportions (1672x941 -> 1392x784, 0.06 % difference) |
-| Automated tests | All 114 pass |
+| Automated tests | All 123 pass |
 
 ## Limits and cautions (please read)
 
@@ -73,6 +73,7 @@ Claude runs `render_guard.py --prepare`, `comfy_connector.py --run`, `render_gua
 - Job files (`*_job.json`, `*_manifest.json`) contain **local folder paths of this PC**. Check before sharing. Do not commit the `outputs/` folder.
 - The automatic hint can occasionally appear for non-image work (for example "AI for construction ..."). It is only a hint and can be ignored.
 - On a shared ComfyUI your job waits in the queue. On timeout only **your own item** is cancelled; no command that stops other people's jobs is used.
+- Job files and image paths are assumed to be **ones you made yourself on this PC**. The size of a job file is not limited before it is read, so a huge file can use a lot of memory, and a path on a network share (`\\server\...`) can make this PC connect to that server. Check job files someone else sent you, and network-share paths, before opening them.
 
 ## Troubleshooting
 

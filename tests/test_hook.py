@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -108,9 +109,111 @@ class MatchingTests(unittest.TestCase):
         self.assertIsNone(hint_for("건물 외관 렌더링을 석양으로 바꿔줘", cwd=str(ROOT)))
         self.assertIsNone(hint_for("건물 외관 렌더링을 석양으로 바꿔줘", cwd=str(ROOT / "scripts")))
 
+    @unittest.skipUnless(os.name == "nt", "only Windows treats upper and lower case folder names as the same folder")
+    def test_silent_inside_the_plugin_folder_whatever_the_letter_case(self) -> None:
+        """Found by the independent Codex review: an upper-case spelling of the same Windows folder was not recognised."""
+        sentence = "건물 외관 렌더링을 석양으로 바꿔줘"
+        for cwd in (str(ROOT).upper(), str(ROOT).lower(), str(ROOT / "scripts").upper()):
+            with self.subTest(cwd=cwd):
+                self.assertIsNone(hint_for(sentence, cwd=cwd))
+
+    def test_folders_next_to_or_above_the_plugin_folder_still_get_the_hint(self) -> None:
+        """The silent rule must not spill over: a look-alike sibling name and the parent folder are ordinary folders."""
+        sentence = "건물 외관 렌더링을 석양으로 바꿔줘"
+        for cwd in (str(ROOT) + "-copy", str(ROOT) + "2", str(ROOT.parent), str(ROOT.parent / "other-project")):
+            with self.subTest(cwd=cwd):
+                self.assertIsNotNone(hint_for(sentence, cwd=cwd))
+
+    @unittest.skipUnless(os.name == "nt", "case-sensitive folders are checked with a Windows file-system feature")
+    def test_folder_that_differs_only_by_case_is_another_folder_where_the_file_system_says_so(self) -> None:
+        """Second Codex review: folding every path to lower case merged two separate folders on a case-sensitive directory."""
+        sentence = "건물 외관 렌더링을 석양으로 바꿔줘"
+        with tempfile.TemporaryDirectory() as base:
+            try:
+                enabled = subprocess.run(["fsutil", "file", "setCaseSensitiveInfo", base, "enable"],
+                                         capture_output=True, timeout=15, check=False)
+            except (OSError, subprocess.TimeoutExpired):
+                self.skipTest("fsutil is not available or did not answer")
+            if enabled.returncode != 0:
+                self.skipTest("this PC cannot make a case-sensitive folder")
+            plugin = Path(base) / "plug"
+            (plugin / "hooks").mkdir(parents=True)
+            (Path(base) / "PLUG").mkdir()
+            copied = plugin / "hooks" / "renderboss-hint.mjs"
+            shutil.copy(HOOK, copied)
+
+            def prints_hint(cwd: Path) -> bool:
+                done = subprocess.run([NODE, str(copied)], input=prompt_event(sentence, str(cwd)).encode("utf-8"),
+                                      capture_output=True, timeout=10, check=False)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                return bool(done.stdout.strip())
+
+            self.assertFalse(prints_hint(plugin))               # the plugin folder itself stays silent
+            self.assertTrue(prints_hint(Path(base) / "PLUG"))   # a separate folder is an ordinary folder
+
+    def test_unrelated_prompts_never_ask_the_file_system_about_the_folder(self) -> None:
+        """Third Codex review: the real-path lookup ran before the keyword check, so a slow folder slowed every prompt.
+
+        A spy replaces fs.realpathSync.native and records every call, so this does not depend on any network.
+        """
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "lookups.txt"
+            spy = Path(folder) / "spy.cjs"
+            spy.write_text('const fs = require("node:fs");\nconst log = process.env.SPY_LOG;\n'
+                           'fs.realpathSync.native = (path) => {\n'
+                           '  fs.appendFileSync(log, String(path) + "\\n");\n'
+                           '  throw new Error("spy");\n};\n', encoding="utf-8")
+
+            def lookups(prompt: str) -> list[str]:
+                log.write_text("", encoding="utf-8")
+                done = subprocess.run([NODE, "--require", str(spy), str(HOOK)], input=prompt_event(prompt).encode("utf-8"),
+                                      env={**os.environ, "SPY_LOG": str(log)}, capture_output=True, timeout=15,
+                                      check=False)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                return log.read_text(encoding="utf-8").splitlines()
+
+            self.assertEqual(lookups("파이썬 함수 하나 만들어줘"), [])             # not about images: no lookup at all
+            self.assertEqual(lookups("이 건물 도면 DWG를 JSON으로 변환해줘"), [])   # excluded topic: no lookup either
+            self.assertGreater(len(lookups("건물 외관 렌더링을 석양으로 바꿔줘")), 0)  # the spy really is hit when it matters
+
+    def test_folder_check_never_guesses_about_letter_case_when_the_file_system_cannot_answer(self) -> None:
+        """Third Codex review: after a failed lookup, folding to lower case merged two folders that differ only by case."""
+        script = """
+import { isInsidePluginFolder as inside } from "__HOOK_URL__";
+const denied = () => { throw Object.assign(new Error("denied"), { code: "EACCES" }); };
+const lower = (path) => path.toLowerCase();   // pretends to be a case-insensitive file system
+const same = (path) => path;                  // pretends to be a case-sensitive file system
+console.log(JSON.stringify({
+  deniedSameSpelling: inside("/a/plug", "/a/plug", denied),
+  deniedInside: inside("/a/plug/sub", "/a/plug", denied),
+  deniedOnlyCaseDiffers: inside("/a/PLUG", "/a/plug", denied),
+  deniedLookalikeSibling: inside("/a/plug2", "/a/plug", denied),
+  insensitiveFileSystem: inside("/a/PLUG/sub", "/a/plug", lower),
+  sensitiveFileSystem: inside("/a/PLUG", "/a/plug", same),
+}));
+""".replace("__HOOK_URL__", HOOK.as_uri())
+        done = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, timeout=15, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout.decode("utf-8")),
+                         {"deniedSameSpelling": True, "deniedInside": True, "deniedOnlyCaseDiffers": False,
+                          "deniedLookalikeSibling": False, "insensitiveFileSystem": True,
+                          "sensitiveFileSystem": False})
+
 
 @unittest.skipUnless(NODE, "node is required for hook tests")
 class NeverBreaksTests(unittest.TestCase):
+    def test_exit_code_stays_zero_when_the_host_stops_reading_the_output(self) -> None:
+        """Third Codex review: closing the output pipe early made the hook die with EPIPE and exit code 1."""
+        process = subprocess.Popen([NODE, str(HOOK)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE)
+        process.stdout.close()
+        process.stdin.write(prompt_event("건물 외관 렌더링을 석양으로 바꿔줘").encode("utf-8"))
+        process.stdin.close()
+        exit_code = process.wait(timeout=10)   # wait first: reading stderr first could outlast the time limit
+        errors = process.stderr.read()
+        process.stderr.close()
+        self.assertEqual(exit_code, 0, errors)
+
     def assert_silent_success(self, stdin: bytes | str) -> None:
         done = run_hook(stdin)
         self.assertEqual(done.returncode, 0, done.stderr)
