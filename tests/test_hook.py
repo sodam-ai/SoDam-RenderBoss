@@ -151,12 +151,30 @@ class MatchingTests(unittest.TestCase):
             self.assertFalse(prints_hint(plugin))               # the plugin folder itself stays silent
             self.assertTrue(prints_hint(Path(base) / "PLUG"))   # a separate folder is an ordinary folder
 
-    @unittest.skipUnless(os.name == "nt", "UNC network paths are a Windows matter")
-    def test_unrelated_prompts_never_wait_for_a_slow_folder_lookup(self) -> None:
-        """Third Codex review: the real-path lookup ran before the keyword check, so a slow network path slowed every prompt."""
-        done = run_hook(prompt_event("파이썬 함수 하나 만들어줘", cwd=r"\\192.0.2.1\renderboss-share"), timeout=3)
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout.strip(), b"")
+    def test_unrelated_prompts_never_ask_the_file_system_about_the_folder(self) -> None:
+        """Third Codex review: the real-path lookup ran before the keyword check, so a slow folder slowed every prompt.
+
+        A spy replaces fs.realpathSync.native and records every call, so this does not depend on any network.
+        """
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "lookups.txt"
+            spy = Path(folder) / "spy.cjs"
+            spy.write_text('const fs = require("node:fs");\nconst log = process.env.SPY_LOG;\n'
+                           'fs.realpathSync.native = (path) => {\n'
+                           '  fs.appendFileSync(log, String(path) + "\\n");\n'
+                           '  throw new Error("spy");\n};\n', encoding="utf-8")
+
+            def lookups(prompt: str) -> list[str]:
+                log.write_text("", encoding="utf-8")
+                done = subprocess.run([NODE, "--require", str(spy), str(HOOK)], input=prompt_event(prompt).encode("utf-8"),
+                                      env={**os.environ, "SPY_LOG": str(log)}, capture_output=True, timeout=15,
+                                      check=False)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                return log.read_text(encoding="utf-8").splitlines()
+
+            self.assertEqual(lookups("파이썬 함수 하나 만들어줘"), [])             # not about images: no lookup at all
+            self.assertEqual(lookups("이 건물 도면 DWG를 JSON으로 변환해줘"), [])   # excluded topic: no lookup either
+            self.assertGreater(len(lookups("건물 외관 렌더링을 석양으로 바꿔줘")), 0)  # the spy really is hit when it matters
 
     def test_folder_check_never_guesses_about_letter_case_when_the_file_system_cannot_answer(self) -> None:
         """Third Codex review: after a failed lookup, folding to lower case merged two folders that differ only by case."""
@@ -191,9 +209,10 @@ class NeverBreaksTests(unittest.TestCase):
         process.stdout.close()
         process.stdin.write(prompt_event("건물 외관 렌더링을 석양으로 바꿔줘").encode("utf-8"))
         process.stdin.close()
+        exit_code = process.wait(timeout=10)   # wait first: reading stderr first could outlast the time limit
         errors = process.stderr.read()
         process.stderr.close()
-        self.assertEqual(process.wait(timeout=10), 0, errors)
+        self.assertEqual(exit_code, 0, errors)
 
     def assert_silent_success(self, stdin: bytes | str) -> None:
         done = run_hook(stdin)
