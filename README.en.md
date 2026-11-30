@@ -4,7 +4,7 @@
 
 **A Claude Code plugin that creates and edits building, architecture and interior images with ComfyUI on your own PC, while keeping everything you did not ask to change pixel-for-pixel identical to the original.** No image-generation API key is needed; images come from your local ComfyUI (Qwen-Image).
 
-> Status: **0.1.1.** The repository is private. The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.1.2.** The repository is private. The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 ## What it does
 
