@@ -108,7 +108,7 @@ def prepare(args: argparse.Namespace) -> dict:
 
 
 def finalize(args: argparse.Namespace) -> dict:
-    job = json.loads(args.job.read_text(encoding="utf-8"))
+    job = builtin_guard.parse_job(args.job.read_text(encoding="utf-8"))
     if not isinstance(job, dict):
         raise TypeError("Job file must contain a JSON object")
     for field in ("mode", "images", "mask_reference", "target_aspect_ratio",

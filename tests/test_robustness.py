@@ -12,12 +12,17 @@ import unittest
 import zlib
 from pathlib import Path
 from typing import ClassVar
+from unittest.mock import patch
 
 from PIL import Image
+
+from scripts import builtin_guard, comfy_connector
+from tests.test_comfy_connector import MODELS, MockComfy
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 RENDER_GUARD = SCRIPTS / "render_guard.py"
 BUILTIN_GUARD = SCRIPTS / "builtin_guard.py"
+CONNECTOR = SCRIPTS / "comfy_connector.py"
 
 
 def _chunk(kind: bytes, data: bytes) -> bytes:
@@ -75,6 +80,178 @@ class CleanFailureTests(unittest.TestCase):
                     job.write_text(content, encoding="utf-8")
                     self.assert_clean_failure(run(BUILTIN_GUARD, "--verify", "--job", job,
                                                   "--output", output))
+
+    def test_deeply_nested_job_file_is_rejected_cleanly(self) -> None:
+        # RecursionError is not a ValueError, so the JSON parser giving up used to escape as a traceback.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            output = root / "result.png"
+            Image.new("RGB", (160, 90), "gray").save(output)
+            job = root / "deep_job.json"
+            job.write_text("[" * 100_000 + "]" * 100_000, encoding="utf-8")
+            for script, args in ((RENDER_GUARD, ("--finalize", "--job", job, "--output", output)),
+                                 (BUILTIN_GUARD, ("--verify", "--job", job, "--output", output)),
+                                 (CONNECTOR, ("--run", "--job", job))):
+                with self.subTest(script=script.name):
+                    process = run(script, *args)
+                    self.assert_clean_failure(process)
+                    self.assertIn("nested too deeply", process.stderr)
+
+    def test_deeply_nested_server_answer_is_reported_not_raised(self) -> None:
+        deep = b"[" * 100_000 + b"]" * 100_000
+        client = comfy_connector.ComfyClient("http://127.0.0.1:8188")
+        client._call = lambda *args, **kwargs: deep  # no network: only the parsing of the answer is under test
+        with self.subTest(answer="system_stats"), self.assertRaisesRegex(
+                comfy_connector.ConnectorError, "nested too deeply"):
+            client.check()
+        with self.subTest(answer="upload"), self.assertRaisesRegex(
+                comfy_connector.ConnectorError, "nested too deeply"):
+            client.upload(b"png")
+
+    def test_valid_but_too_deep_server_answer_is_not_called_invalid_json(self) -> None:
+        client = comfy_connector.ComfyClient("http://127.0.0.1:8188")
+        client._call = lambda *args, **kwargs: b"[" * 501 + b"]" * 501
+        with self.assertRaises(comfy_connector.ConnectorError) as caught:
+            client.check()
+        self.assertIn("nested too deeply", str(caught.exception))
+        self.assertNotIn("is not JSON", str(caught.exception))
+
+    def test_unused_deep_metadata_does_not_lose_a_finished_image(self) -> None:
+        # The generation is already paid for at this point: metadata nobody reads must not discard it.
+        image = {"filename": "a.png", "subfolder": "", "type": "temp"}
+        meta = "[" * 300 + "]" * 300
+        answer = ('{"pid-1": {"outputs": {"30": {"images": [' + json.dumps(image) + ']}}, "meta": ' + meta + "}}")
+        client = comfy_connector.ComfyClient("http://127.0.0.1:8188")
+        client._call = lambda *args, **kwargs: answer.encode()
+        self.assertEqual(client.wait("pid-1", timeout=5), image)
+
+    def test_parsable_but_deep_job_file_is_rejected_before_anything_is_sent(self) -> None:
+        # Each Python version can read deeper than it can write back, so a job that parses could still
+        # crash on save -- in --run that happened after the generation had already been submitted.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.png"
+            Image.new("RGB", (64, 48), "gray").save(source)
+            prepared = run(RENDER_GUARD, "--prepare", "--image", source, "--prompt", "p",
+                           "--locked-subject", "b", "--out-dir", root / "out", "--no-install")
+            self.assertEqual(prepared.returncode, 0, prepared.stderr)
+            job = Path(json.loads(prepared.stdout)["job_file"])
+            original = job.read_text(encoding="utf-8").rstrip()
+            for depth in (600, 1_200, 2_900, 16_200):  # 1_200 and 16_200 sit in the 3.12 and 3.14 gaps
+                job.write_text(original[:-1] + ', "extra": ' + "[" * depth + "]" * depth + "}", encoding="utf-8")
+                with self.subTest(depth=depth), MockComfy() as mock:
+                    process = run(CONNECTOR, "--run", "--job", job, "--comfy-url", mock.base, "--timeout", 30)
+                    self.assert_clean_failure(process)
+                    self.assertIn("nested too deeply", process.stderr)
+                    self.assertEqual(mock.log, [], "nothing may be sent for a rejected job")
+
+    def test_job_text_that_cannot_be_saved_is_rejected_before_any_work(self) -> None:
+        # A lone surrogate parses fine but cannot be written as UTF-8. It used to fail only when the job or
+        # manifest was saved: after the generation was submitted, or after the final image was written.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.png"
+            Image.new("RGB", (64, 48), "gray").save(source)
+            prepared = run(RENDER_GUARD, "--prepare", "--image", source, "--prompt", "p",
+                           "--locked-subject", "b", "--out-dir", root / "out", "--no-install")
+            self.assertEqual(prepared.returncode, 0, prepared.stderr)
+            job = Path(json.loads(prepared.stdout)["job_file"])
+            original = job.read_text(encoding="utf-8").rstrip()
+            before = sorted(path.name for path in (root / "out").iterdir())
+            for field in ('"engine": "\\ud800"', '"extra": {"\\udfff": 1}'):
+                job.write_text(original[:-1] + ", " + field + "}", encoding="utf-8")
+                with MockComfy() as mock:
+                    attempts = {  # --run goes last: when it succeeds it rewrites the job the others would read
+                        "finalize": run(RENDER_GUARD, "--finalize", "--job", job, "--output", source),
+                        "verify": run(BUILTIN_GUARD, "--verify", "--job", job, "--output", source),
+                        "run": run(CONNECTOR, "--run", "--job", job, "--comfy-url", mock.base, "--timeout", 30),
+                    }
+                    for name, process in attempts.items():
+                        with self.subTest(field=field, command=name):
+                            self.assert_clean_failure(process)
+                            self.assertIn("cannot be saved as UTF-8", process.stderr)
+                    self.assertEqual(mock.log, [], "nothing may be sent for a rejected job")
+                    self.assertEqual(sorted(path.name for path in (root / "out").iterdir()), before)
+
+    def test_paired_surrogates_are_ordinary_text(self) -> None:
+        self.assertEqual(builtin_guard.parse_job('{"name": "\\ud83c\\udfe0"}'), {"name": chr(0x1F3E0)})
+
+    def test_unsavable_server_text_does_not_lose_a_finished_image(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            prepared = run(RENDER_GUARD, "--prepare", "--prompt", "p", "--out-dir", root / "out",
+                           "--aspect-ratio", "16:9", "--no-install")
+            self.assertEqual(prepared.returncode, 0, prepared.stderr)
+            job = Path(json.loads(prepared.stdout)["job_file"])
+            with MockComfy(version="0.39.0\ud800") as mock:
+                process = run(CONNECTOR, "--run", "--job", job, "--comfy-url", mock.base, "--timeout", 30)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            saved = json.loads(job.read_text(encoding="utf-8"))
+            self.assertEqual(saved["review_status"], "generated_pending_finalize")
+            self.assertIn("ComfyUI 0.39.0?", saved["engine"])
+
+    def test_nothing_is_needed_from_the_server_after_the_image_is_downloaded(self) -> None:
+        # A second status request after the raw image was saved could fail (server closed, bad answer) and
+        # leave the job unrecorded, with the existing raw image blocking every retry.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            prepared = run(RENDER_GUARD, "--prepare", "--prompt", "p", "--out-dir", root / "out",
+                           "--aspect-ratio", "16:9", "--no-install")
+            self.assertEqual(prepared.returncode, 0, prepared.stderr)
+            job = Path(json.loads(prepared.stdout)["job_file"])
+            with MockComfy() as mock:
+                client = comfy_connector.ComfyClient(mock.base)
+                real_call, downloaded = client._call, []
+
+                def gone_after_download(method: str, path: str, *args: object, **kwargs: object) -> bytes:
+                    if downloaded:
+                        raise comfy_connector.ComfyOffline("server closed")
+                    data = real_call(method, path, *args, **kwargs)
+                    if path.startswith("/view"):
+                        downloaded.append(path)
+                    return data
+
+                client._call = gone_after_download
+                result = comfy_connector.run_job(job, client, timeout=30)
+            saved = json.loads(job.read_text(encoding="utf-8"))
+            self.assertEqual(saved["review_status"], "generated_pending_finalize")
+            self.assertIn("ComfyUI 0.39.0 / ", saved["engine"])
+            self.assertTrue(Path(result["raw_output"]).is_file())
+
+    def test_unsavable_model_name_does_not_lose_a_finished_image(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            prepared = run(RENDER_GUARD, "--prepare", "--prompt", "p", "--out-dir", root / "out",
+                           "--aspect-ratio", "16:9", "--no-install")
+            self.assertEqual(prepared.returncode, 0, prepared.stderr)
+            job = Path(json.loads(prepared.stdout)["job_file"])
+            models = {"UnetLoaderGGUF": ("unet_name", ["qwen-image-2512-Q6_K\ud800.gguf"])}
+            with patch.dict(MODELS, models), MockComfy() as mock:
+                process = run(CONNECTOR, "--run", "--job", job, "--comfy-url", mock.base, "--timeout", 30)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            saved = json.loads(job.read_text(encoding="utf-8"))
+            self.assertEqual(saved["generation"]["unet"], "qwen-image-2512-Q6_K?.gguf")
+            self.assertIn("qwen-image-2512-Q6_K?.gguf", saved["engine"])
+
+    def test_nesting_limit_boundary(self) -> None:
+        limit = builtin_guard.MAX_JSON_DEPTH
+        self.assertEqual(limit, 500)  # pinned: Python 3.12 stops writing indented JSON at about 990 levels
+        for opening, closing in (("[", "]"), ('{"k":', "}")):
+            with self.subTest(container=opening):
+                inner = "[]" if opening == "[" else "{}"
+                allowed = opening * (limit - 1) + inner + closing * (limit - 1)
+                builtin_guard.parse_json(allowed, "Test data")
+                with self.assertRaisesRegex(ValueError, "nested too deeply"):
+                    builtin_guard.parse_json(opening + allowed + closing, "Test data")
+        self.assertEqual(builtin_guard.parse_json('"text"', "Test data"), "text")
+        wide = "[" + ",".join(["[1]"] * 5_000) + "]"  # many siblings are not depth
+        self.assertEqual(len(builtin_guard.parse_json(wide, "Test data")), 5_000)
+
+    def test_deep_server_error_detail_is_summarised_as_text(self) -> None:
+        detail = '{"error": ' + "[" * 990 + "]" * 990 + "}"
+        summary = comfy_connector.ComfyClient._summarise(detail)
+        self.assertTrue(summary.startswith('{"error": [['), summary[:40])
+        self.assertLessEqual(len(summary), 600)
 
     def test_builtin_verify_rejects_oversized_output_cleanly(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

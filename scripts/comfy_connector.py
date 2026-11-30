@@ -186,8 +186,8 @@ class ComfyClient:
     @staticmethod
     def _summarise(text: str) -> str:
         try:
-            payload = json.loads(text)
-        except (ValueError, RecursionError):  # not JSON, or nested so deeply that the parser gives up
+            payload = builtin_guard.parse_json(text, "The error detail")
+        except ValueError:  # not JSON, or nested too deeply
             return text[:300].replace("\n", " ")
         if not isinstance(payload, dict):  # a server may answer with a list, a string or a number
             return text[:300].replace("\n", " ")
@@ -210,7 +210,9 @@ class ComfyClient:
         headers = {"Content-Type": "application/json"} if body is not None else {}
         data = self._call(method, path, body, headers, **kwargs)
         try:
-            return json.loads(data)
+            return builtin_guard.parse_json(data, "The server answer")
+        except builtin_guard.RefusedJSON as exc:
+            raise ConnectorError(f"ComfyUI answer for {path} was refused: {exc}") from exc
         except ValueError as exc:
             raise ConnectorError(f"ComfyUI answer for {path} is not JSON; is this really ComfyUI?") from exc
 
@@ -246,8 +248,10 @@ class ComfyClient:
         data = self._call("POST", "/upload/image", b"".join(parts),
                           {"Content-Type": f"multipart/form-data; boundary={boundary}"}, timeout=120)
         try:
-            answer = json.loads(data)
+            answer = builtin_guard.parse_json(data, "The server answer")
             stored, folder = answer["name"], answer.get("subfolder", "")
+        except builtin_guard.RefusedJSON as exc:
+            raise ConnectorError(f"ComfyUI upload answer was refused: {exc}") from exc
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             raise ConnectorError("ComfyUI upload answer was not understood") from exc
         if not isinstance(stored, str) or not stored:
@@ -319,8 +323,13 @@ def _png_bytes(path: Path, size: tuple[int, int]) -> bytes:
     return buffer.getvalue()
 
 
+def _savable(text: str) -> str:
+    """Server text goes into the job file; a character UTF-8 cannot hold must not lose the finished image."""
+    return text.encode("utf-8", "replace").decode("utf-8")
+
+
 def load_job(job_path: Path) -> dict:
-    job = json.loads(Path(job_path).read_text(encoding="utf-8"))
+    job = builtin_guard.parse_job(Path(job_path).read_text(encoding="utf-8"))
     if not isinstance(job, dict):
         raise TypeError("Job file must contain a JSON object")
     for field in ("mode", "images", "target_aspect_ratio", "prompt_file"):
@@ -384,7 +393,7 @@ def run_job(job_path: Path, client: ComfyClient, seed: int | None = None, steps:
         working = fit_size(ratio_w, ratio_h, area=GENERATE_AREA)
     unet_needles = ["qwen-image-edit-2511", ".gguf"] if edit else ["qwen-image-2512", ".gguf"]
     started = time.monotonic()
-    client.check()
+    version = client.check()["comfyui_version"]
     chosen_unet = pick_model(client.list_choices("UnetLoaderGGUF", "unet_name"), unet_needles,
                              "Qwen image model", unet)
     values = {
@@ -421,11 +430,10 @@ def run_job(job_path: Path, client: ComfyClient, seed: int | None = None, steps:
         raise ConnectorError(f"ComfyUI returned {raw_size[0]}x{raw_size[1]}, which "
                              "does not match the requested proportions "
                              f"{working[0]}x{working[1]}; nothing was saved")
-    _write_atomic(raw_path, data)
-    version = client.check()["comfyui_version"]
-    job["engine"] = f"ComfyUI {version} / {chosen_unet}"
+    _write_atomic(raw_path, data)  # from here on nothing may depend on the server: a failure would block retries
+    job["engine"] = _savable(f"ComfyUI {version} / {chosen_unet}")
     job["generation"] = {"backend": "comfyui", "workflow": "qwen-image-edit-2511" if edit else "qwen-image-2512",
-                         "unet": chosen_unet, "seed": values["seed"], "steps": steps,
+                         "unet": _savable(chosen_unet), "seed": values["seed"], "steps": steps,
                          "working_size": list(working), "raw_output": str(raw_path.resolve()),
                          "elapsed_seconds": round(time.monotonic() - started, 1)}
     job["review_status"] = "generated_pending_finalize"

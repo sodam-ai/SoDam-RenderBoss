@@ -69,7 +69,8 @@ class MockComfy:
                     if mock.options.get("bad_stats"):
                         self.reply(200, raw=b"<html>not comfy</html>")
                     else:
-                        self.reply(200, {"system": {"comfyui_version": "0.39.0", "argv": ["secret-path"]},
+                        self.reply(200, {"system": {"comfyui_version": mock.options.get("version", "0.39.0"),
+                                                    "argv": ["secret-path"]},
                                          "devices": [{"name": "cuda:0 RTX 4090", "type": "cuda"}]})
                 elif url.path.startswith("/object_info/"):
                     node = url.path.rsplit("/", 1)[1]
