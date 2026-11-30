@@ -23,6 +23,9 @@ OUTPUT_DIMENSIONS = {
            "5:4": (2304, 1856), "9:16": (1536, 2752), "16:9": (2752, 1536),
            "21:9": (3168, 1344)},
 }
+# Job files and ComfyUI answers are normally only a few levels deep. The limit leaves them plenty of room and
+# stays well below what Python can write back (3.12 stops at about 990 levels of indented JSON).
+MAX_JSON_DEPTH = 500
 
 
 def emit_json(result: dict) -> None:
@@ -38,6 +41,47 @@ def emit_json(result: dict) -> None:
     except (UnicodeEncodeError, LookupError):
         text = json.dumps(result, ensure_ascii=True, indent=2)
     print(text)
+
+
+class RefusedJSON(ValueError):
+    """JSON that is not malformed but that this tool refuses to process; the message says why."""
+
+
+def parse_json(text: str | bytes, what: str) -> object:
+    """json.loads, but excessive nesting is an ordinary bad-input ValueError.
+
+    RecursionError is not a ValueError and would escape as a traceback. Every Python version can also read
+    deeper than it can write back, so a fixed limit rejects such data here, before any work depends on it.
+    """
+    too_deep = f"{what} is nested too deeply to read"
+    try:
+        value = json.loads(text)
+    except RecursionError as exc:
+        raise RefusedJSON(too_deep) from exc
+    level = [value] if isinstance(value, (dict, list)) else []
+    depth = 0
+    while level:  # one level at a time, not recursion: checking the depth must not hit the same limit
+        depth += 1
+        if depth > MAX_JSON_DEPTH:
+            raise RefusedJSON(too_deep)
+        level = [child for item in level for child in (item.values() if isinstance(item, dict) else item)
+                 if isinstance(child, (dict, list))]
+    return value
+
+
+def parse_job(text: str) -> object:
+    """Read a job file that will be copied or saved again, so it must also be writable as UTF-8.
+
+    A lone surrogate escape parses fine but cannot be saved. Found only at save time, that would be after
+    the generation was submitted or after the final image was written.
+    """
+    job = parse_json(text, "Job file")
+    try:
+        json.dumps(job, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise RefusedJSON("Job file contains text that cannot be saved as UTF-8 "
+                          "(a lone surrogate such as \\ud800)") from exc
+    return job
 
 
 def parse_pixel_size(value: str | None) -> tuple[int, int] | None:
@@ -211,7 +255,7 @@ def prepare(args: argparse.Namespace) -> dict:
 
 
 def verify(args: argparse.Namespace) -> dict:
-    job = json.loads(args.job.read_text(encoding="utf-8"))
+    job = parse_job(args.job.read_text(encoding="utf-8"))
     if not isinstance(job, dict):
         raise TypeError("Job file must contain a JSON object")
     for field in ("target_aspect_ratio", "requested_resolution"):

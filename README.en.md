@@ -4,7 +4,7 @@
 
 **A Claude Code plugin that creates and edits building, architecture and interior images with ComfyUI on your own PC, while keeping everything you did not ask to change pixel-for-pixel identical to the original.** No image-generation API key is needed; images come from your local ComfyUI (Qwen-Image).
 
-> Status: **0.1.0 (first version).** The repository is private. The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.1.1.** The repository is private. The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 ## What it does
 
@@ -63,7 +63,7 @@ Claude runs `render_guard.py --prepare`, `comfy_connector.py --run`, `render_gua
 | New image (16:9) | About 128 s, 1792x1008 |
 | Edit with a reference image | About 130 s, completed normally |
 | Output proportions | Worked at the input's proportions (1672x941 -> 1392x784, 0.06 % difference) |
-| Automated tests | All 123 pass |
+| Automated tests | All 135 pass |
 
 ## Limits and cautions (please read)
 
