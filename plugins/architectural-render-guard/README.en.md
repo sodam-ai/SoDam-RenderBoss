@@ -1,6 +1,6 @@
 # SoDam-RenderBoss-Codex — Codex Built-in Image Edition
 
-> Documentation date: 2026-09-27 · Plugin version: `0.2.0+codex.20260926162227` · Project-folder nickname: `SoDam-RenderBoss-Codex`
+> Documentation date: 2026-09-27 · Plugin version: `0.2.1+codex.20261201145921` · Project-folder nickname: `SoDam-RenderBoss-Codex`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 

@@ -7,6 +7,7 @@ import argparse
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -22,6 +23,67 @@ OUTPUT_DIMENSIONS = {
            "5:4": (2304, 1856), "9:16": (1536, 2752), "16:9": (2752, 1536),
            "21:9": (3168, 1344)},
 }
+
+
+# Job files are normally only a few levels deep. The limit leaves them plenty of room and stays well below
+# what Python can write back (3.12 stops at about 990 levels of indented JSON).
+MAX_JSON_DEPTH = 500
+
+
+def emit_json(result: dict) -> None:
+    """Print a result as JSON without crashing on consoles that cannot show some characters.
+
+    A Korean Windows console is cp949; a folder name with an emoji would otherwise raise
+    UnicodeEncodeError *after* the work is already done. Fall back to ASCII-escaped (still valid) JSON.
+    """
+    text = json.dumps(result, ensure_ascii=False, indent=2)
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    try:
+        text.encode(encoding)
+    except (UnicodeEncodeError, LookupError):
+        text = json.dumps(result, ensure_ascii=True, indent=2)
+    print(text)
+
+
+class RefusedJSON(ValueError):
+    """JSON that is not malformed but that this tool refuses to process; the message says why."""
+
+
+def parse_json(text: str | bytes, what: str) -> object:
+    """json.loads, but excessive nesting is an ordinary bad-input ValueError.
+
+    RecursionError is not a ValueError and would escape as a traceback. Every Python version can also read
+    deeper than it can write back, so a fixed limit rejects such data here, before any work depends on it.
+    """
+    too_deep = f"{what} is nested too deeply to read"
+    try:
+        value = json.loads(text)
+    except RecursionError as exc:
+        raise RefusedJSON(too_deep) from exc
+    level = [value] if isinstance(value, (dict, list)) else []
+    depth = 0
+    while level:  # one level at a time, not recursion: checking the depth must not hit the same limit
+        depth += 1
+        if depth > MAX_JSON_DEPTH:
+            raise RefusedJSON(too_deep)
+        level = [child for item in level for child in (item.values() if isinstance(item, dict) else item)
+                 if isinstance(child, (dict, list))]
+    return value
+
+
+def parse_job(text: str) -> object:
+    """Read a job file whose values are saved again, so it must also be writable as UTF-8.
+
+    A lone surrogate escape parses fine but cannot be saved. Found only at save time, that would be after
+    the final image was written, leaving a half result that blocks every retry.
+    """
+    job = parse_json(text, "Job file")
+    try:
+        json.dumps(job, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise RefusedJSON("Job file contains text that cannot be saved as UTF-8 "
+                          "(a lone surrogate such as \\ud800)") from exc
+    return job
 
 
 def parse_pixel_size(value: str | None) -> tuple[int, int] | None:
@@ -177,7 +239,16 @@ def prepare(args: argparse.Namespace) -> dict:
 
 
 def verify(args: argparse.Namespace) -> dict:
-    job = json.loads(args.job.read_text(encoding="utf-8"))
+    job = parse_job(args.job.read_text(encoding="utf-8"))
+    if not isinstance(job, dict):
+        raise TypeError("Job file must contain a JSON object")
+    for field in ("target_aspect_ratio", "requested_resolution"):
+        if field not in job:
+            raise ValueError(f"Job file is missing required field: {field}")
+    if job["target_aspect_ratio"] not in RATIOS:
+        raise ValueError("Job file has an invalid target aspect ratio")
+    if job["requested_resolution"] not in ("native", "1K", "2K"):
+        raise ValueError("Job file has an invalid requested resolution")
     if not args.output.is_file():
         raise ValueError(f"Output image does not exist: {args.output}")
     width, height = dimensions(args.output)
@@ -231,9 +302,10 @@ def main() -> int:
             if not args.job or not args.output:
                 raise ValueError("--verify requires --job and --output")
             result = verify(args)
-    except (ValueError, OSError, json.JSONDecodeError) as exc:
+    except (ValueError, OSError, TypeError, json.JSONDecodeError,
+            Image.DecompressionBombError) as exc:
         parser.error(str(exc))
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    emit_json(result)
     return 0 if result.get("aspect_ratio_pass", True) else 2
 
 

@@ -8,6 +8,7 @@ contacts an image API, reads API keys, or invokes Gemini.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.util
 import json
 import math
@@ -34,11 +35,11 @@ PREVIEW_EDGE = 960
 PREVIEW_QUALITY = 72
 
 
-def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int) -> Path:
+def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claimed: bool = False) -> Path:
     if edge < 128 or not 20 <= quality <= 95:
         raise ValueError("Preview edge must be >= 128 and JPEG quality must be 20..95")
     destination = out_dir / "_previews" / f"{name}_preview.jpg"
-    if destination.exists():
+    if destination.exists() and not claimed:
         raise ValueError(f"Preview already exists: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(path) as file:
@@ -52,6 +53,33 @@ def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int) -> Pa
             image = image.convert("RGB")
         image.save(destination, "JPEG", quality=quality, optimize=True)
     return destination.resolve()
+
+
+@contextlib.contextmanager
+def claimed_outputs(claim: list):
+    """Take the output files exclusively before writing them; if the block does not finish, remove only
+    what this run took, so the same job can be retried.
+
+    Each path in `claim` is created with "only if absent", so a file (or link) that appeared meanwhile, for
+    example from a second finalize of the same job, is refused and never touched. The first path acts as the
+    lock for the job, which is why it is removed last.
+    """
+    mine = []
+    try:
+        for path in claim:
+            try:
+                path.open("xb").close()
+            except FileExistsError as exc:
+                raise ValueError("Output, manifest or preview already exists; use a new --attempt") from exc
+            mine.append(path)
+        yield
+    except BaseException:
+        for path in reversed(mine):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                print(f"warning: could not remove {path}; delete it before retrying", file=sys.stderr)
+        raise
 
 
 def validate_mask(mask: Path, primary: Path) -> None:
@@ -107,7 +135,7 @@ def prepare(args: argparse.Namespace) -> dict:
 
 
 def finalize(args: argparse.Namespace) -> dict:
-    job = json.loads(args.job.read_text(encoding="utf-8"))
+    job = builtin_guard.parse_job(args.job.read_text(encoding="utf-8"))
     if not isinstance(job, dict):
         raise TypeError("Job file must contain a JSON object")
     for field in ("mode", "images", "mask_reference", "target_aspect_ratio",
@@ -171,47 +199,51 @@ def finalize(args: argparse.Namespace) -> dict:
         generated = generated.resize(primary.size, Image.Resampling.LANCZOS)
         generated = Image.composite(generated, primary, ImageOps.invert(alpha))
         mask_applied = True
-    generated.save(destination, "PNG")
-    width, height = generated.size
-    ratio = job["target_aspect_ratio"]
-    ratio_pass = abs(math.log((width / height) / builtin_guard.ratio_value(ratio))) <= 0.03
-    size_pass = list(raw_size) == requested_size if requested_size else None
-    result_preview = None
-    preview_error = None
     if not args.no_preview:
-        try:
-            result_preview = preview(destination, destination.parent, destination.stem,
-                                     args.preview_max_edge, args.preview_quality)
-        except (ValueError, OSError) as exc:
-            preview_error = str(exc)
-    manifest = {
-        "mode": job["mode"],
-        "input_images": job["images"],
-        "primary_image": job["images"][0] if job["images"] else None,
-        "mask": job["mask_reference"],
-        "attempt": job.get("attempt", 1),
-        "engine": "Codex built-in image_gen",
-        "api_key_required": False,
-        "output_geometry": {"aspect_ratio": ratio,
-                            "resolution_requested": job["requested_resolution"],
-                            "resolution_guaranteed": False,
-                            "requested_size": requested_size,
-                            "reference_size": job.get("reference_size"),
-                            "selection_reason": job.get("geometry_selection_reason")},
-        "raw_output_dimensions": {"width": raw_size[0], "height": raw_size[1]},
-        "output_dimensions": {"gpt": {"width": width, "height": height}},
-        "aspect_ratio_pass": ratio_pass,
-        "requested_size_pass": size_pass,
-        "mask_applied_locally": mask_applied,
-        "prompt_file": job["prompt_file"],
-        "outputs": {"gpt": str(destination.resolve())},
-        "previews": {"gpt": str(result_preview)} if result_preview else {},
-        "errors": (["Output aspect ratio differs from target"] if not ratio_pass else []) +
-                  (["Output pixel size differs from explicit --size"] if size_pass is False else []) +
-                  ([f"Preview failed: {preview_error}"] if preview_error else []),
-        "semantic_review": "pending_visual_inspection",
-    }
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        preview_target.parent.mkdir(parents=True, exist_ok=True)
+    with claimed_outputs([destination, manifest_path] + ([] if args.no_preview else [preview_target])):
+        generated.save(destination, "PNG")
+        width, height = generated.size
+        ratio = job["target_aspect_ratio"]
+        ratio_pass = abs(math.log((width / height) / builtin_guard.ratio_value(ratio))) <= 0.03
+        size_pass = list(raw_size) == requested_size if requested_size else None
+        result_preview = None
+        preview_error = None
+        if not args.no_preview:
+            try:
+                result_preview = preview(destination, destination.parent, destination.stem,
+                                         args.preview_max_edge, args.preview_quality, claimed=True)
+            except (ValueError, OSError) as exc:
+                preview_error = str(exc)
+                preview_target.unlink(missing_ok=True)  # the empty file this run claimed, not someone else's
+        manifest = {
+            "mode": job["mode"],
+            "input_images": job["images"],
+            "primary_image": job["images"][0] if job["images"] else None,
+            "mask": job["mask_reference"],
+            "attempt": job.get("attempt", 1),
+            "engine": "Codex built-in image_gen",
+            "api_key_required": False,
+            "output_geometry": {"aspect_ratio": ratio,
+                                "resolution_requested": job["requested_resolution"],
+                                "resolution_guaranteed": False,
+                                "requested_size": requested_size,
+                                "reference_size": job.get("reference_size"),
+                                "selection_reason": job.get("geometry_selection_reason")},
+            "raw_output_dimensions": {"width": raw_size[0], "height": raw_size[1]},
+            "output_dimensions": {"gpt": {"width": width, "height": height}},
+            "aspect_ratio_pass": ratio_pass,
+            "requested_size_pass": size_pass,
+            "mask_applied_locally": mask_applied,
+            "prompt_file": job["prompt_file"],
+            "outputs": {"gpt": str(destination.resolve())},
+            "previews": {"gpt": str(result_preview)} if result_preview else {},
+            "errors": (["Output aspect ratio differs from target"] if not ratio_pass else []) +
+                      (["Output pixel size differs from explicit --size"] if size_pass is False else []) +
+                      ([f"Preview failed: {preview_error}"] if preview_error else []),
+            "semantic_review": "pending_visual_inspection",
+        }
+        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     return {"manifest_file": str(manifest_path.resolve()), **manifest}
 
 
@@ -299,9 +331,10 @@ def main() -> int:
             if not args.job or not args.output:
                 raise ValueError("--finalize requires --job and --output")
             result = finalize(args)
-    except (ValueError, OSError, TypeError, json.JSONDecodeError) as exc:
+    except (ValueError, OSError, TypeError, json.JSONDecodeError,
+            Image.DecompressionBombError) as exc:
         parser.error(str(exc))
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    builtin_guard.emit_json(result)
     return 0 if (not result.get("errors") and result.get("aspect_ratio_pass", True) and
                  result.get("requested_size_pass") is not False and
                  result.get("ok", True)) else 2
