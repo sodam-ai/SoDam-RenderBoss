@@ -67,8 +67,10 @@ function buildHint(scriptsDir) {
   return (
     "[RenderBoss] 건축 이미지 생성·편집 작업이라면 sodam-renderboss 절차를 따르세요: " +
     `(1) python "${scriptsDir}${sep}render_guard.py" --prepare ... ` +
-    `(2) ComfyUI가 켜져 있으면 python "${scriptsDir}${sep}comfy_connector.py" --run --job <job.json>, ` +
-    "꺼져 있으면(종료코드 3) 자동으로 켜지 말고 사용자에게 켜 달라고 안내 " +
+    `(2) python "${scriptsDir}${sep}comfy_connector.py" --check 로 연결 확인. ` +
+    "꺼져 있으면(종료코드 3) 자동으로 켜지 말고 사용자에게 켜 달라고 안내. " +
+    "켜져 있으면 생성 전에 사용자에게 한 번 확인하고 동의한 뒤에만(실행을 이미 명확히 승인했으면 다시 묻지 않음) " +
+    "같은 파일을 --run --job <job.json> 로 실행 " +
     "(3) render_guard.py --finalize --job <job.json> --output <raw.png> " +
     "(4) 결과는 renderboss-reviewer로 만든 쪽과 분리해 검수. " +
     "사용자가 다른 도구나 방법을 지시했거나 이미지 작업이 아니면 이 안내는 무시하세요."
