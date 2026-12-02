@@ -1,7 +1,7 @@
 {
   "name": "sodam-renderboss",
   "description": "건물·건축·인테리어 이미지를 이 PC의 로컬 ComfyUI(Qwen-Image)로 새로 만들거나 고치고, 고치지 않을 부분은 원본 픽셀 그대로 지키며 결과를 분리 검수합니다. API 키 불필요. 건축 이미지 작업 말에 한 줄 안내 훅이 동작합니다(Node 필요).",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "author": {
     "name": "SoDam AI Studio"
   },

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import struct
@@ -16,7 +17,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from scripts import builtin_guard, comfy_connector
+from scripts import builtin_guard, comfy_connector, render_guard
 from tests.test_comfy_connector import MODELS, MockComfy
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
@@ -73,6 +74,8 @@ class CleanFailureTests(unittest.TestCase):
             output = root / "result.png"
             Image.new("RGB", (160, 90), "gray").save(output)
             for name, content in (("empty_object", "{}"), ("list", "[]"),
+                                  ("null_resolution", json.dumps({"target_aspect_ratio": "16:9",
+                                                                  "requested_resolution": None})),
                                   ("bad_ratio", json.dumps({"target_aspect_ratio": "9:5",
                                                             "requested_resolution": "2K"}))):
                 with self.subTest(job=name):
@@ -91,7 +94,8 @@ class CleanFailureTests(unittest.TestCase):
             job.write_text("[" * 100_000 + "]" * 100_000, encoding="utf-8")
             for script, args in ((RENDER_GUARD, ("--finalize", "--job", job, "--output", output)),
                                  (BUILTIN_GUARD, ("--verify", "--job", job, "--output", output)),
-                                 (CONNECTOR, ("--run", "--job", job))):
+                                 # a closed port: if the rejection ever broke, this must not reach a real ComfyUI
+                                 (CONNECTOR, ("--run", "--job", job, "--comfy-url", "http://127.0.0.1:9"))):
                 with self.subTest(script=script.name):
                     process = run(script, *args)
                     self.assert_clean_failure(process)
@@ -262,6 +266,120 @@ class CleanFailureTests(unittest.TestCase):
             bomb = root / "bomb.png"
             write_oversized_png(bomb)
             self.assert_clean_failure(run(BUILTIN_GUARD, "--verify", "--job", job, "--output", bomb))
+
+
+class NoHalfResultTests(unittest.TestCase):
+    """A failed save (full disk, permissions) must leave nothing that blocks a retry of the same job."""
+
+    def prepared(self, root: Path) -> tuple:
+        job = root / "out" / "render_guard_attempt1_job.json"
+        done = subprocess.run([sys.executable, "-B", str(RENDER_GUARD), "--prepare", "--prompt", "p",
+                               "--out-dir", str(root / "out"), "--aspect-ratio", "16:9"],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(job.is_file(), done.stdout)
+        output = root / "result.png"
+        Image.new("RGB", (1600, 900), "gray").save(output)
+        return job, argparse.Namespace(job=job, output=output, no_preview=False, preview_max_edge=256,
+                                       preview_quality=72)
+
+    def files(self, root: Path) -> list:
+        return sorted(p.relative_to(root).as_posix() for p in (root / "out").rglob("*") if p.is_file())
+
+    def assert_fails_cleanly_then_retries(self, root: Path, args: argparse.Namespace, patcher: object) -> None:
+        before = self.files(root)
+        with patcher, self.assertRaisesRegex(OSError, "injected"):
+            render_guard.finalize(args)
+        self.assertEqual(self.files(root), before, "a failed finalize must leave no new file")
+        result = render_guard.finalize(args)
+        self.assertTrue(Path(result["manifest_file"]).is_file())
+        self.assertTrue(Path(result["outputs"]["gpt"]).is_file())
+
+    def test_manifest_that_cannot_be_written_leaves_nothing_behind(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            _, args = self.prepared(root)
+            real = Path.write_text
+
+            def full_disk(path: Path, text: str, *more: object, **options: object) -> int:
+                if path.name.endswith("_manifest.json"):
+                    real(path, text[:10], encoding="utf-8")  # a partial file, then the disk is full
+                    raise OSError("injected")
+                return real(path, text, *more, **options)
+
+            self.assert_fails_cleanly_then_retries(root, args, patch.object(Path, "write_text", full_disk))
+
+    def test_final_picture_that_cannot_be_written_leaves_nothing_behind(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            _, args = self.prepared(root)
+            real = Image.Image.save
+
+            def full_disk(image: Image.Image, target: object, *more: object, **options: object) -> None:
+                if str(target).endswith("_gpt.png"):
+                    Path(str(target)).write_bytes(b"partial")
+                    raise OSError("injected")
+                real(image, target, *more, **options)
+
+            self.assert_fails_cleanly_then_retries(root, args, patch.object(Image.Image, "save", full_disk))
+
+    def test_files_another_run_creates_meanwhile_are_never_overwritten_or_removed(self) -> None:
+        # Two finalizes of one job can both pass the "does it exist" checks. The one that arrives second must
+        # leave the other's files exactly as they are.
+        for others in (("_gpt.png", "_manifest.json"), ("_manifest.json",)):
+            with self.subTest(other_run_has=others), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                job, args = self.prepared(root)
+                stem = job.stem.removesuffix("_job")
+                theirs = [job.with_name(stem + suffix) for suffix in others]
+                real = render_guard.ImageOps.exif_transpose
+
+                def other_run_finishes_first(image: Image.Image, theirs: list = theirs,
+                                             real: object = real) -> Image.Image:
+                    for path in theirs:
+                        if not path.exists():
+                            path.write_bytes(b"other run")
+                    return real(image)
+
+                with patch.object(render_guard.ImageOps, "exif_transpose", other_run_finishes_first), \
+                        self.assertRaisesRegex(ValueError, "already exists"):
+                    render_guard.finalize(args)
+                self.assertEqual(self.files(root), sorted(
+                    [p.relative_to(root).as_posix() for p in theirs] +
+                    [f"out/{stem}_job.json", f"out/{stem}_prompt.txt"]))
+                for path in theirs:
+                    self.assertEqual(path.read_bytes(), b"other run")
+
+
+    def test_preview_another_run_creates_meanwhile_is_never_overwritten_or_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            job, args = self.prepared(root)
+            stem = job.stem.removesuffix("_job")
+            theirs = root / "out" / "_previews" / f"{stem}_gpt_preview.jpg"
+            real = render_guard.ImageOps.exif_transpose
+
+            def other_run_makes_preview(image: Image.Image) -> Image.Image:
+                theirs.parent.mkdir(parents=True, exist_ok=True)
+                theirs.write_bytes(b"other preview")
+                return real(image)
+
+            with patch.object(render_guard.ImageOps, "exif_transpose", other_run_makes_preview), \
+                    self.assertRaisesRegex(ValueError, "already exists"):
+                render_guard.finalize(args)
+            self.assertEqual(theirs.read_bytes(), b"other preview")
+            self.assertEqual(self.files(root), sorted(
+                [theirs.relative_to(root).as_posix(), f"out/{stem}_job.json", f"out/{stem}_prompt.txt"]))
+
+    def test_failed_preview_leaves_no_empty_preview_file_and_keeps_the_result(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            job, args = self.prepared(root)
+            with patch.object(render_guard, "preview", side_effect=OSError("injected")):
+                result = render_guard.finalize(args)
+            self.assertTrue(Path(result["outputs"]["gpt"]).is_file())
+            self.assertTrue(Path(result["manifest_file"]).is_file())
+            self.assertEqual([p for p in (root / "out").rglob("*.jpg")], [])
 
 
 class ConsoleEncodingTests(unittest.TestCase):

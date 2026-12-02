@@ -263,6 +263,8 @@ def verify(args: argparse.Namespace) -> dict:
             raise ValueError(f"Job file is missing required field: {field}")
     if job["target_aspect_ratio"] not in RATIOS:
         raise ValueError("Job file has an invalid target aspect ratio")
+    if job["requested_resolution"] not in ("native", "1K", "2K"):
+        raise ValueError("Job file has an invalid requested resolution")
     if not args.output.is_file():
         raise ValueError(f"Output image does not exist: {args.output}")
     width, height = dimensions(args.output)
