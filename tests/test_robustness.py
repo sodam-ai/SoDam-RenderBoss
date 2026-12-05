@@ -382,6 +382,29 @@ class NoHalfResultTests(unittest.TestCase):
             self.assertEqual([p for p in (root / "out").rglob("*.jpg")], [])
 
 
+class JobWordingTests(unittest.TestCase):
+    """A job file is read by whichever tool draws the picture (Codex, Antigravity or ComfyUI), so it must not say that
+    ComfyUI is the only backend."""
+
+    def test_prepare_output_does_not_name_comfyui_as_the_backend(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            done = subprocess.run([sys.executable, "-B", str(RENDER_GUARD), "--prepare", "--prompt", "p",
+                                   "--out-dir", folder, "--aspect-ratio", "16:9"],
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            job = next(Path(folder).glob("*_job.json")).read_text(encoding="utf-8")
+            for text in ("ComfyUI", "local image backend"):
+                with self.subTest(text=text):
+                    self.assertNotIn(text, job)
+
+    def test_init_tells_the_agent_to_settle_the_tool_with_the_user(self) -> None:
+        done = subprocess.run([sys.executable, "-B", str(RENDER_GUARD), "--init", "--no-install"],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+        check = json.loads(done.stdout)["backend_check"]
+        self.assertNotIn("ComfyUI", check)
+        self.assertIn("user", check)
+
+
 class ConsoleEncodingTests(unittest.TestCase):
     """A Korean Windows console is cp949: characters it cannot show (emoji, some Hanja) in a path must not crash."""
 

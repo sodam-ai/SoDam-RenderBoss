@@ -67,13 +67,13 @@ function buildHint(scriptsDir) {
   return (
     "[RenderBoss] 건축 이미지 생성·편집 작업이라면 sodam-renderboss 절차를 따르세요: " +
     `(1) python "${scriptsDir}${sep}render_guard.py" --prepare ... ` +
-    `(2) python "${scriptsDir}${sep}comfy_connector.py" --check 로 연결 확인. ` +
-    "꺼져 있으면(종료코드 3) 자동으로 켜지 말고 사용자에게 켜 달라고 안내. " +
-    "켜져 있으면 생성 전에 사용자에게 한 번 확인하고 동의한 뒤에만(실행을 이미 명확히 승인했으면 다시 묻지 않음) " +
-    "같은 파일을 --run --job <job.json> 로 실행 " +
-    "(3) render_guard.py --finalize --job <job.json> --output <raw.png> " +
+    "(2) 그림은 사용자가 고른 도구(Codex·Antigravity·로컬 ComfyUI)가 만듦. 방법은 스킬 폴더의 generators.md. " +
+    "시작 전에 사용자에게 한 번 확인하고 동의한 뒤에만(실행을 이미 명확히 승인했으면 다시 묻지 않음) 도구를 새로 실행. " +
+    `ComfyUI면 먼저 python "${scriptsDir}${sep}comfy_connector.py" --check 로 확인해 꺼져 있으면(종료코드 3) 자동으로 켜지 말고 안내, ` +
+    "켜져 있고 동의했으면 --run --job <job.json> " +
+    "(3) render_guard.py --finalize --job \"<job.json>\" --output \"<받은 그림>\" " +
     "(4) 결과는 renderboss-reviewer로 만든 쪽과 분리해 검수. " +
-    "사용자가 다른 도구나 방법을 지시했거나 이미지 작업이 아니면 이 안내는 무시하세요."
+    "이미지 작업이 아니면 이 안내는 무시하세요. 사용자가 다른 방법을 직접 지시하면 그 지시가 우선이지만, 도구를 지명한 것은 실행 승인이 아니므로 실행 전 확인·동의 규칙은 그대로 적용됩니다."
   );
 }
 

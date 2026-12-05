@@ -109,6 +109,24 @@ class BuiltinGuardTests(unittest.TestCase):
             Image.new("RGB", (1152, 816)).save(odd)
             self.assertFalse(builtin_guard.verify(argparse.Namespace(job=old_path, output=odd))["aspect_ratio_pass"])
 
+    def test_edit_instruction_asks_for_the_photos_own_proportions_not_the_preset(self) -> None:
+        """Codex review 19: the prompt said 'Target composition: 4:3' for a 531x376 photo while verify checks against
+        the photo, so a generator that obeyed the prompt would be rejected."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "input.png"
+            Image.new("RGB", (531, 376)).save(source)
+            auto = builtin_guard.prepare(args(root, image=[source], prompt="", style="daylight",
+                                              locked_subject="Two floors", prefix="auto"))
+            text = Path(auto["prompt_file"]).read_text(encoding="utf-8")
+            self.assertIn("531x376", text)
+            self.assertNotIn("Target composition: 4:3", text)
+            explicit = builtin_guard.prepare(args(root, image=[source], prompt="", style="daylight",
+                                                  locked_subject="Two floors", aspect_ratio="16:9", prefix="exp"))
+            self.assertIn("Target composition: 16:9", Path(explicit["prompt_file"]).read_text(encoding="utf-8"))
+            generated = builtin_guard.prepare(args(root, prefix="gen"))
+            self.assertIn("Target composition: 16:9", Path(generated["prompt_file"]).read_text(encoding="utf-8"))
+
     def test_expected_ratio_ignores_absurd_or_malformed_source_sizes(self) -> None:
         """Found while probing: a source_size of 10**400 overflowed and crashed finalize/verify with a traceback."""
         for bad in ([0, 100], [100, 0], [-5, 10], ["a", 1], [1], [1, 2, 3], None, "531x376", [True, True],

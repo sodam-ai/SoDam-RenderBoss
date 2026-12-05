@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keyless architectural render workflow for SoDam RenderBoss (Claude Code edition).
 
-The agent runs a local image backend (the ComfyUI connector) between --prepare
+A picture is drawn by the tool the user chose (Codex, Antigravity or the ComfyUI connector) between --prepare
 and --finalize. This script never contacts an image API, reads API keys, or
 invokes Gemini.
 """
@@ -125,7 +125,7 @@ def prepare(args: argparse.Namespace) -> dict:
                            args.preview_max_edge, args.preview_quality)
             job["input_previews"][f"image_{index}"] = str(item)
     job["tool_call"] = {
-        "tool": "SoDam RenderBoss local image backend (ComfyUI connector)",
+        "tool": "SoDam RenderBoss image job (drawn by the tool the user chose)",
         "prompt_file": job["prompt_file"],
         "referenced_image_paths": job["images"] +
             ([job["mask_reference"]] if job["mask_reference"] else []),
@@ -281,7 +281,7 @@ def main() -> int:
                              "skills/renderboss/SKILL.md").is_file()
             result = {"skill_file_exists": skill_present,
                       "pillow_available": True, "api_key_required": False,
-                      "backend_check": "Agent must confirm the local image backend (ComfyUI) is reachable",
+                      "backend_check": "Agent must settle with the user which tool draws the picture before starting it",
                       "ok": skill_present}
         elif args.list_formats:
             result = {"default": {"resolution_requested": "2K", "aspect_ratio": "16:9"},
