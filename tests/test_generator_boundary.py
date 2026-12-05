@@ -78,7 +78,7 @@ class RecipeTests(unittest.TestCase):
         return lines
 
     def test_a_work_folder_with_spaces_stays_one_argument(self) -> None:
-        workdir = "C:/Users/some one/My Work/render 01"
+        workdir = "D:/some one/My Work/render 01"
         codex = self.commands()[0].replace("<작업폴더>", workdir)
         self.assertNotIn("<", codex)
         tokens = shlex.split(codex)
