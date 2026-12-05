@@ -153,7 +153,7 @@ python scripts/render_guard.py --prepare --image 'C:\images\building.png' --lock
 | `--prompt`, `--style`, `--locked-subject` | 만들 내용·바꿀 스타일·반드시 유지할 건물 요소를 설명합니다. |
 | `--edit-area`, `--keep-text`, `--extra`, `--avoid` | 편집 영역, 그대로 남길 글자, 추가 요구, 피할 결과를 적습니다. |
 | `--mask PATH` | 원본과 같은 크기의 RGBA PNG 부분 편집 마스크. |
-| `--aspect-ratio` | 기본 `auto`; 지원값은 `--list-formats`에서 확인합니다. 새 이미지는 기본 `16:9`, 편집은 원본에 가장 가까운 지원 비율입니다. |
+| `--aspect-ratio` | 기본 `auto`; 지원값은 `--list-formats`에서 확인합니다. 새 이미지는 기본 `16:9`, 편집은 원본에 가장 가까운 지원 비율을 표기로만 기록하고, 생성 지시와 검사는 원본의 가로세로 비율을 씁니다. |
 | `--resolution` | `native`, `1K`, `2K` 중 요청값. 기본 `2K`; 실제 크기는 보장하지 않습니다. |
 | `--size WIDTHxHEIGHT` | 명시 크기를 **생성 후 실제 원본 출력과 대조**합니다. 도구가 그 크기로 생성하도록 강제하지 않습니다. 다르면 실패 상태로 기록합니다. |
 | `--out-dir`, `--prefix`, `--attempt` | 결과 폴더·파일 앞부분·시도 번호. `prefix`는 영문/숫자로 시작하고 영문/숫자/`_`/`-`만 허용합니다. |

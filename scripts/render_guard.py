@@ -205,7 +205,7 @@ def finalize(args: argparse.Namespace) -> dict:
         generated.save(destination, "PNG")
         width, height = generated.size
         ratio = job["target_aspect_ratio"]
-        ratio_pass = abs(math.log((width / height) / builtin_guard.ratio_value(ratio))) <= 0.03
+        ratio_pass = abs(math.log((width / height) / builtin_guard.expected_ratio(job))) <= 0.03
         size_pass = list(raw_size) == requested_size if requested_size else None
         result_preview = None
         preview_error = None

@@ -128,7 +128,21 @@ def ratio_value(ratio: str) -> float:
     return width / height
 
 
-def make_prompt(args: argparse.Namespace, ratio: str) -> str:
+def expected_ratio(job: dict) -> float:
+    """Width/height the output is expected to have.
+
+    An automatic edit keeps the photo's own proportions (it is never cropped to a preset), so it is checked against
+    the photo. Everything else, and job files written before `ratio_basis` existed, is checked against the preset.
+    """
+    source = job.get("source_size")
+    if (job.get("ratio_basis") == "source_image" and isinstance(source, list) and len(source) == 2
+            and all(isinstance(value, int) and not isinstance(value, bool) and 0 < value <= 1_000_000
+                    for value in source)):
+        return source[0] / source[1]
+    return ratio_value(job["target_aspect_ratio"])
+
+
+def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None = None) -> str:
     if args.image:
         if not args.locked_subject or not (args.style or args.prompt):
             raise ValueError("Editing requires --locked-subject and --style or --prompt")
@@ -166,8 +180,14 @@ def make_prompt(args: argparse.Namespace, ratio: str) -> str:
             "different building, extra floors, extra or missing windows, changed entrance, changed sign text, new signboards, cartoon style, distorted perspective"
             if args.image else
             "cartoon style, distorted perspective, impossible building geometry, illegible sign text, warped doors or windows"))
+    if source_size:
+        composition = (f"Target composition: keep the exact width-to-height proportions of image 1 "
+                       f"({source_size[0]}x{source_size[1]}); do not crop, pad or reframe to a preset ratio. "
+                       "Preserve the primary image framing when editing.")
+    else:
+        composition = f"Target composition: {ratio}. Preserve the primary image framing when editing."
     parts.extend([
-        f"Target composition: {ratio}. Preserve the primary image framing when editing.",
+        composition,
         f"Requested output resolution: {args.resolution} when supported by the built-in tool.",
         "Produce one photorealistic image.",
     ])
@@ -194,6 +214,7 @@ def prepare(args: argparse.Namespace) -> dict:
     size = parse_pixel_size(getattr(args, "size", None))
     if size:
         validate_gpt_size(*size)
+    ratio_basis, source_size_in_job = "preset", None
     ratio = args.aspect_ratio
     if ratio != "auto":
         if size and nearest_ratio(*size) != ratio:
@@ -206,10 +227,11 @@ def prepare(args: argparse.Namespace) -> dict:
         source_size = dimensions(args.image[0])
         ratio = nearest_ratio(*source_size)
         selection_reason = f"nearest supported ratio to primary image {source_size[0]}x{source_size[1]}"
+        ratio_basis, source_size_in_job = "source_image", list(source_size)
     else:
         ratio = "16:9"
         selection_reason = "default text-to-image landscape 2K 16:9"
-    prompt = make_prompt(args, ratio)
+    prompt = make_prompt(args, ratio, source_size_in_job)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     job_path = args.out_dir / f"{args.prefix}_job.json"
     if job_path.exists():
@@ -229,6 +251,8 @@ def prepare(args: argparse.Namespace) -> dict:
         "reference_size": list(OUTPUT_DIMENSIONS[args.resolution][ratio])
             if args.resolution in OUTPUT_DIMENSIONS else None,
         "geometry_selection_reason": selection_reason,
+        "ratio_basis": ratio_basis,
+        "source_size": source_size_in_job,
         "resolution_guaranteed": False,
         "prompt_file": str(prompt_path.resolve()),
         "review_status": "pending_generation",
@@ -253,7 +277,7 @@ def verify(args: argparse.Namespace) -> dict:
         raise ValueError(f"Output image does not exist: {args.output}")
     width, height = dimensions(args.output)
     target = job["target_aspect_ratio"]
-    ratio_ok = abs(math.log((width / height) / ratio_value(target))) <= 0.03
+    ratio_ok = abs(math.log((width / height) / expected_ratio(job))) <= 0.03
     result = {
         "job_file": str(args.job.resolve()),
         "output": str(args.output.resolve()),

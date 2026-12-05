@@ -153,7 +153,7 @@ Add `--mask 'C:\images\mask.png'` if needed. It must be a **same-width, same-hei
 | `--prompt`, `--style`, `--locked-subject` | Describe what to create, allowed style changes, and building parts to keep. |
 | `--edit-area`, `--keep-text`, `--extra`, `--avoid` | Edit area, exact text, other requirements, and unwanted changes. |
 | `--mask PATH` | Same-size RGBA PNG mask for local partial edits. |
-| `--aspect-ratio` | Default `auto`; see `--list-formats`. New images default to `16:9`; edits choose the nearest supported ratio to the original. |
+| `--aspect-ratio` | Default `auto`; see `--list-formats`. New images default to `16:9`; edits record the nearest supported ratio as a label only; the instruction and the check use the original's own proportions. |
 | `--resolution` | Request `native`, `1K`, or `2K`. Default `2K`; actual size is not guaranteed. |
 | `--size WIDTHxHEIGHT` | **Checks the raw result after generation** against an explicit size. It does not force the tool to produce that size. Mismatch is recorded as failure. |
 | `--out-dir`, `--prefix`, `--attempt` | Result folder, filename prefix, attempt number. A prefix starts with a letter/digit and contains only letters/digits/`_`/`-`. |
