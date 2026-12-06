@@ -100,6 +100,17 @@ class MatchingTests(unittest.TestCase):
         self.assertTrue(Path(scripts.group(1)).is_dir())
         self.assertIn("다른", hint)  # defers to the user's own instructions
 
+    def test_hint_never_leads_to_a_job_without_asking_the_user(self) -> None:
+        """The hint is an instruction too: a session may act on it alone, so it must carry the skill's safety order
+        (check the connection, then ask the user, and only then submit a job that uses the GPU and ComfyUI's queue)."""
+        hint = hint_for("건물 외관 렌더링을 석양으로 바꿔줘")
+        self.assertIsNotNone(hint)
+        for phrase in ("--check", "사용자에게 한 번 확인", "동의한 뒤에만", "--run"):
+            self.assertIn(phrase, hint)
+        self.assertLess(hint.index("--check"), hint.index("--run"))
+        self.assertLess(hint.index("사용자에게 한 번 확인"), hint.index("--run"))
+        self.assertLess(hint.index("동의한 뒤에만"), hint.index("--run"))
+
     def test_only_the_first_3000_characters_are_scanned(self) -> None:
         filler = "가나다라 " * 800
         self.assertIsNone(hint_for(filler + " 건물 외관 렌더링 이미지"))
