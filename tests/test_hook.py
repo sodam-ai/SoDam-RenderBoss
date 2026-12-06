@@ -111,6 +111,28 @@ class MatchingTests(unittest.TestCase):
         self.assertLess(hint.index("사용자에게 한 번 확인"), hint.index("--run"))
         self.assertLess(hint.index("동의한 뒤에만"), hint.index("--run"))
 
+    def test_hint_names_the_generators_and_where_their_recipes_are(self) -> None:
+        """The picture is drawn by a tool the user picks (Codex, Antigravity or a local ComfyUI); the hint must say so
+        and point to the recipe file, which lives next to the skill."""
+        hint = hint_for("건물 외관 렌더링을 석양으로 바꿔줘")
+        self.assertIsNotNone(hint)
+        for word in ("Codex", "Antigravity", "ComfyUI", "generators.md"):
+            with self.subTest(word=word):
+                self.assertIn(word, hint)
+        self.assertLess(len(hint), 1300)
+        self.assertTrue((Path(__file__).resolve().parents[1] / "skills" / "renderboss" / "generators.md").is_file())
+
+    def test_naming_a_tool_does_not_waive_the_consent_rule(self) -> None:
+        """Codex review 18: 'ignore this hint if the user named another tool' could be read as skipping the one-time
+        confirmation too. Naming a tool is not approval to run it."""
+        hint = hint_for("건물 외관 렌더링을 석양으로 바꿔줘")
+        self.assertIsNotNone(hint)
+        self.assertNotIn("다른 도구나 방법을 지시했거나", hint)
+        self.assertIn("지명한 것은 실행 승인이 아니므로", hint)
+        self.assertIn("확인·동의 규칙은 그대로 적용", hint)
+        self.assertIn('--finalize --job "<job.json>" --output "<받은 그림>"', hint)  # what the hook really prints
+        self.assertLess(len(hint), 1300)
+
     def test_only_the_first_3000_characters_are_scanned(self) -> None:
         filler = "가나다라 " * 800
         self.assertIsNone(hint_for(filler + " 건물 외관 렌더링 이미지"))

@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "renderboss" / "SKILL.md"
+GENERATORS = ROOT / "skills" / "renderboss" / "generators.md"
 AGENT = ROOT / "agents" / "renderboss-reviewer.md"
 HOOK = ROOT / "hooks" / "renderboss-hint.mjs"
 
@@ -61,6 +62,108 @@ class SkillTests(unittest.TestCase):
         self.assertIn("동의한 뒤에만", body)
         # the confirmation must come before the --run step in the procedure
         self.assertLess(body.index("사용자에게 한 번 확인"), body.index("comfy_connector.py --run"))
+
+    def test_skill_lets_the_user_choose_the_generator_and_asks_before_any_runs(self) -> None:
+        """Claude Code only gives the instructions; Codex, Antigravity or a local ComfyUI draws. The skill must name
+        them, send the reader to the recipe file, and ask the user once before anything is started."""
+        body = SKILL.read_text(encoding="utf-8")
+        for word in ("Codex", "Antigravity", "ComfyUI", "generators.md"):
+            with self.subTest(word=word):
+                self.assertIn(word, body)
+        # the step that tells the reader to run a tool by the recipe file must come after the confirmation
+        self.assertLess(body.index("사용자에게 한 번 확인"), body.index("`generators.md`의 명령과 지시문 틀을 따릅니다"))
+        fields = frontmatter(SKILL)
+        self.assertNotIn("ComfyUI(Qwen-Image)만", fields["description"])
+
+    def test_generators_file_has_a_recipe_per_tool_and_the_safety_rules(self) -> None:
+        self.assertTrue(GENERATORS.is_file())
+        body = GENERATORS.read_text(encoding="utf-8")
+        for phrase in ("codex exec", "agy", "사용자에게 한 번 확인", "동의한 뒤에만", "비공식", "--finalize",
+                       "새로 실행", "고정 비율", "마스크 합성"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, body)
+        self.assertNotRegex(body, r"[A-Za-z]:\\Users\\|/Users/|[A-Z]:/AI_Dev")
+        self.assertNotRegex(body, r"(?i)api[_-]?key\s*[:=]\s*\S{8,}|sk-[A-Za-z0-9]{10,}")
+
+    def test_generator_commands_keep_paths_whole_and_pass_the_instruction_as_a_file(self) -> None:
+        """Codex review 18: a path with spaces split into several arguments and quotes inside the instruction changed
+        what the tool received. Every path is quoted and the instruction travels in prompt.txt; the original is copied
+        into the work folder, which is how the Antigravity edit was measured."""
+        body = GENERATORS.read_text(encoding="utf-8")
+        commands = [line for line in body.splitlines() if line.startswith(("codex exec", "agy "))]
+        self.assertEqual(len(commands), 2)
+        for line in commands:
+            with self.subTest(command=line[:30]):
+                self.assertIn("Read prompt.txt in the current folder and follow it exactly.", line)
+                self.assertNotRegex(line, r"<지시문>")
+                self.assertEqual(line.count('"') % 2, 0)
+        codex = commands[0]
+        for option in ("-C", "-i", "-o"):
+            with self.subTest(option=option):
+                self.assertRegex(codex, rf'{option} "<작업폴더>')
+        for phrase in ("prompt.txt", "사본", "input.jpg"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, body)
+
+    def test_resolution_wording_matches_what_finalize_really_does(self) -> None:
+        """finalize resizes an in-tolerance output to the original size before compositing, so the skill must not say the
+        sizes have to be equal, and the readme must not promise original pixels without a mask."""
+        skill = SKILL.read_text(encoding="utf-8")
+        self.assertNotIn("결과 크기가 원본과 같을 때만", skill)
+        self.assertIn("3%", skill)
+        intro = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()[4]
+        self.assertIn("마스크를 쓰면 마스크 밖은 원본 픽셀", intro)
+        self.assertIn("눈 검수", intro)
+        # the other three readmes must make the same promise, in their own language
+        for name, phrases in (("README.html", ("마스크를 쓰면 마스크 밖은 원본 픽셀", "눈 검수")),
+                              ("README.en.md", ("With a mask, everything outside the mask", "check by eye")),
+                              ("README.en.html", ("With a mask, everything outside the mask", "check by eye"))):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            for phrase in phrases:
+                with self.subTest(file=name, phrase=phrase):
+                    self.assertIn(phrase, text)
+            self.assertNotIn("everything you did not ask to change stays pixel-for-pixel", text)
+            self.assertNotIn("고치지 않을 부분은 원본 픽셀 그대로 지키는", text)
+
+    def test_every_command_example_quotes_paths_and_the_promise_is_scoped_the_same_everywhere(self) -> None:
+        """Codex review 19: the --finalize example had unquoted paths, the skill opening and the plugin descriptions
+        still promised 'the original stays as is' without saying that only the area outside a mask is guaranteed,
+        Codex keeping the original size was presented as a trait of the tool, and the edit template still said
+        'attached photo' although the original now sits in the work folder."""
+        skill = SKILL.read_text(encoding="utf-8")
+        generators = GENERATORS.read_text(encoding="utf-8")
+        for name, text in (("SKILL.md", skill), ("generators.md", generators)):
+            for flag in ("--finalize --job", "--prepare --image"):
+                for line in (line for line in text.splitlines() if flag in line):
+                    with self.subTest(file=name, flag=flag):
+                        self.assertRegex(line, r'(--job|--image) "', "path after the flag must be quoted")
+        self.assertIn('--output "', skill)
+        self.assertIn('--output "', generators)
+        hint = (ROOT / "hooks" / "renderboss-hint.mjs").read_text(encoding="utf-8")
+        self.assertIn('--finalize --job \\"<job.json>\\" --output \\"<받은 그림>\\"', hint)  # escaped inside a JS string
+        self.assertNotIn("The attached photo", generators)
+        self.assertIn("in the current folder is an architectural exterior", generators)
+        self.assertNotIn("나머지 건물은 원본 그대로", skill)
+        self.assertIn("마스크 밖 픽셀이 원본과 같음을 코드가 보장", skill)
+        for name in ("plugin.json", "marketplace.json"):
+            text = (ROOT / ".claude-plugin" / name).read_text(encoding="utf-8")
+            with self.subTest(file=name):
+                self.assertIn("마스크를 쓰면 마스크 밖", text)
+                self.assertNotIn("고치지 않을 부분은 원본", text)
+        for name in ("README.md", "README.html", "README.en.md", "README.en.html"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            with self.subTest(file=name):
+                self.assertTrue("1회 관측" in text or "one edit observed" in text)
+
+    def test_antigravity_advice_is_recorded_as_unmeasured_and_never_suggests_skipping_approvals(self) -> None:
+        """The advisor window (Antigravity) warned about inherited global rules and approval stops; it also marked much
+        of this as unknown, so the file must say 'not measured' and must forbid the auto-approve flag."""
+        body = GENERATORS.read_text(encoding="utf-8")
+        self.assertIn("기존 프로젝트(`.git`이 있는 폴더) 밖의 새 빈 폴더", body)
+        self.assertIn("실측하지 않음", body)
+        marker = "`--dangerously-skip-permissions`)은 쓰지 않습니다"
+        self.assertIn(marker, body)
+        self.assertEqual(body.count("--dangerously-skip-permissions"), 1)
 
     def test_skill_never_treats_silence_as_a_choice_of_an_unmasked_edit(self) -> None:
         """Live tests: Claude offered 'no answer = go without a mask'. An unmasked edit can redraw the building

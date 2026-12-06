@@ -140,7 +140,7 @@ def expected_ratio(job: dict) -> float:
     return ratio_value(job["target_aspect_ratio"])
 
 
-def make_prompt(args: argparse.Namespace, ratio: str) -> str:
+def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None = None) -> str:
     if args.image:
         if not args.locked_subject or not (args.style or args.prompt):
             raise ValueError("Editing requires --locked-subject and --style or --prompt")
@@ -178,8 +178,14 @@ def make_prompt(args: argparse.Namespace, ratio: str) -> str:
             "different building, extra floors, extra or missing windows, changed entrance, changed sign text, new signboards, cartoon style, distorted perspective"
             if args.image else
             "cartoon style, distorted perspective, impossible building geometry, illegible sign text, warped doors or windows"))
+    if source_size:
+        composition = (f"Target composition: keep the exact width-to-height proportions of image 1 "
+                       f"({source_size[0]}x{source_size[1]}); do not crop, pad or reframe to a preset ratio. "
+                       "Preserve the primary image framing when editing.")
+    else:
+        composition = f"Target composition: {ratio}. Preserve the primary image framing when editing."
     parts.extend([
-        f"Target composition: {ratio}. Preserve the primary image framing when editing.",
+        composition,
         f"Requested output resolution: {args.resolution} when supported by the image backend.",
         "Produce one photorealistic image.",
     ])
@@ -223,7 +229,7 @@ def prepare(args: argparse.Namespace) -> dict:
     else:
         ratio = "16:9"
         selection_reason = "default text-to-image landscape 2K 16:9"
-    prompt = make_prompt(args, ratio)
+    prompt = make_prompt(args, ratio, source_size_in_job)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     job_path = args.out_dir / f"{args.prefix}_job.json"
     if job_path.exists():
@@ -233,7 +239,7 @@ def prepare(args: argparse.Namespace) -> dict:
         raise ValueError(f"Prompt already exists: {prompt_path}; choose another --prefix")
     job = {
         "mode": "edit" if args.image else "generation",
-        "engine": "SoDam RenderBoss local image backend",
+        "engine": "SoDam RenderBoss image job (generator not yet recorded)",
         "api_key_required": False,
         "images": [str(path.resolve()) for path in args.image],
         "mask_reference": str(args.mask.resolve()) if args.mask else None,
