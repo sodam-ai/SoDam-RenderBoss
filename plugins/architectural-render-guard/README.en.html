@@ -119,6 +119,7 @@ codex plugin add architectural-render-guard@architectural-render-guard
 codex plugin list
 </code></pre>
 <p>Confirm that <code>architectural-render-guard@architectural-render-guard</code> is <code>installed, enabled</code>. The plugin is installed from GitHub's <code>plugins/architectural-render-guard/</code> directory. Installation requires private-repository access. Open a <strong>new Codex task</strong> afterward. For a ZIP or offline transfer, build a local package with <code>python scripts/build_local_marketplace.py --out-dir &lt;new folder&gt;</code>, register the resulting folder with <code>codex plugin marketplace add &lt;output folder&gt;</code>, and install with <code>codex plugin add architectural-render-guard@architectural-render-guard-keyless-local</code>.</p>
+<p><strong>Trust approval for the guidance hook (0.2.2 or later, once after install or update).</strong> This plugin includes a <code>UserPromptSubmit</code> hook that adds one line of guidance only to architectural-image requests (where the skill file is, confirm with the user before generating, never overwrite the original). The hook only adds guidance: no blocking, no file writes, no network. Codex does not run a new hook until you trust it, so after installing or updating, open a new Codex session, choose <code>1. Review hooks</code> on the <code>Hooks need review</code> screen, check that the hook's source is <code>architectural-render-guard@architectural-render-guard</code> (its command loads <code>renderboss-hint-codex.mjs</code>), and press <code>t</code> to trust <strong>only that hook</strong> (<code>2. Trust all and continue</code> trusts every hook waiting for review at once, so check first). The official Codex documentation says the same review is available through <code>/hooks</code>. Without approval the plugin and skill stay installed, but the guidance line is not added. After an update that changes hook files, the review screen can appear again. This procedure and the guidance reaching the model were verified on 2026-12-08 with Codex CLI 0.174.0. Hook behavior in the desktop app has not been verified yet.</p>
 <h3>3-3. Prepare Python and Pillow for actual image work</h3>
 <p><strong>Using the marketplace-installed plugin in a Codex conversation also requires</strong> Python and Pillow. Install Python and pip, then run the commands below. The <code>requirements.txt</code> command and the following manual checks assume you separately downloaded the private repository and opened its <strong>root directory</strong>. If you installed only the plugin, use <code>python -m pip install &quot;Pillow&gt;=10,&lt;13&quot;</code> for the same dependency before using it in Codex.</p>
 <pre><code class="language-powershell">python --version
@@ -338,6 +339,10 @@ git status --short
 <tr>
 <td>Plugin missing or asks for an API key</td>
 <td>For direct GitHub installation, <code>codex plugin list</code> should show <code>architectural-render-guard@architectural-render-guard</code>. For a local package, check for <code>@architectural-render-guard-keyless-local</code>. Do not confuse either with public upstream; start a new Codex task.</td>
+</tr>
+<tr>
+<td>Codex answers an architectural-image request without following the RenderBoss steps (prepare → confirm → generate → review)</td>
+<td>The hook may not be trusted yet (possibility). Open a new Codex session, review and trust this plugin's hook on the <code>Hooks need review</code> screen or via <code>/hooks</code>, then start a new task. The skill is installed without the hook, but it can drop out of the model's skill list on machines with many skills, so the hook guidance acts as the safety net.</td>
 </tr>
 <tr>
 <td>Built-in image tool unavailable</td>
