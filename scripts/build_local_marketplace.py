@@ -11,6 +11,9 @@ from pathlib import Path
 FILES = (
     ".codex-plugin/plugin.json",
     "skills/architectural-render-guard/SKILL.md",
+    "hooks/hooks.json",
+    "hooks/renderboss-hint-codex.mjs",
+    "hooks/renderboss-hint-core.mjs",
     "scripts/builtin_guard.py",
     "scripts/render_guard.py",
     "requirements.txt",

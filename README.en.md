@@ -1,6 +1,6 @@
 # SoDam-RenderBoss-Codex — Codex Built-in Image Edition
 
-> Documentation date: 2026-09-27 · Plugin version: `0.2.0+codex.20260926162227` · Project-folder nickname: `SoDam-RenderBoss-Codex`
+> Documentation date: 2026-09-27 · Plugin version: `0.2.2+codex.20261207224351` · Project-folder nickname: `SoDam-RenderBoss-Codex`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -153,7 +153,7 @@ Add `--mask 'C:\images\mask.png'` if needed. It must be a **same-width, same-hei
 | `--prompt`, `--style`, `--locked-subject` | Describe what to create, allowed style changes, and building parts to keep. |
 | `--edit-area`, `--keep-text`, `--extra`, `--avoid` | Edit area, exact text, other requirements, and unwanted changes. |
 | `--mask PATH` | Same-size RGBA PNG mask for local partial edits. |
-| `--aspect-ratio` | Default `auto`; see `--list-formats`. New images default to `16:9`; edits choose the nearest supported ratio to the original. |
+| `--aspect-ratio` | Default `auto`; see `--list-formats`. New images default to `16:9`; edits record the nearest supported ratio as a label only; the instruction and the check use the original's own proportions. |
 | `--resolution` | Request `native`, `1K`, or `2K`. Default `2K`; actual size is not guaranteed. |
 | `--size WIDTHxHEIGHT` | **Checks the raw result after generation** against an explicit size. It does not force the tool to produce that size. Mismatch is recorded as failure. |
 | `--out-dir`, `--prefix`, `--attempt` | Result folder, filename prefix, attempt number. A prefix starts with a letter/digit and contains only letters/digits/`_`/`-`. |
