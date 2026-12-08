@@ -73,7 +73,7 @@ codex plugin list
 
 목록에서 `architectural-render-guard@architectural-render-guard`가 `installed, enabled`인지 확인하세요. 플러그인은 GitHub의 `plugins/architectural-render-guard/`에서 설치됩니다. 비공개 저장소 권한이 없으면 설치할 수 없습니다. 설치 후 Codex에서 **새 작업**을 시작하세요. ZIP으로 받았거나 오프라인으로 전달받았다면 `python scripts/build_local_marketplace.py --out-dir <새 폴더>`로 로컬 패키지를 만든 뒤 출력된 폴더를 `codex plugin marketplace add <출력 폴더>`로 등록하고 `codex plugin add architectural-render-guard@architectural-render-guard-keyless-local`로 설치하세요.
 
-**안내 훅 신뢰 승인(0.2.2 이상).** 이 플러그인은 건축 이미지 작업으로 보이는 요청에 한 줄 안내(스킬 파일 위치·사용자 확인 뒤 생성·원본 보존)를 더하는 `UserPromptSubmit` 훅을 포함합니다. 판별은 단어 기준이라 이미지와 무관한 건축 관련 질문에도 안내가 붙을 수 있고, 안내문에는 이미지 작업이 아니면 무시하라고 적혀 있습니다. 훅은 안내만 하며 차단·파일 쓰기·네트워크가 없습니다. Codex는 새 훅을 신뢰 승인 전에는 실행하지 않으므로, 설치·갱신 뒤 새 Codex 세션을 열면 나오는 `Hooks need review` 화면에서 `1. Review hooks`를 고르고, 출처가 `architectural-render-guard@architectural-render-guard`인 훅(명령이 `renderboss-hint-codex.mjs`를 읽음)을 확인한 뒤 `t`로 **그 훅만** 신뢰하세요(`2. Trust all and continue`는 검토 대기 중인 모든 훅을 한꺼번에 신뢰하므로 먼저 내용을 확인하세요). Codex 공식 문서는 같은 검토를 `/hooks`로도 할 수 있다고 안내합니다. 승인하지 않아도 플러그인과 스킬은 설치된 그대로 있지만 이 안내는 붙지 않습니다. Codex는 훅이 실행될 때마다 플러그인 폴더 전체(이 문서 사본 포함)의 지문을 승인 당시 값과 비교하므로, 훅 파일뿐 아니라 이 폴더 안의 어떤 파일이든 바뀌면 승인이 풀려 안내가 붙지 않습니다. GitHub `main`이 갱신된 뒤 Codex가 설치본을 새로 받아 오는 경우도 같습니다(2026-12-08 이 PC에서 관찰). 그럴 때는 새 Codex 세션에서 같은 방법으로 다시 승인하세요. 신뢰 항목이 추가된 뒤 같은 요청에서 안내가 모델 입력에 도착하는 것까지 2026-12-08 Codex CLI 0.174.0에서 확인했습니다. 같은 날 Codex 데스크톱 앱(0.174.0-alpha.17)에서 1회 시험했을 때는 안내가 도착하지 않았지만, 그 시험은 설치본이 바뀌어 승인이 이미 풀린 뒤에 진행되어 데스크톱 앱에서의 동작은 아직 확인하지 못했습니다.
+**안내 훅 신뢰 승인(0.2.2 이상).** 이 플러그인은 건축 이미지 작업으로 보이는 요청에 한 줄 안내(스킬 파일 위치·사용자 확인 뒤 생성·원본 보존)를 더하는 `UserPromptSubmit` 훅을 포함합니다. 판별은 단어 기준이라 이미지와 무관한 건축 관련 질문에도 안내가 붙을 수 있고, 안내문에는 이미지 작업이 아니면 무시하라고 적혀 있습니다. 훅은 안내만 하며 차단·파일 쓰기·네트워크가 없습니다. Codex는 새 훅을 신뢰 승인 전에는 실행하지 않으므로, 설치·갱신 뒤 새 Codex 세션을 열면 나오는 `Hooks need review` 화면에서 `1. Review hooks`를 고르고, 출처가 `architectural-render-guard@architectural-render-guard`인 훅(명령이 `renderboss-hint-codex.mjs`를 읽음)을 확인한 뒤 `t`로 **그 훅만** 신뢰하세요(`2. Trust all and continue`는 검토 대기 중인 모든 훅을 한꺼번에 신뢰하므로 먼저 내용을 확인하세요). Codex 공식 문서는 같은 검토를 `/hooks`로도 할 수 있다고 안내합니다. 승인하지 않아도 플러그인과 스킬은 설치된 그대로 있지만 이 안내는 붙지 않습니다. Codex는 훅이 실행될 때마다 플러그인 폴더(`plugins/architectural-render-guard/`) 전체의 지문을 승인 당시 값과 비교하므로, 훅 파일뿐 아니라 이 폴더 안의 어떤 파일이든 바뀌면 승인이 풀려 안내가 붙지 않습니다. 이 문서는 그 폴더 밖(저장소 루트)에 있어 문서만 고쳐도 승인은 풀리지 않습니다. GitHub `main`이 갱신된 뒤 Codex가 설치본을 새로 받아 오는 경우도 같습니다(2026-12-08 이 PC에서 관찰). 그럴 때는 새 Codex 세션에서 같은 방법으로 다시 승인하세요. 신뢰 항목이 추가된 뒤 같은 요청에서 안내가 모델 입력에 도착하는 것까지 2026-12-08 Codex CLI 0.174.0에서 확인했습니다. 같은 날 Codex 데스크톱 앱(0.174.0-alpha.17)의 새 대화에서도 승인이 유효한 상태에서 같은 안내가 도착했습니다(앱에서의 첫 시험은 설치본이 바뀌어 승인이 이미 풀린 뒤라 도착하지 않았습니다).
 
 ### 3-3. 실제 이미지 작업에 필요한 Python·Pillow 준비
 
@@ -194,7 +194,7 @@ python scripts/render_guard.py --prepare --image 'C:\images\building.png' --lock
 | `requirements.txt` | Pillow 설치 조건. |
 | `.codex-plugin/plugin.json` | 플러그인 이름·버전·설명. |
 | `.agents/plugins/marketplace.json` | 비공개 저장소의 `plugins/architectural-render-guard/`를 설치 대상으로 가리키는 마켓플레이스 설정. |
-| `plugins/architectural-render-guard/` | GitHub에 포함된 실제 설치용 플러그인 파일. |
+| `plugins/architectural-render-guard/` | GitHub에 포함된 실제 설치용 플러그인 파일. 문서(README)는 일부러 넣지 않습니다. 이 폴더 안 파일이 바뀌면 훅 승인이 풀리기 때문입니다. |
 | `skills/architectural-render-guard/SKILL.md` | Codex 에이전트의 이미지 작업 순서. |
 | `scripts/render_guard.py` / `scripts/builtin_guard.py` | 사용자 CLI / 보조 로직. |
 | `scripts/build_local_marketplace.py` | 로컬 설치 패키지 생성. |
@@ -221,7 +221,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 | `codex`, `git` 또는 `python` 명령을 찾을 수 없음 | 해당 프로그램의 공식 설치를 완료하고 PowerShell을 새로 연 뒤 `codex --version`, `git --version`, `python --version`을 다시 실행하세요. |
 | `Pillow is missing` / `No module named PIL` | 저장소 최상위 폴더가 있으면 `python -m pip install -r requirements.txt`, 플러그인만 설치했다면 `python -m pip install "Pillow>=10,<13"`을 실행하세요. 설치와 작업에 같은 `python`을 사용해야 합니다. |
 | 플러그인이 목록에 없거나 API 키를 요청함 | GitHub에서 직접 설치했다면 `codex plugin list`에 `architectural-render-guard@architectural-render-guard`가 있어야 합니다. 로컬 패키지로 설치했다면 끝이 `@architectural-render-guard-keyless-local`인지 확인하세요. 공개 원본과 혼동하지 말고 새 Codex 작업을 시작하세요. |
-| 건축 이미지를 요청했는데 렌더보스 절차(준비 → 확인 → 생성 → 검수)를 따르지 않고 바로 답함 | 훅 신뢰 승인이 안 됐을 가능성이 있습니다. 새 Codex 세션의 `Hooks need review` 화면이나 `/hooks`에서 이 플러그인의 훅을 검토·신뢰한 뒤 새 작업을 시작하세요. 훅이 없어도 스킬은 설치돼 있지만, 스킬이 많은 환경에서는 모델의 스킬 목록에서 빠질 수 있어 훅 안내가 안전장치 역할을 합니다. 승인한 뒤에도 안내가 사라졌다면 설치본이 바뀌어 승인이 풀렸을 수 있으니 새 Codex 세션에서 다시 승인하세요. Codex 데스크톱 앱에서의 동작은 아직 확인하지 못했습니다(2026-12-08 첫 시험은 승인이 풀린 뒤에 진행되어 판단할 수 없습니다). |
+| 건축 이미지를 요청했는데 렌더보스 절차(준비 → 확인 → 생성 → 검수)를 따르지 않고 바로 답함 | 훅 신뢰 승인이 안 됐을 가능성이 있습니다. 새 Codex 세션의 `Hooks need review` 화면이나 `/hooks`에서 이 플러그인의 훅을 검토·신뢰한 뒤 새 작업을 시작하세요. 훅이 없어도 스킬은 설치돼 있지만, 스킬이 많은 환경에서는 모델의 스킬 목록에서 빠질 수 있어 훅 안내가 안전장치 역할을 합니다. 승인한 뒤에도 안내가 사라졌다면 설치본이 바뀌어 승인이 풀렸을 수 있으니 새 Codex 세션에서 다시 승인하세요. Codex 데스크톱 앱에서도 승인이 유효한 상태에서는 안내가 도착하는 것을 2026-12-08에 확인했습니다. |
 | 내장 이미지 도구를 사용할 수 없음 | Codex 로그인, 계정·작업의 이미지 도구 접근, 연결 상태를 확인하세요. 이 플러그인에는 API 키나 Gemini 대체 경로가 없습니다. |
 | `Destination already exists` / `Job already exists` / `Preview already exists` | 출력 폴더·`--prefix`·`--attempt`를 새 값으로 지정하세요. 기존 결과를 지우거나 덮어쓰지 마세요. |
 | `Input image does not exist` / 폴더 이동 후 실패 | 실제 이미지 경로를 확인하고 현재 위치에서 새 `--prepare`를 실행하세요. 이전 작업 JSON의 절대경로를 그대로 재사용하지 마세요. 로컬 마켓플레이스 폴더를 옮겼다면 새 위치를 `codex plugin marketplace add`로 다시 등록하고 플러그인을 설치한 뒤 새 작업을 여세요. |
