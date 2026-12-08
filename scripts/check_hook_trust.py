@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Read-only check: does Codex still trust this plugin's hook?
+
+Every time a plugin hook runs, Codex hashes the whole installed plugin folder and compares the
+result with the ``trusted_content_hash`` saved in ``<CODEX_HOME>/config.toml``. When they differ,
+the hook is skipped silently and the ``[RenderBoss]`` guidance line disappears. This script repeats
+that comparison for every hook entry of the plugin and also reports hooks that were switched off
+(``enabled = false``, ``[features] plugin_hooks = false``, a disabled plugin). It never writes a file,
+never starts Codex and does not run the hook itself.
+
+The hash follows ``codex-rs/hooks/src/engine/plugin_fingerprint.rs`` (checked against Codex 0.174.0).
+Relative paths use the platform separator, so a Windows run hashes backslashes. A future Codex
+release may change the rule; then the script reports WITHDRAWN while the hook still works, so
+confirm in a new Codex session before re-approving.
+
+If several version folders exist, only the most recently modified one is checked.
+Needs Python 3.11+ (``tomllib``).
+
+Exit code: 0 trusted, 1 approval withdrawn or hook switched off, 2 could not check.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import struct
+import sys
+from pathlib import Path
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11
+    tomllib = None  # type: ignore[assignment]
+
+DEFAULT_NAME = "architectural-render-guard"
+SKIPPED_NAMES = frozenset({"__pycache__", ".venv"})
+SKIPPED_SUFFIXES = (".pyc", ".egg-info")
+
+
+def plugin_content_hash(root: Path) -> str:
+    digest = hashlib.sha256(b"codex-plugin-bundle-v1")
+    pending = [root]
+    while pending:
+        path = pending.pop()
+        relative = "" if path == root else os.path.relpath(path, root)
+        name = Path(relative).name
+        if relative and (name in SKIPPED_NAMES or name.endswith(SKIPPED_SUFFIXES)):
+            continue
+        encoded = relative.encode("utf-8")
+        digest.update(struct.pack("<Q", len(encoded)))
+        digest.update(encoded)
+        if path.is_dir():
+            digest.update(b"directory")
+            names = sorted(os.listdir(path), key=lambda item: item.encode("utf-8"))
+            pending.extend(path / item for item in reversed(names))
+        else:
+            data = path.read_bytes()
+            digest.update(b"file")
+            digest.update(struct.pack("<Q", len(data)))
+            digest.update(data)
+    return "sha256:" + digest.hexdigest()
+
+
+def hook_entries(config: dict, plugin_id: str) -> dict[str, dict]:
+    """Saved hook entries of ``plugin@marketplace``, keyed by the part after ``plugin@marketplace:``."""
+    state = config.get("hooks", {}).get("state", {})
+    prefix = plugin_id + ":"
+    return {key[len(prefix):]: value for key, value in state.items()
+            if key.startswith(prefix) and isinstance(value, dict)}
+
+
+def switched_off(config: dict, plugin_id: str, entries: dict[str, dict]) -> list[str]:
+    reasons = []
+    features = config.get("features", {})
+    for name in ("plugin_hooks", "hooks"):
+        if features.get(name) is False:
+            reasons.append(f"[features] {name} 가 꺼져 있습니다")
+    if config.get("plugins", {}).get(plugin_id, {}).get("enabled") is False:
+        reasons.append("플러그인이 꺼져 있습니다")
+    reasons.extend(f"훅 {key} 가 꺼져 있습니다" for key, value in entries.items() if value.get("enabled") is False)
+    return reasons
+
+
+def installed_copies(codex_home: Path, marketplace: str, plugin: str) -> list[Path]:
+    base = codex_home / "plugins" / "cache" / marketplace / plugin
+    if not base.is_dir():
+        return []
+    folders = [item for item in base.iterdir() if item.is_dir()]
+    return sorted(folders, key=lambda item: item.stat().st_mtime, reverse=True)
+
+
+def short(value: str) -> str:
+    return value.removeprefix("sha256:")[:12]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Read-only check of the Codex hook trust for this plugin.")
+    parser.add_argument("--codex-home", type=Path, help="default: $CODEX_HOME, else ~/.codex")
+    parser.add_argument("--marketplace", default=DEFAULT_NAME)
+    parser.add_argument("--plugin", default=DEFAULT_NAME)
+    args = parser.parse_args(argv)
+
+    if tomllib is None:
+        print("UNKNOWN: Python 3.11 이상이 필요합니다.")
+        return 2
+    home = args.codex_home or Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    config_path = home / "config.toml"
+    print(f"읽은 설정 파일: {config_path}")
+    try:
+        with config_path.open("rb") as handle:
+            config = tomllib.load(handle)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        print(f"UNKNOWN: 설정 파일을 읽지 못했습니다 ({error}). Codex 홈 폴더가 맞는지 확인하세요.")
+        return 2
+
+    plugin_id = f"{args.plugin}@{args.marketplace}"
+    entries = hook_entries(config, plugin_id)
+    approved = {key: value["trusted_content_hash"] for key, value in entries.items()
+                if isinstance(value.get("trusted_content_hash"), str)}
+    if not approved:
+        print("UNKNOWN: 이 플러그인 훅의 승인 지문이 없습니다. 아직 승인하지 않았거나 다른 Codex 홈을 읽었을 수 있습니다.")
+        return 2
+
+    try:
+        copies = installed_copies(home, args.marketplace, args.plugin)
+        if not copies:
+            print(f"UNKNOWN: 설치본을 찾지 못했습니다 ({home / 'plugins' / 'cache' / args.marketplace / args.plugin}).")
+            return 2
+        newest = copies[0]
+        actual = plugin_content_hash(newest)
+    except OSError as error:
+        print(f"UNKNOWN: 설치본을 읽지 못했습니다 ({error}).")
+        return 2
+
+    print(f"설치본: {newest.name} (지문 {short(actual)})")
+    if len(copies) > 1:
+        print(f"WARNING: 버전 폴더가 {len(copies)}개입니다. 가장 최근에 수정된 폴더만 검사했습니다.")
+    withdrawn = False
+    for key, value in approved.items():
+        same = value == actual
+        withdrawn = withdrawn or not same
+        print(f"  - {key}: {'일치' if same else '불일치'} (승인 지문 {short(value)})")
+
+    reasons = switched_off(config, plugin_id, entries)
+    for reason in reasons:
+        print(f"  - {reason}")
+    if withdrawn:
+        print("WITHDRAWN: 설치본이 승인된 내용과 다릅니다. 훅이 건너뛰어져 안내 문구가 붙지 않습니다. "
+              "새 Codex 세션에서 /hooks 로 이 플러그인 훅만 다시 승인하세요.")
+    if reasons:
+        print("DISABLED: 훅이 꺼져 있어 안내 문구가 붙지 않습니다. 설정에서 다시 켜세요(/hooks).")
+    if withdrawn or reasons:
+        return 1
+    print("TRUSTED: 설치본이 승인된 내용과 같고 훅이 꺼져 있지 않습니다. 실제 안내 문구는 새 대화에서 확인하세요.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,181 @@
+from __future__ import annotations
+
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from scripts import check_hook_trust as trust
+
+PLUGIN_ID = "demo-plugin@demo-market"
+HOOK_KEY = f"{PLUGIN_ID}:hooks/hooks.json:user_prompt_submit:0:0"
+STOP_KEY = f"{PLUGIN_ID}:hooks/hooks.json:stop:0:0"
+
+
+def build_plugin(root: Path) -> None:
+    (root / "hooks").mkdir(parents=True, exist_ok=True)
+    (root / "hooks" / "hooks.json").write_text('{"hooks": {}}\n', encoding="utf-8")
+    (root / "NOTICE").write_text("notice\n", encoding="utf-8")
+
+
+def hook_state(key: str, content_hash: str, extra: str = "") -> str:
+    return f'[hooks.state."{key}"]\n{extra}trusted_hash = "sha256:aaaa"\ntrusted_content_hash = "{content_hash}"\n\n'
+
+
+def build_codex_home(home: Path, config_tail: str = "", entries: int = 1) -> Path:
+    plugin = home / "plugins" / "cache" / "demo-market" / "demo-plugin" / "1.0.0"
+    build_plugin(plugin)
+    value = trust.plugin_content_hash(plugin)
+    config = hook_state(HOOK_KEY, value)
+    if entries == 2:
+        config += hook_state(STOP_KEY, value)
+    (home / "config.toml").write_text(config + config_tail, encoding="utf-8")
+    return plugin
+
+
+def run_main(home: Path) -> tuple[int, str]:
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        code = trust.main(["--codex-home", str(home), "--marketplace", "demo-market", "--plugin", "demo-plugin"])
+    return code, output.getvalue()
+
+
+class PluginContentHashTests(unittest.TestCase):
+    def test_hash_changes_when_a_file_changes_or_is_renamed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            build_plugin(root)
+            before = trust.plugin_content_hash(root)
+            self.assertEqual(before, trust.plugin_content_hash(root))
+            (root / "NOTICE").write_text("notice!\n", encoding="utf-8")
+            changed = trust.plugin_content_hash(root)
+            self.assertNotEqual(before, changed)
+            (root / "NOTICE").rename(root / "NOTICE2")
+            self.assertNotEqual(changed, trust.plugin_content_hash(root))
+
+    def test_hash_ignores_cache_and_virtualenv_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            build_plugin(root)
+            before = trust.plugin_content_hash(root)
+            (root / "__pycache__").mkdir()
+            (root / "__pycache__" / "x.cpython-314.pyc").write_bytes(b"x")
+            (root / ".venv").mkdir()
+            (root / ".venv" / "pyvenv.cfg").write_text("home", encoding="utf-8")
+            (root / "demo.egg-info").mkdir()
+            (root / "demo.egg-info" / "PKG-INFO").write_text("x", encoding="utf-8")
+            (root / "stray.pyc").write_bytes(b"x")
+            self.assertEqual(before, trust.plugin_content_hash(root))
+
+    def test_hash_matches_the_value_verified_against_codex(self) -> None:
+        # Top-level files only, so the expected value does not depend on the path separator.
+        # The same algorithm reproduced the real trusted_content_hash of the installed plugin on 2026-12-08.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "a.txt").write_bytes(b"alpha")
+            (root / "b.txt").write_bytes(b"beta")
+            self.assertEqual(
+                trust.plugin_content_hash(root),
+                "sha256:e9d4b08b9ea6b0e245747a55c18ee37684bc9fb9cfb1c33c40caa994fb1c27eb",
+            )
+
+
+class ConfigReadingTests(unittest.TestCase):
+    def test_hook_entries_only_for_the_requested_plugin(self) -> None:
+        config = {"hooks": {"state": {
+            HOOK_KEY: {"trusted_content_hash": "sha256:wanted"},
+            "other@demo-market:hooks/hooks.json:stop:0:0": {"trusted_content_hash": "sha256:other"},
+            "demo-plugin@other-market:hooks/hooks.json:stop:0:0": {"trusted_content_hash": "sha256:elsewhere"},
+        }}}
+        entries = trust.hook_entries(config, PLUGIN_ID)
+        self.assertEqual(list(entries), ["hooks/hooks.json:user_prompt_submit:0:0"])
+        self.assertEqual(trust.hook_entries(config, "missing@demo-market"), {})
+
+    def test_switched_off_reports_every_kind_of_switch(self) -> None:
+        config = {"features": {"plugin_hooks": False, "hooks": False},
+                  "plugins": {PLUGIN_ID: {"enabled": False}}}
+        entries = {"hooks/hooks.json:stop:0:0": {"enabled": False}, "hooks/hooks.json:x:0:0": {"enabled": True}}
+        self.assertEqual(len(trust.switched_off(config, PLUGIN_ID, entries)), 4)
+        self.assertEqual(trust.switched_off({}, PLUGIN_ID, {}), [])
+
+
+class MainTests(unittest.TestCase):
+    def test_trusted_then_withdrawn_after_an_edit(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            plugin = build_codex_home(home)
+            code, text = run_main(home)
+            self.assertEqual(code, 0, text)
+            self.assertIn("TRUSTED", text)
+
+            (plugin / "NOTICE").write_text("edited after approval\n", encoding="utf-8")
+            code, text = run_main(home)
+            self.assertEqual(code, 1, text)
+            self.assertIn("WITHDRAWN", text)
+
+    def test_every_hook_entry_must_match(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            plugin = build_codex_home(home, entries=2)
+            self.assertEqual(run_main(home)[0], 0)
+            config = (home / "config.toml").read_text(encoding="utf-8")
+            stale = trust.plugin_content_hash(plugin).removeprefix("sha256:")
+            (home / "config.toml").write_text(
+                config.replace(stale, "0" * 64, 1) if config.count(stale) == 2 else config, encoding="utf-8")
+            code, text = run_main(home)
+            self.assertEqual(code, 1, text)
+            self.assertIn("불일치", text)
+            self.assertIn("WITHDRAWN", text)
+
+    def test_switched_off_hook_is_not_reported_as_trusted(self) -> None:
+        for tail in ('[features]\nplugin_hooks = false\n',
+                     f'[plugins."{PLUGIN_ID}"]\nenabled = false\n'):
+            with self.subTest(tail=tail), tempfile.TemporaryDirectory() as folder:
+                home = Path(folder)
+                build_codex_home(home, config_tail=tail)
+                code, text = run_main(home)
+                self.assertEqual(code, 1, text)
+                self.assertIn("DISABLED", text)
+                self.assertNotIn("TRUSTED", text.replace("DISABLED", ""))
+
+    def test_unknown_when_config_entry_or_cache_is_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            code, text = run_main(home)
+            self.assertEqual(code, 2, text)
+            self.assertIn("UNKNOWN", text)
+
+            build_codex_home(home)
+            (home / "config.toml").write_text("[marketplaces.demo-market]\n", encoding="utf-8")
+            self.assertEqual(run_main(home)[0], 2)
+
+            (home / "config.toml").write_text("this is = = not toml", encoding="utf-8")
+            self.assertEqual(run_main(home)[0], 2)
+
+            build_codex_home(home)
+            for item in sorted((home / "plugins").rglob("*"), reverse=True):
+                item.unlink() if item.is_file() else item.rmdir()
+            self.assertEqual(run_main(home)[0], 2)
+
+    def test_unreadable_install_exits_with_unknown_instead_of_crashing(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            build_codex_home(home)
+            with mock.patch.object(trust, "plugin_content_hash", side_effect=PermissionError("locked")):
+                code, text = run_main(home)
+            self.assertEqual(code, 2, text)
+            self.assertIn("UNKNOWN", text)
+
+    def test_script_never_writes_anything(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            build_codex_home(home)
+            before = sorted(str(item) for item in home.rglob("*"))
+            run_main(home)
+            self.assertEqual(before, sorted(str(item) for item in home.rglob("*")))
+
+
+if __name__ == "__main__":
+    unittest.main()

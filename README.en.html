@@ -342,7 +342,7 @@ git status --short
 </tr>
 <tr>
 <td>Codex answers an architectural-image request without following the RenderBoss steps (prepare → confirm → generate → review)</td>
-<td>The hook may not be trusted yet (possibility). Open a new Codex session, review and trust this plugin's hook on the <code>Hooks need review</code> screen or via <code>/hooks</code>, then start a new task. The skill is installed without the hook, but it can drop out of the model's skill list on machines with many skills, so the hook guidance acts as the safety net. If the guidance line disappears after you approved the hook, the installed copy may have changed and withdrawn the approval; approve again in a new Codex session. In the desktop app the guidance was also confirmed to arrive while the approval is valid (2026-12-08).</td>
+<td>The hook may not be trusted yet (possibility). Open a new Codex session, review and trust this plugin's hook on the <code>Hooks need review</code> screen or via <code>/hooks</code>, then start a new task. The skill is installed without the hook, but it can drop out of the model's skill list on machines with many skills, so the hook guidance acts as the safety net. If the guidance line disappears after you approved the hook, the installed copy may have changed and withdrawn the approval; approve again in a new Codex session. You can check whether the approval is still valid, read-only, with <code>python scripts/check_hook_trust.py</code> (it changes nothing and prints the settings file it read). In the desktop app the guidance was also confirmed to arrive while the approval is valid (2026-12-08).</td>
 </tr>
 <tr>
 <td>Built-in image tool unavailable</td>
