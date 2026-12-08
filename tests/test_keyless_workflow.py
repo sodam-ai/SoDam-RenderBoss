@@ -270,6 +270,14 @@ class KeylessWorkflowTests(unittest.TestCase):
             with self.subTest(relative=relative):
                 self.assertEqual((repo / relative).read_bytes(), (plugin / relative).read_bytes())
 
+    def test_plugin_folder_ships_no_readme_copies(self) -> None:
+        # Codex hashes the whole installed plugin folder and compares it with the approved hook hash on every run,
+        # so a documentation edit inside that folder would silently withdraw the hook approval.
+        repo = Path(__file__).resolve().parents[1]
+        plugin = repo / "plugins/architectural-render-guard"
+        self.assertEqual(sorted(path.name for path in plugin.rglob("README*")), [])
+        self.assertEqual([name for name in build_local_marketplace.FILES if Path(name).name.startswith("README")], [])
+
     def test_local_package_contains_keyless_source_only(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             destination = Path(folder) / "marketplace"
