@@ -129,6 +129,15 @@ class MainTests(unittest.TestCase):
             self.assertIn("불일치", text)
             self.assertIn("WITHDRAWN", text)
 
+    def test_entry_without_a_fingerprint_is_never_reported_as_trusted(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            build_codex_home(home, config_tail=f'[hooks.state."{STOP_KEY}"]\ntrusted_hash = "sha256:bbbb"\n')
+            code, text = run_main(home)
+            self.assertEqual(code, 2, text)
+            self.assertIn("비교 불가", text)
+            self.assertNotIn("TRUSTED", text)
+
     def test_switched_off_hook_is_not_reported_as_trusted(self) -> None:
         for tail in ('[features]\nplugin_hooks = false\n',
                      f'[plugins."{PLUGIN_ID}"]\nenabled = false\n'):

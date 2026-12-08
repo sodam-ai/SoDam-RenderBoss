@@ -111,15 +111,17 @@ def main(argv: list[str] | None = None) -> int:
         with config_path.open("rb") as handle:
             config = tomllib.load(handle)
     except (OSError, tomllib.TOMLDecodeError) as error:
-        print(f"UNKNOWN: 설정 파일을 읽지 못했습니다 ({error}). Codex 홈 폴더가 맞는지 확인하세요.")
+        print(f"UNKNOWN: 설정 파일을 읽지 못했습니다 ({error}). Codex 홈 폴더가 맞는지 확인하고 --codex-home <폴더> 로 지정하세요.")
         return 2
 
     plugin_id = f"{args.plugin}@{args.marketplace}"
     entries = hook_entries(config, plugin_id)
     approved = {key: value["trusted_content_hash"] for key, value in entries.items()
                 if isinstance(value.get("trusted_content_hash"), str)}
+    unverifiable = [key for key in entries if key not in approved]
     if not approved:
-        print("UNKNOWN: 이 플러그인 훅의 승인 지문이 없습니다. 아직 승인하지 않았거나 다른 Codex 홈을 읽었을 수 있습니다.")
+        print("UNKNOWN: 이 플러그인 훅의 승인 지문이 없습니다. 아직 승인하지 않았거나 다른 Codex 홈을 읽었을 수 있습니다 "
+              "(활성 홈을 --codex-home <폴더> 로 지정하세요).")
         return 2
 
     try:
@@ -141,6 +143,8 @@ def main(argv: list[str] | None = None) -> int:
         same = value == actual
         withdrawn = withdrawn or not same
         print(f"  - {key}: {'일치' if same else '불일치'} (승인 지문 {short(value)})")
+    for key in unverifiable:
+        print(f"  - {key}: 비교 불가 (승인 지문 없음)")
 
     reasons = switched_off(config, plugin_id, entries)
     for reason in reasons:
@@ -152,6 +156,9 @@ def main(argv: list[str] | None = None) -> int:
         print("DISABLED: 훅이 꺼져 있어 안내 문구가 붙지 않습니다. 설정에서 다시 켜세요(/hooks).")
     if withdrawn or reasons:
         return 1
+    if unverifiable:
+        print("UNKNOWN: 승인 지문이 없는 훅 항목이 있어 전부 확인하지 못했습니다. 새 Codex 세션에서 /hooks 로 확인하세요.")
+        return 2
     print("TRUSTED: 설치본이 승인된 내용과 같고 훅이 꺼져 있지 않습니다. 실제 안내 문구는 새 대화에서 확인하세요.")
     return 0
 
