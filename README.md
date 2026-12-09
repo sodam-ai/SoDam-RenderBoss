@@ -409,7 +409,7 @@ SoDam-RenderBoss/
 | 절차서 | [`skills/renderboss/SKILL.md`](skills/renderboss/SKILL.md) | Claude가 따르는 순서와 약속 |
 | 라이선스 | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt) | [17장](#17-법률과-라이선스) |
 | 외부 자료 고지 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | 외부 프로그램·모델·계보 |
-| 인계 문서 | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | 다른 플러그인의 안내표 정정 요청(2026-11-20). 이 문서 안의 "비공개" 표현은 옛 상태이며 지금 저장소는 공개입니다. |
+| 인계 문서 | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | 다른 플러그인의 안내표 정정 요청(2026-11-20). 저장소 공개 상태 표기는 2026-12-09에 현재 상태(공개)로 고쳤습니다. |
 
 ※ `THIRD_PARTY_NOTICES*.md`, `docs/readme-html/` 와 이번에 새로 쓴 README 4종은 작업 폴더에서 만든 것이라, 커밋·병합되기 전에는 `main` 과 `main` 에서 설치한 사본에 들어 있지 않습니다.
 

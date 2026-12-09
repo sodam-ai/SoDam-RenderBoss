@@ -21,6 +21,7 @@ CHECKPOINT.md
 AUDIT.log
 tasks/
 gate0/
+.taskplane/
 
 .DS_Store
 Thumbs.db

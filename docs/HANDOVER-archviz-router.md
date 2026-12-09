@@ -12,7 +12,7 @@
 | 27행 | 건축 렌더 이미지 생성 → `SoDam-RenderBoss-Codex` / `skills/architectural-render-guard/SKILL.md` / "다른 호스트(Codex) 전용 플러그인 형식" |
 | 57행 | `SoDam-RhinoGo-Codex`, `SoDam-RhinoGHCode-Codex`, `SoDam-RenderBoss-Codex` 는 Claude Code 용이 아니라 다른 호스트의 플러그인 형식이므로 "참고만" |
 
-이제 **Claude Code 용 `sodam-renderboss` 플러그인**(저장소 `sodam-ai/SoDam-RenderBoss`, 비공개)이 있습니다. 따라서 RenderBoss 에 한해 위 두 문장이 더 이상 맞지 않습니다. (RhinoGo·RhinoGHCode 는 해당 없음 — 그대로 둡니다.)
+이제 **Claude Code 용 `sodam-renderboss` 플러그인**(저장소 `sodam-ai/SoDam-RenderBoss`, 공개(PUBLIC), 2026-12-09 확인)이 있습니다. 따라서 RenderBoss 에 한해 위 두 문장이 더 이상 맞지 않습니다. (RhinoGo·RhinoGHCode 는 해당 없음 — 그대로 둡니다.)
 
 ## 제안하는 정정 방향 (담당 세션이 판단)
 
