@@ -498,7 +498,7 @@ claude plugin validate .
 | 실서버 시험 | ComfyUI는 2026-11-20·21(0.1.0 이전 코드)에 실제 그림 생성을 통과했습니다. 0.1.1 이후는 모델 없는 서버로 연결 구간만 확인했고 **실제 생성은 미확인**입니다. Codex·Antigravity는 2026-12-02에 1회씩 실제로 돌려 측정했습니다. 이번 문서 작성 중에는 모델을 호출하지 않았습니다(미실행). 아직 확인되지 않은 항목은 [`generators.md`](skills/renderboss/generators.md)의 "무엇이 확인되지 않았나"에 있습니다. |
 | 시험이 문서를 지킴 | 일부 시험이 README의 핵심 문구(설치 명령, 오류문, 기본값 등)를 검사합니다. README를 고치면 시험이 실패할 수 있으니 고친 뒤 시험을 다시 돌리세요. |
 
-**배포(현재 방식):** 작업 브랜치 → Pull Request → `main` 병합. 사용자는 `main` 기준으로 설치합니다. 버전을 올릴 때는 `.claude-plugin/plugin.json` 과 `marketplace.json` 의 버전을 **같은 번호**로 바꿉니다(시험이 확인). 사용자는 `claude plugin update sodam-renderboss` 로 받습니다. 현재 git 태그와 GitHub 릴리스는 없습니다(2026-12-09).
+**배포(현재 방식):** 작업 브랜치 → Pull Request → `main` 병합. 사용자는 `main` 기준으로 설치합니다. 버전을 올릴 때는 `.claude-plugin/plugin.json` 과 `marketplace.json` 의 버전을 **같은 번호**로 바꿉니다(시험이 확인). 사용자는 `claude plugin update sodam-renderboss` 로 받습니다. git 태그와 GitHub 릴리스는 2026-12-09에 `v0.1.4` 하나를 만들었습니다(그 전에는 없었습니다). 버전 번호를 올릴 때마다 같은 번호의 태그·릴리스를 함께 만들어 최신으로 유지합니다.
 
 **HTML 문서 다시 만들기:** `README.html`, `README.en.html` 은 Markdown에서 Pandoc으로 만든 파일입니다. `.md` 를 고친 뒤 저장소 폴더에서 다시 만드세요.
 
@@ -522,6 +522,7 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 - 도구가 만드는 `.taskplane/` 폴더를 Git 추적에서 제외하고, 인계 문서의 옛 "비공개" 표시를 공개로 고쳤습니다(PR #8).
 - 병합된 사실에 맞춰 README의 "병합 전" 표현과 이력 검사 수치를 고쳤습니다.
 - GitHub 저장소 소개(About)와 주제 태그(Topics) 9개를 설정했습니다. 이것은 GitHub 화면 설정이라 Git 기록에는 남지 않습니다.
+- `v0.1.4` 태그와 GitHub 릴리스를 처음 만들었습니다. 릴리스는 GitHub 화면의 기능이라 Git 커밋 기록에는 남지 않고, 태그만 남습니다. 0.1.4 코드는 2026-12-06 병합본과 같고(코드 변경 없음), 그 뒤 문서만 갱신된 상태가 이 릴리스에 들어 있습니다.
 - 코드, `LICENSE`, `NOTICE`, 매니페스트는 바꾸지 않았습니다.
 
 </details>
