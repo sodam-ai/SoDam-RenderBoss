@@ -68,6 +68,8 @@ This plugin does not ship ComfyUI; it only uses it by sending requests to an add
 - Whether the names "SoDam" and "RenderBoss" are registered or have been searched as trademarks
 - The legal status of the copyright holder name (SoDam AI Studio), and who holds copyright in AI-assisted code
 - A file-by-file (line-by-line) split between upstream code and new code
+- Whether the node layout of the two ComfyUI job templates in `workflows/` was taken from ComfyUI's official examples or templates (local working notes that are not in the repository say they were made in this project, but nothing records whether the official examples or templates were used as a reference)
+- Trademarks: the product and service names in this repository (Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP and others) belong to their owners and are used for description only; this project has no affiliation, sponsorship or endorsement with them
 
 ## 6. Updating this document
 

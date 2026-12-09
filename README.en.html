@@ -1320,7 +1320,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 </tr>
 <tr>
 <td data-label="Item">Scope</td>
-<td data-label="Details">Code, documents, ComfyUI job templates (JSON) and skill/agent instructions made in this repository</td>
+<td data-label="Details">Code, documents, ComfyUI job templates (JSON) and skill/agent instructions made in this repository. Local working notes that are not in the repository say the job templates were made in this project, but nothing records whether their node layout was taken from ComfyUI's official examples or templates, so that <strong>needs checking</strong>.</td>
 </tr>
 <tr>
 <td data-label="Item">Upstream</td>
@@ -1366,6 +1366,14 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <td data-label="Answer">Contributors grant a patent license. If you sue over patents, that right ends.</td>
 </tr>
 <tr>
+<td data-label="Question">May I fork it and change it for myself?</td>
+<td data-label="Answer">Yes. Just follow "What must I do?" above.</td>
+</tr>
+<tr>
+<td data-label="Question">May I run it as a service, use it as teaching material, or deliver it to a company or client?</td>
+<td data-label="Answer">For this code, the license does not stop you. But (1) the programs, models and services you use with it follow their own terms, (2) the rights in photos and results are separate, and (3) delivery conditions are set by your contract. Rights that have not been checked are not guaranteed.</td>
+</tr>
+<tr>
 <td data-label="Question">Trademarks and names?</td>
 <td data-label="Answer">No right to use names or trademarks is granted.</td>
 </tr>
@@ -1377,7 +1385,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 </table>
 <p>The repository is public and its license is Apache-2.0, so rights over copies already taken are not taken back even if the license is changed later.</p>
 <h3 id="173-external-materials-and-commercial-use-read-these-separately">17.3 External materials and commercial use (read these separately)</h3>
-<p>This repository <strong>contains no</strong> external images, fonts, models or data. The items below are installed or downloaded separately. Details are in <a href="THIRD_PARTY_NOTICES.en.md"><code>THIRD_PARTY_NOTICES.en.md</code></a>.</p>
+<p>This repository <strong>contains no</strong> external images, fonts, models or data. Checking the extensions of the files the repository tracks found no image, font, icon, video, audio or data files at all (2026-12-09). The items below are installed or downloaded separately. Details are in <a href="THIRD_PARTY_NOTICES.en.md"><code>THIRD_PARTY_NOTICES.en.md</code></a>.</p>
 <table>
 <thead>
 <tr>
@@ -1432,12 +1440,60 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <ul>
 <li><strong>This plugin's license alone does not mean that every component may be used commercially.</strong> Programs, models, services, photos and results must each be checked separately.</li>
 <li><strong>Input photos and results:</strong> the copyright, portrait rights and personal data of photos, and the copyright of the buildings and design documents in them (buildings and design documents can also be protected works), are not covered by this license. When you use someone else's photo, building or drawing, check whether the rights holder permits it.</li>
-<li><strong>Copyright of AI-made pictures and code:</strong> how far it is recognised and what human contribution is needed differ by country and are uncertain. This document guarantees the copyright of no result.</li>
+<li><strong>Copyright of AI-made pictures, code and documents:</strong> how far it is recognised and what human contribution is needed differ by country and are uncertain. This document guarantees the copyright of no result. This repository may contain code and documents written with AI help, and before you publish, sell or deliver results made by an image tool, you must check for yourself <strong>the copyright and source, whether commercial use is allowed, and whether it resembles an existing work closely enough to be seen as infringing</strong>.</li>
+<li><strong>Plans, usage and model policies:</strong> this plugin uses no API key, but Claude Code, Codex and Antigravity follow their own accounts, subscription limits and usage policies. Check the permitted uses, commercial-use conditions and model usage policies in each service's latest terms yourself.</li>
+<li><strong>External packages used:</strong> Python needs only Pillow (<code>requirements.txt</code>) and the Node.js side uses only built-in features. No step in the installation calls npm or pip (checked in the source, 2026-12-09). No dedicated license-scanning tool was used because nothing is installed globally; Pillow was checked from the installed package metadata.</li>
+<li><strong>Example data:</strong> this repository has no sample photos, accounts or client material. The folder and file names in the documents (건축사진작업, 외관.jpg, library and so on) and the private-network addresses in the test code are made-up examples. Do not upload other people's photos, client material or work files containing folder paths to issues, PRs or screenshots.</li>
 <li><strong>Personal data:</strong> the plugin has no server and collects no personal data. Which photo showing people, license plates or private information you hand to which tool is your responsibility; for laws such as the Personal Information Protection Act, check the original text at the National Law Information Center (<a href="https://www.law.go.kr">https://www.law.go.kr</a>).</li>
-<li><strong>Trademarks and names:</strong> whether the names "SoDam" and "RenderBoss" are registered or have been searched as trademarks is <strong>unconfirmed</strong>.</li>
+<li><strong>Trademarks and names:</strong> whether the names "SoDam" and "RenderBoss" are registered or have been searched as trademarks is <strong>unconfirmed</strong>. The names Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP and others in this document are trademarks of their owners and are used for description only. This project has no affiliation, sponsorship or endorsement with those owners.</li>
 <li><strong>Matters that need expert review:</strong> the legal status of the copyright holder name (SoDam AI Studio), who holds copyright in AI-assisted code, the relationship with ComfyUI (GPL-3.0), the full model terms, and the laws of each target region.</li>
 </ul>
-<h3 id="174-disclaimer">17.4 Disclaimer</h3>
+<h3 id="174-what-not-to-do-and-what-to-check-yourself">17.4 What not to do, and what to check yourself</h3>
+<p><strong>What not to do</strong></p>
+<ul>
+<li>Remove <code>LICENSE</code>, <code>NOTICE</code> or copyright notices and then pass it on</li>
+<li>Make a file you changed look as if you had not changed it</li>
+<li>Use the names or logos "SoDam" or "RenderBoss" to look like an official or affiliated product (Apache-2.0 grants no right to names or trademarks)</li>
+<li>Publish, sell or deliver results made with someone else's photo, building or drawing without permission</li>
+<li>Hand personal data such as people or license plates in photos to an outside tool without consent</li>
+<li>Tell a client that the rights or quality of a result are guaranteed (this document guarantees neither)</li>
+</ul>
+<p><strong>What to check yourself</strong></p>
+<table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="What to check">Plans, terms and model usage policies of the services you use (Claude Code, Codex, Antigravity)</td>
+<td data-label="Where">Each service's latest official terms</td>
+</tr>
+<tr>
+<td data-label="What to check">Full terms of the model files</td>
+<td data-label="Where">Each Hugging Face repository</td>
+</tr>
+<tr>
+<td data-label="What to check">Rights in photos, buildings and drawings; personal data of people and plates</td>
+<td data-label="Where">The rights holder, relevant laws</td>
+</tr>
+<tr>
+<td data-label="What to check">Conditions for using results</td>
+<td data-label="Where">Each tool's terms, a lawyer</td>
+</tr>
+<tr>
+<td data-label="What to check">Conditions of a sale, delivery or service contract</td>
+<td data-label="Where">The contract, a lawyer</td>
+</tr>
+<tr>
+<td data-label="What to check">Trademarks for "SoDam" and "RenderBoss"</td>
+<td data-label="Where">A trademark search (expert)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="175-disclaimer">17.5 Disclaimer</h3>
 <p>This software is provided "as is" without warranty of any kind. Responsibility for the quality, accuracy and rights issues of results lies with the user. This document is not legal advice.</p>
 <p class="totop"><a href="#top">Back to top</a></p>
 </main>

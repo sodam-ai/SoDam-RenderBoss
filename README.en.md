@@ -661,7 +661,7 @@ Use the commands in the table in [4.4](#4-download-and-install).
 |---|---|
 | License applied | **Apache License 2.0** (SPDX: `Apache-2.0`). Full text in [`LICENSE`](LICENSE) |
 | Copyright holder | **SoDam AI Studio**, 2026 (new contributions only) |
-| Scope | Code, documents, ComfyUI job templates (JSON) and skill/agent instructions made in this repository |
+| Scope | Code, documents, ComfyUI job templates (JSON) and skill/agent instructions made in this repository. Local working notes that are not in the repository say the job templates were made in this project, but nothing records whether their node layout was taken from ComfyUI's official examples or templates, so that **needs checking**. |
 | Upstream | The code and documents of [architectural-render-guard](https://github.com/m174460635/architectural-render-guard) (m174460635, **MIT**) remain MIT; the notice is in [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt). |
 | Lineage | Upstream (MIT) → SoDam-RenderBoss-Codex → this Claude Code edition ([`NOTICE`](NOTICE)) |
 | Choice record | The user chose "keep the existing license (Apache-2.0)" and "keep SoDam AI Studio 2026". |
@@ -675,6 +675,8 @@ Use the commands in the table in [4.4](#4-download-and-install).
 | Must I publish source code? | No. Putting it into your own product carries no source-disclosure duty. |
 | What must I do? | Keep the license copy and copyright notices, mark files you changed, and pass on the contents of `NOTICE`. |
 | Patents? | Contributors grant a patent license. If you sue over patents, that right ends. |
+| May I fork it and change it for myself? | Yes. Just follow "What must I do?" above. |
+| May I run it as a service, use it as teaching material, or deliver it to a company or client? | For this code, the license does not stop you. But (1) the programs, models and services you use with it follow their own terms, (2) the rights in photos and results are separate, and (3) delivery conditions are set by your contract. Rights that have not been checked are not guaranteed. |
 | Trademarks and names? | No right to use names or trademarks is granted. |
 | Warranty? | None ("as is"). |
 
@@ -682,7 +684,7 @@ The repository is public and its license is Apache-2.0, so rights over copies al
 
 ### 17.3 External materials and commercial use (read these separately)
 
-This repository **contains no** external images, fonts, models or data. The items below are installed or downloaded separately. Details are in [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md).
+This repository **contains no** external images, fonts, models or data. Checking the extensions of the files the repository tracks found no image, font, icon, video, audio or data files at all (2026-12-09). The items below are installed or downloaded separately. Details are in [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md).
 
 | Component | License (how it was checked) | Commercial-use note |
 |---|---|---|
@@ -697,11 +699,36 @@ This repository **contains no** external images, fonts, models or data. The item
 
 - **This plugin's license alone does not mean that every component may be used commercially.** Programs, models, services, photos and results must each be checked separately.
 - **Input photos and results:** the copyright, portrait rights and personal data of photos, and the copyright of the buildings and design documents in them (buildings and design documents can also be protected works), are not covered by this license. When you use someone else's photo, building or drawing, check whether the rights holder permits it.
-- **Copyright of AI-made pictures and code:** how far it is recognised and what human contribution is needed differ by country and are uncertain. This document guarantees the copyright of no result.
+- **Copyright of AI-made pictures, code and documents:** how far it is recognised and what human contribution is needed differ by country and are uncertain. This document guarantees the copyright of no result. This repository may contain code and documents written with AI help, and before you publish, sell or deliver results made by an image tool, you must check for yourself **the copyright and source, whether commercial use is allowed, and whether it resembles an existing work closely enough to be seen as infringing**.
+- **Plans, usage and model policies:** this plugin uses no API key, but Claude Code, Codex and Antigravity follow their own accounts, subscription limits and usage policies. Check the permitted uses, commercial-use conditions and model usage policies in each service's latest terms yourself.
+- **External packages used:** Python needs only Pillow (`requirements.txt`) and the Node.js side uses only built-in features. No step in the installation calls npm or pip (checked in the source, 2026-12-09). No dedicated license-scanning tool was used because nothing is installed globally; Pillow was checked from the installed package metadata.
+- **Example data:** this repository has no sample photos, accounts or client material. The folder and file names in the documents (건축사진작업, 외관.jpg, library and so on) and the private-network addresses in the test code are made-up examples. Do not upload other people's photos, client material or work files containing folder paths to issues, PRs or screenshots.
 - **Personal data:** the plugin has no server and collects no personal data. Which photo showing people, license plates or private information you hand to which tool is your responsibility; for laws such as the Personal Information Protection Act, check the original text at the National Law Information Center (https://www.law.go.kr).
-- **Trademarks and names:** whether the names "SoDam" and "RenderBoss" are registered or have been searched as trademarks is **unconfirmed**.
+- **Trademarks and names:** whether the names "SoDam" and "RenderBoss" are registered or have been searched as trademarks is **unconfirmed**. The names Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP and others in this document are trademarks of their owners and are used for description only. This project has no affiliation, sponsorship or endorsement with those owners.
 - **Matters that need expert review:** the legal status of the copyright holder name (SoDam AI Studio), who holds copyright in AI-assisted code, the relationship with ComfyUI (GPL-3.0), the full model terms, and the laws of each target region.
 
-### 17.4 Disclaimer
+### 17.4 What not to do, and what to check yourself
+
+**What not to do**
+
+- Remove `LICENSE`, `NOTICE` or copyright notices and then pass it on
+- Make a file you changed look as if you had not changed it
+- Use the names or logos "SoDam" or "RenderBoss" to look like an official or affiliated product (Apache-2.0 grants no right to names or trademarks)
+- Publish, sell or deliver results made with someone else's photo, building or drawing without permission
+- Hand personal data such as people or license plates in photos to an outside tool without consent
+- Tell a client that the rights or quality of a result are guaranteed (this document guarantees neither)
+
+**What to check yourself**
+
+| What to check | Where |
+|---|---|
+| Plans, terms and model usage policies of the services you use (Claude Code, Codex, Antigravity) | Each service's latest official terms |
+| Full terms of the model files | Each Hugging Face repository |
+| Rights in photos, buildings and drawings; personal data of people and plates | The rights holder, relevant laws |
+| Conditions for using results | Each tool's terms, a lawyer |
+| Conditions of a sale, delivery or service contract | The contract, a lawyer |
+| Trademarks for "SoDam" and "RenderBoss" | A trademark search (expert) |
+
+### 17.5 Disclaimer
 
 This software is provided "as is" without warranty of any kind. Responsibility for the quality, accuracy and rights issues of results lies with the user. This document is not legal advice.

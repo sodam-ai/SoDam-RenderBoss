@@ -68,6 +68,8 @@
 - "SoDam", "RenderBoss" 이름의 상표 등록·조사 여부
 - 저작권자 명의(SoDam AI Studio)의 법적 지위, AI가 도운 코드의 저작권 귀속
 - 업스트림 코드와 새 코드의 파일(줄) 단위 구분
+- `workflows/`의 ComfyUI 설계도 틀 2개가 노드 구성을 ComfyUI 공식 예제·템플릿에서 가져왔는지 여부(저장소에 올라가 있지 않은 로컬 작업 기록에는 이 프로젝트에서 만들었다고 되어 있으나, 공식 예제·템플릿 참고 여부는 기록이 없음)
+- 상표: 이 저장소에 나오는 제품·서비스 이름(Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP 등)은 각 소유자의 상표이며 설명을 위해서만 썼고, 이 프로젝트는 그 소유자들과 제휴·후원·보증 관계가 없음
 
 ## 6. 이 문서 고치는 법
 
