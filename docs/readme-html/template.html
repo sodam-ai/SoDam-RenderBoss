@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="$lang$">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$pagetitle$</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #ffffff;
+  --text: #1f2328;
+  --muted: #59636e;
+  --link: #0b5cad;
+  --border: #d0d7de;
+  --soft: #f6f8fa;
+  --focus: #0b5cad;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --text: #e6edf3;
+    --muted: #9198a1;
+    --link: #6cb6ff;
+    --border: #3d444d;
+    --soft: #161b22;
+    --focus: #6cb6ff;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1rem;
+  line-height: 1.75;
+  word-break: keep-all;
+}
+main { max-width: 60rem; margin: 0 auto; padding: 1rem 1rem 4rem; }
+.skip { position: absolute; left: -999px; top: 0; background: var(--bg); color: var(--link); padding: .5rem 1rem; border: 2px solid var(--focus); }
+.skip:focus { left: 0; z-index: 10; }
+h1, h2, h3 { line-height: 1.35; scroll-margin-top: 1rem; }
+h1 { font-size: 1.8rem; margin: 1.2rem 0 .8rem; }
+h2 { font-size: 1.4rem; margin: 2.4rem 0 .8rem; padding-bottom: .3rem; border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.15rem; margin: 1.6rem 0 .6rem; }
+p, li { overflow-wrap: anywhere; }
+a { color: var(--link); text-underline-offset: .15em; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+blockquote { margin: 1rem 0; padding: .5rem 1rem; border-left: 4px solid var(--border); background: var(--soft); color: var(--muted); }
+blockquote p { margin: .3rem 0; }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; font-size: .92em; background: var(--soft); padding: .1em .3em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--soft); border: 1px solid var(--border); border-radius: 6px; padding: .8rem 1rem; overflow-x: auto; line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .88em; overflow-wrap: normal; }
+table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1rem 0; }
+th, td { border: 1px solid var(--border); padding: .45rem .7rem; vertical-align: top; text-align: left; min-width: 6rem; overflow-wrap: anywhere; }
+th { background: var(--soft); }
+details { border: 1px solid var(--border); border-radius: 6px; padding: .5rem 1rem; margin: .7rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+details[open] > summary { margin-bottom: .5rem; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+.totop { text-align: right; margin-top: 3rem; }
+@media (max-width: 40rem) {
+  /* Phone screens: show each table row as a stacked block; the column heading comes from data-label. */
+  table, tbody, tr, td { display: block; overflow-x: visible; }
+  thead { position: absolute; left: -9999px; }
+  tr { border: 1px solid var(--border); border-radius: 6px; margin: 0 0 .8rem; padding: .3rem .8rem; }
+  td { border: 0; padding: .3rem 0; min-width: 0; }
+  td + td { border-top: 1px dashed var(--border); }
+  td[data-label]::before { content: attr(data-label); display: block; font-size: .85em; font-weight: 600; color: var(--muted); }
+}
+@media print {
+  .skip, .totop { display: none; }
+  body { font-size: 11pt; }
+  main { max-width: none; padding: 0; }
+  a { color: inherit; }
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">$skip$</a>
+<main id="main">
+$body$
+<p class="totop"><a href="#top">$totop$</a></p>
+</main>
+</body>
+</html>

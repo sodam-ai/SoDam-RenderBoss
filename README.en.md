@@ -1,49 +1,146 @@
 # SoDam RenderBoss (Claude Code edition)
 
-[한국어](README.md)
+[한국어](README.md) · [Korean HTML](README.html) · [English HTML](README.en.html)
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: **0.1.4.** Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity. The repository is private. The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.1.4** (merged 2026-12-06; this document is current as of 2026-12-09). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity. The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
-## What it does
+## Table of contents
+
+1. [About the project](#1-about-the-project)
+2. [Main features](#2-main-features)
+3. [Requirements and required software](#3-requirements-and-required-software)
+4. [Download and install](#4-download-and-install)
+5. [Quick start](#5-quick-start)
+6. [How to use](#6-how-to-use)
+7. [Settings](#7-settings)
+8. [Command reference](#8-command-reference)
+9. [How it works and workflow](#9-how-it-works-and-workflow)
+10. [Architecture and file locations](#10-architecture-and-file-locations)
+11. [Security and data flow](#11-security-and-data-flow)
+12. [Limits and cautions](#12-limits-and-cautions)
+13. [Troubleshooting](#13-troubleshooting)
+14. [Testing and release](#14-testing-and-release)
+15. [Update summary](#15-update-summary)
+16. [FAQ](#16-faq)
+17. [Legal and license](#17-legal-and-license)
+
+Labels used in this document: **[General user]** is for people who only talk to Claude; **[Developer / admin]** is for people who run commands themselves or change the code. Unfamiliar words are explained in the [glossary](#glossary).
+
+## 1. About the project
+
+**In one line:** when AI edits a photo of a building (for example turning a daytime photo into a sunset), this is a **helper that keeps the building's shape from being changed at random**.
+
+Think of a building site:
+
+| Role | Who plays it | What it does |
+|---|---|---|
+| Site manager | Claude Code + this plugin | Writes the **job sheet** (what to change, what to keep) and checks the result when the work is done. It does not draw the picture itself. |
+| Painter | The tool you choose (Codex, Antigravity, ComfyUI) | Reads the job sheet and draws the picture. |
+| Inspector | `render_guard.py` and `renderboss-reviewer` | Measures size and proportions and paints the area outside the mask back with the original photo's pixels (compositing). The review AI (`renderboss-reviewer`) then compares the original and the result side by side. |
+
+**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution.
+
+### Glossary
+
+| Term | Plain explanation |
+|---|---|
+| Plugin | A bundle of extra features you attach to Claude Code. |
+| Terminal (PowerShell) | A window where you type commands as text. |
+| Mask | A picture laid over the photo that says "you may change only here". Transparent areas may be changed; opaque areas are kept. |
+| ComfyUI | A program that draws pictures with your computer's graphics card (optional). |
+| Hook | A small program that runs automatically when you type a message. Here it only adds one hint line. |
+| Subagent | A helper that Claude hands work to. Here it is a read-only reviewer. |
+| Job file · manifest | Small text files (JSON) holding the job sheet and the result record. |
+| RGBA PNG | A PNG picture file format that carries transparency (alpha). The mask must be in this format. |
+| Exit code | A number a command leaves when it ends. 0 means success; anything else means there was a problem. |
+
+### Status at a glance
+
+| Item | Details |
+|---|---|
+| Version | 0.1.4 (`.claude-plugin/plugin.json`) |
+| Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
+| Automated tests | 156, 0 failures. On Python 3.14 all 156 pass; on 3.13, 3.12 and 3.10, 155 pass and 1 is skipped (measured 2026-12-09; the reason for the skip was not checked) |
+| Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
+| License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
+| Not tested | macOS · Linux, graphics cards smaller than 22 GB, other PCs |
+
+## 2. Main features
 
 | Feature | Description |
 |---|---|
 | New images | Describe it in words and get an architectural image (for example a two-storey timber library, 16:9). |
-| Edit existing building images | Change lighting, materials, sky and so on. Up to 2 reference images and a mask are supported. |
+| Edit existing building images | Change lighting, materials, sky and so on. Up to 2 reference images besides the original (a limit confirmed in the code when using ComfyUI) and a mask are supported. |
 | Original protection | With a mask, **everything outside the mask is restored from the original pixels** (transparent = editable, opaque = keep). |
+| Result checks | Measures the real size and proportions of the result (within 3 % of the original's proportions) and writes a record file. |
 | Independent review | A read-only reviewer (`renderboss-reviewer`), separate from the generator, compares original and result by eye. |
 | Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
 
-**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution.
-
-## Who draws the picture?
+### Who draws the picture?
 
 | Tool | Notes | One measurement on the development PC (2026-12-02) |
 |---|---|---|
-| Codex (GPT) | Built-in image tool, takes the original as a reference, the one edit observed kept the original size | New image about 10 min (1672x941), edit of the original about 9 min (531x376) |
-| Antigravity (Gemini) | Takes the original as a reference, fixed aspect ratios only, redraws the whole picture so mask compositing is not used | New image about 3 min (1376x768), edit of the original about 5.5 min (1200x896, about 5 % off the original proportions) |
-| ComfyUI on this PC | Uses this PC's graphics card, supports mask compositing | See "Measured results" below (2026-11-20) |
+| Codex (GPT) | Built-in image tool, takes the original as a reference, the one edit observed kept the original size | New image about 10 min (1672×941), edit of the original about 9 min (531×376) |
+| Antigravity (Gemini) | Takes the original as a reference, fixed aspect ratios only, redraws the whole picture so mask compositing is not used | New image about 3 min (1376×768), edit of the original about 5.5 min (1200×896, about 5 % off the original proportions) |
+| ComfyUI on this PC | Uses this PC's graphics card, supports mask compositing | See "Measured results" in [chapter 12](#12-limits-and-cautions) (2026-11-20) |
 
-Before starting any tool, Claude asks you to confirm once and only runs it as a new process after you agree (it uses your own subscription quota). Each tool saves its result in a different place, so the job tells it which file path to deliver to. The numbers are one measurement and depend on the tool version and your account. The original and the result you hand over may stay in each tool's own history folder. Commands and the instruction template are in `skills/renderboss/generators.md`.
+Before starting any tool, Claude asks you to confirm once and only runs it as a new process after you agree (it uses your own subscription quota). Each tool saves its result in a different place, so the job tells it which file path to deliver to. The numbers are one measurement and depend on the tool version and your account, so this table alone cannot say which tool is better. The original and the result you hand over may stay in each tool's own history folder. Commands and the instruction template are in [`skills/renderboss/generators.md`](skills/renderboss/generators.md).
 
-## Requirements
+## 3. Requirements and required software
 
-To draw with Codex or Antigravity, that tool must be installed and signed in. The ComfyUI, model-file and GPU rows below are needed **only if you choose ComfyUI**.
+**[General user]** Prepare the "required" rows below and choose **at least one** drawing tool. The plugin only writes the job sheet and checks the result, so without a drawing tool no picture is produced.
 
-| Needed | Details |
+| Type | What you need | Why | If missing | Cost |
+|---|---|---|---|---|
+| Recommended (the tested environment) | A Windows 11 PC | Development and testing were done on this. Other Windows versions such as Windows 10, macOS and Linux were **not tested** (the code uses only basic Python and Node features, so it may work, but this is unconfirmed). | Behaviour on other systems is not guaranteed. | The PC |
+| Required | Claude Code (a plugin-capable version; tested with 2.1.337) | The program this plugin plugs into. | You cannot install it. | Needs an Anthropic account. Check the official pages for plans. |
+| Required | Python 3 + Pillow (`requirements.txt`: Pillow 10 or newer, below 13) | The scripts that measure size, composite masks and write records use them. With the python.org installer, tick "Add python.exe to PATH" on the first screen (otherwise the terminal cannot find `python`). The automated tests passed on Python 3.12, 3.13 and 3.14 (with a Pillow inside the required range), and on 3.10 with Pillow 9.5.0, which is outside the required range (3.11 is untested). The ComfyUI connection script uses a feature available from Python 3.10 (`zip(strict=True)`), so use **Python 3.10 or newer**. 3.9 and older were not tested. | The script stops with "Pillow is missing". When that happens, tell Claude "install Pillow" (`--init` installs it into your user folder; it needs internet; to avoid installing, use `--init --no-install`). | Free |
+| Recommended | Node.js (tested with v26.7.0; the minimum version is unknown) | Used by the hook that adds a hint line to architectural image requests. | Your work is not blocked; the hint is missing or one error line appears. | Free |
+| Optional (at least one drawing tool) | Codex CLI | A drawing tool. Install it and sign in (follow the official address in [4.1](#41-official-download-addresses)). If `codex --version` in a terminal prints a version number, it is installed (`codex-cli 0.174.0` was seen on this PC). How to check the sign-in state was not confirmed. | You cannot use this tool. | Uses your own account and subscription quota. |
+| Optional (at least one drawing tool) | Antigravity CLI (`agy`) | A drawing tool. Install the command-line tool `agy` and sign in. Where to get `agy` and how to check the sign-in are not in this repository's documents, so check Antigravity's official guide. If `agy --version` in a terminal prints a version number, it is installed (`1.5.26` was seen on this PC). | You cannot use this tool. | Uses your own account and subscription quota. |
+| Optional (at least one drawing tool) | ComfyUI + the **ComfyUI-GGUF** extension + 4 model files + a graphics card | Draws on your own PC. The plugin **never starts** ComfyUI, so you must start it yourself. | You cannot use this tool. | The program and the models are published for free download (licenses in [chapter 17](#17-legal-and-license)). You need disk space and a graphics card. |
+| Optional [Developer / admin] | ruff, git, Pandoc | Code checks, getting the repository, rebuilding the HTML documents | Only development and documentation work is affected. | Free |
+
+Files needed **only if you choose ComfyUI**. The plugin looks, among the model files ComfyUI lists, for a name containing the strings below, and when several of the same kind exist it prefers the Q6_K one (a size-reduced conversion). Put the files where the ComfyUI and ComfyUI-GGUF guides say. The last two rows (text reading and picture conversion) are parts that ComfyUI uses.
+
+| File | Purpose | Shown on the Hugging Face page | Shown in Windows File Explorer |
+|---|---|---|---|
+| `qwen-image-edit-2511-Q6_K.gguf` | Editing | about 17.9 GB | about 16.7 GB |
+| `qwen-image-2512-Q6_K.gguf` | New image generation | about 17.9 GB | about 16.7 GB |
+| `qwen_2.5_vl_7b_fp8_scaled.safetensors` | Reading the text (text encoder) | about 9.4 GB | about 8.7 GB |
+| `qwen_image_vae.safetensors` | Picture conversion (VAE) | about 0.25 GB | about 0.24 GB |
+
+- Why the same file shows different numbers: Hugging Face counts 1 GB as 1 billion bytes, while Windows File Explorer counts about 1.07 billion bytes as 1 GB. The byte values were checked with the Hugging Face official API on 2026-12-09.
+- Disk: if you use both editing and generation, the four files total about 45.5 GB by Hugging Face's count and about 42.4 GB by File Explorer's. Using only editing or only generation is about 27.6 GB and about 25.7 GB. Real installed folder sizes were not measured.
+- Graphics card: about 22 GB of memory was used on the development PC (RTX 4090). Smaller cards are **untested**.
+
+## 4. Download and install
+
+### 4.1 Official download addresses
+
+These addresses were checked to open on 2026-12-09. Follow each official guide to install.
+
+| What | Address |
 |---|---|
-| Claude Code | A version with plugin support |
-| ComfyUI | You start it yourself (the plugin never does). The **ComfyUI-GGUF** extension is required |
-| Model files | `qwen-image-edit-2511` (edit GGUF), `qwen-image-2512` (generation GGUF), `qwen_2.5_vl_7b` (text encoder), `qwen_image_vae`. A file is found when its name contains these strings, whatever the folder (Q6_K preferred) |
-| GPU | About 22 GB of memory was used on the development PC (RTX 4090). Smaller cards are **untested** |
-| Python 3 + Pillow | Used as-is if already installed |
-| Node.js | Needed by the hint hook (without it your work is not blocked; one error line appears) |
+| Claude Code (official docs) | https://code.claude.com/docs/en/overview |
+| Python | https://www.python.org/downloads/ |
+| Node.js | https://nodejs.org/en/download |
+| Codex CLI | https://github.com/openai/codex |
+| Antigravity | https://antigravity.google/ |
+| ComfyUI | https://github.com/Comfy-Org/ComfyUI |
+| ComfyUI-GGUF extension | https://github.com/city96/ComfyUI-GGUF |
+| Edit model (original) | https://huggingface.co/Qwen/Qwen-Image-Edit-2511 |
+| Generation model (original) | https://huggingface.co/Qwen/Qwen-Image-2512 |
+| GGUF for editing | https://huggingface.co/unsloth/Qwen-Image-Edit-2511-GGUF |
+| GGUF for generation | https://huggingface.co/unsloth/Qwen-Image-2512-GGUF |
+| Text encoder and VAE files (old name Qwen-Image_ComfyUI) | https://huggingface.co/Comfy-Org/Qwen-Image |
+| This plugin | https://github.com/sodam-ai/SoDam-RenderBoss |
 
-## Install
+### 4.2 Install the plugin
 
-The repository is private, so you must be signed in to GitHub. In a terminal (PowerShell etc.):
+The repository is public, so you can get it without signing in to GitHub (access to the repository without credentials was confirmed). In a terminal (PowerShell etc.):
 
 ```
 claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss
@@ -56,48 +153,335 @@ To do it inside Claude Code, enter these two lines one after the other:
 /plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
-Then open a **new session**. To check, run `scripts/render_guard.py --init`. Note: **if Pillow is missing it installs it into your user folder automatically** (add `--no-install` to prevent that).
+What was checked: the terminal commands were all actually run (install, list, disable, enable, update, uninstall) against a temporary settings folder on 2026-12-09. The slash form (`/plugin …`) could not be run directly while this document was written (unconfirmed).
 
-## Usage
+**[Developer / admin]** To install from a local folder after downloading the repository (`<repository folder>` is the folder you downloaded):
 
-Just ask. For example:
+```
+claude plugin marketplace add "<repository folder>"
+claude plugin install sodam-renderboss@sodam-renderboss-marketplace
+```
 
-- "Change this building exterior photo to warm sunset lighting. Keep floors, windows, entrance and signage unchanged."
-- "Create an exterior image of a two-storey timber library in 16:9."
+Then open a **new session**.
 
-Claude runs `render_guard.py --prepare`, then the tool you chose draws the picture, then `render_guard.py --finalize`, then the review. If you chose ComfyUI it is submitted with `comfy_connector.py --run`, and if ComfyUI is off (exit code 3) it **does not start it** and asks you to start it. Before it sends a job to ComfyUI, Claude asks you to confirm once (it uses about 22 GB of GPU memory for about 2 minutes). If ComfyUI is not at the default address (`http://127.0.0.1:8188`), pass `--comfy-url` or set the environment variable `RENDERBOSS_COMFY_URL`. For safety, by default **only addresses on this PC** are allowed. To use ComfyUI on another machine you must add `--allow-remote` yourself; images are then sent **unencrypted (plain http)** over the network, so use it only on a trusted private network.
+### 4.3 Check that it is installed
 
-## Measured results (one development PC, 2026-11-20)
+1. Run `claude plugin list` in a terminal. If `sodam-renderboss` appears in the list, it is installed.
+2. **[Developer / admin]** Script check: in the repository (or installed plugin) folder run `python scripts/render_guard.py --init`. When all is well it prints `"ok": true`, `"pillow_available": true` and `"api_key_required": false`. Note: **if Pillow is missing it installs it into your user folder automatically** (add `--no-install` to prevent that).
+3. In a new session, ask something like "Change this building exterior photo to sunset lighting". If Claude says it will write a job sheet or asks which drawing tool to use, i.e. it follows the steps in [6.4](#64-what-happens-step-by-step), it is connected.
 
-| Test | Result |
+### 4.4 Update, turn off, remove
+
+| To do | Command | Note |
+|---|---|---|
+| Update | `claude plugin update sodam-renderboss` | Restart Claude Code to apply it. An update is applied only when a new version exists (the version number goes up). If you already have the latest it says "already at the latest version". |
+| Turn off for now | `claude plugin disable sodam-renderboss` | The hint hook is turned off too. |
+| Turn on again | `claude plugin enable sodam-renderboss` | |
+| Remove | `claude plugin uninstall sodam-renderboss` | |
+
+## 5. Quick start
+
+**[General user]** For Windows 11. Follow the steps from the top.
+
+Have these ready first (details in [chapter 3](#3-requirements-and-required-software)):
+
+- Claude Code is installed and signed in. **(required)**
+- Python 3 is installed. If it is not, you install it in step 3. **(required)**
+- You can use **at least one** drawing tool (Codex, Antigravity or ComfyUI). You check this in step 4. **(one is required, the others are optional)**
+
+1. **Open a terminal.** Press the Start button, type `PowerShell` and press Enter. A blue (or black) window means it worked.
+2. **Install the plugin.** Copy the line below, paste it and press Enter.
+
+   ```
+   claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss
+   ```
+
+   If you see "Successfully installed plugin", it worked. Then type `claude plugin list` and check that `sodam-renderboss` and `Status: ✔ enabled` appear.
+3. **Check Python.** Type `python --version`. If it prints a version such as `Python 3.…`, you are fine. If it says it cannot find it, install Python from [python.org](https://www.python.org/downloads/), tick "Add python.exe to PATH" on the first screen, then close the terminal and open a new one. You do not need to install Pillow now. If "Pillow is missing" appears later, tell Claude "install Pillow".
+4. **Check a drawing tool.** You only need to check the one you will use. Sign in beforehand too (follow each tool's official guide).
+   - Codex: `codex --version` should print a version number.
+   - Antigravity: `agy --version` should print a version number.
+   - ComfyUI: start it yourself (the plugin never starts it). If `http://127.0.0.1:8188` opens in a browser, it is running.
+5. **Make a work folder.** In File Explorer create a new folder (for example `site-photos`) and put a **copy** of the photo you want to edit in it. Keep the original somewhere else. JPG or PNG is recommended (the iPhone HEIC format was not checked, so save it as JPG first). If you cannot see `.jpg` at the end of file names, turn on "View → Show → File name extensions" in File Explorer.
+6. **Open Claude Code in that folder.** Click the address bar at the top of File Explorer, type `powershell` and press Enter; a **new terminal** opens in that folder (you can close the earlier terminal). Type `claude` there. If it asks whether you trust the folder, check that it is the folder you just made and allow it. The plugin takes effect from a Claude Code opened this way.
+7. **Ask in words.** For example: "Change exterior.jpg to sunset lighting. Keep floors, windows, entrance and signage unchanged. Use Codex." Say the photo name exactly as it appears in the folder. If you do not name a tool, Claude asks which one first. To change only part of the picture, put the mask file ([6.3](#63-making-a-mask)) in the same folder and tell Claude: "exterior_mask.png is the mask".
+8. **Answer Claude's questions.** Two kinds of question appear.
+   - **RenderBoss's "one confirmation"**: Claude states "which tool, about how many minutes, one run of the drawing tool". If that is fine, answer "yes, go ahead". If you asked to keep the building but gave no mask, a question recommending a mask comes first. If making a mask is hard, you may answer "go without a mask, I will check it by eye". But then building details may change and you must check by eye.
+   - **Claude Code's own permission questions**: screens asking whether a command may run can appear several times, in English. Read them and choose "Yes" if they look fine. This is Claude Code's built-in safety measure, not the plugin's.
+
+   The waiting times, measured once on this PC, are about 2 minutes for ComfyUI, about 3 to 6 minutes for Antigravity and about 9 to 10 minutes for Codex. To stop midway, press the Esc key.
+9. **Check the result.** `…_gpt.png` (the final result) and `…_manifest.json` (the check record) appear in `outputs/renderboss/` inside the work folder, and Claude reports the review. You can open the record file with right-click → "Open with" → Notepad. When all is well it shows `"errors": []` (empty) and `"aspect_ratio_pass": true`. If the picture's proportions drift more than 3% (this can happen with Antigravity, which supports only fixed proportions; about 5% was seen in one measurement), it depends on whether you used a mask.
+   - **Edit without a mask:** the result file is kept, but `aspect_ratio_pass` becomes `false`, the reason is written in `errors`, and Claude reports it as a problem. Look at it and decide whether to use it or try again (a retry creates new `…_attempt2…` files).
+   - **Edit with a mask:** **no result or record file is created**; only one short error line appears (`Masked edit output aspect ratio differs from the primary image`). Nothing was finalized, so the same job can be finalized again with a different picture file.
+
+If you get stuck, see [chapter 13 Troubleshooting](#13-troubleshooting).
+
+## 6. How to use
+
+### 6.1 What to say [General user]
+
+- "Change this building exterior photo to sunset lighting. Keep floors, windows, entrance and signage unchanged"
+- "Create an exterior image of a two-storey timber library in 16:9"
+- "Change only the sky of this photo to an overcast day" (to change only the sky, using a mask is the safe way)
+
+### 6.2 What Claude asks you
+
+| Task | Information needed |
 |---|---|
-| Masked edit (1672x941, sky area only) | About 120 s. **0** of 1,101,848 protected pixels changed; the editable area was almost entirely changed |
-| New image (16:9) | About 128 s, 1792x1008 |
-| Edit with a reference image | About 130 s, completed normally |
-| Output proportions | Worked at the input's proportions (1672x941 -> 1392x784, 0.06 % difference) |
-| Automated tests | All 135 pass |
+| Edit | Path of the original photo, **what must not be touched** (floors, windows, entrance, signage and so on), **what to change**, (optional) a mask |
+| New image | What to draw, the proportions (default 16:9) |
 
-## Limits and cautions (please read)
+For video, CAD/BIM or 3D requests, the plugin is not used and Claude tells you so.
 
-- **Output resolution is not guaranteed.** Edits without a mask come out at the working size (about 1 megapixel). Masked edits are composited at the original size.
+### 6.3 Making a mask
+
+The mask is an RGBA PNG **of the same size as the original**. **Transparent areas may be changed; opaque areas are kept.** You can make one in a picture program such as Photoshop or GIMP (the steps in each program were not tested for this document).
+
+- **Erase the area to be changed so it becomes transparent**, keep the same size as the original, and save as **PNG**. JPG cannot store transparent areas, so it cannot be used as a mask.
+- In some programs the locked bottom "Background" layer does not become transparent when erased. Check that the erased area shows a grey-and-white checkerboard.
+- Put the file in the same folder as the original photo and tell Claude its name (for example "exterior_mask.png is the mask").
+
+If the size differs or there is no transparency information, it is rejected with errors like `Mask dimensions must match the primary image` or `Mask must be RGBA: transparent pixels are editable`.
+
+### 6.4 What happens step by step
+
+1. Claude makes the job sheet (`…_job.json`, `…_prompt.txt`) with `render_guard.py --prepare`.
+2. Claude names the tool, the time and the usage and asks you to confirm once. Before you agree, no drawing tool is called (`--prepare`, `--check` and `--finalize` may run without your agreement).
+3. The tool you chose draws the picture.
+   - Codex and Antigravity: the commands and instruction template in [`generators.md`](skills/renderboss/generators.md) are used. The tool is started **as a new process**; nothing is sent to chat windows that are already open.
+   - ComfyUI: `comfy_connector.py --check` confirms the connection. If it is off (the command ends with the number 3, meaning "cannot connect") it **is not started automatically** and you are asked to start it. If it is on and you agreed, the job is submitted with `--run` (about 22 GB of graphics memory for about 2 minutes). The default address is `http://127.0.0.1:8188`.
+4. Claude verifies the result with `render_guard.py --finalize`. With a mask it restores the area outside the mask from the original, measures the real size and writes the record file.
+5. `renderboss-reviewer` compares original and result by eye and reports. Before that review it does not claim that the building shape was preserved.
+
+### 6.5 Reading the result files
+
+With `--prefix library` and the first try (`--attempt 1`), these appear in `--out-dir` (default `outputs/renderboss`):
+
+| File | What it is |
+|---|---|
+| `library_attempt1_job.json` | The job sheet (settings record) |
+| `library_attempt1_prompt.txt` | The instruction text for the drawing tool |
+| `library_attempt1_raw.png` | (ComfyUI only) the raw picture ComfyUI drew |
+| `library_attempt1_gpt.png` | **The final result.** `gpt` in the name is a leftover of an old name; whichever tool drew the picture, this is the final result file. |
+| `library_attempt1_manifest.json` | The check record (size, proportion check result, whether the mask was applied, `errors`) |
+| `_previews/…jpg` | Small preview pictures |
+
+The same `--prefix` and `--attempt` cannot be reused (overwrite protection). To try again raise it with `--attempt 2` or change the name.
+
+## 7. Settings
+
+**[General user]** Every setting below is **optional**. If you change nothing, the defaults in the table apply, and that is fine. When you ask Claude in words, Claude fills in the values it needs. **[Developer / admin]** Use this table when you add options to a command yourself.
+
+| Setting | How | Default |
+|---|---|---|
+| ComfyUI address | `--comfy-url address` or the environment variable `RENDERBOSS_COMFY_URL` | `http://127.0.0.1:8188` |
+| ComfyUI on another PC | add `--allow-remote` yourself (see the warning below) | off (only this PC's addresses are allowed) |
+| Result folder | `--out-dir folder` (relative to the folder you run the command in) | `outputs/renderboss` |
+| Start of file names | `--prefix name` (letters, digits, `_` and `-` only) | `render_guard` |
+| Attempt number | `--attempt number` (1 or more) | 1 |
+| Proportions | `--aspect-ratio` (`auto`, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9) | `auto` (16:9 for new images) |
+| Resolution request | `--resolution` (`native`, `1K`, `2K`) | `2K` (not guaranteed) |
+| Previews | `--preview-max-edge` (128 or more), `--preview-quality` (20 to 95), `--no-preview` | 960, 72 |
+| ComfyUI steps | `--steps` (1 to 150) | 30 |
+| ComfyUI wait time | `--timeout seconds` | 900 |
+| Choose the ComfyUI model | `--unet model-name` (exactly as ComfyUI lists it) | automatic search (Q6_K preferred) |
+| Fix the random value | `--seed` (0 to 4294967295) | automatic |
+| Turn off automatic Pillow install | `--init --no-install` | on |
+
+Environment variable example (PowerShell, applies **to the current window only**):
+
+```
+$env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
+```
+
+To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Environment Variables" settings.
+
+**`--allow-remote` warning:** to use ComfyUI on another PC you must add it yourself, and images are then sent **unencrypted (plain http)** over the network, so use it only on a trusted private network. For safety, by default only addresses on this PC (`127.0.0.1`, `localhost`) are allowed. Putting a user name or password in the address, or using `https://` and similar, is also rejected.
+
+## 8. Command reference
+
+**[Developer / admin]** Run commands in the repository (or installed plugin) folder. If `python` does not open on Windows, use `py -3`. Wrap paths that contain spaces in double quotes.
+
+### 8.1 render_guard.py (prepare and verify)
+
+| Command | What it does |
+|---|---|
+| `python scripts/render_guard.py --init` | Check (Pillow; installs it if missing). Add `--no-install` to prevent installing |
+| `python scripts/render_guard.py --list-formats` | Print the supported proportions, resolutions and defaults |
+| `python scripts/render_guard.py --prepare --image "original" [references…] [--mask "mask"] --locked-subject "…" --style "…" --out-dir folder --prefix name` | Make a job sheet for editing (editing needs `--locked-subject` and `--style` or `--prompt`) |
+| `python scripts/render_guard.py --prepare --prompt "…" --aspect-ratio 16:9 --out-dir folder --prefix name` | Make a job sheet for a new image |
+| Descriptions you can add to `--prepare` | `--edit-area "…"` (the part to change), `--keep-text "…"` (sign text that must stay readable), `--extra "…"` (extra requirements), `--avoid "…"` (what to avoid) |
+| `--size WIDTHxHEIGHT` added to `--prepare` | Request an exact pixel size (for example `2528x1696`). It is only checked after generation and not guaranteed. For a masked edit it must equal the original's size, and it is rejected if its proportions differ from `--aspect-ratio`. |
+| `python scripts/render_guard.py --finalize --job "…_job.json" --output "received_picture"` | Verify the result, composite the mask and write the record file |
+| `python scripts/render_guard.py --preview-only --image "picture"` | Make only a preview |
+
+### 8.2 comfy_connector.py (ComfyUI connection)
+
+| Command | What it does |
+|---|---|
+| `python scripts/comfy_connector.py --check` | Check whether ComfyUI is running |
+| `python scripts/comfy_connector.py --run --job "…_job.json" [--steps 30] [--seed N]` | Submit the job and receive `…_raw.png` (only after you agreed) |
+
+### 8.3 Exit codes
+
+| Number | Meaning |
+|---|---|
+| 0 | Success |
+| 2 | The input was wrong or a check failed (a short error message appears). If the result of an edit without a mask fails the proportion check, the files are kept and the reason is recorded in `errors`; if a masked edit fails it, no files are created |
+| 3 | (`comfy_connector.py`) ComfyUI cannot be reached at the given address |
+
+`scripts/builtin_guard.py` is an internal module used by `render_guard.py` (`--prepare`, `--verify`). You do not need to run it directly.
+
+### 8.4 Claude Code commands
+
+| Command | What it does |
+|---|---|
+| `claude plugin list` | List installed plugins |
+| `claude plugin validate .` | Check the plugin bundle (manifests, skills, agents) (in the repository folder) |
+| `claude plugin update` / `disable` / `enable` / `uninstall` `sodam-renderboss` | See [4.4](#4-download-and-install) |
+
+## 9. How it works and workflow
+
+```
+User: "Change this building photo to sunset"
+   |
+   v
+[1] Claude  --render_guard.py --prepare-->  job sheet (_job.json, _prompt.txt)
+   |
+   v
+[2] Claude --> user: "Which tool, how many minutes, one run. Go ahead?"   (no drawing tool is called before you agree.
+                                                                 If you already approved it clearly, e.g. "run it now", it does not ask again)
+   |
+   v
+[3] Drawing tool (your choice)
+       Codex / Antigravity : started as a new process, the picture file is received
+       ComfyUI             : comfy_connector.py --run  -->  _raw.png
+   |
+   v
+[4] Claude  --render_guard.py --finalize-->  _gpt.png + _manifest.json
+       area outside the mask restored from the original, real size and proportions (within 3 %) checked
+   |
+   v
+[5] renderboss-reviewer (read-only): compares original and result by eye  -->  reports to the user
+```
+
+**What mask compositing does (plain explanation):** even if the drawing tool redraws the building too, the places the mask marks as "keep" are **painted back with the pixels of the original photo.** So outside the mask the code guarantees sameness, while inside the mask a person has to check by eye.
+
+**Proportion check:** if the result's width-to-height proportions are within 3 % of the original's, the result is scaled to the original size and then composited. Beyond 3 % a **masked edit is rejected**: no result or record file is created and only the picture file you received is left as it was (the same job can be finalized again). An **edit without a mask** is not rejected; the result is saved but marked with `aspect_ratio_pass: false` and `errors`. In that case, to try again you raise `--attempt`.
+
+**When the automatic hint appears** (in any one of these cases):
+- A message contains building, architecture or interior words together with picture, render or photo words (for example "change the building exterior render to sunset").
+- A phrase that is clear by itself, such as "architectural visualization".
+- Architecture words appear together with "AI" (it can appear even when the work is not about pictures).
+- Building words (building, exterior, elevation and so on), an editing word (change, edit and so on) and a visible target (lighting, sunset, sky and so on) appear together. No picture word is needed (for example "change the exterior to sunset").
+
+It does not appear when words such as video, drawing/plan, CAD, BIM, 3D, SketchUp, Blender, Revit, Rhino, DWG or DXF are present. It looks only at the first 3,000 characters of the input, writes no files, uses no network and always ends normally (0). It does not appear when you work inside the plugin's own folder.
+
+## 10. Architecture and file locations
+
+It is split into three layers.
+
+| Layer | Job | Files |
+|---|---|---|
+| Procedure (skill) | The steps and promises Claude follows | `skills/renderboss/SKILL.md`, `generators.md` |
+| Code | Making job sheets, measuring size, mask compositing, records, ComfyUI connection | `scripts/*.py`, `workflows/*.json` |
+| Review and hint | Independent review by eye, the hint line | `agents/renderboss-reviewer.md`, `hooks/` |
+
+```
+SoDam-RenderBoss/
+  .claude-plugin/    plugin.json, marketplace.json     plugin and marketplace name tags
+  agents/            renderboss-reviewer.md            read-only reviewer
+  hooks/             hooks.json, renderboss-hint.mjs   hint-line hook (Node.js)
+  skills/renderboss/ SKILL.md, generators.md           procedure, per-tool commands and instruction templates
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py
+  workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI job templates
+  tests/             unit tests (unittest)
+  docs/              HANDOVER-archviz-router.md, readme-html/ (templates that build the HTML documents)
+  LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
+  requirements.txt   Pillow 10 or newer, below 13
+  README.md, README.en.md, README.html, README.en.html
+```
+
+| Document | Location | Content |
+|---|---|---|
+| This document | `README.md` / `README.en.md` / `README.html` / `README.en.html` | Korean and English, Markdown and HTML (same content) |
+| Per-tool commands | [`skills/renderboss/generators.md`](skills/renderboss/generators.md) | How to run Codex, Antigravity and ComfyUI, and instruction templates |
+| Procedure | [`skills/renderboss/SKILL.md`](skills/renderboss/SKILL.md) | The steps and promises Claude follows |
+| License | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt) | [chapter 17](#17-legal-and-license) |
+| Third-party notices | [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md) | External programs, models and lineage |
+| Handover note | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | A request to correct another plugin's guide table (2026-11-20). The word "private" inside it is an old state; the repository is public now. |
+
+Note: `THIRD_PARTY_NOTICES*.md`, `docs/readme-html/` and the four README files written this time were made in the working folder, so until they are committed and merged they are not in `main` or in copies installed from `main`.
+
+## 11. Security and data flow
+
+| Data | Where it goes | Where it stays | Good to know |
+|---|---|---|---|
+| Original photo | Only read (never modified or deleted) | Where it already is | Results are saved only as new files; existing files are never overwritten. |
+| Photo and instructions → Codex / Antigravity | The tool is started as a new process and shown the copy in the work folder | May stay in each tool's own history folder | Uses your own subscription quota. Claude tells you if the photo may be sensitive. |
+| Photo → ComfyUI | Only to ComfyUI on this PC (`http://127.0.0.1:8188`) | Stays in ComfyUI's `input/renderboss/` folder under a random name (no delete function) | It does not go to another PC unless you add `--allow-remote` yourself. |
+| Job and record files | `--out-dir` (default `outputs/renderboss`) | The same folder | **They contain this PC's folder paths.** Check before sending them to anyone. Do not commit `outputs/` to git (it is excluded by `.gitignore`). |
+| API keys | The plugin does not handle them | - | It neither reads nor asks for an image-generation API key. |
+| Hook | The start of your message gets a text check (in memory). If it looks architectural, a read-only check tells whether the current folder is the plugin's own folder | Nothing is kept | It writes no files, uses no network and always ends normally. |
+| Pillow install | Only when missing, via `pip` into your user folder (internet) | User folder | You can prevent it with `--no-install`. |
+
+Other promises: it never starts or stops ComfyUI, never uses the command that stops other people's queued jobs (`/interrupt`), and on a timeout cancels only your own item if it is still **waiting** (a job that is already running keeps running in ComfyUI; stop it there yourself if needed). The whole repository history (33 commits, all branches) was scanned, and no secret keys, tokens, private keys or personal e-mail addresses were found (2026-12-09). The only author and committer addresses left in the commits are two noreply addresses provided by GitHub.
+
+## 12. Limits and cautions
+
+Please read these.
+
+- **Output resolution is not guaranteed.** It differs by tool. ComfyUI edits without a mask come out at the working size (about 1 megapixel), Codex kept the original size in one observation, and Antigravity produces fixed proportions. A masked edit is fitted to the original size whichever tool is used (rejected when the proportions differ by more than 3 %).
 - **Building-shape preservation is guaranteed pixel-for-pixel only outside the mask.** Inside the mask, and for edits without a mask, check by eye. Only 1-2 samples have been checked by eye so far.
 - **Your input image stays in ComfyUI's `input/renderboss/` folder** (random name, no delete function). Think twice about sensitive images.
 - Job files (`*_job.json`, `*_manifest.json`) contain **local folder paths of this PC**. Check before sharing. Do not commit the `outputs/` folder.
 - The automatic hint can occasionally appear for non-image work (for example "AI for construction ..."). It is only a hint and can be ignored.
-- On a shared ComfyUI your job waits in the queue. On timeout only **your own item** is cancelled; no command that stops other people's jobs is used.
+- On a shared ComfyUI your job waits in the queue. On timeout, if it is still waiting only **your own item** is cancelled, and a job that is already running keeps running in ComfyUI. No command that stops other people's jobs is used.
 - Job files and image paths are assumed to be **ones you made yourself on this PC**. The size of a job file is not limited before it is read, so a huge file can use a lot of memory, and a path on a network share (`\\server\...`) can make this PC connect to that server. Check job files someone else sent you, and network-share paths, before opening them.
+- **Very large photos:** finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on this PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected with a one-line error message and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings).
+- **Environment:** tested on Windows 11 only. macOS, Linux and graphics cards smaller than 22 GB are untested.
+- **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
-## Troubleshooting
+### Measured results (one development PC, 2026-11-20, ComfyUI)
+
+| Test | Result |
+|---|---|
+| Masked edit (1672×941, sky area only) | About 120 s. **0** of 1,101,848 protected pixels changed; the editable area was almost entirely changed |
+| New image (16:9) | About 128 s, 1792×1008 |
+| Edit with a reference image | About 130 s, completed normally |
+| Output proportions | Worked at the input's proportions (1672×941 → 1392×784, proportions about 0.07 % apart) |
+
+## 13. Troubleshooting
+
+Claude often relays the error messages below in their original English. If only part of a message matches, look at that row.
 
 | Symptom | Cause and fix |
 |---|---|
-| Exit code 3, "ComfyUI is not reachable" | ComfyUI is off or on another address. Start it and retry. |
-| "No ... found in ComfyUI" | A model or the ComfyUI-GGUF extension is missing. Check the requirements. |
+| `claude` is not found | Claude Code is not installed, or it was installed just now and the terminal does not know it yet. Install it as the official guide in [4.1](#41-official-download-addresses) says, then close the terminal and open a new one. |
+| Installed, but RenderBoss does not react | It takes effect only in a **newly opened** Claude Code. Check with `claude plugin list` that it shows `Status: ✔ enabled`, then open `claude` again in that folder. If it still does not react, say it plainly, such as "Use the RenderBoss steps to edit this photo". |
+| A drawing tool (Codex, Antigravity) fails over sign-in or permission | Open that tool directly in a terminal and finish signing in, then try again. The exact error text for this case was not confirmed in this document. |
+| `python` is not found or the Store opens | Install Python (tick "Add python.exe to PATH" on the first screen) or run with `py -3` instead. |
+| `Pillow is missing` | Tell Claude "install Pillow". Developers run `--init` or `pip install -r requirements.txt`. |
+| "ComfyUI is not reachable" (ends with the number 3, meaning "cannot connect") | ComfyUI is off or on another address. Start it and retry. If the address differs, use `--comfy-url` or `RENDERBOSS_COMFY_URL`. |
+| "No … found in ComfyUI" | A model or the ComfyUI-GGUF extension is missing. Check the files in [chapter 3](#3-requirements-and-required-software). |
 | "Timed out" | It took too long. If it was already running it continues in ComfyUI. Increase `--timeout`. |
-| "already exists" | The same `--prefix` cannot be reused (overwrite protection). Change the name or use `--attempt 2`. |
-| "does not match the requested proportions" | The result proportions were off, so nothing was saved. Try again. |
+| "already exists" / "use a new --attempt" | The same `--prefix` and `--attempt` cannot be reused (overwrite protection). Change the name or use `--attempt 2`. |
+| "Masked edit output aspect ratio differs from the primary image" | The result of a masked edit is more than 3 % off the original's proportions. No result or record file is created. Try again (this can happen with Antigravity because it has fixed proportions). |
+| "does not match the requested proportions … nothing was saved" | ComfyUI returned a picture whose proportions differ from the working size that was requested. Nothing was saved, so run it again (this appears only with ComfyUI). |
+| `Mask must be RGBA …` / `Mask dimensions must match …` | Remake the mask as a PNG with transparency and the same size as the original. |
+| `Image size (… pixels) exceeds limit of 178956970 pixels` (with "decompression bomb" at the end) | The photo is too large (more than about 179 million pixels). Try again with a smaller copy. No result file is created. |
+| `--prefix must contain only letters, digits, underscores, or hyphens` | Use only letters, digits, `_` and `-` at the start of file names (no non-ASCII letters, spaces, `\` or `/`). |
+| "Only this PC (127.0.0.1 / localhost) is allowed" | An address on another PC was rejected. If you really need it, read the `--allow-remote` warning in [chapter 7](#7-settings) and add it yourself. |
+| The hint line does not appear or one error line shows | Node.js may be missing, or you may be working inside the plugin folder. Your work is not affected. |
+| The hint appears for non-architecture work | That is normal (it is only a hint). If it keeps bothering you, run `claude plugin disable sodam-renderboss`. |
+| You do not like the result | Ask Claude to try again. It continues as a new attempt (`--attempt` goes up). |
+| Building details (windows, columns) changed when you ran without a mask | An edit without a mask is a mode in which the code cannot guarantee that the building shape is kept ([chapter 12](#12-limits-and-cautions)). Make a mask ([6.3](#63-making-a-mask)) that is transparent only where you want changes, and run again. |
 
-## Development and tests
+If it is still not solved you can open a GitHub issue (https://github.com/sodam-ai/SoDam-RenderBoss/issues). **Do not post photos, job files that contain folder paths, or keys.**
+
+## 14. Testing and release
+
+**[Developer / admin]**
 
 ```
 python -m unittest discover -s tests
@@ -105,6 +489,219 @@ ruff check scripts tests
 claude plugin validate .
 ```
 
-## License and lineage
+| Item | Details |
+|---|---|
+| Unit tests | 156, 0 failures (2026-12-09). On Python 3.14 all 156 pass; on 3.13, 3.12 and 3.10, 155 pass and 1 is skipped (the reason for the skip was not checked). 3.10 ran with Pillow 9.5.0, which is outside the range in `requirements.txt` |
+| Code check | `ruff check scripts tests` passes |
+| Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
+| Build | None (not applicable). The installable bundle is the repository as it is. |
+| Live-server tests | ComfyUI passed real picture generation on 2026-11-20 and 21 (code before 0.1.0 was released). Since 0.1.1 only the connection part was checked with a server that has no models, and **real generation is unconfirmed**. Codex and Antigravity were run once each and measured on 2026-12-02. No model was called while writing this document (not run). Items still unconfirmed are listed under "What has not been confirmed" in [`generators.md`](skills/renderboss/generators.md). |
+| Tests guard the docs | Some tests check key README wording (install command, error messages, defaults). If you edit a README, the tests may fail, so run them again after editing. |
 
-New code is Apache-2.0; the upstream [architectural-render-guard](https://github.com/m174460635/architectural-render-guard) MIT notice is kept in `LICENSES/MIT-upstream.txt`. Lineage: upstream -> SoDam-RenderBoss-Codex -> this Claude Code edition. See `NOTICE` and `LICENSE`. Rights to input images and generated outputs are not covered by this notice. *For reference only; no legal effect is guaranteed. Legal review is recommended before public or commercial distribution.*
+**Release (current way):** work branch → Pull Request → merge into `main`. Users install from `main`. When you raise the version, set the versions in `.claude-plugin/plugin.json` and `marketplace.json` to the **same number** (a test checks this). Users receive it with `claude plugin update sodam-renderboss`. There are currently no git tags or GitHub releases (2026-12-09).
+
+**Rebuilding the HTML documents:** `README.html` and `README.en.html` are built from the Markdown with Pandoc. After editing a `.md`, rebuild in the repository folder:
+
+```
+pandoc README.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/ko.yaml -o README.html
+pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/en.yaml -o README.en.html
+```
+
+The files used are in `docs/readme-html/`: `template.html` (the look), `links.lua` (turns README.md links into README.html links), and `ko.yaml` / `en.yaml` (the title and short guide texts).
+
+## 15. Update summary
+
+Taken from the Git history (merge commits and individual commit titles), except the last "Documentation" entry. Click an item to expand it.
+
+<details>
+<summary><strong>0.1.4</strong> — 2026-12-06 (PR #6) the picture is drawn by the tool the user chooses</summary>
+
+- Pictures are drawn by the tool you choose among Codex, Antigravity and ComfyUI, and Claude handles the job sheet, verification and review.
+- Added per-tool commands and instruction templates (`generators.md`).
+- Removed personal-path-like text from the example paths used in tests.
+
+</details>
+
+<details>
+<summary><strong>0.1.3</strong> — merged 2026-12-06 (PR #5, work done 2026-12-02) confirm before running, no half results</summary>
+
+- Claude now asks you before submitting a job to ComfyUI.
+- A failed run no longer leaves a half-made result file.
+- The resolution value is now validated.
+
+</details>
+
+<details>
+<summary><strong>0.1.2</strong> — 2026-12-01 (PR #4) test import fix</summary>
+
+- Fixed some tests not loading because a `tests` package installed elsewhere hid them (for developers).
+
+</details>
+
+<details>
+<summary><strong>0.1.1</strong> — 2026-11-30 (PR #3) reject unsaveable job data up front</summary>
+
+- Job data that could not be saved later is now rejected before any work starts.
+
+</details>
+
+<details>
+<summary><strong>0.1.0</strong> — 2026-11-26 (PR #1 and #2) first merge</summary>
+
+- Brought in the preparation, mask-compositing and review core and its tests from the Codex edition.
+- Added the ComfyUI connector, proportion-preserving job sizes and ready-to-run workflow templates.
+- Added the skill, the keyword hint hook, the read-only review subagent, the plugin and marketplace manifests, and Korean and English READMEs.
+- Fixed during development: photos whose proportions differed from the supported ones failing at finalize, boundary defects with broken job values, port 0 and Ctrl+C, an output error on characters the console cannot show, and fake IP addresses being accepted.
+- Fixed defects pointed out by the independent review (Codex) and wrote down the known input limits of the hook and the docs.
+
+</details>
+
+<details>
+<summary><strong>Documentation (2026-12-09)</strong> README overhaul</summary>
+
+- The README was rewritten as four documents (Korean and English, Markdown and HTML) and third-party notices (`THIRD_PARTY_NOTICES`) were added.
+- It now reflects that the repository is public, and the test figures were updated to 156 tests on four Python versions.
+- This entry was written by hand from the work done, not taken from the Git history. Until it is committed and merged it is not in `main`.
+
+</details>
+
+## 16. FAQ
+
+<details>
+<summary>Is it free? Do I need an image-generation API key?</summary>
+
+The plugin itself is free to use (Apache-2.0). No image-generation API key is needed or handled. The Claude Code, Codex and Antigravity you use with it, however, follow their own accounts and pricing or usage rules.
+
+</details>
+
+<details>
+<summary>Do my photos go out to the internet?</summary>
+
+With ComfyUI only, photos travel only inside this PC (`127.0.0.1`). If you choose Codex or Antigravity, that tool processes the photo and its own rules apply. The hook and the verification scripts do not send photos over the network.
+
+</details>
+
+<details>
+<summary>The building's shape changed.</summary>
+
+Outside the mask the code guarantees sameness with the original, but inside the mask and for edits without a mask it does not. Use a mask that is transparent only where you want changes. If you asked to keep the building and gave no mask, Claude recommends a mask first.
+
+</details>
+
+<details>
+<summary>Which drawing tool is best?</summary>
+
+The table in [chapter 2](#2-main-features) comes from one measurement, so no ranking can be claimed. Speed, supported proportions and mask compositing differ; choose by the traits in that table.
+
+</details>
+
+<details>
+<summary>Does it work on a Mac (macOS) or Linux?</summary>
+
+Unconfirmed. It was tested on Windows 11 only.
+
+</details>
+
+<details>
+<summary>Can I raise the output resolution?</summary>
+
+You can request it with `--resolution`, but it is not guaranteed. ComfyUI edits without a mask come out at about 1 megapixel (see [chapter 12](#12-limits-and-cautions) for the other tools).
+
+</details>
+
+<details>
+<summary>Does it handle video, CAD or 3D?</summary>
+
+No. The plugin's scope is building, architecture and interior **images**.
+
+</details>
+
+<details>
+<summary>Does it start ComfyUI for me?</summary>
+
+No. Start it yourself. If it is off, the plugin reports exit code 3 and only gives guidance.
+
+</details>
+
+<details>
+<summary>The hint hook bothers me.</summary>
+
+It is only a hint and can be ignored. To stop it, run `claude plugin disable sodam-renderboss` to turn the whole plugin off (there is no setting to turn off only the hook).
+
+</details>
+
+<details>
+<summary>May I use it commercially?</summary>
+
+The plugin code itself is Apache-2.0, so yes if you follow its conditions. But the programs, models and services you use with it, and the photos and results, each have their own rights. Read [chapter 17](#17-legal-and-license) and have a lawyer check any important use.
+
+</details>
+
+<details>
+<summary>My photo shows people's faces or license plates.</summary>
+
+Personal-data and portrait-right issues can arise. The plugin has no server and collects no personal data, but which photo you hand to which tool is your responsibility. See [chapter 17](#17-legal-and-license).
+
+</details>
+
+<details>
+<summary>How do I update or remove it?</summary>
+
+Use the commands in the table in [4.4](#4-download-and-install).
+
+</details>
+
+## 17. Legal and license
+
+*This chapter is for reference only and guarantees no legal effect. Legal review is recommended before public or commercial distribution.*
+
+### 17.1 License of this repository (decided 2026-12-09)
+
+| Item | Details |
+|---|---|
+| License applied | **Apache License 2.0** (SPDX: `Apache-2.0`). Full text in [`LICENSE`](LICENSE) |
+| Copyright holder | **SoDam AI Studio**, 2026 (new contributions only) |
+| Scope | Code, documents, ComfyUI job templates (JSON) and skill/agent instructions made in this repository |
+| Upstream | The code and documents of [architectural-render-guard](https://github.com/m174460635/architectural-render-guard) (m174460635, **MIT**) remain MIT; the notice is in [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt). |
+| Lineage | Upstream (MIT) → SoDam-RenderBoss-Codex → this Claude Code edition ([`NOTICE`](NOTICE)) |
+| Choice record | The user chose "keep the existing license (Apache-2.0)" and "keep SoDam AI Studio 2026". |
+
+### 17.2 Plain explanation (Apache-2.0)
+
+| Question | Answer |
+|---|---|
+| May I use, change, copy and redistribute it? | Yes. |
+| May I use it commercially? May I sell it? | Yes (for this code). |
+| Must I publish source code? | No. Putting it into your own product carries no source-disclosure duty. |
+| What must I do? | Keep the license copy and copyright notices, mark files you changed, and pass on the contents of `NOTICE`. |
+| Patents? | Contributors grant a patent license. If you sue over patents, that right ends. |
+| Trademarks and names? | No right to use names or trademarks is granted. |
+| Warranty? | None ("as is"). |
+
+The repository is public and its license is Apache-2.0, so rights over copies already taken are not taken back even if the license is changed later.
+
+### 17.3 External materials and commercial use (read these separately)
+
+This repository **contains no** external images, fonts, models or data. The items below are installed or downloaded separately. Details are in [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md).
+
+| Component | License (how it was checked) | Commercial-use note |
+|---|---|---|
+| This plugin's code | Apache-2.0 | Possible if you follow the conditions |
+| Pillow (installed separately) | MIT-CMU (checked in the installed package metadata) | Not redistributed. Check its license notice |
+| ComfyUI (a separate program that this plugin does not start) | GPL-3.0 (checked from the GitHub label) | This plugin only talks to a local address and neither includes nor links ComfyUI code. Whether GPL duties spread to this side **needs legal review** |
+| ComfyUI-GGUF (extension) | Apache-2.0 (checked from the GitHub label) | Read the original text if you need certainty |
+| Codex CLI | Apache-2.0 (checked from the GitHub label) | **The service terms and subscription conditions are separate** |
+| Antigravity, Claude Code | Each service's terms (unchecked) | Check the commercial-use conditions in the terms yourself |
+| Model files (Qwen-Image family, GGUF conversions, text encoder and VAE) | Each repository card shows `apache-2.0` (Hugging Face official API, 2026-12-09) | The card is only a label; check the full terms before use |
+| Python, Node.js (installed separately) | Check at each official distribution site | |
+
+- **This plugin's license alone does not mean that every component may be used commercially.** Programs, models, services, photos and results must each be checked separately.
+- **Input photos and results:** the copyright, portrait rights and personal data of photos, and the copyright of the buildings and design documents in them (buildings and design documents can also be protected works), are not covered by this license. When you use someone else's photo, building or drawing, check whether the rights holder permits it.
+- **Copyright of AI-made pictures and code:** how far it is recognised and what human contribution is needed differ by country and are uncertain. This document guarantees the copyright of no result.
+- **Personal data:** the plugin has no server and collects no personal data. Which photo showing people, license plates or private information you hand to which tool is your responsibility; for laws such as the Personal Information Protection Act, check the original text at the National Law Information Center (https://www.law.go.kr).
+- **Trademarks and names:** whether the names "SoDam" and "RenderBoss" are registered or have been searched as trademarks is **unconfirmed**.
+- **Matters that need expert review:** the legal status of the copyright holder name (SoDam AI Studio), who holds copyright in AI-assisted code, the relationship with ComfyUI (GPL-3.0), the full model terms, and the laws of each target region.
+
+### 17.4 Disclaimer
+
+This software is provided "as is" without warranty of any kind. Responsibility for the quality, accuracy and rights issues of results lies with the user. This document is not legal advice.
