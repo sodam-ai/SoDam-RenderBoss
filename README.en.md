@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: **0.1.4** (merged 2026-12-06; this document is current as of 2026-12-09). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity. The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.1.4** (merged 2026-12-06; this document is current as of 2026-12-09. What was merged after that, on 2026-12-09, is documentation and housekeeping only, and the version number is unchanged). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity. The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 ## Table of contents
 
@@ -411,7 +411,7 @@ SoDam-RenderBoss/
 | Third-party notices | [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md) | External programs, models and lineage |
 | Handover note | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | A request to correct another plugin's guide table (2026-11-20). Its note on the repository's visibility was corrected to the current state (public) on 2026-12-09. |
 
-Note: `THIRD_PARTY_NOTICES*.md`, `docs/readme-html/` and the four README files written this time were made in the working folder, so until they are committed and merged they are not in `main` or in copies installed from `main`.
+Note: `THIRD_PARTY_NOTICES*.md`, `docs/readme-html/` and the newly written four README files were merged into `main` on 2026-12-09. The plugin version number is still 0.1.4, so whether `claude plugin update` brings the new documents to a copy installed earlier has **not been confirmed**. Read the documents on the GitHub front page.
 
 ## 11. Security and data flow
 
@@ -425,7 +425,7 @@ Note: `THIRD_PARTY_NOTICES*.md`, `docs/readme-html/` and the four README files w
 | Hook | The start of your message gets a text check (in memory). If it looks architectural, a read-only check tells whether the current folder is the plugin's own folder | Nothing is kept | It writes no files, uses no network and always ends normally. |
 | Pillow install | Only when missing, via `pip` into your user folder (internet) | User folder | You can prevent it with `--no-install`. |
 
-Other promises: it never starts or stops ComfyUI, never uses the command that stops other people's queued jobs (`/interrupt`), and on a timeout cancels only your own item if it is still **waiting** (a job that is already running keeps running in ComfyUI; stop it there yourself if needed). The whole repository history (33 commits, all branches) was scanned, and no secret keys, tokens, private keys or personal e-mail addresses were found (2026-12-09). The only author and committer addresses left in the commits are two noreply addresses provided by GitHub.
+Other promises: it never starts or stops ComfyUI, never uses the command that stops other people's queued jobs (`/interrupt`), and on a timeout cancels only your own item if it is still **waiting** (a job that is already running keeps running in ComfyUI; stop it there yourself if needed). The whole repository history (37 commits, all remote branches) was scanned, and no secret keys, tokens, private keys or personal e-mail addresses were found (2026-12-09). The only author and committer addresses left in the commits are two noreply addresses provided by GitHub.
 
 ## 12. Limits and cautions
 
@@ -511,7 +511,20 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 ## 15. Update summary
 
-Taken from the Git history (merge commits and individual commit titles), except the last "Documentation" entry. Click an item to expand it.
+Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
+
+<details>
+<summary><strong>Documentation and housekeeping (no version change, still 0.1.4)</strong> — 2026-12-09 (PR #7 and #8, plus the documentation cleanup that followed) README overhaul and third-party notices</summary>
+
+- The README was rewritten as four documents (Korean and English, Markdown and HTML), and third-party notices (`THIRD_PARTY_NOTICES`) and the templates that build the HTML (`docs/readme-html/`) were added (PR #7).
+- It now reflects that the repository is public, and chapter 17 gained guidance on forking, delivery to clients, AI-made material and trademarks, plus "what not to do and what to check yourself" (PR #7).
+- One unused variable in a test file was fixed to remove the ruff warning (RUF059). The behavior of the test is unchanged (PR #7).
+- The tool-made `.taskplane/` folder was excluded from Git tracking, and the old "private" label in the handover note was corrected to public (PR #8).
+- The README's "before merge" wording and the history-scan figures were corrected to match what has been merged.
+- The GitHub repository description (About) and nine topics were set. This is a GitHub screen setting, so it leaves no trace in the Git history.
+- Code, `LICENSE`, `NOTICE` and the manifests were not changed.
+
+</details>
 
 <details>
 <summary><strong>0.1.4</strong> — 2026-12-06 (PR #6) the picture is drawn by the tool the user chooses</summary>
@@ -553,15 +566,6 @@ Taken from the Git history (merge commits and individual commit titles), except 
 - Added the skill, the keyword hint hook, the read-only review subagent, the plugin and marketplace manifests, and Korean and English READMEs.
 - Fixed during development: photos whose proportions differed from the supported ones failing at finalize, boundary defects with broken job values, port 0 and Ctrl+C, an output error on characters the console cannot show, and fake IP addresses being accepted.
 - Fixed defects pointed out by the independent review (Codex) and wrote down the known input limits of the hook and the docs.
-
-</details>
-
-<details>
-<summary><strong>Documentation (2026-12-09)</strong> README overhaul</summary>
-
-- The README was rewritten as four documents (Korean and English, Markdown and HTML) and third-party notices (`THIRD_PARTY_NOTICES`) were added.
-- It now reflects that the repository is public, and the test figures were updated to 156 tests on four Python versions.
-- This entry was written by hand from the work done, not taken from the Git history. Until it is committed and merged it is not in `main`.
 
 </details>
 
