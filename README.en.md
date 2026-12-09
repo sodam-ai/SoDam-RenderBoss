@@ -409,7 +409,7 @@ SoDam-RenderBoss/
 | Procedure | [`skills/renderboss/SKILL.md`](skills/renderboss/SKILL.md) | The steps and promises Claude follows |
 | License | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt) | [chapter 17](#17-legal-and-license) |
 | Third-party notices | [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md) | External programs, models and lineage |
-| Handover note | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | A request to correct another plugin's guide table (2026-11-20). The word "private" inside it is an old state; the repository is public now. |
+| Handover note | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | A request to correct another plugin's guide table (2026-11-20). Its note on the repository's visibility was corrected to the current state (public) on 2026-12-09. |
 
 Note: `THIRD_PARTY_NOTICES*.md`, `docs/readme-html/` and the four README files written this time were made in the working folder, so until they are committed and merged they are not in `main` or in copies installed from `main`.
 
