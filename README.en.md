@@ -498,7 +498,7 @@ claude plugin validate .
 | Live-server tests | ComfyUI passed real picture generation on 2026-11-20 and 21 (code before 0.1.0 was released). Since 0.1.1 only the connection part was checked with a server that has no models, and **real generation is unconfirmed**. Codex and Antigravity were run once each and measured on 2026-12-02. No model was called while writing this document (not run). Items still unconfirmed are listed under "What has not been confirmed" in [`generators.md`](skills/renderboss/generators.md). |
 | Tests guard the docs | Some tests check key README wording (install command, error messages, defaults). If you edit a README, the tests may fail, so run them again after editing. |
 
-**Release (current way):** work branch → Pull Request → merge into `main`. Users install from `main`. When you raise the version, set the versions in `.claude-plugin/plugin.json` and `marketplace.json` to the **same number** (a test checks this). Users receive it with `claude plugin update sodam-renderboss`. There are currently no git tags or GitHub releases (2026-12-09).
+**Release (current way):** work branch → Pull Request → merge into `main`. Users install from `main`. When you raise the version, set the versions in `.claude-plugin/plugin.json` and `marketplace.json` to the **same number** (a test checks this). Users receive it with `claude plugin update sodam-renderboss`. One git tag and GitHub release, `v0.1.4`, was created on 2026-12-09 (there were none before). Each time the version number is raised, a tag and release with the same number are created together so they stay current.
 
 **Rebuilding the HTML documents:** `README.html` and `README.en.html` are built from the Markdown with Pandoc. After editing a `.md`, rebuild in the repository folder:
 
@@ -522,6 +522,7 @@ Taken from the Git history (merge commits and individual commit titles). A chang
 - The tool-made `.taskplane/` folder was excluded from Git tracking, and the old "private" label in the handover note was corrected to public (PR #8).
 - The README's "before merge" wording and the history-scan figures were corrected to match what has been merged.
 - The GitHub repository description (About) and nine topics were set. This is a GitHub screen setting, so it leaves no trace in the Git history.
+- The `v0.1.4` tag and GitHub release were created for the first time. A release is a GitHub screen feature, so only the tag shows up in the Git history, not the release itself. The 0.1.4 code is identical to the 2026-12-06 merge (no code change); the later documentation-only updates are included in this release.
 - Code, `LICENSE`, `NOTICE` and the manifests were not changed.
 
 </details>

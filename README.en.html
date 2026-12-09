@@ -1161,7 +1161,7 @@ claude plugin validate .</code></pre>
 </tr>
 </tbody>
 </table>
-<p><strong>Release (current way):</strong> work branch → Pull Request → merge into <code>main</code>. Users install from <code>main</code>. When you raise the version, set the versions in <code>.claude-plugin/plugin.json</code> and <code>marketplace.json</code> to the <strong>same number</strong> (a test checks this). Users receive it with <code>claude plugin update sodam-renderboss</code>. There are currently no git tags or GitHub releases (2026-12-09).</p>
+<p><strong>Release (current way):</strong> work branch → Pull Request → merge into <code>main</code>. Users install from <code>main</code>. When you raise the version, set the versions in <code>.claude-plugin/plugin.json</code> and <code>marketplace.json</code> to the <strong>same number</strong> (a test checks this). Users receive it with <code>claude plugin update sodam-renderboss</code>. One git tag and GitHub release, <code>v0.1.4</code>, was created on 2026-12-09 (there were none before). Each time the version number is raised, a tag and release with the same number are created together so they stay current.</p>
 <p><strong>Rebuilding the HTML documents:</strong> <code>README.html</code> and <code>README.en.html</code> are built from the Markdown with Pandoc. After editing a <code>.md</code>, rebuild in the repository folder:</p>
 <pre><code>pandoc README.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/ko.yaml -o README.html
 pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/en.yaml -o README.en.html</code></pre>
@@ -1178,6 +1178,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <li>The tool-made <code>.taskplane/</code> folder was excluded from Git tracking, and the old "private" label in the handover note was corrected to public (PR #8).</li>
 <li>The README's "before merge" wording and the history-scan figures were corrected to match what has been merged.</li>
 <li>The GitHub repository description (About) and nine topics were set. This is a GitHub screen setting, so it leaves no trace in the Git history.</li>
+<li>The <code>v0.1.4</code> tag and GitHub release were created for the first time. A release is a GitHub screen feature, so only the tag shows up in the Git history, not the release itself. The 0.1.4 code is identical to the 2026-12-06 merge (no code change); the later documentation-only updates are included in this release.</li>
 <li>Code, <code>LICENSE</code>, <code>NOTICE</code> and the manifests were not changed.</li>
 </ul>
 </details>
