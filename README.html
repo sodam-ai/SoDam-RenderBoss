@@ -1221,7 +1221,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <li>새 사용자가 처음 <code>render_guard.py --init</code> 을 실행하면 Pillow는 설치되는데 같은 실행에서 찾지 못해 파이썬 오류 문구로 끝나던 문제를 고쳤습니다(두 번째 실행부터는 정상이었습니다). 이제 설치한 바로 그 실행에서 이어서 쓰입니다. 자동 설치가 실패하면 파이썬 오류 대신 한 줄 안내(<code>python -m pip install -r requirements.txt</code>)만 나옵니다. 세 판 모두 같은 수정입니다.</li>
 <li>같은 작업 이름으로 <code>--prepare</code> 가 동시에 두 번 돌면 둘 다 성공하고 서로의 지시문을 덮어쓰던 문제(0.1.4부터 있었음)를 고쳤습니다. 이제 한 쪽만 성공하고 다른 쪽은 "이미 있음"으로 멈춥니다. <code>--verify</code> 의 결과 파일도 같은 방식으로 지키고, 그 자리에 끊어진 바로가기(링크)가 있어도 따라 쓰지 않고 거절합니다.</li>
 <li>자동 시험(CI)에 "Pillow가 없는 환경" 확인 단계를 더했습니다(PR #16). 새 시험 9개씩이 루트와 <code>codex/</code>에 들어가 루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36개가 되었습니다.</li>
-<li>Codex판을 이미 설치한 PC는 플러그인 폴더 내용이 바뀌므로, Codex 안내 훅을 한 번 다시 승인해야 합니다.</li>
+<li>Codex판을 이 버전으로 갱신한 PC에서는 플러그인 폴더 내용이 달라져 기존 훅 승인이 철회되므로, Codex 안내 훅을 한 번 다시 승인해야 합니다. 갱신하지 않은 PC는 영향이 없습니다.</li>
 </ul>
 </details>
 

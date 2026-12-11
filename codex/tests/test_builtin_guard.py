@@ -194,29 +194,37 @@ class BuiltinGuardTests(unittest.TestCase):
 class ConcurrentUseTests(unittest.TestCase):
     """Two runs that start at the same moment must not both believe they own the same job (found 2026-12-12).
 
-    The race is forced, not hoped for: every run is held at its first write of the guarded file until the other run
-    has arrived, so both have already passed any "does it exist yet" look. Only an atomic "create only if absent"
-    lets exactly one of them through.
+    The race is forced, not hoped for: every run is held at its FIRST write of any guarded file (whichever one the
+    code writes first) until all the runs have arrived, so every run has already passed any "does it exist yet" look.
+    Only an atomic "create only if absent" lets exactly one of them through. The helper also fails the test if the
+    runs did not really meet there, so a slow machine can never turn it into a test that passes without testing.
     """
 
-    def race(self, marker: str, *works: object) -> list:
-        gate = threading.Barrier(len(works), timeout=5)
+    def race(self, markers: tuple[str, ...], *works: object) -> list:
+        gate = threading.Barrier(len(works), timeout=15)
+        held: set[int] = set()  # each run is held only once, at the first guarded write it reaches
+        arrived: list[int] = []
+        broken: list[str] = []
         real_write_text, real_open = Path.write_text, Path.open
 
-        def hold() -> None:
+        def hold(path: Path) -> None:
+            run_id = threading.get_ident()
+            if run_id in held or not path.name.endswith(markers):
+                return
+            held.add(run_id)
+            arrived.append(run_id)
             try:
                 gate.wait()
             except threading.BrokenBarrierError:
-                pass  # the other run was turned away before it wrote anything: nothing left to line up
+                broken.append(path.name)
 
         def write_text(self: Path, *a: object, **k: object) -> int:
-            if self.name.endswith(marker):
-                hold()
+            hold(self)
             return real_write_text(self, *a, **k)
 
         def open_(self: Path, mode: str = "r", *a: object, **k: object) -> object:
-            if self.name.endswith(marker) and "x" in mode:
-                hold()
+            if "x" in mode:
+                hold(self)
             return real_open(self, mode, *a, **k)
 
         outcomes: list = [None] * len(works)
@@ -232,14 +240,16 @@ class ConcurrentUseTests(unittest.TestCase):
             for thread in threads:
                 thread.start()
             for thread in threads:
-                thread.join(timeout=30)
+                thread.join(timeout=60)
+        self.assertEqual([t.name for t in threads if t.is_alive()], [], "a run is still hanging")
+        self.assertEqual((len(arrived), broken), (len(works), []), "the runs never met at the guarded write")
         return outcomes
 
     def test_two_prepare_runs_for_one_prefix_cannot_overwrite_each_other(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             outcomes = self.race(
-                "_job.json",
+                ("_prompt.txt", "_job.json"),
                 lambda: builtin_guard.prepare(args(root, prompt="PROMPT-FROM-RUN-A")),
                 lambda: builtin_guard.prepare(args(root, prompt="PROMPT-FROM-RUN-B")),
             )
@@ -260,7 +270,7 @@ class ConcurrentUseTests(unittest.TestCase):
             image = root / "output.png"
             Image.new("RGB", (1600, 900)).save(image)
             outcomes = self.race(
-                "_verification.json",
+                ("_verification.json",),
                 lambda: builtin_guard.verify(argparse.Namespace(job=job, output=image)),
                 lambda: builtin_guard.verify(argparse.Namespace(job=job, output=image)),
             )

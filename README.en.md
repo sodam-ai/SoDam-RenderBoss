@@ -542,7 +542,7 @@ Taken from the Git history (merge commits and individual commit titles). A chang
 - When a new user ran `render_guard.py --init` for the first time, Pillow was installed but the same run could not find it and ended with a Python error message (the second run worked). Now the run that installs it carries on and uses it. If the automatic install fails, a one-line instruction (`python -m pip install -r requirements.txt`) is shown instead of a Python error. All three editions got the same fix.
 - When two `--prepare` runs with the same job name ran at the same time, both succeeded and overwrote each other's instruction file (present since 0.1.4). Now only one succeeds and the other stops with "already exists". The `--verify` result file is guarded the same way, and a broken shortcut (link) in that place is refused instead of being followed.
 - The automated tests (CI) got a "no Pillow" check step (PR #16). Nine new tests each went into the root and `codex/` suites, giving root 168 · `codex/` 92 · `agy/` 36.
-- A PC that already has the Codex edition installed sees changed plugin folder contents, so the Codex hint hook must be approved once more.
+- On a PC where the Codex edition is updated to this version, the plugin folder contents change and the earlier hook approval is withdrawn, so the Codex hint hook must be approved once more. A PC that is not updated is not affected.
 
 </details>
 
