@@ -72,7 +72,7 @@ Think of a building site:
 |---|---|
 | Version | 0.2.0 (`.claude-plugin/plugin.json`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 159 · `codex/` 82 · `agy/` 35, 0 failures (2026-12-11, Python 3.14). In the 2026-12-09 run (156 root tests) Python 3.13, 3.12 and 3.10 skipped 1 test (the reason for the skip was not checked) |
+| Automated tests | Repository root 159 · `codex/` 83 · `agy/` 36, 0 failures (2026-12-11, Python 3.14). In the 2026-12-09 run (156 root tests) Python 3.13, 3.12 and 3.10 skipped 1 test (the reason for the skip was not checked) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · Linux, graphics cards smaller than 22 GB, other PCs |
@@ -508,7 +508,7 @@ The other two editions have their own tests. Run the same `python -m unittest di
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 159, `codex/` 82, `agy/` 35, 0 failures (2026-12-11, Python 3.14). The root count includes the edition drift tests. On 2026-12-09 (156 root tests) Python 3.13, 3.12 and 3.10 passed 155 with 1 skipped (the reason for the skip was not checked); 3.10 ran with Pillow 9.5.0, which is outside the range in `requirements.txt` |
+| Unit tests | Repository root 159, `codex/` 83, `agy/` 36, 0 failures (2026-12-11, Python 3.14). The root count includes the edition drift tests. On 2026-12-09 (156 root tests) Python 3.13, 3.12 and 3.10 passed 155 with 1 skipped (the reason for the skip was not checked); 3.10 ran with Pillow 9.5.0, which is outside the range in `requirements.txt` |
 | Code check | `ruff check scripts tests` passes |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
 | Build | None (not applicable). The installable bundle is the repository as it is. |

@@ -423,6 +423,59 @@ class InstallerTests(unittest.TestCase):
             after = sorted(p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file())
             self.assertEqual(before, after)
 
+    def test_unreadable_source_subfolder_blocks_install_and_update(self) -> None:
+        source_scripts = (AGY_ROOT / "plugins" / "sodam-renderboss" / "scripts").resolve()
+        real_scandir = os.scandir
+
+        def deny_source_scripts(path: os.PathLike[str] | str = ".") -> object:
+            if Path(path).resolve() == source_scripts:
+                raise PermissionError(13, "Permission denied", str(path))
+            return real_scandir(path)
+
+        # (a) 신규 설치: 종료코드 2, 플러그인 폴더 미생성
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            target = project / ".agents" / "plugins" / "sodam-renderboss"
+            err_fresh = io.StringIO()
+            with (
+                mock.patch.object(os, "scandir", side_effect=deny_source_scripts),
+                contextlib.redirect_stderr(err_fresh),
+            ):
+                code_fresh = install_mod.main(["--project", str(project)])
+            self.assertEqual(code_fresh, 2)
+            self.assertIn("읽을 수 없어", err_fresh.getvalue())
+            self.assertIn("scripts", err_fresh.getvalue())
+            self.assertFalse(target.exists())
+
+        # (b) 정상 설치 후 업데이트: 종료코드 2, 기존 파일과 마커 바이트 모두 유지
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            target = project / ".agents" / "plugins" / "sodam-renderboss"
+            self.assertEqual(run_installer("--project", str(project))[0], 0)
+            before_bytes = {
+                p.relative_to(target).as_posix(): p.read_bytes()
+                for p in sorted(target.rglob("*"))
+                if p.is_file()
+            }
+            self.assertIn(".renderboss-install.json", before_bytes)
+
+            err_up = io.StringIO()
+            with (
+                mock.patch.object(os, "scandir", side_effect=deny_source_scripts),
+                contextlib.redirect_stderr(err_up),
+            ):
+                code_up = install_mod.main(["--project", str(project)])
+            self.assertEqual(code_up, 2)
+            self.assertIn("읽을 수 없어", err_up.getvalue())
+            self.assertIn("scripts", err_up.getvalue())
+
+            after_bytes = {
+                p.relative_to(target).as_posix(): p.read_bytes()
+                for p in sorted(target.rglob("*"))
+                if p.is_file()
+            }
+            self.assertEqual(before_bytes, after_bytes)
+
 
 if __name__ == "__main__":
     unittest.main()
