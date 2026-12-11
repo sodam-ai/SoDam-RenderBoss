@@ -510,6 +510,11 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><strong>[Developer / admin]</strong> Script check: in the repository (or installed plugin) folder run <code>python scripts/render_guard.py --init</code>. When all is well it prints <code>"ok": true</code>, <code>"pillow_available": true</code> and <code>"api_key_required": false</code>. Note: <strong>if Pillow is missing it installs it into your user folder automatically</strong> (add <code>--no-install</code> to prevent that).</li>
 <li>In a new session, ask something like "Change this building exterior photo to sunset lighting". If Claude says it will write a job sheet or asks which drawing tool to use, i.e. it follows the steps in <a href="#64-what-happens-step-by-step">6.4</a>, it is connected.</li>
 </ol>
+<p><strong>How to check the other two editions</strong> (both only read; nothing is changed).</p>
+<ul>
+<li><strong>Codex edition:</strong> run <code>codex plugin list</code> in a terminal and check that <code>architectural-render-guard@architectural-render-guard</code> shows <code>installed, enabled</code>. To see whether the approval of the guidance hook is still valid, run <code>python codex/scripts/check_hook_trust.py</code> (Python 3.11 or newer) in the folder where you downloaded the repository. <code>TRUSTED</code> (exit code 0) means it is valid; <code>WITHDRAWN</code> (exit code 1) means you must approve the hook again in a new Codex session. If the settings folder Codex uses differs from the default (the <code>CODEX_HOME</code> environment variable, otherwise <code>~/.codex</code>), add <code>--codex-home &lt;that folder&gt;</code>. How to approve the hook again is in section 3-2 of the <a href="codex/README.md">Codex edition guide</a>.</li>
+<li><strong>Antigravity edition:</strong> run <code>agy plugin validate "&lt;your project folder&gt;/.agents/plugins/sodam-renderboss" --strict</code>. If it passes (exit code 0), the bundle structure is fine. A one-line note that there is no logo may appear; it is not an error. Whether the guidance hook is really added can only be seen by opening a new <code>agy</code> conversation in that project folder and asking for a building-image job (<a href="agy/README.md">Antigravity edition guide</a>).</li>
+</ul>
 <h3 id="44-update-turn-off-remove">4.4 Update, turn off, remove</h3>
 <table>
 <thead>
@@ -1178,7 +1183,7 @@ claude plugin validate .</code></pre>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
-<td data-label="Details"><code>ruff check scripts tests agy</code> passes</td>
+<td data-label="Details"><code>ruff check scripts tests agy</code> passes, and <code>ruff check scripts tests</code> run inside <code>codex/</code> passes</td>
 </tr>
 <tr>
 <td data-label="Item">Automated tests (CI)</td>

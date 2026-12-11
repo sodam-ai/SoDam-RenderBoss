@@ -180,6 +180,11 @@ Then open a **new session**.
 2. **[Developer / admin]** Script check: in the repository (or installed plugin) folder run `python scripts/render_guard.py --init`. When all is well it prints `"ok": true`, `"pillow_available": true` and `"api_key_required": false`. Note: **if Pillow is missing it installs it into your user folder automatically** (add `--no-install` to prevent that).
 3. In a new session, ask something like "Change this building exterior photo to sunset lighting". If Claude says it will write a job sheet or asks which drawing tool to use, i.e. it follows the steps in [6.4](#64-what-happens-step-by-step), it is connected.
 
+**How to check the other two editions** (both only read; nothing is changed).
+
+- **Codex edition:** run `codex plugin list` in a terminal and check that `architectural-render-guard@architectural-render-guard` shows `installed, enabled`. To see whether the approval of the guidance hook is still valid, run `python codex/scripts/check_hook_trust.py` (Python 3.11 or newer) in the folder where you downloaded the repository. `TRUSTED` (exit code 0) means it is valid; `WITHDRAWN` (exit code 1) means you must approve the hook again in a new Codex session. If the settings folder Codex uses differs from the default (the `CODEX_HOME` environment variable, otherwise `~/.codex`), add `--codex-home <that folder>`. How to approve the hook again is in section 3-2 of the [Codex edition guide](codex/README.md).
+- **Antigravity edition:** run `agy plugin validate "<your project folder>/.agents/plugins/sodam-renderboss" --strict`. If it passes (exit code 0), the bundle structure is fine. A one-line note that there is no logo may appear; it is not an error. Whether the guidance hook is really added can only be seen by opening a new `agy` conversation in that project folder and asking for a building-image job ([Antigravity edition guide](agy/README.md)).
+
 ### 4.4 Update, turn off, remove
 
 | To do | Command | Note |
@@ -509,7 +514,7 @@ The other two editions have their own tests. Run the same `python -m unittest di
 | Item | Details |
 |---|---|
 | Unit tests | Repository root 159, `codex/` 83, `agy/` 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). It is skipped on 3.10 and 3.12 on this PC and on all three versions in the GitHub automated tests, so it really runs only on this PC's 3.14. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Code check | `ruff check scripts tests agy` passes |
+| Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.12 · 3.14. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
 | Build | None (not applicable). The installable bundle is the repository as it is. |

@@ -69,5 +69,9 @@ jobs:
         working-directory: agy
         run: python -B -X utf8 -m unittest discover -s tests
 
-      - name: Lint
+      - name: Lint (repository root and agy/)
         run: python -m ruff check --no-cache scripts tests agy
+
+      - name: Lint (codex/)
+        working-directory: codex
+        run: python -m ruff check --no-cache scripts tests
