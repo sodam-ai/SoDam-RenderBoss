@@ -1179,7 +1179,7 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 159, <code>codex/</code> 83, <code>agy/</code> 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). It is skipped on 3.10 and 3.12 on this PC and on all three versions in the GitHub automated tests, so it really runs only on this PC's 3.14. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 159, <code>codex/</code> 83, <code>agy/</code> 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). It is skipped on 3.10 and 3.12 on this PC and on all three versions in the GitHub automated tests, so it really runs only on this PC's 3.14. The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
@@ -1187,7 +1187,7 @@ claude plugin validate .</code></pre>
 </tr>
 <tr>
 <td data-label="Item">Automated tests (CI)</td>
-<td data-label="Details"><code>.github/workflows/tests.yml</code>: for every pull request and every change to <code>main</code>, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.12 · 3.14. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab</td>
+<td data-label="Details"><code>.github/workflows/tests.yml</code>: for every pull request and every change to <code>main</code>, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.12 · 3.14. It also checks once, in a throwaway virtual environment without Pillow, that <code>render_guard.py --init --no-install</code> of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab</td>
 </tr>
 <tr>
 <td data-label="Item">Bundle check</td>

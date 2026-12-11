@@ -69,6 +69,26 @@ jobs:
         working-directory: agy
         run: python -B -X utf8 -m unittest discover -s tests
 
+      - name: Fresh-user check without Pillow (all three editions)
+        shell: bash
+        run: |
+          # The unit test for this case skips itself whenever Pillow is visible (it always is here),
+          # so run the real thing once in a throwaway virtual environment that has no Pillow.
+          python -m venv "$RUNNER_TEMP/no-pillow"
+          py="$RUNNER_TEMP/no-pillow/Scripts/python.exe"
+          for script in \
+            scripts/render_guard.py \
+            codex/plugins/architectural-render-guard/scripts/render_guard.py \
+            agy/plugins/sodam-renderboss/scripts/render_guard.py; do
+            code=0
+            out=$("$py" -B -X utf8 "$script" --init --no-install 2>&1) || code=$?
+            echo "$script -> exit $code: $out"
+            if [ "$code" -ne 1 ] || ! echo "$out" | grep -q "Pillow is missing"; then
+              echo "::error::$script did not stop cleanly when Pillow is missing"
+              exit 1
+            fi
+          done
+
       - name: Lint (repository root and agy/)
         run: python -m ruff check --no-cache scripts tests agy
 
