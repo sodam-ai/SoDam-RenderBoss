@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SoDam-RenderBoss-Codex — English Guide</title>
+<title>SoDam RenderBoss Codex edition — English Guide</title>
 <style>
 :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.65; }
 body { margin: 0; color: #17212b; background: #f5f7fa; }
@@ -24,12 +24,12 @@ details { padding: .8rem 1rem; border: 1px solid #cbd5df; border-radius: 8px; } 
 <main>
 <p class="language-link"><a href="README.html" lang="ko">한국어</a></p>
 <!-- BEGIN_MARKDOWN_RENDER -->
-<h1>SoDam-RenderBoss-Codex — Codex Built-in Image Edition</h1>
+<h1>SoDam RenderBoss Codex edition</h1>
 <blockquote>
-<p>Documentation date: 2026-09-27 · Plugin version: <code>0.2.2+codex.20261207224351</code> · Project-folder nickname: <code>SoDam-RenderBoss-Codex</code></p>
+<p>Documentation date: 2026-09-27 · Plugin version: <code>0.2.2+codex.20261207224351</code> · folder <code>codex/</code> of <code>sodam-ai/SoDam-RenderBoss</code></p>
 </blockquote>
 <p>This plugin helps you create or edit architectural images with <strong>Codex's built-in image generation tool</strong>. It prepares instructions to preserve the building and records checks on the result. <strong>You do not need a user API key or Gemini.</strong> You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.</p>
-<p><strong>Repository:</strong> The distribution target for this keyless edition is private <a href="https://github.com/sodam-ai/SoDam-RenderBoss-Codex"><code>sodam-ai/SoDam-RenderBoss-Codex</code></a>. Only authorized users can download it. The <a href="https://github.com/m174460635/architectural-render-guard">public upstream</a> is a different edition requiring API keys.</p>
+<p><strong>Repository:</strong> The distribution target for this keyless edition is the public repository <a href="https://github.com/sodam-ai/SoDam-RenderBoss"><code>sodam-ai/SoDam-RenderBoss</code></a>. The Codex edition is in codex/. The earlier upstream project <a href="https://github.com/m174460635/architectural-render-guard">m174460635/architectural-render-guard</a> is a different edition that requires an API key.</p>
 <h2>Contents</h2>
 <ol>
 <li><a href="#features">Features</a></li>
@@ -93,7 +93,7 @@ details { padding: .8rem 1rem; border: 1px solid #cbd5df; border-radius: 8px; } 
 </tr>
 <tr>
 <td>Git</td>
-<td>Registers the GitHub marketplace or downloads the private repository.</td>
+<td>Registers the GitHub marketplace or downloads the public repository.</td>
 <td>Install <a href="https://git-scm.com/download/win">Git for Windows</a>. It is needed for direct installation from GitHub.</td>
 </tr>
 <tr>
@@ -103,8 +103,8 @@ details { padding: .8rem 1rem; border: 1px solid #cbd5df; border-radius: 8px; } 
 </tr>
 </tbody>
 </table>
-<p><strong>Getting the keyless project:</strong> Use this local folder or, after receiving private-repository access, run <code>git clone https://github.com/sodam-ai/SoDam-RenderBoss-Codex.git</code>. With access, you can also use Code → Download ZIP on the GitHub repository. Without access, ask the owner for a package/archive. Do not use public upstream as the keyless download. Check that <code>plugins/architectural-render-guard/.codex-plugin/plugin.json</code> describes <code>Keyless</code> and <code>Codex built-in</code>; do not run installers from unknown sources.</p>
-<p>PowerShell is Windows' command window. Open <strong>PowerShell</strong> from Start and paste each command below. Keep quotes around paths with spaces. The example <code>D:\...</code> is the current PC's folder; replace it with the real path on another PC.</p>
+<p><strong>Getting the keyless project:</strong> Use this local folder or run <code>git clone https://github.com/sodam-ai/SoDam-RenderBoss.git</code>. You can also use Code → Download ZIP on the GitHub repository. After downloading, open the codex/ folder. Do not use public upstream as the keyless download. Check that <code>codex/plugins/architectural-render-guard/.codex-plugin/plugin.json</code> describes <code>Keyless</code> and <code>Codex built-in</code>; do not run installers from unknown sources.</p>
+<p>PowerShell is Windows' command window. Open <strong>PowerShell</strong> from Start and paste each command below. Keep quotes around paths with spaces.</p>
 <p><a id="installation"></a></p>
 <h2>3. Installation</h2>
 <h3>3-1. Check programs needed for marketplace installation</h3>
@@ -113,15 +113,15 @@ git --version
 </code></pre>
 <p>If <code>codex</code> or <code>git</code> is missing, install it and open a fresh PowerShell window. <strong>Registering and installing the marketplace plugin</strong> does not require Python or Pillow. <strong>Actually using the installed plugin to work on images</strong> does require Python and Pillow for its preparation and finalization scripts, so complete step 3-3 as well.</p>
 <h3>3-2. Install the plugin from the GitHub marketplace</h3>
-<p>First authenticate to GitHub with an account that can access this private repository. Git and Codex CLI are required. These commands register the repository marketplace and install its plugin. <strong>Ordinary installation does not require a Python build command.</strong></p>
-<pre><code class="language-powershell">codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss-Codex.git --ref main
+<p>First authenticate to GitHub with an account that can access this the public repository repository. Git and Codex CLI are required. These commands register the repository marketplace and install its plugin. <strong>Ordinary installation does not require a Python build command.</strong></p>
+<pre><code class="language-powershell">codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main
 codex plugin add architectural-render-guard@architectural-render-guard
 codex plugin list
 </code></pre>
-<p>Confirm that <code>architectural-render-guard@architectural-render-guard</code> is <code>installed, enabled</code>. The plugin is installed from GitHub's <code>plugins/architectural-render-guard/</code> directory. Installation requires private-repository access. Open a <strong>new Codex task</strong> afterward. For a ZIP or offline transfer, build a local package with <code>python scripts/build_local_marketplace.py --out-dir &lt;new folder&gt;</code>, register the resulting folder with <code>codex plugin marketplace add &lt;output folder&gt;</code>, and install with <code>codex plugin add architectural-render-guard@architectural-render-guard-keyless-local</code>.</p>
-<p><strong>Trust approval for the guidance hook (0.2.2 or later).</strong> This plugin includes a <code>UserPromptSubmit</code> hook that adds one line of guidance to requests that look like architectural-image work (where the skill file is, confirm with the user before generating, never overwrite the original). Detection is word-based, so an unrelated architecture question can also get the line; the line itself says to ignore it when the work is not about images. The hook only adds guidance: no blocking, no file writes, no network. Codex does not run a new hook until you trust it, so after installing or updating, open a new Codex session, choose <code>1. Review hooks</code> on the <code>Hooks need review</code> screen, check that the hook's source is <code>architectural-render-guard@architectural-render-guard</code> (its command loads <code>renderboss-hint-codex.mjs</code>), and press <code>t</code> to trust <strong>only that hook</strong> (<code>2. Trust all and continue</code> trusts every hook waiting for review at once, so check first). The official Codex documentation says the same review is available through <code>/hooks</code>. Without approval the plugin and skill stay installed, but the guidance line is not added. Every time the hook runs, Codex compares a fingerprint of the whole plugin folder (<code>plugins/architectural-render-guard/</code>) with the approved one, so a change to any file in this folder, not only the hook files, withdraws the approval and the guidance line stops being added. This document lives outside that folder, so editing the documentation alone does not withdraw the approval. The same happens when Codex fetches a fresh installed copy after GitHub <code>main</code> is updated (observed on this PC on 2026-12-08). If that happens, approve again in a new Codex session the same way. After the trust entry was added, the same request delivered the guidance to the model; this was verified on 2026-12-08 with Codex CLI 0.174.0. In a new chat of the Codex desktop app (0.174.0-alpha.17) the same day, the guidance also arrived while the approval was valid (the app's first test ran after the installed copy had changed and the approval had already been withdrawn, so it did not arrive).</p>
+<p>Confirm that <code>architectural-render-guard@architectural-render-guard</code> is <code>installed, enabled</code>. The plugin is installed from GitHub's <code>codex/plugins/architectural-render-guard/</code> directory. If you registered the old marketplace, run <code>codex plugin marketplace remove architectural-render-guard</code>, add the new marketplace with the command above, and approve the hook once again. Open a <strong>new Codex task</strong> afterward. For a ZIP or offline transfer, build a local package with <code>python scripts/build_local_marketplace.py --out-dir &lt;new folder&gt;</code>, register the resulting folder with <code>codex plugin marketplace add &lt;output folder&gt;</code>, and install with <code>codex plugin add architectural-render-guard@architectural-render-guard-keyless-local</code>.</p>
+<p><strong>Trust approval for the guidance hook (0.2.2 or later).</strong> This plugin includes a <code>UserPromptSubmit</code> hook that adds one line of guidance to requests that look like architectural-image work (where the skill file is, confirm with the user before generating, never overwrite the original). Detection is word-based, so an unrelated architecture question can also get the line; the line itself says to ignore it when the work is not about images. The hook only adds guidance: no blocking, no file writes, no network. Codex does not run a new hook until you trust it, so after installing or updating, open a new Codex session, choose <code>1. Review hooks</code> on the <code>Hooks need review</code> screen, check that the hook's source is <code>architectural-render-guard@architectural-render-guard</code> (its command loads <code>renderboss-hint-codex.mjs</code>), and press <code>t</code> to trust <strong>only that hook</strong> (<code>2. Trust all and continue</code> trusts every hook waiting for review at once, so check first). The official Codex documentation says the same review is available through <code>/hooks</code>. Without approval the plugin and skill stay installed, but the guidance line is not added. Every time the hook runs, Codex compares a fingerprint of the whole plugin folder (<code>codex/plugins/architectural-render-guard/</code>) with the approved one, so a change to any file in this folder, not only the hook files, withdraws the approval and the guidance line stops being added. This document lives outside that folder, so editing the documentation alone does not withdraw the approval. The same happens when Codex fetches a fresh installed copy after GitHub <code>main</code> is updated (observed on this PC on 2026-12-08). If that happens, approve again in a new Codex session the same way. After the trust entry was added, the same request delivered the guidance to the model; this was verified on 2026-12-08 with Codex CLI 0.174.0. In a new chat of the Codex desktop app (0.174.0-alpha.17) the same day, the guidance also arrived while the approval was valid (the app's first test ran after the installed copy had changed and the approval had already been withdrawn, so it did not arrive).</p>
 <h3>3-3. Prepare Python and Pillow for actual image work</h3>
-<p><strong>Using the marketplace-installed plugin in a Codex conversation also requires</strong> Python and Pillow. Install Python and pip, then run the commands below. The <code>requirements.txt</code> command and the following manual checks assume you separately downloaded the private repository and opened its <strong>root directory</strong>. If you installed only the plugin, use <code>python -m pip install &quot;Pillow&gt;=10,&lt;13&quot;</code> for the same dependency before using it in Codex.</p>
+<p><strong>Using the marketplace-installed plugin in a Codex conversation also requires</strong> Python and Pillow. Install Python and pip, then run the commands below. The <code>requirements.txt</code> command and the following manual checks assume you separately downloaded the public repository and opened its <strong>codex/ directory</strong>. If you installed only the plugin, use <code>python -m pip install &quot;Pillow&gt;=10,&lt;13&quot;</code> for the same dependency before using it in Codex.</p>
 <pre><code class="language-powershell">python --version
 python -m pip --version
 python -m pip install -r requirements.txt
@@ -129,7 +129,7 @@ python scripts/render_guard.py --init --no-install
 python scripts/render_guard.py --list-formats
 </code></pre>
 <p><code>--init</code> checks the local skill file and Pillow. It <strong>does not test access to the built-in image tool</strong>. Requesting a real image in a new Codex task checks that part. This plugin alone cannot generate an image without account access and connectivity.</p>
-<h3>3-4. Developer testing and private repository delivery</h3>
+<h3>3-4. Developer testing and public repository delivery</h3>
 <pre><code class="language-powershell">python -m unittest discover -s tests -v
 python -m ruff check scripts tests
 python -m compileall -q scripts tests
@@ -155,19 +155,19 @@ git status --short
 <p>Codex can follow the skill to prepare, generate, and review without you typing commands. The following commands are for manual review and advanced use.</p>
 <p><a id="usage"></a></p>
 <h2>5. Running, using, and commanding the plugin</h2>
-<p>Run every example from the project root in PowerShell. <code>--out-dir</code> stores results under project <code>outputs/</code>, excluded from Git commits. Replace sample image paths with your own.</p>
+<p>Run every example from the codex/ directory in PowerShell. <code>--out-dir</code> stores results under project <code>outputs/</code>, excluded from Git commits. Replace sample image paths with your own.</p>
 <h3>Make a new building image</h3>
 <pre><code class="language-powershell">python scripts/render_guard.py --prepare --prompt 'Two-floor neighborhood library, front view, clear entrance, stairs and access ramp, photorealistic daylight' --out-dir outputs/my-first-render --prefix library
 </code></pre>
 <p>This command <strong>only prepares a job JSON and prompt</strong>. Ask Codex to read the printed <code>prompt_file</code> and create one image with its built-in image tool. Find the actual path where that tool saved the image, then finalize it:</p>
-<pre><code class="language-powershell">python scripts/render_guard.py --finalize --job outputs/my-first-render/library_attempt1_job.json --output 'C:\path\to\codex-generated.png'
+<pre><code class="language-powershell">python scripts/render_guard.py --finalize --job outputs/my-first-render/library_attempt1_job.json --output 'outputs/codex-generated.png'
 </code></pre>
 <h3>Edit an existing building</h3>
-<pre><code class="language-powershell">python scripts/render_guard.py --prepare --image 'C:\images\building.png' --locked-subject 'Two floors; keep all windows, doors, central entrance, front stairs, right ramp, and signage' --style 'Photorealistic bright daylight, stone and wood' --out-dir outputs/my-edit --prefix facade
+<pre><code class="language-powershell">python scripts/render_guard.py --prepare --image 'images/building.png' --locked-subject 'Two floors; keep all windows, doors, central entrance, front stairs, right ramp, and signage' --style 'Photorealistic bright daylight, stone and wood' --out-dir outputs/my-edit --prefix facade
 </code></pre>
-<p>The first <code>--image</code> is the edit target. Add reference files after it: <code>--image 'C:\images\building.png' 'C:\images\material.jpg'</code>. Tell Codex that <strong>only the first is the original building</strong> and the others are style references. Codex may directly use conversation attachments without local paths, but <code>--prepare --image</code> needs real local paths.</p>
+<p>The first <code>--image</code> is the edit target. Add reference files after it: <code>--image 'images/building.png' 'images/material.jpg'</code>. Tell Codex that <strong>only the first is the original building</strong> and the others are style references. Codex may directly use conversation attachments without local paths, but <code>--prepare --image</code> needs real local paths.</p>
 <h3>Partial edits and retries</h3>
-<p>Add <code>--mask 'C:\images\mask.png'</code> if needed. It must be a <strong>same-width, same-height RGBA PNG</strong>: transparent areas may change and opaque areas keep original pixels. Inspect translucent areas and seams yourself. Use <code>--attempt 2</code>, then <code>--attempt 3</code>, for a new try without overwriting the first. Finalize with that attempt's own <code>*_job.json</code>.</p>
+<p>Add <code>--mask 'images/mask.png'</code> if needed. It must be a <strong>same-width, same-height RGBA PNG</strong>: transparent areas may change and opaque areas keep original pixels. Inspect translucent areas and seams yourself. Use <code>--attempt 2</code>, then <code>--attempt 3</code>, for a new try without overwriting the first. Finalize with that attempt's own <code>*_job.json</code>.</p>
 <h3>Main options</h3>
 <table>
 <thead>
@@ -245,7 +245,7 @@ git status --short
 <table>
 <thead>
 <tr>
-<th>Relative to project root</th>
+<th>Relative to codex/ unless marked repository root</th>
 <th>Purpose</th>
 </tr>
 </thead>
@@ -275,8 +275,8 @@ git status --short
 <td>Plugin name, version, and description.</td>
 </tr>
 <tr>
-<td><code>.agents/plugins/marketplace.json</code></td>
-<td>Marketplace configuration pointing at the private repository’s <code>plugins/architectural-render-guard/</code> directory.</td>
+<td><code>../.agents/plugins/marketplace.json</code></td>
+<td>Repository-root marketplace configuration pointing at the public repository’s <code>codex/plugins/architectural-render-guard/</code> directory.</td>
 </tr>
 <tr>
 <td><code>plugins/architectural-render-guard/</code></td>
@@ -334,7 +334,7 @@ git status --short
 </tr>
 <tr>
 <td><code>Pillow is missing</code> / <code>No module named PIL</code></td>
-<td>If you have the repository root, run <code>python -m pip install -r requirements.txt</code>; if you installed only the plugin, run <code>python -m pip install &quot;Pillow&gt;=10,&lt;13&quot;</code>. Use the same <code>python</code> for installation and the job.</td>
+<td>If you have the codex/ directory, run <code>python -m pip install -r requirements.txt</code>; if you installed only the plugin, run <code>python -m pip install &quot;Pillow&gt;=10,&lt;13&quot;</code>. Use the same <code>python</code> for installation and the job.</td>
 </tr>
 <tr>
 <td>Plugin missing or asks for an API key</td>
@@ -379,7 +379,7 @@ git status --short
 <h2>10. FAQ</h2>
 <p><strong>Q. Does it really work without an API key?</strong> Yes. This local edition uses Codex built-in image generation with no user API key or Gemini, and a live generation was verified. Codex sign-in and image-tool access are still required.</p>
 <p><strong>Q. Is it entirely free and offline?</strong> This is not guaranteed. No API key is a different question from account charges, usage limits, and internet access. Check current conditions for your account in Codex.</p>
-<p><strong>Q. Where can I get this edition?</strong> With access, download private <code>sodam-ai/SoDam-RenderBoss-Codex</code>. The public upstream is a different edition. Inspect the plugin manifest description after installation.</p>
+<p><strong>Q. Where can I get this edition?</strong> Download the Codex edition from the public repository <code>sodam-ai/SoDam-RenderBoss</code>. The earlier upstream project <a href="https://github.com/m174460635/architectural-render-guard">m174460635/architectural-render-guard</a> is a different edition that requires an API key. Inspect the plugin manifest description after installation.</p>
 <p><strong>Q. Why does <code>--prepare</code> not create an image?</strong> Python prepares the job. Codex's built-in tool generates the image; <code>--finalize</code> then makes the review files.</p>
 <p><strong>Q. Does it guarantee 2K and every building detail?</strong> No. 2K is a request and preservation depends on prompting and human comparison. Only opaque mask regions receive local pixel restoration.</p>
 <p><strong>Q. Can I run it directly on a phone?</strong> The installation, Python, and PowerShell steps here target a Windows PC. Standalone mobile installation and screen behavior were not verified. Viewing the completed image on a phone is separate.</p>
@@ -390,7 +390,7 @@ git status --short
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
 <p>The former external image API/Gemini route was replaced with a prepare → generate → finalize workflow using Codex built-in image generation. No user API key is required.</p>
-<ul><li>Supports new-image creation, editing, multiple references, building-preservation instructions, RGBA mask compositing, input/output previews, and attempt-specific records.</li><li>Records actual size and ratio; an explicit pixel-size mismatch fails. Exact 2K pixels and semantic preservation from the built-in tool are not guaranteed.</li><li>Direct installation from the private GitHub marketplace was checked; a local package builder and automated tests are included. New contributions use Apache 2.0, and the upstream MIT notice is preserved.</li></ul>
+<ul><li>Supports new-image creation, editing, multiple references, building-preservation instructions, RGBA mask compositing, input/output previews, and attempt-specific records.</li><li>Records actual size and ratio; an explicit pixel-size mismatch fails. Exact 2K pixels and semantic preservation from the built-in tool are not guaranteed.</li><li>Direct installation from the previous GitHub marketplace was checked; a local package builder and automated tests are included. New contributions use Apache 2.0, and the upstream MIT notice is preserved.</li></ul>
 </div>
 </details>
 <p><a id="legal"></a></p>

@@ -259,10 +259,12 @@ class KeylessWorkflowTests(unittest.TestCase):
 
     def test_committed_marketplace_plugin_matches_sources(self) -> None:
         repo = Path(__file__).resolve().parents[1]
-        marketplace = json.loads((repo / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
+        marketplace = json.loads((Path(__file__).resolve().parents[2] / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
         entry = marketplace["plugins"][0]
         self.assertEqual(entry["source"]["source"], "git-subdir")
-        self.assertEqual(entry["source"]["path"], "./plugins/architectural-render-guard")
+        self.assertEqual(entry["source"]["path"], "./codex/plugins/architectural-render-guard")
+        self.assertEqual(entry["source"]["url"], "https://github.com/sodam-ai/SoDam-RenderBoss.git")
+        self.assertEqual(marketplace["name"], "architectural-render-guard")
         plugin = repo / "plugins/architectural-render-guard"
         manifest = json.loads((plugin / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(entry["name"], manifest["name"])

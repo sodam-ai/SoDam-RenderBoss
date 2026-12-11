@@ -10,7 +10,7 @@ $ErrorActionPreference = "Stop"
 
 $pluginRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $manifestPath = Join-Path $pluginRoot ".codex-plugin\plugin.json"
-$marketplacePath = Join-Path $pluginRoot ".agents\plugins\marketplace.json"
+$marketplacePath = Join-Path $pluginRoot "..\.agents\plugins\marketplace.json"
 
 function Resolve-CodexHome {
     if ($env:CODEX_HOME) {
@@ -171,7 +171,7 @@ try {
     if (-not $branch -or $branch -in @("main", "master")) {
         throw "Publish from a non-default working branch, then open a PR."
     }
-    if ($remoteUrl -notmatch '^https://github\.com/sodam-ai/SoDam-RenderBoss-Codex(?:\.git)?$') {
+    if ($remoteUrl -notmatch '^https://github\.com/sodam-ai/SoDam-RenderBoss(?:\.git)?$') {
         throw "Refusing to publish to an unexpected origin: $remoteUrl"
     }
     if (Test-Path -LiteralPath (Join-Path $pluginRoot "CHECKPOINT.md")) {
@@ -224,14 +224,14 @@ try {
         }
     }
 
-    git add -A
-    $pending = git status --porcelain
+    git add -A -- .
+    $pending = git status --porcelain -- .
     if (-not $pending) {
         Write-Host "No repository changes to publish."
         exit 0
     }
 
-    git commit -m $Message
+    git commit -m $Message -- .
     if ($LASTEXITCODE -ne 0) {
         throw "Git commit failed."
     }

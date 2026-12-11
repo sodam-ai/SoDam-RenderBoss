@@ -1,10 +1,10 @@
-# SoDam-RenderBoss-Codex — Codex 내장 이미지판
+# SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-09-27 · 플러그인 버전: `0.2.2+codex.20261207224351` · 프로젝트 폴더 별칭: `SoDam-RenderBoss-Codex`
+> 문서 기준: 2026-09-27 · 플러그인 버전: `0.2.2+codex.20261207224351` · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
-**저장소:** 이 무키 버전의 배포 대상은 비공개 [`sodam-ai/SoDam-RenderBoss-Codex`](https://github.com/sodam-ai/SoDam-RenderBoss-Codex)입니다. 접근 권한이 있는 사용자만 내려받을 수 있습니다. 기존 [공개 원본](https://github.com/m174460635/architectural-render-guard)은 API 키를 요구하는 다른 버전이므로 혼동하지 마세요.
+**저장소:** 이 무키 버전의 배포 대상은 공개 저장소 [`sodam-ai/SoDam-RenderBoss`](https://github.com/sodam-ai/SoDam-RenderBoss)입니다. Codex판은 codex/ 폴더에 있습니다. 이전 원본 프로젝트 [m174460635/architectural-render-guard](https://github.com/m174460635/architectural-render-guard)는 API 키가 필요한 다른 판입니다.
 
 ## 목차
 
@@ -42,12 +42,12 @@
 | Codex CLI | 아래 `codex plugin` 설치 명령을 실행합니다. 설치 후 데스크톱 앱에서 작업할 수 있습니다. | [공식 Codex CLI 안내](https://learn.chatgpt.com/docs/codex/cli)의 Windows 절차를 따르세요. |
 | Python과 pip | 로컬 이미지 준비·검수 스크립트를 실행합니다. | [Python 공식 다운로드](https://www.python.org/downloads/)에서 설치하고, 설치 중 PATH 추가 옵션을 확인하세요. |
 | Pillow | 이미지를 읽고 미리보기·마스크·PNG를 만듭니다. | 아래 `requirements.txt` 명령으로 설치합니다. |
-| Git | GitHub 마켓플레이스를 등록하거나 비공개 저장소를 내려받습니다. | [Git for Windows](https://git-scm.com/download/win)에서 설치하세요. GitHub에서 바로 설치할 때 필요합니다. |
+| Git | GitHub 마켓플레이스를 등록하거나 공개 저장소를 내려받습니다. | [Git for Windows](https://git-scm.com/download/win)에서 설치하세요. GitHub에서 바로 설치할 때 필요합니다. |
 | 사용할 이미지 | 기존 건물을 편집할 때만 필요합니다. | 본인 또는 사용 허가를 받은 PNG/JPEG 등의 이미지 파일을 준비하세요. |
 
-**무키 프로젝트를 받는 방법:** 이 로컬 폴더를 사용하거나 비공개 저장소 접근 권한을 받은 뒤 `git clone https://github.com/sodam-ai/SoDam-RenderBoss-Codex.git`을 실행하세요. 접근 권한이 있다면 GitHub 저장소의 Code → Download ZIP으로 받을 수도 있습니다. 권한이 없다면 소유자가 제공한 패키지/압축본을 받으세요. 공개 원본을 무키 버전의 다운로드처로 쓰지 마세요. 패키지의 `plugins/architectural-render-guard/.codex-plugin/plugin.json` 설명에 `Keyless`와 `Codex built-in`이 있는지 확인하고, 출처를 모르는 설치 스크립트는 실행하지 마세요.
+**무키 프로젝트를 받는 방법:** 이 로컬 폴더를 사용하거나 `git clone https://github.com/sodam-ai/SoDam-RenderBoss.git`을 실행하세요. GitHub 저장소의 Code → Download ZIP으로 받을 수도 있습니다. 내려받은 뒤 codex/ 폴더에서 작업하세요. 공개 원본을 무키 버전의 다운로드처로 쓰지 마세요. 패키지의 `codex/plugins/architectural-render-guard/.codex-plugin/plugin.json` 설명에 `Keyless`와 `Codex built-in`이 있는지 확인하고, 출처를 모르는 설치 스크립트는 실행하지 마세요.
 
-PowerShell은 Windows의 명령 입력 창입니다. 시작 메뉴에서 **PowerShell**을 열고, 아래 코드 블록의 명령을 한 줄씩 붙여 넣으세요. 경로에 공백이 있으면 큰따옴표를 유지하세요. 예시의 `D:\...`는 이 PC의 현재 폴더이므로 다른 PC에서는 실제 경로로 바꿔야 합니다.
+PowerShell은 Windows의 명령 입력 창입니다. 시작 메뉴에서 **PowerShell**을 열고, 아래 코드 블록의 명령을 한 줄씩 붙여 넣으세요. 경로에 공백이 있으면 큰따옴표를 유지하세요.
 
 <a id="installation"></a>
 ## 3. 설치
@@ -63,21 +63,21 @@ git --version
 
 ### 3-2. GitHub 마켓플레이스에서 플러그인 설치
 
-비공개 저장소 접근 권한이 있는 계정으로 GitHub 인증을 먼저 완료하세요. Git과 Codex CLI가 필요합니다. 다음 명령은 저장소의 마켓플레이스를 등록하고 그 안의 플러그인을 설치합니다. **일반 설치에 Python 빌드 명령은 필요하지 않습니다.**
+Git과 Codex CLI가 필요합니다. 다음 명령은 저장소의 마켓플레이스를 등록하고 그 안의 플러그인을 설치합니다. **일반 설치에 Python 빌드 명령은 필요하지 않습니다.**
 
 ```powershell
-codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss-Codex.git --ref main
+codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main
 codex plugin add architectural-render-guard@architectural-render-guard
 codex plugin list
 ```
 
-목록에서 `architectural-render-guard@architectural-render-guard`가 `installed, enabled`인지 확인하세요. 플러그인은 GitHub의 `plugins/architectural-render-guard/`에서 설치됩니다. 비공개 저장소 권한이 없으면 설치할 수 없습니다. 설치 후 Codex에서 **새 작업**을 시작하세요. ZIP으로 받았거나 오프라인으로 전달받았다면 `python scripts/build_local_marketplace.py --out-dir <새 폴더>`로 로컬 패키지를 만든 뒤 출력된 폴더를 `codex plugin marketplace add <출력 폴더>`로 등록하고 `codex plugin add architectural-render-guard@architectural-render-guard-keyless-local`로 설치하세요.
+목록에서 `architectural-render-guard@architectural-render-guard`가 `installed, enabled`인지 확인하세요. 플러그인은 GitHub의 `codex/plugins/architectural-render-guard/`에서 설치됩니다. 이전 마켓플레이스를 등록했다면 `codex plugin marketplace remove architectural-render-guard`로 제거하고 위 명령으로 새 마켓플레이스를 등록한 뒤 훅을 한 번 다시 승인하세요. 설치 후 Codex에서 **새 작업**을 시작하세요. ZIP으로 받았거나 오프라인으로 전달받았다면 `python scripts/build_local_marketplace.py --out-dir <새 폴더>`로 로컬 패키지를 만든 뒤 출력된 폴더를 `codex plugin marketplace add <출력 폴더>`로 등록하고 `codex plugin add architectural-render-guard@architectural-render-guard-keyless-local`로 설치하세요.
 
-**안내 훅 신뢰 승인(0.2.2 이상).** 이 플러그인은 건축 이미지 작업으로 보이는 요청에 한 줄 안내(스킬 파일 위치·사용자 확인 뒤 생성·원본 보존)를 더하는 `UserPromptSubmit` 훅을 포함합니다. 판별은 단어 기준이라 이미지와 무관한 건축 관련 질문에도 안내가 붙을 수 있고, 안내문에는 이미지 작업이 아니면 무시하라고 적혀 있습니다. 훅은 안내만 하며 차단·파일 쓰기·네트워크가 없습니다. Codex는 새 훅을 신뢰 승인 전에는 실행하지 않으므로, 설치·갱신 뒤 새 Codex 세션을 열면 나오는 `Hooks need review` 화면에서 `1. Review hooks`를 고르고, 출처가 `architectural-render-guard@architectural-render-guard`인 훅(명령이 `renderboss-hint-codex.mjs`를 읽음)을 확인한 뒤 `t`로 **그 훅만** 신뢰하세요(`2. Trust all and continue`는 검토 대기 중인 모든 훅을 한꺼번에 신뢰하므로 먼저 내용을 확인하세요). Codex 공식 문서는 같은 검토를 `/hooks`로도 할 수 있다고 안내합니다. 승인하지 않아도 플러그인과 스킬은 설치된 그대로 있지만 이 안내는 붙지 않습니다. Codex는 훅이 실행될 때마다 플러그인 폴더(`plugins/architectural-render-guard/`) 전체의 지문을 승인 당시 값과 비교하므로, 훅 파일뿐 아니라 이 폴더 안의 어떤 파일이든 바뀌면 승인이 풀려 안내가 붙지 않습니다. 이 문서는 그 폴더 밖(저장소 루트)에 있어 문서만 고쳐도 승인은 풀리지 않습니다. GitHub `main`이 갱신된 뒤 Codex가 설치본을 새로 받아 오는 경우도 같습니다(2026-12-08 이 PC에서 관찰). 그럴 때는 새 Codex 세션에서 같은 방법으로 다시 승인하세요. 신뢰 항목이 추가된 뒤 같은 요청에서 안내가 모델 입력에 도착하는 것까지 2026-12-08 Codex CLI 0.174.0에서 확인했습니다. 같은 날 Codex 데스크톱 앱(0.174.0-alpha.17)의 새 대화에서도 승인이 유효한 상태에서 같은 안내가 도착했습니다(앱에서의 첫 시험은 설치본이 바뀌어 승인이 이미 풀린 뒤라 도착하지 않았습니다).
+**안내 훅 신뢰 승인(0.2.2 이상).** 이 플러그인은 건축 이미지 작업으로 보이는 요청에 한 줄 안내(스킬 파일 위치·사용자 확인 뒤 생성·원본 보존)를 더하는 `UserPromptSubmit` 훅을 포함합니다. 판별은 단어 기준이라 이미지와 무관한 건축 관련 질문에도 안내가 붙을 수 있고, 안내문에는 이미지 작업이 아니면 무시하라고 적혀 있습니다. 훅은 안내만 하며 차단·파일 쓰기·네트워크가 없습니다. Codex는 새 훅을 신뢰 승인 전에는 실행하지 않으므로, 설치·갱신 뒤 새 Codex 세션을 열면 나오는 `Hooks need review` 화면에서 `1. Review hooks`를 고르고, 출처가 `architectural-render-guard@architectural-render-guard`인 훅(명령이 `renderboss-hint-codex.mjs`를 읽음)을 확인한 뒤 `t`로 **그 훅만** 신뢰하세요(`2. Trust all and continue`는 검토 대기 중인 모든 훅을 한꺼번에 신뢰하므로 먼저 내용을 확인하세요). Codex 공식 문서는 같은 검토를 `/hooks`로도 할 수 있다고 안내합니다. 승인하지 않아도 플러그인과 스킬은 설치된 그대로 있지만 이 안내는 붙지 않습니다. Codex는 훅이 실행될 때마다 플러그인 폴더(`codex/plugins/architectural-render-guard/`) 전체의 지문을 승인 당시 값과 비교하므로, 훅 파일뿐 아니라 이 폴더 안의 어떤 파일이든 바뀌면 승인이 풀려 안내가 붙지 않습니다. 이 문서는 그 폴더 밖(codex/)에 있어 문서만 고쳐도 승인은 풀리지 않습니다. GitHub `main`이 갱신된 뒤 Codex가 설치본을 새로 받아 오는 경우도 같습니다(2026-12-08 이 PC에서 관찰). 그럴 때는 새 Codex 세션에서 같은 방법으로 다시 승인하세요. 신뢰 항목이 추가된 뒤 같은 요청에서 안내가 모델 입력에 도착하는 것까지 2026-12-08 Codex CLI 0.174.0에서 확인했습니다. 같은 날 Codex 데스크톱 앱(0.174.0-alpha.17)의 새 대화에서도 승인이 유효한 상태에서 같은 안내가 도착했습니다(앱에서의 첫 시험은 설치본이 바뀌어 승인이 이미 풀린 뒤라 도착하지 않았습니다).
 
 ### 3-3. 실제 이미지 작업에 필요한 Python·Pillow 준비
 
-마켓플레이스로 설치한 플러그인을 **Codex 대화에서 사용할 때도** Python과 Pillow가 필요합니다. Python과 pip를 설치하고 아래 명령을 실행하세요. `requirements.txt` 명령과 뒤의 수동 점검 명령은 비공개 저장소를 별도로 내려받아 그 **최상위 폴더**에서 실행하는 방법입니다. 저장소를 따로 받지 않고 플러그인만 설치했다면 `python -m pip install "Pillow>=10,<13"`로 같은 의존성을 설치한 뒤 Codex에서 사용하세요.
+마켓플레이스로 설치한 플러그인을 **Codex 대화에서 사용할 때도** Python과 Pillow가 필요합니다. Python과 pip를 설치하고 아래 명령을 실행하세요. `requirements.txt` 명령과 뒤의 수동 점검 명령은 공개 저장소를 별도로 내려받아 그 **codex/ 폴더**에서 실행하는 방법입니다. 저장소를 따로 받지 않고 플러그인만 설치했다면 `python -m pip install "Pillow>=10,<13"`로 같은 의존성을 설치한 뒤 Codex에서 사용하세요.
 
 ```powershell
 python --version
@@ -89,7 +89,7 @@ python scripts/render_guard.py --list-formats
 
 `--init`은 스킬 파일과 Pillow의 로컬 상태를 확인합니다. **내장 이미지 도구 사용 가능 여부는 확인하지 않습니다.** Codex의 새 작업에서 실제 이미지 생성 요청을 해야 그 부분을 확인할 수 있습니다. 인터넷 또는 계정 접근이 없는 상태에서 이 플러그인만으로 이미지를 만들 수는 없습니다.
 
-### 3-4. 개발자가 테스트하고 비공개 저장소에 반영하기
+### 3-4. 개발자가 테스트하고 공개 저장소에 반영하기
 
 ```powershell
 python -m unittest discover -s tests -v
@@ -120,7 +120,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 <a id="usage"></a>
 ## 5. 실행·사용 방법과 명령어
 
-모든 예시는 프로젝트 최상위 폴더에서 PowerShell로 실행합니다. `--out-dir`의 결과는 프로젝트의 `outputs/`에 저장되며 Git 커밋 대상에서 제외됩니다. 이미지 경로는 자신의 파일 경로로 바꾸세요.
+모든 예시는 Codex판 폴더(codex/)에서 PowerShell로 실행합니다. `--out-dir`의 결과는 프로젝트의 `outputs/`에 저장되며 Git 커밋 대상에서 제외됩니다. 이미지 경로는 자신의 파일 경로로 바꾸세요.
 
 ### 새 건물 이미지 만들기
 
@@ -131,20 +131,20 @@ python scripts/render_guard.py --prepare --prompt '2층 동네 도서관, 정면
 위 명령은 **작업 JSON과 프롬프트만 준비**합니다. 출력된 `prompt_file`을 Codex에게 읽히고 내장 이미지 도구로 한 장을 생성하게 하세요. 내장 도구가 저장한 이미지 파일의 실제 경로를 확인한 후 다음처럼 마무리합니다.
 
 ```powershell
-python scripts/render_guard.py --finalize --job outputs/my-first-render/library_attempt1_job.json --output 'C:\path\to\codex-generated.png'
+python scripts/render_guard.py --finalize --job outputs/my-first-render/library_attempt1_job.json --output 'outputs/codex-generated.png'
 ```
 
 ### 기존 건물 편집하기
 
 ```powershell
-python scripts/render_guard.py --prepare --image 'C:\images\building.png' --locked-subject '2층, 창문·문·중앙 출입구·앞 계단·오른쪽 램프·간판 유지' --style '실사, 밝은 낮, 석재와 목재 질감' --out-dir outputs/my-edit --prefix facade
+python scripts/render_guard.py --prepare --image 'images/building.png' --locked-subject '2층, 창문·문·중앙 출입구·앞 계단·오른쪽 램프·간판 유지' --style '실사, 밝은 낮, 석재와 목재 질감' --out-dir outputs/my-edit --prefix facade
 ```
 
-첫 번째 `--image`가 편집 대상입니다. 참고 이미지를 더 주려면 같은 옵션 뒤에 경로를 이어 적습니다: `--image 'C:\images\building.png' 'C:\images\material.jpg'`. Codex에 **첫 번째 이미지만 건물 원본, 나머지는 스타일 참고**라고 알려 주세요. 첨부파일에 로컬 경로가 없다면 Codex 스킬이 대화의 이미지를 직접 참조할 수 있지만, `--prepare --image`는 실제 로컬 경로가 필요합니다.
+첫 번째 `--image`가 편집 대상입니다. 참고 이미지를 더 주려면 같은 옵션 뒤에 경로를 이어 적습니다: `--image 'images/building.png' 'images/material.jpg'`. Codex에 **첫 번째 이미지만 건물 원본, 나머지는 스타일 참고**라고 알려 주세요. 첨부파일에 로컬 경로가 없다면 Codex 스킬이 대화의 이미지를 직접 참조할 수 있지만, `--prepare --image`는 실제 로컬 경로가 필요합니다.
 
 ### 부분 편집과 여러 번 시도하기
 
-`--mask 'C:\images\mask.png'`를 추가할 수 있습니다. 마스크는 **원본과 같은 가로·세로 크기의 RGBA PNG**여야 하며, 투명 영역은 편집 가능, 불투명 영역은 원본 픽셀을 유지합니다. 반투명 영역의 결과와 경계 이음새는 직접 확인하세요. 기존 시도를 덮어쓰지 않고 다시 만들려면 `--attempt 2`, 다음은 `--attempt 3`을 지정합니다. 생성된 결과를 마무리할 때는 해당 시도의 `*_job.json`을 사용합니다.
+`--mask 'images/mask.png'`를 추가할 수 있습니다. 마스크는 **원본과 같은 가로·세로 크기의 RGBA PNG**여야 하며, 투명 영역은 편집 가능, 불투명 영역은 원본 픽셀을 유지합니다. 반투명 영역의 결과와 경계 이음새는 직접 확인하세요. 기존 시도를 덮어쓰지 않고 다시 만들려면 `--attempt 2`, 다음은 `--attempt 3`을 지정합니다. 생성된 결과를 마무리할 때는 해당 시도의 `*_job.json`을 사용합니다.
 
 ### 주요 옵션
 
@@ -185,7 +185,7 @@ python scripts/render_guard.py --prepare --image 'C:\images\building.png' --lock
 <a id="files"></a>
 ## 7. 파일·문서 위치
 
-| 프로젝트 최상위 폴더 기준 | 역할 |
+| Codex판 폴더(codex/) 기준 | 역할 |
 | --- | --- |
 | `README.md` / `README.html` | 동일한 한국어 안내의 Markdown / 웹페이지 파일. |
 | `README.en.md` / `README.en.html` | 동일한 영어 안내의 Markdown / 웹페이지 파일. |
@@ -193,7 +193,7 @@ python scripts/render_guard.py --prepare --image 'C:\images\building.png' --lock
 | `LICENSES/MIT-upstream.txt` / `NOTICE` | 원본 MIT 허락·저작권 표시 / 원본과 새 기여분의 출처 안내. |
 | `requirements.txt` | Pillow 설치 조건. |
 | `.codex-plugin/plugin.json` | 플러그인 이름·버전·설명. |
-| `.agents/plugins/marketplace.json` | 비공개 저장소의 `plugins/architectural-render-guard/`를 설치 대상으로 가리키는 마켓플레이스 설정. |
+| `../.agents/plugins/marketplace.json` | 저장소 루트의 설정으로, 공개 저장소의 `codex/plugins/architectural-render-guard/`를 설치 대상으로 가리키는 마켓플레이스 설정. |
 | `plugins/architectural-render-guard/` | GitHub에 포함된 실제 설치용 플러그인 파일. 문서(README)는 일부러 넣지 않습니다. 이 폴더 안 파일이 바뀌면 훅 승인이 풀리기 때문입니다. |
 | `skills/architectural-render-guard/SKILL.md` | Codex 에이전트의 이미지 작업 순서. |
 | `scripts/render_guard.py` / `scripts/builtin_guard.py` | 사용자 CLI / 보조 로직. |
@@ -219,7 +219,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 | 증상 | 확인과 해결 |
 | --- | --- |
 | `codex`, `git` 또는 `python` 명령을 찾을 수 없음 | 해당 프로그램의 공식 설치를 완료하고 PowerShell을 새로 연 뒤 `codex --version`, `git --version`, `python --version`을 다시 실행하세요. |
-| `Pillow is missing` / `No module named PIL` | 저장소 최상위 폴더가 있으면 `python -m pip install -r requirements.txt`, 플러그인만 설치했다면 `python -m pip install "Pillow>=10,<13"`을 실행하세요. 설치와 작업에 같은 `python`을 사용해야 합니다. |
+| `Pillow is missing` / `No module named PIL` | 저장소의 codex/ 폴더가 있으면 `python -m pip install -r requirements.txt`, 플러그인만 설치했다면 `python -m pip install "Pillow>=10,<13"`을 실행하세요. 설치와 작업에 같은 `python`을 사용해야 합니다. |
 | 플러그인이 목록에 없거나 API 키를 요청함 | GitHub에서 직접 설치했다면 `codex plugin list`에 `architectural-render-guard@architectural-render-guard`가 있어야 합니다. 로컬 패키지로 설치했다면 끝이 `@architectural-render-guard-keyless-local`인지 확인하세요. 공개 원본과 혼동하지 말고 새 Codex 작업을 시작하세요. |
 | 건축 이미지를 요청했는데 렌더보스 절차(준비 → 확인 → 생성 → 검수)를 따르지 않고 바로 답함 | 훅 신뢰 승인이 안 됐을 가능성이 있습니다. 새 Codex 세션의 `Hooks need review` 화면이나 `/hooks`에서 이 플러그인의 훅을 검토·신뢰한 뒤 새 작업을 시작하세요. 훅이 없어도 스킬은 설치돼 있지만, 스킬이 많은 환경에서는 모델의 스킬 목록에서 빠질 수 있어 훅 안내가 안전장치 역할을 합니다. 승인한 뒤에도 안내가 사라졌다면 설치본이 바뀌어 승인이 풀렸을 수 있으니 새 Codex 세션에서 다시 승인하세요. 지금 승인이 유효한지는 `python scripts/check_hook_trust.py`로 읽기 전용 점검할 수 있습니다(아무것도 바꾸지 않고, 읽은 설정 파일 경로도 함께 보여 줍니다). Codex 데스크톱 앱에서도 승인이 유효한 상태에서는 안내가 도착하는 것을 2026-12-08에 확인했습니다. |
 | 내장 이미지 도구를 사용할 수 없음 | Codex 로그인, 계정·작업의 이미지 도구 접근, 연결 상태를 확인하세요. 이 플러그인에는 API 키나 Gemini 대체 경로가 없습니다. |
@@ -239,7 +239,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 
 **Q. 완전히 무료이고 오프라인인가요?** 그렇게 보장하지 않습니다. API 키가 없다는 것과 계정 요금·사용 한도·인터넷 연결 여부는 별개입니다. 현재 계정 조건은 Codex에서 확인하세요.
 
-**Q. 어디서 이 버전을 받나요?** 접근 권한이 있다면 비공개 `sodam-ai/SoDam-RenderBoss-Codex`에서 받으세요. 공개 원본은 다른 버전입니다. 설치 후 플러그인 manifest 설명을 확인하세요.
+**Q. 어디서 이 버전을 받나요?** 공개 저장소 `sodam-ai/SoDam-RenderBoss`에서 받으세요. 이전 원본 프로젝트 [m174460635/architectural-render-guard](https://github.com/m174460635/architectural-render-guard)는 API 키가 필요한 다른 판입니다. 설치 후 플러그인 manifest 설명을 확인하세요.
 
 **Q. 왜 `--prepare`만으로 이미지가 안 나오나요?** Python은 작업을 준비하고, 실제 생성은 Codex 내장 이미지 도구가 수행합니다. 생성 후 `--finalize`가 결과를 검수 파일로 만듭니다.
 
@@ -256,7 +256,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
 <p>기존 외부 이미지 API/Gemini 경로 대신 Codex 내장 이미지 생성 도구를 사용하는 준비 → 생성 → 마무리 흐름으로 바꿨습니다. 사용자 API 키는 요구하지 않습니다.</p>
-<ul><li>새 이미지와 기존 이미지 편집, 여러 참고 이미지, 건물 보존 지시, RGBA 마스크 합성, 입력·출력 미리보기, 시도별 결과 기록을 제공합니다.</li><li>실제 출력 비율·크기를 기록하고 명시한 픽셀 크기가 다르면 실패로 표시합니다. 내장 도구의 정확한 2K 크기와 의미적 보존은 보장하지 않습니다.</li><li>비공개 GitHub 마켓플레이스에서 플러그인 직접 설치를 확인했고, 로컬 패키지 빌더와 자동 테스트를 반영했습니다. 새 기여분은 Apache 2.0이며 원본 MIT 고지를 보존합니다.</li></ul>
+<ul><li>새 이미지와 기존 이미지 편집, 여러 참고 이미지, 건물 보존 지시, RGBA 마스크 합성, 입력·출력 미리보기, 시도별 결과 기록을 제공합니다.</li><li>실제 출력 비율·크기를 기록하고 명시한 픽셀 크기가 다르면 실패로 표시합니다. 내장 도구의 정확한 2K 크기와 의미적 보존은 보장하지 않습니다.</li><li>이전 GitHub 마켓플레이스에서 플러그인 직접 설치를 확인했고, 로컬 패키지 빌더와 자동 테스트를 반영했습니다. 새 기여분은 Apache 2.0이며 원본 MIT 고지를 보존합니다.</li></ul>
 </div>
 </details>
 

@@ -8,8 +8,8 @@
       "name": "architectural-render-guard",
       "source": {
         "source": "git-subdir",
-        "url": "https://github.com/sodam-ai/SoDam-RenderBoss-Codex.git",
-        "path": "./plugins/architectural-render-guard",
+        "url": "https://github.com/sodam-ai/SoDam-RenderBoss.git",
+        "path": "./codex/plugins/architectural-render-guard",
         "ref": "main"
       },
       "policy": {

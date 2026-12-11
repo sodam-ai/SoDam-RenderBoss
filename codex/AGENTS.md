@@ -1,17 +1,11 @@
-# Repository Instructions
+# Codex edition
 
-This repository publishes the `architectural-render-guard` Codex plugin.
+This directory contains the Codex edition of the public sodam-ai/SoDam-RenderBoss repository.
 
-After changing plugin code, skill instructions, references, tests, or manifest:
+Run `python -m unittest discover -s tests` from `codex/`. Run the Codex skill and plugin validators when available.
+The marketplace file is `.agents/plugins/marketplace.json` at the repository root. Keep the marketplace and plugin names stable.
+Batch changes inside `codex/plugins/architectural-render-guard/` so users need to approve the hook only once per update.
 
-1. Run `python -m unittest discover -s tests -v`.
-2. Run the Codex skill and plugin validators when available.
-3. Review staged paths and secrets, commit on a working branch, push that branch to the private repository, and open a PR to `main`.
-4. Never commit API keys, `.env` files, generated images, previews, logs, or
-   Python cache files.
-5. Keep `.agents/plugins/marketplace.json` pointed at the private
-   `sodam-ai/SoDam-RenderBoss-Codex` repository and keep the marketplace/plugin names stable.
-
-The publishing script can change local caches and commit files; it must run
-only on a reviewed working branch with the expected private `origin`. Never
-push directly to `main` or use its API fallback.
+Work on a branch, review staged paths for secrets, and open a PR to `main`. Never push directly to `main` or use the API fallback.
+Never commit API keys, `.env` files, generated images, previews, logs, or Python cache files.
+Run the publishing script only on a reviewed working branch with the expected origin because it can update local caches and commit files.
