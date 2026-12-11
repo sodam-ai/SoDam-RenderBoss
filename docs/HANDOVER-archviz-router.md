@@ -34,11 +34,12 @@ SoDam-TurnKey의 `catalog/tools.yaml`도 `id: "SoDam-RenderBoss-Codex"` 항목 �
 3. 주소는 `https://github.com/sodam-ai/SoDam-RenderBoss`로 바꾸기(TurnKey `source_url` 포함).
 4. **설치 여부를 단정하지 말 것**: 설치·활성화돼 있는지 확인(Claude Code는 `claude plugin list`, Antigravity는 그 프로젝트의 `.agents/plugins/sodam-renderboss/` 등)한 뒤에만 "쓸 수 있다"고 말하게 하세요. 미설치인데 쓴 것처럼 말하는 것을 막으려는 기존 취지를 유지합니다.
 
-## 겹침·충돌 점검 결과 (RenderBoss 쪽에서 확인한 사실)
+## 겹침·충돌 점검 결과 (RenderBoss 쪽에서 확인한 사실 · 2026-11-20, 훅 범위는 2026-12-11 코드와 대조)
 
 - `autonomy-team`의 `preservation-reviewer` 스킬은 **파일 변경·삭제의 원본 보존** 검토용이라 RenderBoss의 **건물 이미지 검수자**와 역할이 겹치지 않습니다.
-- RenderBoss 훅은 건축 이미지 작업 말에만 **한 줄 안내**를 냅니다(항상 종료코드 0, 파일 쓰기·네트워크 없음, 작업을 막지 않음). `autonomy-team`의 승인 기반 훅과 안내가 겹쳐 보일 수는 있으나 서로의 동작을 바꾸지 않습니다.
-- RenderBoss는 영상·CAD/BIM·3D 요청에는 반응하지 않습니다(`archviz-router`가 맡는 영역과 분리).
+- RenderBoss 훅(Claude Code판 `hooks/renderboss-hint.mjs`)은 말이 건축 이미지 작업처럼 보이면 **한 줄 안내**를 붙입니다(항상 종료코드 0, 파일 쓰기·네트워크 없음, 작업을 막지 않음). `autonomy-team`의 승인 기반 훅과 안내가 겹쳐 보일 수는 있으나 서로의 동작을 바꾸지 않습니다.
+- 판단은 **낱말 조합**이라 정확하지 않습니다. "건축 시각화"·"건축 CG"·"archviz" 같은 분야 이름은 그 말만으로 안내가 붙어, "건축 시각화의 뜻은?" 같은 설명 질문에도 붙습니다. 그 밖에는 건축·건설·인테리어 낱말이나 건물 낱말(외관·파사드 등)이 그림 낱말(이미지·렌더 등)과 함께 있을 때, 건축·건설·인테리어 낱말이 "AI"와 함께 있을 때 등입니다.
+- 영상·도면·CAD/BIM·3D 관련 낱말(정해진 제외어 목록: 영상·도면·스케치업·레빗·video·cad·bim·3d·dwg 등)이 들어 있으면 안내하지 않습니다(`archviz-router`가 맡는 영역과 분리).
 
 ## 알아 둘 한계
 
