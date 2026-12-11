@@ -1,6 +1,6 @@
 # Runs the three editions' tests on Windows for every pull request and every push to main.
-# No secrets, no write permission, no external services: the tests use local stand-ins
-# for Codex and Antigravity, so nothing is generated and nothing leaves the runner.
+# No secrets and no write permission. No image-generation service is called: the tests use
+# local stand-ins for Codex and Antigravity. Only package downloads (pip, Node) use the network.
 name: tests
 
 on:
@@ -29,8 +29,11 @@ jobs:
       PYTHONUTF8: "1"
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
-      # Windows runners check files out with core.autocrlf=true, like a user's PC,
-      # so line-ending problems in a fresh copy show up here.
+      # Set the Windows default explicitly (a user's PC checks files out with core.autocrlf=true),
+      # so line-ending problems in a fresh copy show up here even if the runner default changes.
+      - name: Use the Windows default line-ending setting
+        run: git config --global core.autocrlf true
+
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
