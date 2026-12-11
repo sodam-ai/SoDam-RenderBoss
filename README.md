@@ -4,7 +4,7 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: **0.2.0** (이 문서 기준일 2026-12-11). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: **0.2.1** (이 문서 기준일 2026-12-12). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
@@ -70,9 +70,9 @@
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 0.2.0 (`.claude-plugin/plugin.json`) |
+| 버전 | 0.2.1 (`.claude-plugin/plugin.json`) · Codex판 0.2.3 · Antigravity판 0.1.1 |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 159개 · `codex/` 83개 · `agy/` 36개, 실패 0 (2026-12-11, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(이 PC의 3.10 · 3.12, GitHub 자동 시험의 세 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 168개 · `codex/` 92개 · `agy/` 36개, 실패 0 (2026-12-12, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(이 PC의 3.10 · 3.12, GitHub 자동 시험의 세 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -513,7 +513,7 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 159개, `codex/` 83개, `agy/` 36개, 실패 0 (2026-12-11, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 이 PC에서는 3.10 · 3.12, GitHub 자동 시험에서는 세 버전 모두 건너뛰므로 이 시험은 3.14가 설치된 이 PC에서만 실제로 돕니다. 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 단위 시험 | 저장소 루트 168개, `codex/` 92개, `agy/` 36개, 실패 0 (2026-12-12, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 이 PC에서는 3.10 · 3.12, GitHub 자동 시험에서는 세 버전 모두 건너뛰므로 이 시험은 3.14가 설치된 이 PC에서만 실제로 돕니다. 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
 | 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.12 · 3.14로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
@@ -535,6 +535,16 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 ## 15. 업데이트 내용 요약
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
+
+<details>
+<summary><strong>0.2.1</strong> (Claude Code판) · Codex판 0.2.3 · Antigravity판 0.1.1 — 2026-12-12 새 사용자 첫 실행과 동시 실행 수정</summary>
+
+- 새 사용자가 처음 `render_guard.py --init` 을 실행하면 Pillow는 설치되는데 같은 실행에서 찾지 못해 파이썬 오류 문구로 끝나던 문제를 고쳤습니다(두 번째 실행부터는 정상이었습니다). 이제 설치한 바로 그 실행에서 이어서 쓰입니다. 자동 설치가 실패하면 파이썬 오류 대신 한 줄 안내(`python -m pip install -r requirements.txt`)만 나옵니다. 세 판 모두 같은 수정입니다.
+- 같은 작업 이름으로 `--prepare` 가 동시에 두 번 돌면 둘 다 성공하고 서로의 지시문을 덮어쓰던 문제(0.1.4부터 있었음)를 고쳤습니다. 이제 한 쪽만 성공하고 다른 쪽은 "이미 있음"으로 멈춥니다. `--verify` 의 결과 파일도 같은 방식으로 지키고, 그 자리에 끊어진 바로가기(링크)가 있어도 따라 쓰지 않고 거절합니다.
+- 자동 시험(CI)에 "Pillow가 없는 환경" 확인 단계를 더했습니다(PR #16). 새 시험 9개씩이 루트와 `codex/`에 들어가 루트 168 · `codex/` 92 · `agy/` 36개가 되었습니다.
+- Codex판을 이미 설치한 PC는 플러그인 폴더 내용이 바뀌므로, Codex 안내 훅을 한 번 다시 승인해야 합니다.
+
+</details>
 
 <details>
 <summary><strong>0.2.0</strong> — 2026-12-11 세 가지 판(Claude Code·Codex·Antigravity)을 한 저장소로</summary>

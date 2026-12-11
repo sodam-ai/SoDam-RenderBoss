@@ -1,6 +1,6 @@
 {
   "name": "sodam-renderboss",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "건축 이미지 생성·편집을 준비하고, Antigravity 내장 이미지 생성 결과를 원래 크기로 되돌려 검증·검수합니다.",
   "author": { "name": "SoDam AI Studio" },
   "homepage": "https://github.com/sodam-ai/SoDam-RenderBoss",
