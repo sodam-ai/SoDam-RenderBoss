@@ -72,7 +72,7 @@ Think of a building site:
 |---|---|
 | Version | 0.2.0 (`.claude-plugin/plugin.json`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 159 · `codex/` 83 · `agy/` 36, 0 failures (2026-12-11, Python 3.14). In the 2026-12-09 run (156 root tests) Python 3.13, 3.12 and 3.10 skipped 1 test (the reason for the skip was not checked) |
+| Automated tests | Repository root 159 · `codex/` 83 · `agy/` 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). On 3.10 and 3.12 one root test is skipped (it checks what happens without Pillow, which cannot be checked where Pillow is visible even in isolated mode). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · Linux, graphics cards smaller than 22 GB, other PCs |
@@ -508,8 +508,9 @@ The other two editions have their own tests. Run the same `python -m unittest di
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 159, `codex/` 83, `agy/` 36, 0 failures (2026-12-11, Python 3.14). The root count includes the edition drift tests. On 2026-12-09 (156 root tests) Python 3.13, 3.12 and 3.10 passed 155 with 1 skipped (the reason for the skip was not checked); 3.10 ran with Pillow 9.5.0, which is outside the range in `requirements.txt` |
-| Code check | `ruff check scripts tests` passes |
+| Unit tests | Repository root 159, `codex/` 83, `agy/` 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). The root count includes the edition drift tests. On 3.10 and 3.12 one root test is skipped (`Pillow is visible in isolated mode on this machine` — it checks what happens without Pillow, which cannot be checked where Pillow is visible even in isolated mode). On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Code check | `ruff check scripts tests agy` passes |
+| Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.12 · 3.14. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
 | Build | None (not applicable). The installable bundle is the repository as it is. |
 | Live-server tests | ComfyUI passed real picture generation on 2026-11-20 and 21 (code before 0.1.0 was released). Since 0.1.1 only the connection part was checked with a server that has no models, and **real generation is unconfirmed**. Codex and Antigravity were run once each and measured on 2026-12-02. No model was called while writing this document (not run). Items still unconfirmed are listed under "What has not been confirmed" in [`generators.md`](skills/renderboss/generators.md). |
