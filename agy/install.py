@@ -76,16 +76,30 @@ def _read_plugin_version(source_dir: Path) -> str:
 def _collect_source_files(source_dir: Path) -> dict[str, Path]:
     """복사할 원본 파일 목록({상대경로(/구분): 절대경로})을 수집합니다."""
     files: dict[str, Path] = {}
-    for entry in sorted(source_dir.rglob("*")):
-        if not entry.is_file():
-            continue
-        rel = entry.relative_to(source_dir)
-        if _is_bytecode_path(rel):
-            continue
-        if rel.as_posix() == MARKER_NAME:
-            continue
-        files[rel.as_posix()] = entry
-    return files
+
+    def _on_walk_error(exc: OSError) -> None:
+        bad_path = getattr(exc, "filename", None) or str(source_dir)
+        raise InstallError(
+            f"플러그인 원본 폴더 안의 일부 폴더를 읽을 수 없어 아무것도 설치하거나 바꾸지 않았습니다: {bad_path}"
+        ) from exc
+
+    for dirpath, dirnames, filenames in os.walk(
+        source_dir, followlinks=False, onerror=_on_walk_error
+    ):
+        dirnames.sort()
+        current = Path(dirpath)
+        for name in sorted(filenames):
+            entry = current / name
+            if not entry.is_file():
+                continue
+            rel = entry.relative_to(source_dir)
+            if _is_bytecode_path(rel):
+                continue
+            rel_posix = rel.as_posix()
+            if rel_posix == MARKER_NAME:
+                continue
+            files[rel_posix] = entry
+    return dict(sorted(files.items()))
 
 
 def _validate_target_inside_project(project_dir: Path, target_dir: Path) -> None:
