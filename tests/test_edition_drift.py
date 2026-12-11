@@ -33,13 +33,15 @@ SAME = (
 
 # Differ on purpose. Reason: the Claude edition names "the tool the user chose" and writes to outputs/renderboss,
 # the Codex edition names its built-in image_gen and writes to outputs/architectural-render-guard (2026-12-11 diff:
-# 23 and 18 changed lines, labels and defaults only). The hint hooks differ in shape: Claude has one entry file,
+# 23 and 18 changed lines, labels and defaults only). 2026-12-12: both editions got the same reviewed change to
+# render_guard.py (ensure_pillow) and builtin_guard.py (create_new: --prepare / --verify cannot overwrite each other),
+# so only the pins moved, not the differences. The hint hooks differ in shape: Claude has one entry file,
 # Codex splits a host-neutral core from its adapter.
 PINNED = {
-    "scripts/render_guard.py": "b0cca82bda900ed308c53bb330caf8411a49b32a4e083ff7932f4078fb0bb497",
-    "codex/scripts/render_guard.py": "33ea287ade124c639246272e6aeefd9f28d63729d8839385f78633cf25fb8d09",
-    "scripts/builtin_guard.py": "c79dfd1a26443fcfba6cedb18480462fe2061df6ef6f0d7244c20af042b6bb05",
-    "codex/scripts/builtin_guard.py": "1cfd37754ccae2534a875acb5c1ebff511578b4137ffb95cb6941b929c009ac6",
+    "scripts/render_guard.py": "2761db82e75313d8762e7aae007ee104658bdc3f039ca7e40e6efe746fd2f44f",
+    "codex/scripts/render_guard.py": "5ff7083a558920cd74864a3e2002d7a4b60e3a36d33bec798704a96796c3a03a",
+    "scripts/builtin_guard.py": "71db96b1bc01384e8be9c95f7c5fef93930fadbea18484608485a9efb1d26e84",
+    "codex/scripts/builtin_guard.py": "995ad3735915ca57521d3d7782d9d59317ea46797dbabb049f5cf69ddae03136",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
 }

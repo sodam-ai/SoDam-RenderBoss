@@ -13,16 +13,39 @@ import importlib.util
 import json
 import math
 import re
+import site
 import subprocess
 import sys
 from pathlib import Path
 
-if importlib.util.find_spec("PIL") is None:
-    if "--init" in sys.argv and "--no-install" not in sys.argv:
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "--user", "Pillow>=10,<13"])
-    else:
-        raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
 
+def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
+    """Make Pillow importable, or stop with one short message (never a traceback).
+
+    `--init` may install it for the user. That same run must then be able to import it: on a brand-new Python
+    the user's package folder does not exist when Python starts, so it is not on sys.path until it is added here.
+    """
+    argv = sys.argv if argv is None else argv
+    if importlib.util.find_spec(module) is not None:
+        return
+    if "--init" not in argv or "--no-install" in argv:
+        raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
+    try:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "--user", "Pillow>=10,<13"])
+    except (subprocess.CalledProcessError, OSError) as exc:
+        reason = (f"pip exited with code {exc.returncode}" if isinstance(exc, subprocess.CalledProcessError)
+                  else str(exc))
+        raise SystemExit(f"Pillow could not be installed automatically ({reason}). "
+                         "Install it yourself with: python -m pip install -r requirements.txt") from exc
+    user_site = site.getusersitepackages()
+    if user_site not in sys.path and Path(user_site).is_dir():
+        site.addsitedir(user_site)
+    importlib.invalidate_caches()
+    if importlib.util.find_spec(module) is None:
+        raise SystemExit("Pillow was installed, but this run cannot see it yet. Run the same command again.")
+
+
+ensure_pillow()
 from PIL import Image, ImageOps
 
 try:
