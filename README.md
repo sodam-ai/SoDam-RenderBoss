@@ -182,7 +182,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 **다른 두 판은 이렇게 확인합니다**(둘 다 읽기만 하고 아무것도 바꾸지 않습니다).
 
-- **Codex판:** 터미널에서 `codex plugin list` 를 실행해 `architectural-render-guard@architectural-render-guard` 가 `installed, enabled` 인지 봅니다. 안내 훅의 승인이 아직 유효한지는 저장소를 받아 둔 폴더에서 `python codex/scripts/check_hook_trust.py` (Python 3.11 이상)로 확인합니다. `TRUSTED`(종료 코드 0)면 유효하고, `WITHDRAWN`(종료 코드 1)이면 새 Codex 세션에서 훅을 다시 승인해야 합니다. Codex가 쓰는 설정 폴더가 기본(`CODEX_HOME` 환경변수, 없으면 `~/.codex`)과 다르면 `--codex-home <그 폴더>` 를 붙입니다. 훅을 다시 승인하는 방법은 [Codex판 안내](codex/README.md)의 3-2에 있습니다.
+- **Codex판:** 터미널에서 `codex plugin list` 를 실행해 `architectural-render-guard@architectural-render-guard` 가 `installed, enabled` 인지 봅니다. 안내 훅의 승인이 아직 유효한지는 저장소를 받아 둔 폴더에서 `python codex/scripts/check_hook_trust.py` (Python 3.11 이상)로 확인합니다. `TRUSTED`(종료 코드 0)면 유효하고, `WITHDRAWN`(종료 코드 1)이면 승인이 풀렸을 가능성이 큽니다. 다만 앞으로 Codex가 지문 계산 규칙을 바꾸면 훅이 잘 도는데도 WITHDRAWN이 나올 수 있으니, 새 Codex 세션에서 안내가 실제로 붙는지 먼저 보고 붙지 않을 때 훅을 다시 승인하세요. Codex가 쓰는 설정 폴더가 기본(`CODEX_HOME` 환경변수, 없으면 `~/.codex`)과 다르면 `--codex-home <그 폴더>` 를 붙입니다. 훅을 다시 승인하는 방법은 [Codex판 안내](codex/README.md)의 3-2에 있습니다.
 - **Antigravity판:** `agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict` 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 로고가 없다는 안내 한 줄이 함께 나올 수 있는데 오류가 아닙니다. 안내 훅이 실제로 붙는지는 그 프로젝트 폴더에서 새 `agy` 대화를 열어 건축 이미지 요청을 해 봐야 알 수 있습니다([Antigravity판 안내](agy/README.md)).
 
 ### 4.4 업데이트, 끄기, 제거
