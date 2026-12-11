@@ -72,7 +72,7 @@
 |---|---|
 | 버전 | 0.2.0 (`.claude-plugin/plugin.json`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 159개 · `codex/` 83개 · `agy/` 36개, 실패 0 (2026-12-11, Python 3.14). 2026-12-09(루트 156개) 측정에서는 Python 3.13·3.12·3.10이 1개를 건너뛰었습니다(건너뛴 이유는 확인하지 않음) |
+| 자동 시험 | 저장소 루트 159개 · `codex/` 83개 · `agy/` 36개, 실패 0 (2026-12-11, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(이 PC의 3.10 · 3.12, GitHub 자동 시험의 세 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -508,8 +508,9 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 159개, `codex/` 83개, `agy/` 36개, 실패 0 (2026-12-11, Python 3.14). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. 2026-12-09(루트 156개) 기준 Python 3.13 · 3.12 · 3.10은 155개 통과에 1개 건너뜀(건너뛴 이유는 확인하지 않음)이었고, 3.10은 Pillow 9.5.0으로 돌았으며 이는 `requirements.txt` 범위 밖입니다 |
-| 코드 검사 | `ruff check scripts tests` 통과 |
+| 단위 시험 | 저장소 루트 159개, `codex/` 83개, `agy/` 36개, 실패 0 (2026-12-11, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 이 PC에서는 3.10 · 3.12, GitHub 자동 시험에서는 세 버전 모두 건너뛰므로 이 시험은 3.14가 설치된 이 PC에서만 실제로 돕니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 코드 검사 | `ruff check scripts tests agy` 통과 |
+| 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.12 · 3.14로 세 판의 시험과 코드 검사를 돌립니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
 | 빌드 | 없음(해당 없음). 설치 가능한 꾸러미는 저장소 그대로입니다. |
 | 실서버 시험 | ComfyUI는 2026-11-20·21(0.1.0 이전 코드)에 실제 그림 생성을 통과했습니다. 0.1.1 이후는 모델 없는 서버로 연결 구간만 확인했고 **실제 생성은 미확인**입니다. Codex·Antigravity는 2026-12-02에 1회씩 실제로 돌려 측정했습니다. 이번 문서 작성 중에는 모델을 호출하지 않았습니다(미실행). 아직 확인되지 않은 항목은 [`generators.md`](skills/renderboss/generators.md)의 "무엇이 확인되지 않았나"에 있습니다. |
