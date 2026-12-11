@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -196,6 +197,27 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
     return "\n".join(parts) + "\n"
 
 
+def create_new(path: Path, text: str, label: str, advice: str) -> None:
+    """Write `text` to `path` only if nothing is there yet.
+
+    Looking and creating are one step, so two runs started at the same moment cannot both win. A link is refused
+    too, even one whose target is missing: Windows would otherwise create the file at the far end of the link.
+    """
+    refused = ValueError(f"{label} already exists: {path}; {advice}")
+    if os.path.lexists(path):
+        raise refused
+    try:
+        file = path.open("x", encoding="utf-8")
+    except FileExistsError as exc:
+        raise refused from exc
+    try:
+        with file:
+            file.write(text)
+    except BaseException:
+        path.unlink(missing_ok=True)  # the half-written file this run created, so the same name can be retried
+        raise
+
+
 def prepare(args: argparse.Namespace) -> dict:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", args.prefix):
         raise ValueError("--prefix must contain only letters, digits, underscores, or hyphens")
@@ -234,11 +256,7 @@ def prepare(args: argparse.Namespace) -> dict:
     prompt = make_prompt(args, ratio, source_size_in_job)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     job_path = args.out_dir / f"{args.prefix}_job.json"
-    if job_path.exists():
-        raise ValueError(f"Job already exists: {job_path}; choose another --prefix")
     prompt_path = args.out_dir / f"{args.prefix}_prompt.txt"
-    if prompt_path.exists():
-        raise ValueError(f"Prompt already exists: {prompt_path}; choose another --prefix")
     job = {
         "mode": "edit" if args.image else "generation",
         "engine": "Codex built-in image_gen tool",
@@ -257,8 +275,13 @@ def prepare(args: argparse.Namespace) -> dict:
         "prompt_file": str(prompt_path.resolve()),
         "review_status": "pending_generation",
     }
-    prompt_path.write_text(prompt, encoding="utf-8")
-    job_path.write_text(json.dumps(job, ensure_ascii=False, indent=2), encoding="utf-8")
+    # The job file is the lock for this prefix, so it is taken first; if the prompt file is refused it goes too.
+    create_new(job_path, json.dumps(job, ensure_ascii=False, indent=2), "Job", "choose another --prefix")
+    try:
+        create_new(prompt_path, prompt, "Prompt", "choose another --prefix")
+    except BaseException:
+        job_path.unlink(missing_ok=True)
+        raise
     return {"job_file": str(job_path.resolve()), **job}
 
 
@@ -292,9 +315,8 @@ def verify(args: argparse.Namespace) -> dict:
     result_path = args.job.with_name(
         args.job.stem.removesuffix("_job") + f"_{args.output.stem}_verification.json"
     )
-    if result_path.exists():
-        raise ValueError(f"Verification already exists: {result_path}; choose another output filename")
-    result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    create_new(result_path, json.dumps(result, ensure_ascii=False, indent=2), "Verification",
+               "choose another output filename")
     return result
 
 

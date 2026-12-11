@@ -16,7 +16,7 @@ class PluginLayoutTests(unittest.TestCase):
     def test_plugin_json_name_and_version(self) -> None:
         data = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(data["name"], "sodam-renderboss")
-        self.assertEqual(data["version"], "0.1.0")
+        self.assertEqual(data["version"], "0.1.1")
         self.assertEqual(data["license"], "Apache-2.0")
 
     def test_hooks_json_exact_schema(self) -> None:

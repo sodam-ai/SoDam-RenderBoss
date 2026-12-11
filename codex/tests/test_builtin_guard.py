@@ -3,8 +3,10 @@ from __future__ import annotations
 import argparse
 import json
 import tempfile
+import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -187,6 +189,116 @@ class BuiltinGuardTests(unittest.TestCase):
             builtin_guard.validate_gpt_size(1600, 900)
         with self.assertRaisesRegex(ValueError, "positive"):
             builtin_guard.parse_pixel_size("0x864")
+
+
+class ConcurrentUseTests(unittest.TestCase):
+    """Two runs that start at the same moment must not both believe they own the same job (found 2026-12-12).
+
+    The race is forced, not hoped for: every run is held at its FIRST write of any guarded file (whichever one the
+    code writes first) until all the runs have arrived, so every run has already passed any "does it exist yet" look.
+    Only an atomic "create only if absent" lets exactly one of them through. The helper also fails the test if the
+    runs did not really meet there, so a slow machine can never turn it into a test that passes without testing.
+    """
+
+    def race(self, markers: tuple[str, ...], *works: object) -> list:
+        gate = threading.Barrier(len(works), timeout=15)
+        held: set[int] = set()  # each run is held only once, at the first guarded write it reaches
+        arrived: list[int] = []
+        broken: list[str] = []
+        real_write_text, real_open = Path.write_text, Path.open
+
+        def hold(path: Path) -> None:
+            run_id = threading.get_ident()
+            if run_id in held or not path.name.endswith(markers):
+                return
+            held.add(run_id)
+            arrived.append(run_id)
+            try:
+                gate.wait()
+            except threading.BrokenBarrierError:
+                broken.append(path.name)
+
+        def write_text(self: Path, *a: object, **k: object) -> int:
+            hold(self)
+            return real_write_text(self, *a, **k)
+
+        def open_(self: Path, mode: str = "r", *a: object, **k: object) -> object:
+            if "x" in mode:
+                hold(self)
+            return real_open(self, mode, *a, **k)
+
+        outcomes: list = [None] * len(works)
+
+        def run(index: int, work: object) -> None:
+            try:
+                outcomes[index] = work()
+            except Exception as exc:  # noqa: BLE001 - whatever a run ends with is exactly what the test inspects
+                outcomes[index] = exc
+
+        with patch.object(Path, "write_text", write_text), patch.object(Path, "open", open_):
+            threads = [threading.Thread(target=run, args=(index, work)) for index, work in enumerate(works)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=60)
+        self.assertEqual([t.name for t in threads if t.is_alive()], [], "a run is still hanging")
+        self.assertEqual((len(arrived), broken), (len(works), []), "the runs never met at the guarded write")
+        return outcomes
+
+    def test_two_prepare_runs_for_one_prefix_cannot_overwrite_each_other(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            outcomes = self.race(
+                ("_prompt.txt", "_job.json"),
+                lambda: builtin_guard.prepare(args(root, prompt="PROMPT-FROM-RUN-A")),
+                lambda: builtin_guard.prepare(args(root, prompt="PROMPT-FROM-RUN-B")),
+            )
+            winners = [(label, o) for label, o in zip("AB", outcomes, strict=True) if isinstance(o, dict)]
+            losers = [o for o in outcomes if isinstance(o, ValueError)]
+            self.assertEqual((len(winners), len(losers)), (1, 1), outcomes)
+            self.assertIn("already exists", str(losers[0]))
+            label, winner = winners[0]
+            kept = Path(winner["prompt_file"]).read_text(encoding="utf-8")
+            self.assertIn(f"PROMPT-FROM-RUN-{label}", kept)
+            self.assertNotIn("PROMPT-FROM-RUN-" + ("B" if label == "A" else "A"), kept)
+            self.assertEqual(sorted(p.name for p in root.iterdir()), ["test_job.json", "test_prompt.txt"])
+
+    def test_two_verify_runs_for_one_output_cannot_overwrite_each_other(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            job = Path(builtin_guard.prepare(args(root))["job_file"])
+            image = root / "output.png"
+            Image.new("RGB", (1600, 900)).save(image)
+            outcomes = self.race(
+                ("_verification.json",),
+                lambda: builtin_guard.verify(argparse.Namespace(job=job, output=image)),
+                lambda: builtin_guard.verify(argparse.Namespace(job=job, output=image)),
+            )
+            self.assertEqual(sum(isinstance(o, dict) for o in outcomes), 1, outcomes)
+            self.assertEqual(sum(isinstance(o, ValueError) for o in outcomes), 1, outcomes)
+            self.assertEqual(len(list(root.glob("*_verification.json"))), 1)
+
+    def test_prepare_that_is_refused_halfway_leaves_no_job_behind(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "test_prompt.txt").write_text("someone else's prompt", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Prompt already exists"):
+                builtin_guard.prepare(args(root))
+            self.assertFalse((root / "test_job.json").exists())
+            self.assertEqual((root / "test_prompt.txt").read_text(encoding="utf-8"), "someone else's prompt")
+
+    def test_prepare_refuses_a_dangling_link_in_place_of_the_job_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            target = root / "elsewhere.txt"
+            link = root / "test_job.json"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("this account cannot create symbolic links")
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                builtin_guard.prepare(args(root))
+            self.assertFalse(target.exists(), "the guard must not write through a link someone put there")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: **0.2.0** (this document is current as of 2026-12-11). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.2.1** (this document is current as of 2026-12-12). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -70,9 +70,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | 0.2.0 (`.claude-plugin/plugin.json`) |
+| Version | 0.2.1 (`.claude-plugin/plugin.json`) · Codex edition 0.2.3 · Antigravity edition 0.1.1 |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 159 · `codex/` 83 · `agy/` 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10 and 3.12 on this PC, all three versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 168 · `codex/` 92 · `agy/` 36, 0 failures (2026-12-12, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10 and 3.12 on this PC, all three versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · Linux, graphics cards smaller than 22 GB, other PCs |
@@ -513,7 +513,7 @@ The other two editions have their own tests. Run the same `python -m unittest di
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 159, `codex/` 83, `agy/` 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). It is skipped on 3.10 and 3.12 on this PC and on all three versions in the GitHub automated tests, so it really runs only on this PC's 3.14. The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Unit tests | Repository root 168, `codex/` 92, `agy/` 36, 0 failures (2026-12-12, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). It is skipped on 3.10 and 3.12 on this PC and on all three versions in the GitHub automated tests, so it really runs only on this PC's 3.14. The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.12 · 3.14. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -535,6 +535,16 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 ## 15. Update summary
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
+
+<details>
+<summary><strong>0.2.1</strong> (Claude Code edition) · Codex edition 0.2.3 · Antigravity edition 0.1.1 — 2026-12-12 First run of a new user and simultaneous runs</summary>
+
+- When a new user ran `render_guard.py --init` for the first time, Pillow was installed but the same run could not find it and ended with a Python error message (the second run worked). Now the run that installs it carries on and uses it. If the automatic install fails, a one-line instruction (`python -m pip install -r requirements.txt`) is shown instead of a Python error. All three editions got the same fix.
+- When two `--prepare` runs with the same job name ran at the same time, both succeeded and overwrote each other's instruction file (present since 0.1.4). Now only one succeeds and the other stops with "already exists". The `--verify` result file is guarded the same way, and a broken shortcut (link) in that place is refused instead of being followed.
+- The automated tests (CI) got a "no Pillow" check step (PR #16). Nine new tests each went into the root and `codex/` suites, giving root 168 · `codex/` 92 · `agy/` 36.
+- On a PC where the Codex edition is updated to this version, the plugin folder contents change and the earlier hook approval is withdrawn, so the Codex hint hook must be approved once more. A PC that is not updated is not affected.
+
+</details>
 
 <details>
 <summary><strong>0.2.0</strong> — 2026-12-11 Three editions in one repository (Claude Code, Codex, Antigravity)</summary>

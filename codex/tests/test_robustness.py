@@ -4,6 +4,7 @@ and a rejected job must leave no half-written result behind."""
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import struct
@@ -282,6 +283,64 @@ class ConsoleEncodingTests(unittest.TestCase):
                 capture_output=True, text=True, encoding="cp949", check=False, env={**os.environ, **self.CP949})
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn("건축폴더", done.stdout)
+
+
+class EnsurePillowTests(unittest.TestCase):
+    """`--init` may install Pillow for a new user. These cover what that user sees (found 2026-12-12 on a fresh
+    Python): the install worked but the same run then died with a traceback, because the user's package folder
+    did not exist yet when Python started and so was not on sys.path."""
+
+    MISSING = "renderboss_pillow_stand_in"  # a module name that is never installed
+
+    def test_installed_during_this_run_is_importable_in_this_run(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            user_site = Path(folder) / "site-packages"  # does not exist yet, like a brand-new Python user folder
+
+            def fake_pip(*_a: object, **_k: object) -> int:
+                package = user_site / self.MISSING
+                package.mkdir(parents=True)
+                (package / "__init__.py").write_text("", encoding="utf-8")
+                return 0
+
+            saved = list(sys.path)
+            self.addCleanup(lambda: (sys.path.__setitem__(slice(None), saved), importlib.invalidate_caches(),
+                                     sys.modules.pop(self.MISSING, None)))
+            self.assertIsNone(importlib.util.find_spec(self.MISSING))
+            with patch.object(render_guard.subprocess, "check_call", side_effect=fake_pip) as pip, \
+                    patch.object(render_guard.site, "getusersitepackages", return_value=str(user_site)):
+                render_guard.ensure_pillow(["--init"], module=self.MISSING)
+            pip.assert_called_once()
+            self.assertIsNotNone(importlib.util.find_spec(self.MISSING))
+
+    def test_a_failed_install_stops_with_one_short_message_and_no_traceback(self) -> None:
+        failure = subprocess.CalledProcessError(1, ["python", "-m", "pip", "install", "--user", "Pillow"])
+        with patch.object(render_guard.subprocess, "check_call", side_effect=failure), \
+                self.assertRaises(SystemExit) as caught:
+            render_guard.ensure_pillow(["--init"], module=self.MISSING)
+        message = str(caught.exception)
+        self.assertIn("Pillow could not be installed", message)
+        self.assertIn("requirements.txt", message)
+        self.assertNotIn("Traceback", message)
+        self.assertNotIn("CalledProcessError", message)
+
+    def test_an_install_that_changes_nothing_says_to_run_it_again(self) -> None:
+        with patch.object(render_guard.subprocess, "check_call", return_value=0), \
+                self.assertRaises(SystemExit) as caught:
+            render_guard.ensure_pillow(["--init"], module=self.MISSING)
+        self.assertIn("again", str(caught.exception))
+
+    def test_without_init_or_with_no_install_pip_is_never_started(self) -> None:
+        for argv in (["--prepare"], ["--init", "--no-install"]):
+            with self.subTest(argv=argv), patch.object(render_guard.subprocess, "check_call") as pip:
+                with self.assertRaises(SystemExit) as caught:
+                    render_guard.ensure_pillow(argv, module=self.MISSING)
+                pip.assert_not_called()
+                self.assertIn("Pillow is missing", str(caught.exception))
+
+    def test_nothing_happens_when_pillow_is_already_there(self) -> None:
+        with patch.object(render_guard.subprocess, "check_call") as pip:
+            render_guard.ensure_pillow(["--init"])
+        pip.assert_not_called()
 
 
 if __name__ == "__main__":

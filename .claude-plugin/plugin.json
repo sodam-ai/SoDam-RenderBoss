@@ -1,7 +1,7 @@
 {
   "name": "sodam-renderboss",
   "description": "건물·건축·인테리어 이미지 작업에서 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 로컬 ComfyUI)가 만들게 한 뒤, 마스크를 쓰면 마스크 밖 픽셀을 원본 그대로 지키며 결과를 검증하고 분리 검수합니다. 건축 이미지 작업 말에 한 줄 안내 훅이 동작합니다(Node 필요).",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": {
     "name": "SoDam AI Studio"
   },
