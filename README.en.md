@@ -72,7 +72,7 @@ Think of a building site:
 |---|---|
 | Version | 0.2.0 (`.claude-plugin/plugin.json`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 159 · `codex/` 83 · `agy/` 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). On 3.10 and 3.12 one root test is skipped (it checks what happens without Pillow, which cannot be checked where Pillow is visible even in isolated mode). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 159 · `codex/` 83 · `agy/` 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10 and 3.12 on this PC, all three versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · Linux, graphics cards smaller than 22 GB, other PCs |
@@ -508,7 +508,7 @@ The other two editions have their own tests. Run the same `python -m unittest di
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 159, `codex/` 83, `agy/` 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). The root count includes the edition drift tests. On 3.10 and 3.12 one root test is skipped (`Pillow is visible in isolated mode on this machine` — it checks what happens without Pillow, which cannot be checked where Pillow is visible even in isolated mode). On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Unit tests | Repository root 159, `codex/` 83, `agy/` 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). It is skipped on 3.10 and 3.12 on this PC and on all three versions in the GitHub automated tests, so it really runs only on this PC's 3.14. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
 | Code check | `ruff check scripts tests agy` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.12 · 3.14. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |

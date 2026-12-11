@@ -72,7 +72,7 @@
 |---|---|
 | 버전 | 0.2.0 (`.claude-plugin/plugin.json`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 159개 · `codex/` 83개 · `agy/` 36개, 실패 0 (2026-12-11, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). 3.10 · 3.12에서는 루트 1개가 건너뛰어집니다(Pillow가 없을 때의 동작을 보는 시험인데, 그 환경에서는 격리 모드에서도 Pillow가 보여 확인할 수 없음). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 159개 · `codex/` 83개 · `agy/` 36개, 실패 0 (2026-12-11, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(이 PC의 3.10 · 3.12, GitHub 자동 시험의 세 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -508,7 +508,7 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 159개, `codex/` 83개, `agy/` 36개, 실패 0 (2026-12-11, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. 3.10 · 3.12에서는 루트 1개가 건너뛰어집니다(`Pillow is visible in isolated mode on this machine` — Pillow가 없을 때의 동작을 보는 시험이라, 격리 모드에서도 Pillow가 보이는 환경에서는 확인할 수 없음). `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 단위 시험 | 저장소 루트 159개, `codex/` 83개, `agy/` 36개, 실패 0 (2026-12-11, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 이 PC에서는 3.10 · 3.12, GitHub 자동 시험에서는 세 버전 모두 건너뛰므로 이 시험은 3.14가 설치된 이 PC에서만 실제로 돕니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
 | 코드 검사 | `ruff check scripts tests agy` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.12 · 3.14로 세 판의 시험과 코드 검사를 돌립니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |

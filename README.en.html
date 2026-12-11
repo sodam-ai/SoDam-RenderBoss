@@ -236,7 +236,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 159 · <code>codex/</code> 83 · <code>agy/</code> 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). On 3.10 and 3.12 one root test is skipped (it checks what happens without Pillow, which cannot be checked where Pillow is visible even in isolated mode). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 159 · <code>codex/</code> 83 · <code>agy/</code> 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10 and 3.12 on this PC, all three versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -1174,7 +1174,7 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 159, <code>codex/</code> 83, <code>agy/</code> 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). The root count includes the edition drift tests. On 3.10 and 3.12 one root test is skipped (<code>Pillow is visible in isolated mode on this machine</code> — it checks what happens without Pillow, which cannot be checked where Pillow is visible even in isolated mode). On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 159, <code>codex/</code> 83, <code>agy/</code> 36, 0 failures (2026-12-11, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). It is skipped on 3.10 and 3.12 on this PC and on all three versions in the GitHub automated tests, so it really runs only on this PC's 3.14. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
