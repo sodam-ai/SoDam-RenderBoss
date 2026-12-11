@@ -9,6 +9,11 @@ from unittest import mock
 
 from scripts import check_hook_trust as trust
 
+NEEDS_TOMLLIB = unittest.skipIf(
+    trust.tomllib is None,
+    "check_hook_trust.py reads config.toml with tomllib (Python 3.11+); on older Python it only reports UNKNOWN",
+)
+
 PLUGIN_ID = "demo-plugin@demo-market"
 HOOK_KEY = f"{PLUGIN_ID}:hooks/hooks.json:user_prompt_submit:0:0"
 STOP_KEY = f"{PLUGIN_ID}:hooks/hooks.json:stop:0:0"
@@ -101,6 +106,7 @@ class ConfigReadingTests(unittest.TestCase):
         self.assertEqual(trust.switched_off({}, PLUGIN_ID, {}), [])
 
 
+@NEEDS_TOMLLIB
 class MainTests(unittest.TestCase):
     def test_trusted_then_withdrawn_after_an_edit(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -184,6 +190,19 @@ class MainTests(unittest.TestCase):
             before = sorted(str(item) for item in home.rglob("*"))
             run_main(home)
             self.assertEqual(before, sorted(str(item) for item in home.rglob("*")))
+
+
+class OldPythonTests(unittest.TestCase):
+    def test_without_tomllib_it_reports_unknown_and_never_trusted(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            build_codex_home(home)  # fingerprint matches, so Python 3.11+ would say TRUSTED
+            with mock.patch.object(trust, "tomllib", None):
+                code, text = run_main(home)
+        self.assertEqual(code, 2, text)
+        self.assertIn("UNKNOWN", text)
+        self.assertIn("3.11", text)
+        self.assertNotIn("TRUSTED", text)
 
 
 if __name__ == "__main__":
