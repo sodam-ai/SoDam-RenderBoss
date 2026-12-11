@@ -8,6 +8,9 @@ Lineage (three stages):
 2. Codex edition: SoDam-RenderBoss-Codex by SoDam AI Studio. It modified the upstream render script, publishing script, plugin metadata, skill instructions, and documentation, and added the keyless image workflow and a local marketplace builder.
 3. This Claude Code edition: derived from the Codex edition. It keeps the preparation, mask-compositing, size-measurement and manifest logic and its tests, replaces the Codex-specific wording and defaults, and uses a local ComfyUI image backend instead of Codex's built-in image tool. The Codex marketplace builder is not part of this edition.
 
+This repository also contains the Codex edition (codex/, moved here with its history from SoDam-RenderBoss-Codex)
+and the Antigravity edition (agy/). Each keeps its own NOTICE file.
+
 New contributions are licensed under Apache License, Version 2.0; see LICENSE.
 The upstream MIT notice remains in LICENSES/MIT-upstream.txt.
 This attribution does not grant rights to third-party input images or generated outputs.

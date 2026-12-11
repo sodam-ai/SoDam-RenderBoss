@@ -1,0 +1,14 @@
+SoDam-RenderBoss — Antigravity edition
+Copyright 2026 SoDam AI Studio for new contributions.
+
+Lineage:
+1. Upstream: architectural-render-guard by m174460635, Copyright (c) 2026 m174460635.
+   Original project: https://github.com/m174460635/architectural-render-guard
+   The original code and documentation retain the MIT License and notice in LICENSES/MIT-upstream.txt.
+2. Codex edition (codex/ in https://github.com/sodam-ai/SoDam-RenderBoss): modified the upstream scripts and added the keyless image workflow.
+3. Claude Code edition (repository root): derived from the Codex edition.
+4. This Antigravity edition: reuses the Claude Code edition's guard scripts unchanged and the Codex edition's prompt-matching code unchanged, and adds an Antigravity hint hook, a fixed-ratio pad/crop-back helper, and a workspace installer.
+
+New contributions are licensed under Apache License, Version 2.0; see LICENSE.
+The upstream MIT notice remains in LICENSES/MIT-upstream.txt.
+This attribution does not grant rights to third-party input images or generated outputs.

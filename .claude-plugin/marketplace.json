@@ -10,7 +10,7 @@
       "name": "sodam-renderboss",
       "source": "./",
       "description": "건물·건축·인테리어 이미지 작업을 지시하고, 그림은 사용자가 고른 도구(Codex·Antigravity·로컬 ComfyUI)가 만들며, 마스크를 쓰면 마스크 밖은 원본 그대로 지키고 분리 검수합니다.",
-      "version": "0.1.4",
+      "version": "0.2.0",
       "author": {
         "name": "SoDam AI Studio"
       },

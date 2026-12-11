@@ -1,0 +1,7 @@
+{
+  "sodam-renderboss": {
+    "PreInvocation": [
+      { "type": "command", "command": "node ./hooks/renderboss-hint-agy.mjs", "timeout": 10 }
+    ]
+  }
+}

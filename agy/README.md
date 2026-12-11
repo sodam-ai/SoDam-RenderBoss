@@ -1,0 +1,115 @@
+# SoDam RenderBoss (Antigravity판)
+
+[English](README.en.md) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
+
+건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 작업공간 플러그인**입니다.
+
+## 무엇을 하나요
+
+- **자동 안내 훅(`PreInvocation`)**: 건축 이미지 생성·편집 요청을 입력하면 턴 시작(`invocationNum === 0`)에 절차 안내 한 줄을 붙입니다. 영상·CAD·BIM·3D 요청이나 일반 대화에서는 아무것도 추가하지 않습니다.
+- **고정 비율 패딩 및 복원(`agy_ratio.py`)**: Antigravity 내장 이미지 생성은 7개 고정 비율(`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`)만 지원합니다. 원본 사진을 가장 가까운 지원 비율의 회색 캔버스에 패딩해 넘기고, 생성 결과를 원래 크기·비율 영역만 잘라 되돌립니다.
+- **정렬 확인 및 마스크 보호**: 복원된 결과와 원본의 이동량(`shift_px`) 및 보호 영역 차이를 측정합니다. 마스크를 쓰는 작업은 정렬 확인을 통과한 뒤에만 `render_guard.py --finalize`로 보호 영역을 원본 픽셀 그대로 합성합니다.
+- **결함 우선 검수**: 원본과 결과를 나란히 비교해 층수·창·출입구·지붕·외곽선·간판 글자·보호 영역의 통과/실패를 먼저 점검합니다.
+
+## 필요한 것
+
+- **Antigravity CLI (`agy`)**: `1.5.28`과 `1.5.29`에서 시험했습니다.
+- **Node.js**: 자동 안내 훅(`hooks/renderboss-hint-agy.mjs`) 실행에 필요하며 `PATH`에 있어야 합니다.
+- **Python 3.10 이상 및 Pillow (`Pillow>=10,<13`)** (3.10·3.12·3.13·3.14에서 시험, 2026-12-11): `render_guard.py`와 `agy_ratio.py` 실행에 필요합니다. `numpy`는 필요하지 않습니다.
+
+Pillow가 없다면 사용자가 직접 설치합니다.
+
+```bash
+python -m pip install --user "Pillow>=10,<13"
+```
+
+## 설치
+
+1. 저장소를 내려받습니다(`git clone` 또는 GitHub 페이지의 ZIP 다운로드).
+
+   ```bash
+   git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
+   ```
+
+2. 내려받은 폴더에서 작업공간 설치기를 실행해 원하는 프로젝트 폴더에 설치합니다.
+
+   ```bash
+   python agy/install.py --project "<내 프로젝트 폴더>"
+   ```
+
+   실제로 파일을 바꾸기 전에 무엇이 복사되는지 미리 보려면 `--dry-run`을 붙입니다.
+
+   ```bash
+   python agy/install.py --project "<내 프로젝트 폴더>" --dry-run
+   ```
+
+3. 설치한 프로젝트 폴더에서 **새 `agy` 대화**를 시작합니다.
+   - Antigravity가 해당 폴더를 신뢰할지 스스로 물어볼 수 있으며, 신뢰 여부는 사용자가 직접 결정합니다.
+   - 설치기는 프로젝트의 `.gitignore`를 수정하지 않습니다. 플러그인을 git에 포함하지 않으려면 `.gitignore`에 `.agents/plugins/sodam-renderboss/`를 직접 추가하세요.
+
+## 사용 예
+
+설치한 프로젝트 폴더에서 새 `agy` 대화를 열고 자연어로 이미지 경로와 요구 사항을 말하면 됩니다.
+
+- **기존 건물 사진 편집**:
+  > `photos/facade.jpg` 건물 외관 사진을 노을 지는 석양 조명으로 바꿔줘. 층수, 창 위치, 출입구, 간판 글자는 그대로 유지해 줘.
+- **마스크를 함께 쓰는 편집**:
+  > `photos/facade.jpg`의 하늘만 맑은 석양 하늘로 바꿔줘. 마스크는 `photos/facade_mask.png`야.
+- **새 이미지 생성**:
+  > 목조 2층 도서관 외관 투시도를 16:9 비율로 새로 만들어줘.
+
+이미지를 생성하기 전에 Antigravity가 내장 이미지 생성 사용, 예상 소요 시간(약 3~6분), 생성 1회(구독 사용량), 전체 재그리기 및 마스크 적용 조건을 한 번 확인합니다. 동의한 뒤에만 생성을 시작합니다.
+
+## 업데이트
+
+1. `https://github.com/sodam-ai/SoDam-RenderBoss`에서 최신 버전을 받습니다(`git pull` 또는 새 ZIP 다운로드).
+2. 같은 프로젝트 폴더에 설치기를 다시 실행합니다.
+
+   ```bash
+   python agy/install.py --project "<내 프로젝트 폴더>"
+   ```
+
+설치기는 `.renderboss-install.json`의 해시를 확인하므로, 사용자가 플러그인 폴더 안의 파일을 직접 수정했거나 새 파일을 추가한 경우에는 덮어쓰지 않고 거절합니다.
+
+## 제거
+
+```bash
+python agy/install.py --project "<내 프로젝트 폴더>" --uninstall
+```
+
+이 설치기가 만든 파일과 마커만 안전하게 삭제하며, `.agents/`와 `.agents/plugins/` 폴더는 그대로 유지합니다. 삭제 전 확인은 `--uninstall --dry-run`으로 할 수 있습니다.
+
+## 왜 `agy plugin install`을 쓰지 않나요
+
+`agy plugin install`은 **PC 전체(전역)**에 플러그인을 등록하므로, 건축 작업과 무관한 다른 프로젝트의 Antigravity 창에도 훅과 스킬이 함께 로드됩니다. 이 에디션은 `<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss/`에 설치하는 작업공간 방식을 사용해, **설치한 프로젝트 폴더에서 연 대화에만** 적용되도록 격리합니다.
+
+## 알려진 한계
+
+- **고정 비율 7종만 지원**: Antigravity 내장 이미지 생성은 `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`만 지원합니다. 새 이미지는 이 7개 중 하나를 골라야 하고, 편집은 회색 여백으로 패딩한 뒤 원래 영역만 잘라 복원합니다.
+- **그림 전체 재그리기**: 내장 이미지 생성은 항상 그림 전체를 다시 그립니다. `pad → Antigravity 편집 → unpad` 시험 1회에서는 복원 후 이동 `0 px`, 소요 시간 `204초`(HTTP 503 재시도 1회 포함)로 측정되었으며, 일반적인 생성·편집은 약 3~6분 걸립니다(버전·계정 상태에 따라 달라짐).
+- **출력 해상도 미보장**: 최종 해상도는 보장되지 않습니다.
+- **내부 폴더 저장**: 전달한 원본 사진과 생성 결과는 Antigravity 내부 폴더에 남을 수 있으므로 민감한 이미지는 주의하세요.
+- **로컬 경로 기록**: `outputs/`와 작업 JSON(`*_job.json`, `*_manifest.json`, `*.pad.json`)에는 PC의 로컬 경로가 기록되므로 외부에 공유하기 전에 확인하세요.
+- **시험 환경**: Windows 환경의 Antigravity CLI `1.5.28`에서 측정·시험했습니다. `1.5.29`(2026-12-11)에서도 작업공간 설치 실환경 동작을 확인했습니다(새 대화에서 건축 요청에 안내 훅 도달, 일반 요청에는 미추가, 설치·업데이트·제거 모두 정상 완료).
+
+## 문제 해결
+
+- **안내 훅이 동작하지 않을 때**:
+  1. 설치 뒤 그 프로젝트 폴더에서 **새 대화**를 시작했는지 확인하세요(기존 대화에는 반영되지 않습니다).
+  2. 터미널에서 `node --version`이 정상 출력되는지 확인하세요(Node.js가 `PATH`에 있어야 합니다).
+  3. 플러그인 구조를 읽기 전용으로 검사할 수 있습니다.
+     ```bash
+     agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict --json
+     ```
+- **`Pillow`가 없다는 오류가 날 때**:
+  - `python -m pip install --user "Pillow>=10,<13"` 로 설치한 뒤 `python "<플러그인 폴더>/scripts/render_guard.py" --init --no-install` 로 확인하세요.
+- **`unpad`가 종료코드 3으로 거절할 때**:
+  - 이미지 도구가 요청한 비율을 유지하지 않아 잘라내면 건물이 왜곡되는 상황입니다. 다시 생성(`--attempt 2`)하세요.
+- **`check`가 종료코드 4(정렬 실패)를 반환할 때**:
+  - 마스크 편집에서는 바로 `--finalize` 하지 말고, 다시 생성(`--attempt 2`)하거나 마스크 없는 새 작업으로 진행할지 결정하세요.
+
+## 라이선스
+
+새로 작성한 기여분은 **Apache License 2.0**([LICENSE](plugins/sodam-renderboss/LICENSE))을 따르며, 업스트림 `architectural-render-guard`의 **MIT License** 고지([LICENSES/MIT-upstream.txt](plugins/sodam-renderboss/LICENSES/MIT-upstream.txt))를 유지합니다. 자세한 계보와 고지는 [NOTICE](plugins/sodam-renderboss/NOTICE)를 확인하세요.
+
+다른 에디션(Claude Code판 · Codex판) 안내는 [저장소 루트 README](../README.md)를 참고하세요.

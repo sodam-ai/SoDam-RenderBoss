@@ -1,0 +1,63 @@
+---
+name: renderboss
+description: "건물·건축·인테리어 이미지를 새로 만들거나(텍스트→이미지) 기존 건물 이미지를 고칠 때(조명·재질·하늘 등) 쓰는 Antigravity 절차입니다. 지시서 준비, 지원 비율 맞추기, 내장 이미지 생성, 원래 크기 복원, 정렬 확인, 결과 검증과 결함 점검까지 순서대로 진행합니다. 영상·CAD·BIM·3D는 범위가 아닙니다."
+---
+
+# RenderBoss — 건축 이미지 생성·편집·검수 (Antigravity판)
+
+Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지를 새로 만들거나 기존 건물 이미지를 고칠 때 따르는 절차입니다. 핵심 약속은 **"고치라고 한 곳만 바꾼다"** 입니다. Antigravity 내장 이미지 생성은 고정 비율 7종만 지원하고 그림 전체를 다시 그리므로, 편집할 때는 지원 비율로 패딩해 생성한 뒤 원래 크기로 복원하고 정렬 확인을 거칩니다. 스크립트 경로는 훅 안내에 나온 절대 경로를 쓰고, 없으면 이 스킬 파일 기준 `../../scripts` 폴더의 `render_guard.py`와 `agy_ratio.py`를 씁니다.
+
+## 시작 전 확인 (모르면 사용자에게 물을 것)
+- **편집**이면: 원본 이미지 경로, **건드리면 안 되는 대상**(`--locked-subject`: 층수·창·입구·간판 등), **바꿀 것**(`--style`). 일부만 바꾸려면 RGBA **마스크**(투명=편집 가능, 불투명=원본 보존, 원본과 같은 크기).
+- **새 이미지**면: 무엇을(`--prompt`), 비율(`--aspect-ratio`, 지원 비율 7종: `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`, 기본 `16:9`).
+- 영상·CAD·BIM·3D 요청이면 이 스킬을 쓰지 말고 사용자에게 알립니다.
+
+## 절차 (순서 지키기)
+1. **준비**:
+   `python "<render_guard.py>" --prepare --image "원본" [참조…] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir outputs/renderboss --prefix 이름`
+   (새 이미지는 `python "<render_guard.py>" --prepare --prompt "…" --aspect-ratio 16:9 --out-dir outputs/renderboss --prefix 이름`, 경로는 항상 큰따옴표로 감쌉니다) → `outputs/renderboss/<prefix>_attempt1_job.json` 이 생깁니다. 같은 `--prefix` 와 `--attempt` 는 다시 쓸 수 없습니다(덮어쓰기 방지). 재시도는 `--attempt 2` 를 씁니다.
+2. **비율 맞추기**:
+   - **편집일 때**: `python "<agy_ratio.py>" pad --image "원본" --out "outputs/renderboss/<prefix>_agy_input.png"` 를 실행해 지원 비율 캔버스와 `outputs/renderboss/<prefix>_agy_input.pad.json` 을 만들고, 출력 JSON의 `ratio_name` 을 기록합니다.
+   - **새 이미지일 때**: 7개 지원 비율(`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`)만 사용합니다. 사용자가 다른 비율(예: `21:9`, `4:5`)을 요청하면 지원하지 않음을 알리고 가장 가까운 지원 비율을 사용자가 고르게 합니다.
+3. **확인 (생성 전 1회)**:
+   이미지를 그리기 전에 사용자에게 **한 번 확인**합니다:
+   - Antigravity 내장 이미지 생성을 사용함
+   - 대략 **3~6분** 걸리며 생성 **1회**(사용자 구독 사용량 사용)
+   - 그림 **전체가 다시 그려지며**, 마스크를 쓰는 경우 **정렬 확인을 통과한 뒤에만** 적용함
+   사용자가 동의한 뒤에만 생성을 시작합니다. 사용자가 "지금 바로 실행해 줘"처럼 실행을 이미 명확히 승인했다면 다시 묻지 않습니다. 무응답은 동의가 아닙니다.(`--prepare`, `pad`, `unpad`, `check`, `--finalize` 는 동의 없이 실행할 수 있습니다.)
+4. **생성**:
+   Antigravity 내장 이미지 생성을 호출합니다.
+   - 편집이면 `outputs/renderboss/<prefix>_agy_input.png` 를 참조 이미지로 넘깁니다.
+   - 지시문에 반드시 다음 조건을 넣습니다: 같은 구도(same framing), 비율 `<ratio_name>`, 확대·자르기·이동 금지(no zoom, no crop, no shift), 회색 여백 유지(keep the gray borders).
+   - 결과는 새 PNG 파일 `outputs/renderboss/<prefix>_agy_raw.png` 로 저장합니다.
+5. **원래 크기로 복원 (편집일 때)**:
+   `python "<agy_ratio.py>" unpad --result "outputs/renderboss/<prefix>_agy_raw.png" --pad-info "outputs/renderboss/<prefix>_agy_input.pad.json" --out "outputs/renderboss/<prefix>_agy_result.png"`
+   - 종료코드 **3**이면 이미지 도구가 요청한 비율을 유지하지 않아 잘라내면 건물이 왜곡됨을 사용자에게 그대로 알리고 재시도를 제안합니다.
+6. **정렬 확인 (편집일 때)**:
+   `python "<agy_ratio.py>" check --original "원본" --candidate "outputs/renderboss/<prefix>_agy_result.png" [--mask "마스크"]`
+   - 마스크를 쓰는 작업에서 종료코드가 **4**(정렬 실패)이면 **그 작업을 `--finalize` 하지 마세요**. `shift_px` 등 이동 수치를 그대로 보여 주고 사용자가 다음 중 고르게 합니다:
+     - (a) 다시 생성(`--attempt 2`)
+     - (b) 마스크 없는 새 작업을 준비해 그 작업을 마무리(전체 재그리기 결과, 눈 검수 전용)
+7. **마무리**:
+   `python "<render_guard.py>" --finalize --job "outputs/renderboss/<prefix>_attempt1_job.json" --output "outputs/renderboss/<prefix>_agy_result.png"` (새 이미지는 생성된 PNG 경로 사용, 재시도면 해당 attempt의 job 경로 사용).
+   - 종료코드가 0이 아니면 `errors` 를 숨기지 말고 그대로 보고합니다.
+8. **검수 (결함 우선, 칭찬 금지)**:
+   원본과 결과를 나란히 열어 항목마다 **Pass / Fail** 과 **위치**를 적습니다.
+   - 점검 항목: **층수**, **창 개수·위치**, **출입구**, **지붕 형태**, **건물 외곽선**, **간판 글자**, **보호 영역**
+   - `agy_ratio.py check` 의 수치(`shift_px`, `protected_mean_abs_diff`, `protected_edge_iou`)를 함께 보고합니다.
+   - 사용자가 결과를 수락하기 전까지는 `semantic_review: pending_visual_inspection` 상태를 유지하며 "건물 형태 보존"을 단정하지 않습니다.
+
+## 반드시 지킬 것
+- 원본 파일은 읽기만 합니다. 결과는 새 파일로만 저장하고 기존 파일을 덮어쓰지 않습니다.
+- `agy plugin install` 이나 `agy mcp add` 는 PC 전체 설정을 바꾸므로 절대 실행하지 않습니다.
+- 실패(시간 초과·비율 불일치·정렬 실패·0바이트·스크립트 오류 등)는 숨기지 말고 메시지 그대로 보고합니다.
+- 사용자가 "건물 그대로 둬"처럼 건물 보존을 원했는데 마스크가 없으면, 마스크 없는 편집을 임의로 기본값으로 정하지 않습니다. 전체가 다시 그려져 건물 세부(기둥·창·간판 등)가 바뀔 수 있음을 설명하고 마스크를 만들어 쓰는 쪽을 권한 뒤 사용자가 선택하게 합니다. 무응답은 동의가 아닙니다.
+- Python 3.10 이상과 Pillow가 필요합니다. `python "<render_guard.py>" --init --no-install` 은 환경 확인만 수행하며, Pillow 설치(`python -m pip install --user "Pillow>=10,<13"`)는 사용자가 직접 실행하는 단계입니다.
+
+## 알려진 한계 (결과를 보고할 때 솔직히 말할 것)
+- **고정 비율 7종**: Antigravity 내장 이미지 생성은 `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9` 만 지원합니다.
+- **그림 전체 재그리기**: 원본과 픽셀 단위로 그대로 이어지지 않습니다. 마스크 합성은 정렬 확인을 통과한 뒤 로컬에서 보호 영역을 복원할 때만 적용되며, 마스크 안쪽과 마스크 없는 편집은 눈 검수가 필수입니다.
+- **해상도 미보장**: 출력 픽셀 크기는 보장하지 않습니다.
+- **실측 시간(개발 PC 1회 측정)**: 새 이미지 약 3분, 원본 편집 약 5.5분, `pad → AGY 편집 → unpad` 시험 1회 204초(HTTP 503 재시도 1회 포함, 복원 후 이동 0 px). 도구 버전과 계정 상태에 따라 달라질 수 있습니다.
+- **내부 저장 위치**: 넘긴 입력 이미지와 생성 결과는 Antigravity 내부 폴더에 남을 수 있습니다. 민감한 이미지면 사용자에게 알립니다.
+- **로컬 경로 노출**: `outputs/` 와 작업 JSON(`*_job.json`, `*_manifest.json`, `*.pad.json`)에는 이 PC의 로컬 경로가 들어가므로 외부에 공유하기 전에 확인하세요.

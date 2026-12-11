@@ -1,0 +1,115 @@
+# SoDam RenderBoss (Antigravity Edition)
+
+[한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
+
+An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
+
+## What It Does
+
+- **Automatic hint hook (`PreInvocation`)**: Adds a single procedure reminder at the start of a turn (`invocationNum === 0`) when the prompt looks like architectural image work. Adds nothing for video/CAD/BIM/3D requests or unrelated tasks.
+- **Fixed-ratio pad & crop-back (`agy_ratio.py`)**: Antigravity's built-in image tool supports only 7 fixed ratios (`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`). For edits, the photo is centered on a neutral gray canvas of the nearest supported ratio and cropped back to its original size after generation.
+- **Alignment check & mask protection**: Measures pixel shift (`shift_px`) and protected-region differences between the original and cropped result. For masked jobs, `render_guard.py --finalize` composites original pixels outside the mask only after the alignment check passes.
+- **Defect-first inspection**: Compares the original and result side by side and checks floors, windows, entrances, roofline, silhouette, signage text, and protected regions first.
+
+## Requirements
+
+- **Antigravity CLI (`agy`)**: Tested on `1.5.28` and `1.5.29`.
+- **Node.js**: Required on `PATH` to run the hint hook (`hooks/renderboss-hint-agy.mjs`).
+- **Python 3.10 or newer and Pillow (`Pillow>=10,<13`)** (tested on 3.10, 3.12, 3.13 and 3.14, 2026-12-11): Required by `render_guard.py` and `agy_ratio.py`. `numpy` is not required.
+
+If Pillow is not installed, install it yourself:
+
+```bash
+python -m pip install --user "Pillow>=10,<13"
+```
+
+## Installation
+
+1. Download the repository (`git clone` or ZIP download from GitHub):
+
+   ```bash
+   git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
+   ```
+
+2. Run the workspace installer from the downloaded repository, pointing `--project` at your target project folder:
+
+   ```bash
+   python agy/install.py --project "<your-project-folder>"
+   ```
+
+   To preview what would be copied without changing anything, add `--dry-run`:
+
+   ```bash
+   python agy/install.py --project "<your-project-folder>" --dry-run
+   ```
+
+3. Start a **new `agy` conversation** inside that project folder.
+   - Antigravity will ask whether you trust the folder on its own — that decision is yours.
+   - The installer never edits your `.gitignore`. If you do not want the plugin tracked in git, add `.agents/plugins/sodam-renderboss/` to `.gitignore` manually.
+
+## Usage Examples
+
+Open a new `agy` conversation in the installed project folder and describe the image task in natural language:
+
+- **Edit an existing building photo**:
+  > Change the lighting of `photos/facade.jpg` to warm sunset. Keep the floor count, window placement, entrance, and sign text unchanged.
+- **Masked edit**:
+  > Replace only the sky in `photos/facade.jpg` with a clear sunset sky, using `photos/facade_mask.png` as the mask.
+- **New image**:
+  > Create a 16:9 exterior perspective of a two-story timber library.
+
+Before running image generation, Antigravity asks for confirmation once (stating built-in image generation, ~3–6 minutes, 1 generation using your subscription, whole-image redraw, and mask-after-alignment rule). Generation starts only after you agree.
+
+## Updating
+
+1. Fetch the latest version of `https://github.com/sodam-ai/SoDam-RenderBoss` (`git pull` or download a new ZIP).
+2. Run the installer again for the same project folder:
+
+   ```bash
+   python agy/install.py --project "<your-project-folder>"
+   ```
+
+The installer verifies SHA-256 hashes recorded in `.renderboss-install.json`. If you edited any managed file or added extra files inside the plugin folder, it refuses to overwrite or delete your changes and lists them.
+
+## Uninstalling
+
+```bash
+python agy/install.py --project "<your-project-folder>" --uninstall
+```
+
+This removes only files managed by the installer and the marker file, leaving `.agents/` and `.agents/plugins/` intact. Add `--dry-run` to preview what would be removed.
+
+## Why Not `agy plugin install`?
+
+`agy plugin install` registers a plugin **PC-wide (globally)**, so Antigravity windows opened in unrelated projects would also load its hook and skill. Installing into `<your-project-folder>/.agents/plugins/sodam-renderboss/` scopes the plugin strictly to conversations started in that project folder.
+
+## Known Limitations
+
+- **7 fixed aspect ratios only**: Antigravity's built-in image generator supports only `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`. New images must choose one of those 7; edits pad onto gray borders and crop back.
+- **Whole-image redraw**: The built-in tool redraws the entire image. In one measured `pad → AGY edit → unpad` test run, post-crop shift was `0 px` and total runtime was `204 s` (including one HTTP 503 retry); typical runs take about 3–6 minutes depending on tool version and account state.
+- **Resolution not guaranteed**: Output pixel resolution is not guaranteed.
+- **Internal storage**: Input images and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
+- **Local paths in outputs**: `outputs/` and job JSON files (`*_job.json`, `*_manifest.json`, `*.pad.json`) record local machine paths; review them before sharing.
+- **Tested environment**: Measured and tested on Windows with Antigravity CLI `1.5.28`. On `1.5.29` (2026-12-11), a live workspace install was also checked: the hint arrives in a new conversation for an architectural request, nothing is added for an unrelated request, and install, update, and uninstall all completed.
+
+## Troubleshooting
+
+- **Hint does not appear**:
+  1. Make sure you started a **new** `agy` conversation in that project folder after installing.
+  2. Verify `node --version` works in your terminal (`node` must be on `PATH`).
+  3. Validate the plugin folder (read-only):
+     ```bash
+     agy plugin validate "<your-project-folder>/.agents/plugins/sodam-renderboss" --strict --json
+     ```
+- **Pillow missing error**:
+  - Run `python -m pip install --user "Pillow>=10,<13"` and verify with `python "<plugin-folder>/scripts/render_guard.py" --init --no-install`.
+- **`unpad` exits with code 3**:
+  - The image tool did not preserve the requested ratio, so cropping back would distort the building. Retry with a new attempt (`--attempt 2`).
+- **`check` exits with code 4 (not aligned)**:
+  - For masked edits, do not run `--finalize` on that job; either retry (`--attempt 2`) or start a new unmasked job for visual-inspection-only review.
+
+## License
+
+New contributions are licensed under **Apache License 2.0** ([LICENSE](plugins/sodam-renderboss/LICENSE)). The upstream `architectural-render-guard` **MIT License** notice is retained in [LICENSES/MIT-upstream.txt](plugins/sodam-renderboss/LICENSES/MIT-upstream.txt). See [NOTICE](plugins/sodam-renderboss/NOTICE) for full lineage and attribution.
+
+For the other two editions (Claude Code and Codex), see the [repository root README](../README.en.md).

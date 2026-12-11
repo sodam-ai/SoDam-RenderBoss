@@ -4,7 +4,17 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: **0.1.4** (2026-12-06 병합, 이 문서 기준일 2026-12-09. 그 뒤 2026-12-09에 병합된 것은 문서·정리뿐이며 버전 번호는 그대로입니다). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있습니다. GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: **0.2.0** (이 문서 기준일 2026-12-11). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+
+**세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
+
+| 판 | 위치 | 설치 | 그림을 그리는 쪽 |
+|---|---|---|---|
+| Claude Code판 | 저장소 루트(이 문서) | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([4장](#4-다운로드와-설치)) | 사용자가 고른 도구(Codex, Antigravity, ComfyUI) |
+| Codex판 | [`codex/`](codex/README.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main` 다음 `codex plugin add architectural-render-guard@architectural-render-guard` | Codex 내장 이미지 생성 |
+| Antigravity판 | [`agy/`](agy/README.md) | 저장소를 받은 뒤 `python agy/install.py --project "<내 프로젝트 폴더>"` (그 폴더에서 시작한 Antigravity 대화에만 적용) | Antigravity 내장 이미지 생성 |
+
+세 판은 같은 검증 코드를 나눠 씁니다. 똑같아야 하는 파일은 시험(`tests/test_edition_drift.py`)이 같은지 확인하고, 일부러 다른 파일(문구·기본 폴더)은 지문으로 고정해 한쪽만 바뀌면 시험이 알려 줍니다. Codex판은 따로 있던 저장소 `sodam-ai/SoDam-RenderBoss-Codex`를 기록째 옮겨 온 것입니다. 그 저장소를 Codex에 등록해 둔 분은 [Codex판 안내](codex/README.md)의 옮기는 방법을 따르세요.
 
 ## 목차
 
@@ -60,9 +70,9 @@
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 0.1.4 (`.claude-plugin/plugin.json`) |
+| 버전 | 0.2.0 (`.claude-plugin/plugin.json`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 156개, 실패 0. Python 3.14는 156개 전부 통과, 3.13·3.12·3.10은 155개 통과에 1개를 건너뜀(2026-12-09 측정, 건너뛴 이유는 확인하지 않음) |
+| 자동 시험 | 저장소 루트 159개 · `codex/` 82개 · `agy/` 35개, 실패 0 (2026-12-11, Python 3.14). 2026-12-09(루트 156개) 측정에서는 Python 3.13·3.12·3.10이 1개를 건너뛰었습니다(건너뛴 이유는 확인하지 않음) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -400,7 +410,12 @@ SoDam-RenderBoss/
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 이상 13 미만
   README.md, README.en.md, README.html, README.en.html
+  codex/             Codex판 (안내: codex/README.md)
+  agy/               Antigravity판 (설치 프로그램 install.py, 플러그인 plugins/sodam-renderboss/)
+  .agents/plugins/   marketplace.json   Codex판 마켓플레이스 (codex/ 안의 플러그인을 가리킴)
 ```
+
+Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `hooks/`)만 읽으므로, `codex/`·`agy/` 안의 파일은 Claude Code판에 섞여 들어가지 않습니다.
 
 | 문서 | 위치 | 내용 |
 |---|---|---|
@@ -411,7 +426,7 @@ SoDam-RenderBoss/
 | 외부 자료 고지 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | 외부 프로그램·모델·계보 |
 | 인계 문서 | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | 다른 플러그인의 안내표 정정 요청(2026-11-20). 저장소 공개 상태 표기는 2026-12-09에 현재 상태(공개)로 고쳤습니다. |
 
-※ `THIRD_PARTY_NOTICES*.md`, `docs/readme-html/` 와 새로 쓴 README 4종은 2026-12-09에 `main` 에 병합되었습니다. 다만 플러그인 버전 번호가 0.1.4 그대로라서, 그 전에 설치한 사본에서 `claude plugin update` 가 새 문서를 가져오는지는 **확인하지 못했습니다**. 문서는 GitHub 첫 화면에서 읽으세요.
+※ 0.2.0부터는 문서와 함께 버전 번호도 올리므로, `claude plugin update sodam-renderboss` 로 설치한 사본에도 새 파일이 들어갑니다. 문서는 GitHub 첫 화면에서도 읽을 수 있습니다.
 
 ## 11. 보안과 데이터 흐름
 
@@ -489,16 +504,18 @@ ruff check scripts tests
 claude plugin validate .
 ```
 
+다른 두 판은 시험이 따로 있습니다. `codex/` 와 `agy/` 폴더 안에서 같은 `python -m unittest discover -s tests` 를 실행하세요.
+
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 156개, 실패 0 (2026-12-09). Python 3.14는 156개 전부 통과, 3.13 · 3.12 · 3.10은 155개 통과에 1개 건너뜀(건너뛴 이유는 확인하지 않음). 3.10은 Pillow 9.5.0으로 돌았고 이는 `requirements.txt` 범위 밖입니다 |
+| 단위 시험 | 저장소 루트 159개, `codex/` 82개, `agy/` 35개, 실패 0 (2026-12-11, Python 3.14). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. 2026-12-09(루트 156개) 기준 Python 3.13 · 3.12 · 3.10은 155개 통과에 1개 건너뜀(건너뛴 이유는 확인하지 않음)이었고, 3.10은 Pillow 9.5.0으로 돌았으며 이는 `requirements.txt` 범위 밖입니다 |
 | 코드 검사 | `ruff check scripts tests` 통과 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
 | 빌드 | 없음(해당 없음). 설치 가능한 꾸러미는 저장소 그대로입니다. |
 | 실서버 시험 | ComfyUI는 2026-11-20·21(0.1.0 이전 코드)에 실제 그림 생성을 통과했습니다. 0.1.1 이후는 모델 없는 서버로 연결 구간만 확인했고 **실제 생성은 미확인**입니다. Codex·Antigravity는 2026-12-02에 1회씩 실제로 돌려 측정했습니다. 이번 문서 작성 중에는 모델을 호출하지 않았습니다(미실행). 아직 확인되지 않은 항목은 [`generators.md`](skills/renderboss/generators.md)의 "무엇이 확인되지 않았나"에 있습니다. |
 | 시험이 문서를 지킴 | 일부 시험이 README의 핵심 문구(설치 명령, 오류문, 기본값 등)를 검사합니다. README를 고치면 시험이 실패할 수 있으니 고친 뒤 시험을 다시 돌리세요. |
 
-**배포(현재 방식):** 작업 브랜치 → Pull Request → `main` 병합. 사용자는 `main` 기준으로 설치합니다. 버전을 올릴 때는 `.claude-plugin/plugin.json` 과 `marketplace.json` 의 버전을 **같은 번호**로 바꿉니다(시험이 확인). 사용자는 `claude plugin update sodam-renderboss` 로 받습니다. git 태그와 GitHub 릴리스는 2026-12-09에 `v0.1.4` 하나를 만들었습니다(그 전에는 없었습니다). 버전 번호를 올릴 때마다 같은 번호의 태그·릴리스를 함께 만들어 최신으로 유지합니다.
+**배포(현재 방식):** 작업 브랜치 → Pull Request → `main` 병합. 사용자는 `main` 기준으로 설치합니다. 버전을 올릴 때는 `.claude-plugin/plugin.json` 과 `marketplace.json` 의 버전을 **같은 번호**로 바꿉니다(시험이 확인). 사용자는 `claude plugin update sodam-renderboss` 로 받습니다. git 태그와 GitHub 릴리스는 2026-12-09에 `v0.1.4`, 2026-12-11에 `v0.2.0`을 만들었습니다(그 전에는 없었습니다). 버전 번호를 올릴 때마다 같은 번호의 태그·릴리스를 함께 만들어 최신으로 유지합니다.
 
 **HTML 문서 다시 만들기:** `README.html`, `README.en.html` 은 Markdown에서 Pandoc으로 만든 파일입니다. `.md` 를 고친 뒤 저장소 폴더에서 다시 만드세요.
 
@@ -512,6 +529,16 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 ## 15. 업데이트 내용 요약
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
+
+<details>
+<summary><strong>0.2.0</strong> — 2026-12-11 세 가지 판(Claude Code·Codex·Antigravity)을 한 저장소로</summary>
+
+- 따로 있던 Codex 저장소 `sodam-ai/SoDam-RenderBoss-Codex`를 기록째 `codex/` 폴더로 합쳤습니다. Codex 마켓플레이스 파일은 저장소 루트(`.agents/plugins/marketplace.json`)로 옮겨 `codex/plugins/architectural-render-guard/`를 가리키며, 마켓플레이스·플러그인 이름은 그대로입니다. Codex판 문서와 시험은 공개된 통합 저장소에 맞게 고쳤습니다.
+- `agy/` 에 Antigravity판을 새로 만들었습니다. 안내 훅, Claude Code판과 같은 검증 스크립트, 그림을 Antigravity가 지원하는 비율로 넓혀 보냈다가 결과를 원래 크기로 잘라 되돌리는 도우미, 정렬 확인, 그리고 프로젝트 폴더 하나에만 설치하는 설치 프로그램(`agy/install.py`)이 들어 있습니다.
+- 새 시험 `tests/test_edition_drift.py` 가 세 판의 공유 파일이 똑같은지 확인하고, 일부러 다른 파일은 지문으로 고정합니다.
+- Claude Code판 자체의 동작은 바뀌지 않았습니다(스킬·훅·검수자·스크립트는 0.1.4와 같음).
+
+</details>
 
 <details>
 <summary><strong>문서·정리 (버전 번호 변경 없음, 0.1.4 그대로)</strong> — 2026-12-09 (PR #7·#8과 이어진 문서 정리) README 전면 개편과 외부 자료 고지</summary>

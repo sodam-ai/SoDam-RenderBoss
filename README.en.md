@@ -4,7 +4,17 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: **0.1.4** (merged 2026-12-06; this document is current as of 2026-12-09. What was merged after that, on 2026-12-09, is documentation and housekeeping only, and the version number is unchanged). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity. The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.2.0** (this document is current as of 2026-12-11). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+
+**Three editions — pick the one for the AI tool you use.**
+
+| Edition | Location | Install | Who draws the picture |
+|---|---|---|---|
+| Claude Code edition | repository root (this document) | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([chapter 4](#4-download-and-installation)) | the tool you choose (Codex, Antigravity, ComfyUI) |
+| Codex edition | [`codex/`](codex/README.en.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main`, then `codex plugin add architectural-render-guard@architectural-render-guard` | Codex built-in image generation |
+| Antigravity edition | [`agy/`](agy/README.en.md) | after downloading the repository, `python agy/install.py --project "<your project folder>"` (applies only to Antigravity conversations started in that folder) | Antigravity built-in image generation |
+
+The three editions share the same checking code. Files that must be identical are compared by a test (`tests/test_edition_drift.py`); files that differ on purpose (wording, default folders) are pinned by fingerprint, so the test speaks up when only one side changes. The Codex edition was moved here, with its history, from the separate repository `sodam-ai/SoDam-RenderBoss-Codex`. If you registered that repository in Codex, follow the move steps in the [Codex edition guide](codex/README.en.md).
 
 ## Table of contents
 
@@ -60,9 +70,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | 0.1.4 (`.claude-plugin/plugin.json`) |
+| Version | 0.2.0 (`.claude-plugin/plugin.json`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | 156, 0 failures. On Python 3.14 all 156 pass; on 3.13, 3.12 and 3.10, 155 pass and 1 is skipped (measured 2026-12-09; the reason for the skip was not checked) |
+| Automated tests | Repository root 159 · `codex/` 82 · `agy/` 35, 0 failures (2026-12-11, Python 3.14). In the 2026-12-09 run (156 root tests) Python 3.13, 3.12 and 3.10 skipped 1 test (the reason for the skip was not checked) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · Linux, graphics cards smaller than 22 GB, other PCs |
@@ -400,7 +410,12 @@ SoDam-RenderBoss/
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 or newer, below 13
   README.md, README.en.md, README.html, README.en.html
+  codex/             the Codex edition (guide: codex/README.md)
+  agy/               the Antigravity edition (installer install.py, plugin plugins/sodam-renderboss/)
+  .agents/plugins/   marketplace.json   the Codex edition's marketplace (points at the plugin inside codex/)
 ```
+
+Claude Code reads plugin parts only from the repository root (`skills/`, `agents/`, `hooks/`), so the files inside `codex/` and `agy/` do not become part of the Claude Code edition.
 
 | Document | Location | Content |
 |---|---|---|
@@ -411,7 +426,7 @@ SoDam-RenderBoss/
 | Third-party notices | [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md) | External programs, models and lineage |
 | Handover note | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | A request to correct another plugin's guide table (2026-11-20). Its note on the repository's visibility was corrected to the current state (public) on 2026-12-09. |
 
-Note: `THIRD_PARTY_NOTICES*.md`, `docs/readme-html/` and the newly written four README files were merged into `main` on 2026-12-09. The plugin version number is still 0.1.4, so whether `claude plugin update` brings the new documents to a copy installed earlier has **not been confirmed**. Read the documents on the GitHub front page.
+Note: from 0.2.0 the version number goes up together with the documents, so `claude plugin update sodam-renderboss` brings the new files to an installed copy. Read the documents on the GitHub front page as well.
 
 ## 11. Security and data flow
 
@@ -489,16 +504,18 @@ ruff check scripts tests
 claude plugin validate .
 ```
 
+The other two editions have their own tests. Run the same `python -m unittest discover -s tests` inside `codex/` and inside `agy/`.
+
 | Item | Details |
 |---|---|
-| Unit tests | 156, 0 failures (2026-12-09). On Python 3.14 all 156 pass; on 3.13, 3.12 and 3.10, 155 pass and 1 is skipped (the reason for the skip was not checked). 3.10 ran with Pillow 9.5.0, which is outside the range in `requirements.txt` |
+| Unit tests | Repository root 159, `codex/` 82, `agy/` 35, 0 failures (2026-12-11, Python 3.14). The root count includes the edition drift tests. On 2026-12-09 (156 root tests) Python 3.13, 3.12 and 3.10 passed 155 with 1 skipped (the reason for the skip was not checked); 3.10 ran with Pillow 9.5.0, which is outside the range in `requirements.txt` |
 | Code check | `ruff check scripts tests` passes |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
 | Build | None (not applicable). The installable bundle is the repository as it is. |
 | Live-server tests | ComfyUI passed real picture generation on 2026-11-20 and 21 (code before 0.1.0 was released). Since 0.1.1 only the connection part was checked with a server that has no models, and **real generation is unconfirmed**. Codex and Antigravity were run once each and measured on 2026-12-02. No model was called while writing this document (not run). Items still unconfirmed are listed under "What has not been confirmed" in [`generators.md`](skills/renderboss/generators.md). |
 | Tests guard the docs | Some tests check key README wording (install command, error messages, defaults). If you edit a README, the tests may fail, so run them again after editing. |
 
-**Release (current way):** work branch → Pull Request → merge into `main`. Users install from `main`. When you raise the version, set the versions in `.claude-plugin/plugin.json` and `marketplace.json` to the **same number** (a test checks this). Users receive it with `claude plugin update sodam-renderboss`. One git tag and GitHub release, `v0.1.4`, was created on 2026-12-09 (there were none before). Each time the version number is raised, a tag and release with the same number are created together so they stay current.
+**Release (current way):** work branch → Pull Request → merge into `main`. Users install from `main`. When you raise the version, set the versions in `.claude-plugin/plugin.json` and `marketplace.json` to the **same number** (a test checks this). Users receive it with `claude plugin update sodam-renderboss`. Git tags and GitHub releases were created for `v0.1.4` on 2026-12-09 and for `v0.2.0` on 2026-12-11 (there were none before). Each time the version number is raised, a tag and release with the same number are created together so they stay current.
 
 **Rebuilding the HTML documents:** `README.html` and `README.en.html` are built from the Markdown with Pandoc. After editing a `.md`, rebuild in the repository folder:
 
@@ -512,6 +529,16 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 ## 15. Update summary
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
+
+<details>
+<summary><strong>0.2.0</strong> — 2026-12-11 Three editions in one repository (Claude Code, Codex, Antigravity)</summary>
+
+- The separate Codex repository `sodam-ai/SoDam-RenderBoss-Codex` was merged into `codex/` with its full history. Its Codex marketplace file now sits at the repository root (`.agents/plugins/marketplace.json`) and points at `codex/plugins/architectural-render-guard/`; the marketplace and plugin names are unchanged. The Codex edition's documents and tests were updated for the public, merged repository.
+- New Antigravity edition in `agy/`: an Antigravity plugin with a hint hook, the same guard scripts as the Claude Code edition, a helper that pads a picture to a ratio Antigravity supports and crops the result back to the original size, an alignment check, and a workspace installer (`agy/install.py`) that installs into one project folder only.
+- New test `tests/test_edition_drift.py` keeps the shared files of the three editions identical and pins the files that differ on purpose.
+- The Claude Code edition's own behavior did not change (skills, hook, agent and scripts are as in 0.1.4).
+
+</details>
 
 <details>
 <summary><strong>Documentation and housekeeping (no version change, still 0.1.4)</strong> — 2026-12-09 (PR #7 and #8, plus the documentation cleanup that followed) README overhaul and third-party notices</summary>
