@@ -1,0 +1,79 @@
+"""Antigravity 플러그인 배치(plugin.json, hooks.json, SKILL.md, 공용 파일) 검증 시험."""
+
+from __future__ import annotations
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+AGY_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = AGY_ROOT.parent
+PLUGIN_ROOT = AGY_ROOT / "plugins" / "sodam-renderboss"
+
+
+class PluginLayoutTests(unittest.TestCase):
+    def test_plugin_json_name_and_version(self) -> None:
+        data = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["name"], "sodam-renderboss")
+        self.assertEqual(data["version"], "0.1.0")
+        self.assertEqual(data["license"], "Apache-2.0")
+
+    def test_hooks_json_exact_schema(self) -> None:
+        data = json.loads((PLUGIN_ROOT / "hooks.json").read_text(encoding="utf-8"))
+        expected = {
+            "sodam-renderboss": {
+                "PreInvocation": [
+                    {
+                        "type": "command",
+                        "command": "node ./hooks/renderboss-hint-agy.mjs",
+                        "timeout": 10,
+                    }
+                ]
+            }
+        }
+        self.assertEqual(data, expected)
+
+    def test_skill_frontmatter_name_is_renderboss(self) -> None:
+        text = (PLUGIN_ROOT / "skills" / "renderboss" / "SKILL.md").read_text(encoding="utf-8")
+        match = re.match(r"\A---\n(.*?)\n---\n", text, flags=re.DOTALL)
+        self.assertIsNotNone(match, "SKILL.md에 YAML frontmatter가 필요합니다.")
+        frontmatter = match.group(1)
+        self.assertRegex(frontmatter, r"(?m)^name:\s*renderboss\s*$")
+        self.assertRegex(frontmatter, r"(?m)^description:\s*\".+\"\s*$")
+
+    def test_no_readme_files_inside_plugin_folder(self) -> None:
+        readmes = [
+            p.relative_to(PLUGIN_ROOT).as_posix()
+            for p in PLUGIN_ROOT.rglob("*")
+            if p.is_file() and p.name.lower().startswith("readme")
+        ]
+        self.assertEqual(readmes, [], f"플러그인 폴더 안에 README가 있으면 안 됩니다: {readmes}")
+
+    def test_shared_files_match_repository_originals(self) -> None:
+        pairs = (
+            ("hooks/renderboss-hint-core.mjs", "codex/hooks/renderboss-hint-core.mjs"),
+            ("scripts/render_guard.py", "scripts/render_guard.py"),
+            ("scripts/builtin_guard.py", "scripts/builtin_guard.py"),
+            ("requirements.txt", "requirements.txt"),
+            ("LICENSE", "LICENSE"),
+            ("LICENSES/MIT-upstream.txt", "LICENSES/MIT-upstream.txt"),
+        )
+        for plugin_rel, repo_rel in pairs:
+            with self.subTest(file=plugin_rel):
+                got = (PLUGIN_ROOT / plugin_rel).read_bytes().replace(b"\r\n", b"\n")
+                want = (REPO_ROOT / repo_rel).read_bytes().replace(b"\r\n", b"\n")
+                self.assertEqual(got, want, f"{plugin_rel} 이(가) {repo_rel} 과 일치하지 않습니다.")
+
+    def test_all_agy_text_files_use_lf_and_no_bom(self) -> None:
+        for path in sorted(AGY_ROOT.rglob("*")):
+            if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".pyc":
+                continue
+            raw = path.read_bytes()
+            with self.subTest(file=path.relative_to(AGY_ROOT).as_posix()):
+                self.assertFalse(raw.startswith(b"\xef\xbb\xbf"), "UTF-8 BOM은 허용되지 않습니다.")
+                self.assertNotIn(b"\r\n", raw, "CRLF 대신 LF 줄바꿈을 사용해야 합니다.")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,379 @@
+"""agy_ratio.py (pad / unpad / check) 단위 시험."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from PIL import Image, ImageChops, ImageDraw
+
+AGY_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = AGY_ROOT / "plugins" / "sodam-renderboss" / "scripts"
+SCRIPT = SCRIPTS_DIR / "agy_ratio.py"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+import agy_ratio
+
+
+def run_ratio(*args: str) -> tuple[int, str, str]:
+    """agy_ratio.py를 하위 프로세스로 실행합니다."""
+    proc = subprocess.run(
+        [sys.executable, "-X", "utf8", "-B", str(SCRIPT), *args],
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        check=False,
+    )
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def make_building_image(width: int = 360, height: int = 254) -> Image.Image:
+    """테스트 실행 시 메모리에 건물 형태 시험 이미지를 생성합니다."""
+    img = Image.new("RGB", (width, height), (120, 175, 235))
+    draw = ImageDraw.Draw(img)
+    # 지면
+    draw.rectangle([0, int(height * 0.80), width, height], fill=(95, 100, 92))
+    # 건물 본체와 지붕
+    bx0, by0, bx1, by1 = int(width * 0.22), int(height * 0.28), int(width * 0.78), int(height * 0.80)
+    draw.rectangle([bx0, by0, bx1, by1], fill=(198, 190, 174), outline=(45, 45, 45), width=3)
+    draw.polygon([(bx0 - 10, by0), (width // 2, int(height * 0.14)), (bx1 + 10, by0)], fill=(125, 72, 58))
+    # 창 격자
+    for row in range(3):
+        for col in range(4):
+            wx = bx0 + 18 + col * 44
+            wy = by0 + 16 + row * 36
+            draw.rectangle([wx, wy, wx + 24, wy + 22], fill=(65, 92, 118), outline=(30, 30, 30), width=2)
+    # 출입구
+    door_x = width // 2 - 14
+    draw.rectangle([door_x, by1 - 36, door_x + 28, by1], fill=(88, 56, 38), outline=(25, 25, 25), width=2)
+    return img
+
+
+class AgyRatioTests(unittest.TestCase):
+    def test_pad_unpad_round_trip_preserves_exact_original_pixels(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            orig_path = root / "orig.png"
+            padded_path = root / "padded.png"
+            restored_path = root / "restored.png"
+
+            orig = make_building_image(360, 254)  # ratio ~1.417 -> nearest 3:2
+            orig.save(orig_path, "PNG")
+
+            code, stdout, stderr = run_ratio("pad", "--image", str(orig_path), "--out", str(padded_path))
+            self.assertEqual(code, 0, stderr)
+            pad_out = json.loads(stdout)
+            self.assertEqual(pad_out["tool"], "agy_ratio")
+            self.assertEqual(pad_out["version"], 1)
+            self.assertEqual(pad_out["ratio_name"], "3:2")
+            self.assertEqual(pad_out["original"], [360, 254])
+            self.assertEqual(Path(pad_out["out"]), padded_path.resolve())
+
+            pad_info_path = padded_path.with_suffix(".pad.json")
+            self.assertTrue(pad_info_path.is_file())
+            pad_info = json.loads(pad_info_path.read_text(encoding="utf-8"))
+            self.assertEqual(pad_info["ratio_name"], "3:2")
+            self.assertNotIn("out", pad_info)
+
+            code2, stdout2, stderr2 = run_ratio(
+                "unpad",
+                "--result",
+                str(padded_path),
+                "--pad-info",
+                str(pad_info_path),
+                "--out",
+                str(restored_path),
+            )
+            self.assertEqual(code2, 0, stderr2)
+            unpad_out = json.loads(stdout2)
+            self.assertEqual(unpad_out["final"], [360, 254])
+            self.assertEqual(Path(unpad_out["out"]), restored_path.resolve())
+
+            with Image.open(restored_path) as restored:
+                self.assertEqual(restored.size, orig.size)
+                diff = ImageChops.difference(orig, restored.convert("RGB"))
+                self.assertIsNone(diff.getbbox(), "pad/unpad 왕복 후 픽셀이 완전히 일치해야 합니다.")
+
+    def test_nearest_ratio_choice_and_no_padding_within_tolerance(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 1.414 -> 3:2 (패딩 발생)
+            a4_path = root / "a4.png"
+            a4_out = root / "a4_pad.png"
+            Image.new("RGB", (707, 500), (200, 180, 160)).save(a4_path, "PNG")
+            code, stdout, stderr = run_ratio("pad", "--image", str(a4_path), "--out", str(a4_out))
+            self.assertEqual(code, 0, stderr)
+            data = json.loads(stdout)
+            self.assertEqual(data["ratio_name"], "3:2")
+            self.assertEqual(data["padded"], [750, 500])
+            self.assertEqual(data["box"], [21, 0, 728, 500])
+
+            # 1.0 -> 1:1 (패딩 없음)
+            sq_path = root / "square.png"
+            sq_out = root / "square_pad.png"
+            Image.new("RGBA", (200, 200), (255, 0, 0, 0)).save(sq_path, "PNG")
+            code2, stdout2, stderr2 = run_ratio("pad", "--image", str(sq_path), "--out", str(sq_out))
+            self.assertEqual(code2, 0, stderr2)
+            data2 = json.loads(stdout2)
+            self.assertEqual(data2["ratio_name"], "1:1")
+            self.assertEqual(data2["padded"], [200, 200])
+            self.assertEqual(data2["box"], [0, 0, 200, 200])
+            with Image.open(sq_out) as img:
+                self.assertEqual(img.mode, "RGB")
+                self.assertEqual(img.getpixel((0, 0)), (128, 128, 128))
+
+    def test_unpad_refuses_wrong_ratio_with_exit_3_and_writes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            orig_path = root / "orig.png"
+            padded_path = root / "padded.png"
+            wrong_result = root / "wrong.png"
+            out_path = root / "out.png"
+
+            make_building_image(360, 254).save(orig_path, "PNG")
+            code, _, stderr = run_ratio("pad", "--image", str(orig_path), "--out", str(padded_path))
+            self.assertEqual(code, 0, stderr)
+
+            # 3:2 패딩인데 1:1 결과가 돌아온 경우 (비율 차이 ~33% > 3%)
+            Image.new("RGB", (400, 400), (150, 150, 150)).save(wrong_result, "PNG")
+            code2, stdout2, stderr2 = run_ratio(
+                "unpad",
+                "--result",
+                str(wrong_result),
+                "--pad-info",
+                str(padded_path.with_suffix(".pad.json")),
+                "--out",
+                str(out_path),
+            )
+            self.assertEqual(code2, 3)
+            self.assertEqual(stdout2.strip(), "")
+            self.assertTrue(stderr2.strip())
+            self.assertFalse(out_path.exists())
+
+    def test_check_identical_shifted_resized_and_masked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            orig_path = root / "orig.png"
+            shifted_path = root / "shifted.png"
+            resized_path = root / "resized.png"
+            sky_edited_path = root / "sky_edited.png"
+            mask_path = root / "mask.png"
+
+            orig = make_building_image(360, 254)
+            orig.save(orig_path, "PNG")
+
+            # 1) 동일 이미지 -> aligned True, shift [0, 0]
+            code, stdout, stderr = run_ratio("check", "--original", str(orig_path), "--candidate", str(orig_path))
+            self.assertEqual(code, 0, stderr)
+            same = json.loads(stdout)
+            self.assertTrue(same["aligned"])
+            self.assertEqual(same["shift_px"], [0, 0])
+            self.assertEqual(same["protected_mean_abs_diff"], 0.0)
+            self.assertEqual(same["protected_edge_iou"], 1.0)
+            self.assertFalse(same["resized"])
+
+            # 2) (5, 3) 이동 -> exit 4, shift [-5, -3]
+            shifted = Image.new("RGB", orig.size, (120, 175, 235))
+            shifted.paste(orig, (5, 3))
+            shifted.save(shifted_path, "PNG")
+            code2, stdout2, _ = run_ratio("check", "--original", str(orig_path), "--candidate", str(shifted_path))
+            self.assertEqual(code2, 4)
+            sh = json.loads(stdout2)
+            self.assertFalse(sh["aligned"])
+            self.assertEqual(sh["shift_px"], [-5, -3])
+
+            # 3) 다른 해상도 후보 -> resized True
+            orig.resize((540, 381), Image.Resampling.LANCZOS).save(resized_path, "PNG")
+            code3, stdout3, stderr3 = run_ratio("check", "--original", str(orig_path), "--candidate", str(resized_path))
+            self.assertEqual(code3, 0, stderr3)
+            rs = json.loads(stdout3)
+            self.assertTrue(rs["aligned"])
+            self.assertTrue(rs["resized"])
+
+            # 4) 마스크: 상단 하늘(y < 32)만 편집 가능(투명), 나머지는 보호(불투명)
+            mask = Image.new("RGBA", orig.size, (0, 0, 0, 255))
+            ImageDraw.Draw(mask).rectangle([0, 0, orig.width, 32], fill=(0, 0, 0, 0))
+            mask.save(mask_path, "PNG")
+
+            # 편집 영역 안쪽(y <= 28)에 강한 변화(줄무늬)를 주어 마스크 밖(보호 영역)은 영향 없음을 검증
+            sky_edited = orig.copy()
+            draw_edit = ImageDraw.Draw(sky_edited)
+            draw_edit.rectangle([0, 0, orig.width, 28], fill=(245, 110, 40))
+            for x in range(10, orig.width - 10, 20):
+                draw_edit.rectangle([x, 4, x + 8, 24], fill=(20, 20, 20))
+            sky_edited.save(sky_edited_path, "PNG")
+
+            code_masked, out_masked, stderr_m = run_ratio(
+                "check",
+                "--original",
+                str(orig_path),
+                "--candidate",
+                str(sky_edited_path),
+                "--mask",
+                str(mask_path),
+            )
+            self.assertEqual(code_masked, 0, stderr_m)
+            dm = json.loads(out_masked)
+            self.assertEqual(dm["protected_mean_abs_diff"], 0.0)
+            self.assertEqual(dm["protected_edge_iou"], 1.0)
+
+            code_nomask, out_nomask, _ = run_ratio(
+                "check",
+                "--original",
+                str(orig_path),
+                "--candidate",
+                str(sky_edited_path),
+            )
+            self.assertEqual(code_nomask, 0)
+            dn = json.loads(out_nomask)
+            self.assertGreater(dn["protected_mean_abs_diff"], 0.0)
+            self.assertLess(dn["protected_edge_iou"], dm["protected_edge_iou"])
+
+    def test_refuses_to_overwrite_existing_outputs_or_source(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            orig_path = root / "orig.png"
+            out_path = root / "existing.png"
+            make_building_image(300, 200).save(orig_path, "PNG")
+            Image.new("RGB", (10, 10), (0, 0, 0)).save(out_path, "PNG")
+
+            # pad -> 기존 파일 덮어쓰기 거부 및 바이트 불변 확인
+            existing_bytes = out_path.read_bytes()
+            code, _, _ = run_ratio("pad", "--image", str(orig_path), "--out", str(out_path))
+            self.assertEqual(code, 2)
+            self.assertEqual(out_path.read_bytes(), existing_bytes)
+
+            # pad -> 원본과 같은 경로 거부
+            code2, _, _ = run_ratio("pad", "--image", str(orig_path), "--out", str(orig_path))
+            self.assertEqual(code2, 2)
+
+            # unpad -> 기존 파일 덮어쓰기 거부 및 바이트 불변 확인
+            padded = root / "padded.png"
+            self.assertEqual(run_ratio("pad", "--image", str(orig_path), "--out", str(padded))[0], 0)
+            code3, _, _ = run_ratio(
+                "unpad",
+                "--result",
+                str(padded),
+                "--pad-info",
+                str(padded.with_suffix(".pad.json")),
+                "--out",
+                str(out_path),
+            )
+            self.assertEqual(code3, 2)
+            self.assertEqual(out_path.read_bytes(), existing_bytes)
+
+    def test_unpad_invalid_utf8_pad_info_exits_2(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result_path = root / "result.png"
+            bad_info = root / "bad.pad.json"
+            out_path = root / "out.png"
+            make_building_image(300, 200).save(result_path, "PNG")
+            bad_info.write_bytes(b"\xff\xfe\x80\x81")
+
+            code, stdout, stderr = run_ratio(
+                "unpad",
+                "--result",
+                str(result_path),
+                "--pad-info",
+                str(bad_info),
+                "--out",
+                str(out_path),
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout.strip(), "")
+            self.assertTrue(stderr.strip())
+            self.assertFalse(out_path.exists())
+
+    def test_large_2400x1600_pyramid_shift_detection(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            w, h = 2400, 1600
+            img = Image.new("RGB", (w, h), (120, 175, 235))
+            draw = ImageDraw.Draw(img)
+            draw.rectangle([0, 1280, w, h], fill=(95, 100, 92))
+            draw.rectangle([520, 440, 1880, 1280], fill=(198, 190, 174), outline=(45, 45, 45), width=6)
+            draw.polygon([(480, 440), (1200, 220), (1920, 440)], fill=(125, 72, 58))
+            for row in range(4):
+                for col in range(6):
+                    wx = 600 + col * 200
+                    wy = 520 + row * 170
+                    draw.rectangle([wx, wy, wx + 110, wy + 100], fill=(65, 92, 118), outline=(30, 30, 30), width=4)
+
+            orig_path = root / "large_orig.png"
+            shift1_path = root / "large_shift1.png"
+            shift5_path = root / "large_shift5.png"
+            img.save(orig_path, "PNG")
+
+            shifted1 = Image.new("RGB", (w, h), (120, 175, 235))
+            shifted1.paste(img, (1, 0))
+            shifted1.save(shift1_path, "PNG")
+
+            shifted5 = Image.new("RGB", (w, h), (120, 175, 235))
+            shifted5.paste(img, (5, 0))
+            shifted5.save(shift5_path, "PNG")
+
+            res1 = agy_ratio.check_alignment(orig_path, shift1_path, None, 2)
+            self.assertTrue(res1["aligned"])
+            dx1, dy1 = res1["shift_px"]
+            self.assertEqual(max(abs(dx1), abs(dy1)), 1)
+
+            out_buf = io.StringIO()
+            with contextlib.redirect_stdout(out_buf):
+                exit_code = agy_ratio.main(
+                    ["check", "--original", str(orig_path), "--candidate", str(shift5_path)]
+                )
+            self.assertEqual(exit_code, 4)
+            res5 = json.loads(out_buf.getvalue())
+            self.assertFalse(res5["aligned"])
+            dx5, dy5 = res5["shift_px"]
+            self.assertEqual(max(abs(dx5), abs(dy5)), 5)
+
+    def test_failed_save_removes_half_written_file_and_exits_2(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            orig_path = root / "orig.png"
+            out_path = root / "half.png"
+            make_building_image(300, 200).save(orig_path, "PNG")
+
+            def fail_mid_write(self_img: Image.Image, fp: object, *args: object, **kwargs: object) -> None:
+                if hasattr(fp, "write"):
+                    fp.write(b"partial-png-bytes")
+                raise OSError("disk full during save")
+
+            err_buf = io.StringIO()
+            with (
+                mock.patch.object(Image.Image, "save", new=fail_mid_write),
+                contextlib.redirect_stderr(err_buf),
+            ):
+                code = agy_ratio.main(["pad", "--image", str(orig_path), "--out", str(out_path)])
+            self.assertEqual(code, 2)
+            self.assertIn("disk full during save", err_buf.getvalue())
+            self.assertFalse(out_path.exists(), "저장 실패로 반쯤 써진 파일은 삭제되어야 합니다.")
+            self.assertFalse(out_path.with_suffix(".pad.json").exists())
+
+    def test_unlink_if_same_file_keeps_replaced_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "output.png"
+            with target.open("xb") as handle:
+                handle.write(b"first-run")
+                first_stat = os.fstat(handle.fileno())
+
+            target.unlink()
+            target.write_bytes(b"second-different-file")
+
+            agy_ratio._unlink_if_same_file(target, first_stat)
+            self.assertTrue(target.is_file(), "같은 경로의 새 파일은 지우지 않아야 합니다.")
+            self.assertEqual(target.read_bytes(), b"second-different-file")
+
+
+if __name__ == "__main__":
+    unittest.main()
