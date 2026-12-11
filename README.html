@@ -510,6 +510,11 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><strong>[개발자·관리자]</strong> 스크립트 점검: 저장소(또는 설치된 플러그인) 폴더에서 <code>python scripts/render_guard.py --init</code> 을 실행합니다. 정상이면 <code>"ok": true</code>, <code>"pillow_available": true</code>, <code>"api_key_required": false</code> 가 나옵니다. <strong>Pillow가 없으면 사용자 폴더에 자동으로 설치합니다</strong>(원치 않으면 <code>--no-install</code>을 붙이세요).</li>
 <li>새 세션에서 "건물 외관 사진을 석양으로 바꿔줘"처럼 말합니다. Claude가 작업지시서를 만들겠다고 하거나 어떤 그림 도구로 할지 묻는 등 <a href="#64-단계별로-일어나는-일">6.4</a>의 절차를 말하면 연결된 것입니다.</li>
 </ol>
+<p><strong>다른 두 판은 이렇게 확인합니다</strong>(둘 다 읽기만 하고 아무것도 바꾸지 않습니다).</p>
+<ul>
+<li><strong>Codex판:</strong> 터미널에서 <code>codex plugin list</code> 를 실행해 <code>architectural-render-guard@architectural-render-guard</code> 가 <code>installed, enabled</code> 인지 봅니다. 안내 훅의 승인이 아직 유효한지는 저장소를 받아 둔 폴더에서 <code>python codex/scripts/check_hook_trust.py</code> (Python 3.11 이상)로 확인합니다. <code>TRUSTED</code>(종료 코드 0)면 유효하고, <code>WITHDRAWN</code>(종료 코드 1)이면 승인이 풀렸을 가능성이 큽니다. 다만 앞으로 Codex가 지문 계산 규칙을 바꾸면 훅이 잘 도는데도 WITHDRAWN이 나올 수 있으니, 새 Codex 세션에서 안내가 실제로 붙는지 먼저 보고 붙지 않을 때 훅을 다시 승인하세요. Codex가 쓰는 설정 폴더가 기본(<code>CODEX_HOME</code> 환경변수, 없으면 <code>~/.codex</code>)과 다르면 <code>--codex-home &lt;그 폴더&gt;</code> 를 붙입니다. 훅을 다시 승인하는 방법은 <a href="codex/README.md">Codex판 안내</a>의 3-2에 있습니다.</li>
+<li><strong>Antigravity판:</strong> <code>agy plugin validate "&lt;내 프로젝트 폴더&gt;/.agents/plugins/sodam-renderboss" --strict</code> 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 로고가 없다는 안내 한 줄이 함께 나올 수 있는데 오류가 아닙니다. 안내 훅이 실제로 붙는지는 그 프로젝트 폴더에서 새 <code>agy</code> 대화를 열어 건축 이미지 요청을 해 봐야 알 수 있습니다(<a href="agy/README.md">Antigravity판 안내</a>).</li>
+</ul>
 <h3 id="44-업데이트-끄기-제거">4.4 업데이트, 끄기, 제거</h3>
 <table>
 <thead>
@@ -1178,7 +1183,7 @@ claude plugin validate .</code></pre>
 </tr>
 <tr>
 <td data-label="항목">코드 검사</td>
-<td data-label="내용"><code>ruff check scripts tests agy</code> 통과</td>
+<td data-label="내용"><code>ruff check scripts tests agy</code> 통과, <code>codex/</code> 폴더 안에서 <code>ruff check scripts tests</code> 통과</td>
 </tr>
 <tr>
 <td data-label="항목">자동 시험(CI)</td>

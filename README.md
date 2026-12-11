@@ -180,6 +180,11 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 2. **[개발자·관리자]** 스크립트 점검: 저장소(또는 설치된 플러그인) 폴더에서 `python scripts/render_guard.py --init` 을 실행합니다. 정상이면 `"ok": true`, `"pillow_available": true`, `"api_key_required": false` 가 나옵니다. **Pillow가 없으면 사용자 폴더에 자동으로 설치합니다**(원치 않으면 `--no-install`을 붙이세요).
 3. 새 세션에서 "건물 외관 사진을 석양으로 바꿔줘"처럼 말합니다. Claude가 작업지시서를 만들겠다고 하거나 어떤 그림 도구로 할지 묻는 등 [6.4](#64-단계별로-일어나는-일)의 절차를 말하면 연결된 것입니다.
 
+**다른 두 판은 이렇게 확인합니다**(둘 다 읽기만 하고 아무것도 바꾸지 않습니다).
+
+- **Codex판:** 터미널에서 `codex plugin list` 를 실행해 `architectural-render-guard@architectural-render-guard` 가 `installed, enabled` 인지 봅니다. 안내 훅의 승인이 아직 유효한지는 저장소를 받아 둔 폴더에서 `python codex/scripts/check_hook_trust.py` (Python 3.11 이상)로 확인합니다. `TRUSTED`(종료 코드 0)면 유효하고, `WITHDRAWN`(종료 코드 1)이면 승인이 풀렸을 가능성이 큽니다. 다만 앞으로 Codex가 지문 계산 규칙을 바꾸면 훅이 잘 도는데도 WITHDRAWN이 나올 수 있으니, 새 Codex 세션에서 안내가 실제로 붙는지 먼저 보고 붙지 않을 때 훅을 다시 승인하세요. Codex가 쓰는 설정 폴더가 기본(`CODEX_HOME` 환경변수, 없으면 `~/.codex`)과 다르면 `--codex-home <그 폴더>` 를 붙입니다. 훅을 다시 승인하는 방법은 [Codex판 안내](codex/README.md)의 3-2에 있습니다.
+- **Antigravity판:** `agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict` 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 로고가 없다는 안내 한 줄이 함께 나올 수 있는데 오류가 아닙니다. 안내 훅이 실제로 붙는지는 그 프로젝트 폴더에서 새 `agy` 대화를 열어 건축 이미지 요청을 해 봐야 알 수 있습니다([Antigravity판 안내](agy/README.md)).
+
 ### 4.4 업데이트, 끄기, 제거
 
 | 하려는 일 | 명령 | 비고 |
@@ -509,7 +514,7 @@ claude plugin validate .
 | 항목 | 내용 |
 |---|---|
 | 단위 시험 | 저장소 루트 159개, `codex/` 83개, `agy/` 36개, 실패 0 (2026-12-11, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 이 PC에서는 3.10 · 3.12, GitHub 자동 시험에서는 세 버전 모두 건너뛰므로 이 시험은 3.14가 설치된 이 PC에서만 실제로 돕니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
-| 코드 검사 | `ruff check scripts tests agy` 통과 |
+| 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.12 · 3.14로 세 판의 시험과 코드 검사를 돌립니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
 | 빌드 | 없음(해당 없음). 설치 가능한 꾸러미는 저장소 그대로입니다. |

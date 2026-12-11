@@ -249,7 +249,7 @@ class NoHalfResultTests(unittest.TestCase):
     def test_failed_preview_leaves_no_empty_preview_file_and_keeps_the_result(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            job, args = self.prepared(root)
+            _job, args = self.prepared(root)
             with patch.object(render_guard, "preview", side_effect=OSError("injected")):
                 result = render_guard.finalize(args)
             self.assertTrue(Path(result["outputs"]["gpt"]).is_file())
