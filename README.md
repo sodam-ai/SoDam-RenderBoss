@@ -4,7 +4,7 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: **0.2.1** (이 문서 기준일 2026-12-12). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: **0.2.1** (이 문서 기준일 2026-12-13). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
@@ -13,6 +13,8 @@
 | Claude Code판 | 저장소 루트(이 문서) | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([4장](#4-다운로드와-설치)) | 사용자가 고른 도구(Codex, Antigravity, ComfyUI) |
 | Codex판 | [`codex/`](codex/README.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main` 다음 `codex plugin add architectural-render-guard@architectural-render-guard` | Codex 내장 이미지 생성 |
 | Antigravity판 | [`agy/`](agy/README.md) | 저장소를 받은 뒤 `python agy/install.py --project "<내 프로젝트 폴더>"` (그 폴더에서 시작한 Antigravity 대화에만 적용) | Antigravity 내장 이미지 생성 |
+
+Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 쓰면 Antigravity판을 고르세요. 이 문서의 3~7장은 **Claude Code판** 기준이고, 다른 두 판은 표의 안내 문서를 따라 하세요. Antigravity판에서 저장소를 받는 방법은 [Antigravity판 안내](agy/README.md)의 첫 단계에 있습니다.
 
 세 판은 같은 검증 코드를 나눠 씁니다. 똑같아야 하는 파일은 시험(`tests/test_edition_drift.py`)이 같은지 확인하고, 일부러 다른 파일(문구·기본 폴더)은 지문으로 고정해 한쪽만 바뀌면 시험이 알려 줍니다. Codex판은 따로 있던 저장소 `sodam-ai/SoDam-RenderBoss-Codex`를 기록째 옮겨 온 것입니다. 그 저장소를 Codex에 등록해 둔 분은 [Codex판 안내](codex/README.md)의 옮기는 방법을 따르세요.
 
@@ -65,6 +67,17 @@
 | 작업 파일(job) · 기록 파일(manifest) | 작업지시서와 결과 기록을 담은 작은 글자 파일(JSON)입니다. |
 | RGBA PNG | 투명도(알파)가 들어 있는 PNG 그림 파일 형식입니다. 마스크가 이 형식이어야 합니다. |
 | 종료코드 | 명령이 끝날 때 남기는 번호입니다. 0은 성공, 0이 아니면 문제가 있었다는 뜻입니다. |
+| 비율 | 그림의 가로 길이와 세로 길이의 비입니다(예: 16:9). 원본과 결과의 비가 3%를 넘게 다르면 검증에서 문제로 표시합니다. |
+| 픽셀(화소) | 그림을 이루는 아주 작은 점 하나입니다. |
+| 합성 | 두 그림을 겹쳐 하나로 만드는 일입니다. 여기서는 마스크 밖을 원본 그림의 점으로 되돌려 붙이는 일을 뜻합니다. |
+| 저장소 | GitHub에 올려 둔 프로그램 파일 모음 폴더입니다. |
+| 마켓플레이스 | 플러그인을 내려받는 목록(가게)입니다. |
+| 세션 | Claude Code를 열어 대화를 시작한 한 번의 작업 창입니다. 플러그인은 설치 뒤 새로 연 세션부터 적용됩니다. |
+| 환경변수 | 윈도우가 기억해 두는, 이름 붙은 설정값입니다. |
+| 스크립트 | 이 플러그인이 쓰는 작은 프로그램 파일(`.py`)입니다. |
+| Pillow | 파이썬이 그림 파일을 읽고 저장하게 해 주는 부품입니다. |
+| 참조 이미지 | 원본 외에 "이런 느낌으로"라고 함께 보여 주는 보조 사진입니다. |
+| Codex · Antigravity | 각각 OpenAI와 Google이 만든 AI 프로그램입니다. 이 플러그인에서는 그림을 그리는 역할을 맡을 수 있습니다(각자 계정 필요). |
 
 ### 현재 상태 한눈에
 
@@ -72,7 +85,7 @@
 |---|---|
 | 버전 | 0.2.1 (`.claude-plugin/plugin.json`) · Codex판 0.2.3 · Antigravity판 0.1.1 |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 168개 · `codex/` 92개 · `agy/` 36개, 실패 0 (2026-12-12, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(이 PC의 3.10 · 3.12, GitHub 자동 시험의 세 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 168개 · `codex/` 92개 · `agy/` 36개, 실패 0 (2026-12-12, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(개발 PC의 3.10 · 3.12, GitHub 자동 시험의 세 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -82,7 +95,7 @@
 | 하는 일 | 설명 |
 |---|---|
 | 새 이미지 만들기 | 글로 설명하면 건축 이미지를 만듭니다(예: 목조 2층 도서관, 16:9). |
-| 기존 건물 이미지 고치기 | 조명·재질·하늘 등을 바꿉니다. 참조 이미지(원본 외 최대 2장, ComfyUI 사용 시 코드에서 확인되는 제한)와 마스크도 쓸 수 있습니다. |
+| 기존 건물 이미지 고치기 | 조명·재질·하늘 등을 바꿉니다. 참조 이미지(원본 외 최대 2장, ComfyUI를 쓸 때의 제한)와 마스크도 쓸 수 있습니다. |
 | 원본 보호 | 마스크가 있으면 **마스크 밖은 원본 픽셀 그대로** 복원합니다(투명=고쳐도 됨, 불투명=그대로). |
 | 결과 검증 | 결과 그림의 실제 크기·비율을 재고(원본과 비율 차이 3% 이내), 기록 파일을 남깁니다. |
 | 분리 검수 | 만든 쪽과 별개인 읽기 전용 검수자(`renderboss-reviewer`)가 원본과 결과를 눈으로 비교합니다. |
@@ -106,10 +119,10 @@
 |---|---|---|---|---|
 | 권장 (시험한 환경) | Windows 11 PC | 개발과 시험을 이 환경에서 했습니다. Windows 10 등 다른 Windows 버전과 macOS·Linux는 **시험하지 않았습니다**(코드가 Python·Node의 기본 기능만 써서 동작할 가능성은 있으나 확인되지 않음). | 다른 환경에서는 동작을 보장하지 못합니다. | PC |
 | 필수 | Claude Code (플러그인 사용 가능 버전, 2.1.337에서 시험) | 이 플러그인이 올라타는 프로그램입니다. | 설치할 수 없습니다. | Anthropic 계정 필요. 요금제는 공식 안내를 확인하세요. |
-| 필수 | Python 3 + Pillow (`requirements.txt`: Pillow 10 이상 13 미만) | 크기 측정, 마스크 합성, 기록 파일을 만드는 스크립트가 씁니다. python.org 설치 프로그램에서는 설치 화면의 "Add python.exe to PATH"에 체크하세요(안 하면 터미널이 `python` 을 찾지 못합니다). 자동 시험은 Python 3.12 · 3.13 · 3.14(요구 범위 안의 Pillow)에서 통과했고, 3.10은 요구 범위 밖의 Pillow 9.5.0으로 통과했습니다(3.11은 미확인). ComfyUI 연결 스크립트는 3.10부터 가능한 기능(`zip(strict=True)`)을 쓰므로 **Python 3.10 이상**을 쓰세요. 3.9 이하는 시험하지 않았습니다. | 스크립트가 "Pillow is missing"이라며 멈춥니다. 그때 Claude에게 "Pillow 설치해 줘"라고 하면 됩니다(`--init` 이 사용자 폴더에 설치하며 인터넷이 필요합니다. 설치를 원치 않으면 `--init --no-install`). | 무료 |
-| 권장 | Node.js (v26.7.0에서 시험, 최소 버전은 미확인) | 건축 이미지 말에 안내 한 줄을 붙이는 훅이 씁니다. | 작업은 막히지 않고, 안내가 안 붙거나 오류 한 줄만 보입니다. | 무료 |
-| 선택 (그림 도구 중 하나 이상) | Codex CLI | 그림을 그리는 도구입니다. 설치하고 로그인해 둬야 합니다(방법은 [4.1](#41-공식-다운로드-주소)의 공식 주소를 따르세요). 터미널에서 `codex --version` 이 버전 번호를 보여 주면 설치된 것입니다(이 PC에서 `codex-cli 0.174.0` 확인). 로그인 상태를 확인하는 방법은 확인하지 못했습니다. | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
-| 선택 (그림 도구 중 하나 이상) | Antigravity CLI (`agy`) | 그림을 그리는 도구입니다. 명령줄 도구 `agy` 를 설치하고 로그인해 둬야 합니다. `agy` 를 받는 곳과 로그인 확인법은 이 저장소 문서에 없으니 Antigravity 공식 안내를 확인하세요. 터미널에서 `agy --version` 이 버전 번호를 보여 주면 설치된 것입니다(이 PC에서 `1.5.26` 확인). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
+| 필수 | Python 3 + Pillow (`requirements.txt`: Pillow 10 이상 13 미만) | 크기 측정, 마스크 합성, 기록 파일을 만드는 스크립트가 씁니다. python.org의 설치 파일(Windows installer)로 설치할 때는 첫 화면의 "Add python.exe to PATH"에 체크하세요(안 하면 터미널이 `python` 을 찾지 못할 수 있습니다. 순서는 [5장 3단계](#5-빠른-시작)). GitHub 자동 시험은 Python 3.10 · 3.12 · 3.14(`requirements.txt` 로 설치한 Pillow)에서, 개발 PC에서는 3.12 · 3.13 · 3.14와 요구 범위 밖의 Pillow 9.5.0을 쓰는 3.10에서 통과했습니다. **3.11과 3.15는 시험하지 않았습니다**(3.15는 Pillow 12.3.0에 설치 파일이 있는 것만 2026-12-13에 확인). ComfyUI 연결 스크립트는 3.10부터 가능한 기능(`zip(strict=True)`)을 쓰므로 **Python 3.10 이상**을 쓰세요. 3.9 이하는 시험하지 않았습니다. | 스크립트가 "Pillow is missing"이라며 멈춥니다. 그때 Claude에게 "Pillow 설치해 줘"라고 하면 됩니다(`--init` 이 사용자 폴더에 설치하며 인터넷이 필요합니다. 설치를 원치 않으면 `--init --no-install`). | 무료 |
+| 권장 | Node.js (v26.7.0에서 시험, 최소 버전은 미확인) | 건축 이미지 말에 안내 한 줄을 붙이는 훅이 씁니다. | 작업은 막히지 않고, 안내가 안 붙거나 훅 오류 알림이 보일 수 있습니다. | 무료 |
+| 선택 (그림 도구 중 하나 이상) | Codex CLI | 그림을 그리는 도구입니다. 설치([4.1](#41-공식-다운로드-주소)의 공식 주소)한 뒤 터미널에서 `codex login` 으로 로그인해 둡니다. `codex --version` 이 버전 번호를 보여 주면 설치된 것이고, `codex login status` 가 `Logged in` 으로 시작하는 글을 보여 주면 로그인된 것입니다(개발 PC에서 `codex-cli 0.177.3` 으로 확인, 2026-12-13). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
+| 선택 (그림 도구 중 하나 이상) | Antigravity CLI (`agy`) | 그림을 그리는 도구입니다. 명령줄 도구 `agy` 를 설치하고 로그인해 둬야 합니다. `agy` 를 받는 곳과 로그인 확인법은 이 저장소 문서에 없으니 Antigravity 공식 안내를 확인하세요. 터미널에서 `agy --version` 이 버전 번호를 보여 주면 설치된 것입니다(개발 PC에서 `1.5.30` 확인, 2026-12-13). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
 | 선택 (그림 도구 중 하나 이상) | ComfyUI + **ComfyUI-GGUF** 확장 + 모델 파일 4개 + 그래픽카드 | 내 PC에서 그림을 그립니다. 이 플러그인은 ComfyUI를 **켜지 않으므로** 직접 켜 둬야 합니다. | 이 도구는 못 씁니다. | 프로그램·모델 내려받기는 무료로 공개돼 있습니다(라이선스는 [17장](#17-법률과-라이선스)). 디스크·그래픽카드가 필요합니다. |
 | 선택 [개발자·관리자] | ruff, git, Pandoc | 코드 검사, 저장소 받기, HTML 문서 다시 만들기 | 개발·문서 작업만 못 합니다. | 무료 |
 
@@ -122,7 +135,7 @@
 | `qwen_2.5_vl_7b_fp8_scaled.safetensors` | 글자 해석(텍스트 인코더) | 약 9.4GB | 약 8.7GB |
 | `qwen_image_vae.safetensors` | 그림 변환(VAE) | 약 0.25GB | 약 0.24GB |
 
-- 같은 파일인데 숫자가 다른 이유: Hugging Face는 10억 바이트를 1GB로, Windows 탐색기는 약 10.7억 바이트를 1GB로 셉니다. 바이트 값은 Hugging Face 공식 API로 2026-12-09에 확인했습니다.
+- 같은 파일인데 숫자가 다른 이유: Hugging Face는 10억 바이트를 1GB로, Windows 탐색기는 약 10.7억 바이트를 1GB로 셉니다. 바이트 값은 Hugging Face 공식 API로 2026-12-09에 확인했고 2026-12-13에 다시 확인했습니다.
 - 디스크: 편집과 생성을 모두 쓰면 파일 4개 합계가 Hugging Face 기준 약 45.5GB, 탐색기 기준 약 42.4GB입니다. 편집 또는 생성 중 하나만 쓰면 각각 약 27.6GB, 약 25.7GB입니다. 실제 설치 폴더 크기는 측정하지 않았습니다.
 - 그래픽카드: 개발 PC(RTX 4090)에서 약 22GB 메모리를 썼습니다. 더 작은 카드는 **미확인**입니다.
 
@@ -130,19 +143,19 @@
 
 ### 4.1 공식 다운로드 주소
 
-2026-12-09에 아래 주소가 열리는 것을 확인했습니다. 설치 방법은 각 공식 안내를 따르세요.
+2026-12-13에 아래 주소가 열리는 것을 확인했습니다. 설치 방법은 각 공식 안내를 따르세요.
 
 | 무엇 | 주소 |
 |---|---|
 | Claude Code (공식 문서) | https://code.claude.com/docs/en/overview |
-| Python | https://www.python.org/downloads/ |
+| Python | https://www.python.org/downloads/windows/ (Windows용. 시험한 3.14를 고를 수 있습니다. 순서는 [5장 3단계](#5-빠른-시작)) |
 | Node.js | https://nodejs.org/en/download |
 | Codex CLI | https://github.com/openai/codex |
 | Antigravity | https://antigravity.google/ |
 | ComfyUI | https://github.com/Comfy-Org/ComfyUI |
 | ComfyUI-GGUF 확장 | https://github.com/city96/ComfyUI-GGUF |
-| 편집 모델 (원본) | https://huggingface.co/Qwen/Qwen-Image-Edit-2511 |
-| 생성 모델 (원본) | https://huggingface.co/Qwen/Qwen-Image-2512 |
+| 편집 모델 (원본, 참고용·받지 않아도 됩니다) | https://huggingface.co/Qwen/Qwen-Image-Edit-2511 |
+| 생성 모델 (원본, 참고용·받지 않아도 됩니다) | https://huggingface.co/Qwen/Qwen-Image-2512 |
 | 편집용 GGUF | https://huggingface.co/unsloth/Qwen-Image-Edit-2511-GGUF |
 | 생성용 GGUF | https://huggingface.co/unsloth/Qwen-Image-2512-GGUF |
 | 글자 해석·VAE 파일 (옛 이름 Qwen-Image_ComfyUI) | https://huggingface.co/Comfy-Org/Qwen-Image |
@@ -150,13 +163,13 @@
 
 ### 4.2 플러그인 설치
 
-저장소가 공개이므로 GitHub 로그인 없이 받을 수 있습니다(자격증명 없이 저장소 접근이 되는 것을 확인했습니다). 터미널(PowerShell 등)에서:
+저장소가 공개이므로 GitHub 로그인 없이 받을 수 있습니다(로그인 정보 없이 저장소에 접근되는 것을 확인했습니다). 터미널(여는 법은 [5장 1단계](#5-빠른-시작))에 아래 한 줄을 붙여넣고 Enter 를 누르세요. `Successfully installed` 라는 글이 보이면 설치된 것입니다.
 
 ```
 claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss
 ```
 
-Claude Code 안에서 하려면 아래 두 줄을 차례로 입력하세요.
+터미널 명령이 잘 안 될 때의 다른 방법입니다. 터미널에서 `claude` 를 입력해 Claude Code를 연 뒤, 그 안에서 아래 두 줄을 한 줄씩 입력하고 Enter 를 누르세요.
 
 ```
 /plugin marketplace add sodam-ai/SoDam-RenderBoss
@@ -165,14 +178,14 @@ Claude Code 안에서 하려면 아래 두 줄을 차례로 입력하세요.
 
 확인 범위: 터미널 명령은 임시 설정 폴더에서 설치·목록·끄기·켜기·업데이트·제거를 모두 실제로 실행해 확인했습니다(2026-12-09). 슬래시(`/plugin …`) 형태는 이 문서를 쓰는 동안 직접 실행하지 못했습니다(미확인).
 
-**[개발자·관리자]** 저장소를 내려받아 로컬 폴더에서 설치하려면(`<저장소 폴더>`는 내려받은 폴더 경로):
+**[개발자·관리자]** 저장소를 내려받아 로컬 폴더에서 설치하려면(`<저장소 폴더>`는 내려받은 폴더 경로입니다. 받는 방법은 `git clone` 또는 GitHub 페이지의 ZIP 다운로드입니다):
 
 ```
 claude plugin marketplace add "<저장소 폴더>"
 claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
-설치 뒤 **새 세션**을 엽니다.
+설치 뒤에는 열려 있던 Claude Code를 모두 닫고 **새로 엽니다**(= 새 세션, 여는 법은 [5장 6단계](#5-빠른-시작)). 이미 열려 있던 창에는 적용되지 않습니다.
 
 ### 4.3 설치가 됐는지 확인
 
@@ -180,12 +193,14 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 2. **[개발자·관리자]** 스크립트 점검: 저장소(또는 설치된 플러그인) 폴더에서 `python scripts/render_guard.py --init` 을 실행합니다. 정상이면 `"ok": true`, `"pillow_available": true`, `"api_key_required": false` 가 나옵니다. **Pillow가 없으면 사용자 폴더에 자동으로 설치합니다**(원치 않으면 `--no-install`을 붙이세요).
 3. 새 세션에서 "건물 외관 사진을 석양으로 바꿔줘"처럼 말합니다. Claude가 작업지시서를 만들겠다고 하거나 어떤 그림 도구로 할지 묻는 등 [6.4](#64-단계별로-일어나는-일)의 절차를 말하면 연결된 것입니다.
 
-**다른 두 판은 이렇게 확인합니다**(둘 다 읽기만 하고 아무것도 바꾸지 않습니다).
+**[개발자·관리자]** 일반 사용자는 건너뛰어도 됩니다. **다른 두 판은 이렇게 확인합니다**(둘 다 읽기만 하고 아무것도 바꾸지 않습니다).
 
 - **Codex판:** 터미널에서 `codex plugin list` 를 실행해 `architectural-render-guard@architectural-render-guard` 가 `installed, enabled` 인지 봅니다. 안내 훅의 승인이 아직 유효한지는 저장소를 받아 둔 폴더에서 `python codex/scripts/check_hook_trust.py` (Python 3.11 이상)로 확인합니다. `TRUSTED`(종료 코드 0)면 유효하고, `WITHDRAWN`(종료 코드 1)이면 승인이 풀렸을 가능성이 큽니다. 다만 앞으로 Codex가 지문 계산 규칙을 바꾸면 훅이 잘 도는데도 WITHDRAWN이 나올 수 있으니, 새 Codex 세션에서 안내가 실제로 붙는지 먼저 보고 붙지 않을 때 훅을 다시 승인하세요. Codex가 쓰는 설정 폴더가 기본(`CODEX_HOME` 환경변수, 없으면 `~/.codex`)과 다르면 `--codex-home <그 폴더>` 를 붙입니다. 훅을 다시 승인하는 방법은 [Codex판 안내](codex/README.md)의 3-2에 있습니다.
 - **Antigravity판:** `agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict` 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 로고가 없다는 안내 한 줄이 함께 나올 수 있는데 오류가 아닙니다. 안내 훅이 실제로 붙는지는 그 프로젝트 폴더에서 새 `agy` 대화를 열어 건축 이미지 요청을 해 봐야 알 수 있습니다([Antigravity판 안내](agy/README.md)).
 
 ### 4.4 업데이트, 끄기, 제거
+
+아래 명령은 터미널(PowerShell)에 입력하고 Enter 를 누릅니다.
 
 | 하려는 일 | 명령 | 비고 |
 |---|---|---|
@@ -200,34 +215,34 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 미리 갖춰 둘 것 (자세한 설명은 [3장](#3-사전-준비물과-필요-프로그램)):
 
-- Claude Code가 설치되고 로그인돼 있어야 합니다. **(필수)**
+- Claude Code가 설치되고 로그인돼 있어야 합니다. **(필수)** 설치와 로그인은 [4.1](#41-공식-다운로드-주소)의 Claude Code 공식 문서(영어)를 따르세요. 터미널에서 `claude --version` 이 버전 번호를 보여 주면 설치된 것입니다. 아직 로그인하지 않았다면 `claude` 를 열 때 화면의 로그인 안내를 따르세요.
 - Python 3가 설치돼 있어야 합니다. 없으면 3단계에서 설치합니다. **(필수)**
 - 그림 도구 **하나 이상**을 쓸 수 있어야 합니다(Codex, Antigravity, ComfyUI 중). 4단계에서 확인합니다. **(하나는 필수, 나머지는 선택)**
 
 1. **터미널 열기.** 시작 버튼을 누르고 `PowerShell` 이라고 친 뒤 Enter. 파란(또는 검은) 창이 열리면 정상입니다.
-2. **플러그인 설치.** 아래 한 줄을 복사해 붙여넣고 Enter 를 누릅니다.
+2. **플러그인 설치.** 아래 한 줄을 복사해 터미널 창에 붙여넣고(Ctrl+V 또는 마우스 오른쪽 클릭) Enter 를 누릅니다.
 
    ```
    claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss
    ```
 
-   "Successfully installed plugin"이라는 글이 보이면 정상입니다. 이어서 `claude plugin list` 를 입력해 `sodam-renderboss` 와 `Status: ✔ enabled` 가 보이는지 확인합니다.
-3. **Python 확인.** `python --version` 을 입력해 `Python 3.…`처럼 버전이 나오면 됩니다. 찾을 수 없다고 나오면 [python.org](https://www.python.org/downloads/)에서 설치하고, 설치 화면의 "Add python.exe to PATH"에 체크한 뒤 터미널을 닫고 새로 여세요. Pillow는 지금 설치하지 않아도 됩니다. 나중에 "Pillow is missing"이 나오면 Claude에게 "Pillow 설치해 줘"라고 하세요.
-4. **그림 도구 확인.** 쓰려는 도구 하나만 확인하면 됩니다. 로그인도 미리 해 두세요(각 도구의 공식 안내).
+   `Successfully installed` 라는 글이 보이면 정상입니다. 이어서 `claude plugin list` 를 입력해 `sodam-renderboss` 와 `Status: ✔ enabled` 가 보이는지 확인합니다. 오류가 나오면 [13장](#13-문제-해결)을 보세요.
+3. **Python 확인.** `python --version` 을 입력해 `Python 3.10` 이상(예: `Python 3.14.7`)이 나오면 됩니다. 찾을 수 없다고 나오거나(Microsoft Store 창이 열리는 경우도 같습니다) 3.9 이하이면 [python.org의 Windows 내려받기 페이지](https://www.python.org/downloads/windows/)에서 **Python 3.14** 항목의 "Download Windows installer (64-bit)"를 받아 설치하세요(보통의 인텔·AMD PC용입니다). 설치 첫 화면의 "Add python.exe to PATH"에 체크한 뒤 터미널을 닫고 새로 여세요. python.org가 앞세우는 "Python install manager"는 최신 버전(2026-12-13 기준 3.15)을 받는데, 3.15는 이 플러그인으로 시험하지 않았습니다. Pillow는 지금 설치하지 않아도 됩니다. 나중에 "Pillow is missing"이 나오면 Claude에게 "Pillow 설치해 줘"라고 하세요.
+4. **그림 도구 확인.** 쓰려는 도구 하나만 확인하면 됩니다. 로그인도 미리 해 두세요(각 도구의 공식 안내). 버전 대신 "찾을 수 없다"는 글이 나오면 아직 설치되지 않은 것이니 [4.1](#41-공식-다운로드-주소)의 공식 주소에서 설치하세요. 어느 도구를 쓸지 모르겠으면 [2장의 표](#그림은-누가-만드나요)를 보고 하나만 고르세요(Codex·Antigravity는 각자의 계정이, ComfyUI는 [3장](#3-사전-준비물과-필요-프로그램)의 그래픽카드와 모델 파일이 필요합니다).
    - Codex: `codex --version` 이 버전 번호를 보여 주면 됩니다.
    - Antigravity: `agy --version` 이 버전 번호를 보여 주면 됩니다.
    - ComfyUI: 직접 켜 두세요(이 플러그인은 켜지 않습니다). 브라우저에서 `http://127.0.0.1:8188` 이 열리면 켜진 것입니다.
 5. **작업 폴더 만들기.** 탐색기에서 새 폴더(예: `건축사진작업`)를 만들고 고칠 사진의 **사본**을 넣습니다. 원본은 다른 곳에 따로 보관하세요. 사진은 JPG나 PNG를 권합니다(아이폰의 HEIC 형식은 확인하지 못했으니 JPG로 저장해서 쓰세요). 파일 이름 끝의 `.jpg` 가 안 보이면 탐색기 위쪽 메뉴의 "보기 → 표시 → 파일 확장명"을 켜세요.
-6. **그 폴더에서 Claude Code 열기.** 탐색기 위쪽 주소창을 클릭해 `powershell` 이라고 치고 Enter 하면 그 폴더에서 **새 터미널**이 열립니다(앞서 연 터미널 창은 닫아도 됩니다). 거기서 `claude` 를 입력합니다. 폴더를 믿겠느냐고 물으면, 방금 만든 폴더가 맞는지 확인하고 허용합니다. 플러그인은 이렇게 새로 연 Claude Code부터 적용됩니다.
-7. **말로 시키기.** 예: "외관.jpg를 석양 조명으로 바꿔줘. 층수·창·입구·간판은 그대로. Codex로 해줘." 사진 이름은 폴더에 있는 그대로 말하세요. 도구 이름을 말하지 않으면 Claude가 어떤 도구로 할지 먼저 묻습니다. 일부분만 고치려면 마스크 파일([6.3](#63-마스크-만들기))을 같은 폴더에 두고 "외관_마스크.png가 마스크야"라고 알려 주세요.
+6. **그 폴더에서 Claude Code 열기.** 탐색기 위쪽 주소창을 클릭해 `powershell` 이라고 치고 Enter 하면 그 폴더에서 **새 터미널**이 열립니다(앞서 연 터미널 창은 닫아도 됩니다). 거기서 `claude` 를 입력하고 Enter 를 누르면 Claude Code 화면이 열립니다. 폴더를 믿겠느냐고 물으면, 방금 만든 폴더가 맞는지 확인하고 허용합니다. 플러그인은 이렇게 새로 연 Claude Code부터 적용됩니다.
+7. **말로 시키기.** 방금 연 Claude Code 화면 맨 아래의 입력 칸에 말로 씁니다(Enter 로 보냅니다). 예: "외관.jpg를 석양 조명으로 바꿔줘. 층수·창·입구·간판은 그대로. Codex로 해줘." 사진 이름은 폴더에 있는 그대로 말하세요. 도구 이름을 말하지 않으면 Claude가 어떤 도구로 할지 먼저 묻습니다. 일부분만 고치려면 마스크 파일([6.3](#63-마스크-만들기))을 같은 폴더에 두고 "외관_마스크.png가 마스크야"라고 알려 주세요.
 8. **Claude의 질문에 답하기.** 질문이 두 종류 나옵니다.
    - **RenderBoss의 "한 번 확인"**: Claude가 "어떤 도구로, 대략 몇 분, 그림 도구 1회 실행"을 말합니다. 괜찮으면 "응, 진행해"라고 답합니다. 건물을 지키라고 했는데 마스크가 없으면 마스크를 권하는 질문이 먼저 나옵니다. 마스크를 만들기 어려우면 "마스크 없이 진행해, 눈으로 검수할게"라고 답해도 됩니다. 다만 그러면 건물 세부가 바뀔 수 있고 눈으로 확인해야 합니다.
    - **Claude Code 자체의 권한 질문**: 영어로 명령을 실행해도 되는지 묻는 화면이 여러 번 나올 수 있습니다. 내용을 읽고 괜찮으면 "Yes"를 고르세요. 이것은 플러그인이 아니라 Claude Code의 기본 안전장치입니다.
 
-   기다리는 시간은 이 PC에서 1회 측정한 값으로 ComfyUI 약 2분, Antigravity 약 3~6분, Codex 약 9~10분입니다. 중간에 멈추려면 Esc 키를 누르세요.
-9. **결과 확인.** 작업 폴더의 `outputs/renderboss/` 안에 `…_gpt.png`(최종 결과)와 `…_manifest.json`(검증 기록)이 생기고, Claude가 검수 결과를 알려 줍니다. 기록 파일은 우클릭 → "연결 프로그램" → 메모장으로 열 수 있습니다. 정상이면 `"errors": []`(비어 있음)이고 `"aspect_ratio_pass": true` 입니다. 그림의 가로세로 비율이 3%를 넘게 어긋난 경우(고정 비율만 지원하는 Antigravity에서 생길 수 있고, 1회 측정에서 약 5%였습니다)는 마스크 사용 여부에 따라 다릅니다.
+   기다리는 시간은 개발 PC에서 1회 측정한 값으로 ComfyUI 약 2분, Antigravity 약 3~6분, Codex 약 9~10분입니다. 중간에 멈추려면 Esc 키를 누르세요.
+9. **결과 확인.** 작업 폴더의 `outputs/renderboss/` 안에 `…_gpt.png`(최종 결과. 이름의 gpt는 옛 이름의 흔적이며 어떤 도구로 만들었든 이 파일입니다)와 `…_manifest.json`(검증 기록)이 생기고, Claude가 검수 결과를 알려 줍니다. 기록 파일은 우클릭 → "연결 프로그램" → 메모장으로 열 수 있습니다. 정상이면 `"errors": []`(비어 있음)이고 `"aspect_ratio_pass": true` 입니다. 그림의 가로세로 비율이 3%를 넘게 어긋난 경우(고정 비율만 지원하는 Antigravity에서 생길 수 있고, 1회 측정에서 약 5%였습니다)는 마스크 사용 여부에 따라 다릅니다.
    - **마스크 없이** 한 편집: 결과 파일은 남지만 `aspect_ratio_pass` 가 `false` 가 되고 `errors` 에 이유가 적히며 Claude가 문제로 알려 줍니다. 눈으로 보고 쓸지, 다시 할지 정하세요(다시 하면 `…_attempt2…` 파일이 새로 생깁니다).
-   - **마스크를 쓴** 편집: 결과·기록 파일이 **만들어지지 않고** 짧은 오류 한 줄(`Masked edit output aspect ratio differs from the primary image`)만 나옵니다. 아무것도 확정되지 않았으므로 같은 작업을 다른 그림 파일로 다시 마무리할 수 있습니다.
+   - **마스크를 쓴** 편집: 결과·기록 파일이 **만들어지지 않고**, 사용법 안내가 몇 줄 나온 뒤 마지막 줄에 오류 문구(`Masked edit output aspect ratio differs from the primary image`)가 나옵니다. 아무것도 확정되지 않았으므로 같은 작업을 다른 그림 파일로 다시 마무리할 수 있습니다.
 
 막히면 [13장 문제 해결](#13-문제-해결)을 보세요.
 
@@ -243,7 +258,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 | 작업 | 필요한 정보 |
 |---|---|
-| 편집 | 원본 사진 경로, **건드리면 안 되는 대상**(층수·창·입구·간판 등), **바꿀 것**, (선택) 마스크 |
+| 편집 | 원본 사진(작업 폴더에 있으면 파일 이름만 말해도 됩니다), **건드리면 안 되는 대상**(층수·창·입구·간판 등), **바꿀 것**, (선택) 마스크 |
 | 새 이미지 | 무엇을 그릴지, 비율(기본 16:9) |
 
 영상·CAD/BIM·3D 요청이면 이 플러그인을 쓰지 않고 알려 줍니다.
@@ -258,10 +273,14 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 크기가 다르거나 투명도 정보가 없으면 `Mask dimensions must match the primary image`, `Mask must be RGBA: transparent pixels are editable` 같은 오류로 거절됩니다.
 
+마스크를 만들기 어려우면 만들지 않아도 됩니다. 다만 건물 세부가 바뀔 수 있어 눈으로 확인해야 합니다([5장 8단계](#5-빠른-시작)).
+
 ### 6.4 단계별로 일어나는 일
 
+아래는 Claude가 알아서 실행하는 순서입니다. 사용자가 직접 명령을 입력할 일은 없고, 말로 시키고 "한 번 확인"에 답하면 됩니다.
+
 1. Claude가 `render_guard.py --prepare` 로 작업지시서(`…_job.json`, `…_prompt.txt`)를 만듭니다.
-2. Claude가 도구와 소요 시간·사용량을 말하고 **한 번 확인**합니다. 동의 전에는 그림 도구를 부르지 않습니다(`--prepare`, `--check`, `--finalize` 는 동의 없이 해도 됩니다).
+2. Claude가 도구와 소요 시간·사용량을 말하고 **한 번 확인**합니다. 절차서는 동의 전에 그림 도구를 부르지 않도록 정해 두었습니다. 스크립트(`--prepare`, `--check`, `--finalize`)는 그림 도구를 직접 부르지 않아 동의 없이 해도 됩니다. Claude가 실제 대화에서 이 순서를 지키는지는 실제 세션으로 확인하지 못했습니다([`generators.md`](skills/renderboss/generators.md)).
 3. 고른 도구가 그림을 그립니다.
    - Codex·Antigravity: [`generators.md`](skills/renderboss/generators.md)의 명령과 지시문 틀을 씁니다. 도구를 **새로 실행**하며, 이미 열려 있는 다른 대화창에는 보내지 않습니다.
    - ComfyUI: `comfy_connector.py --check` 로 연결을 확인합니다. 꺼져 있으면(연결 실패를 뜻하는 숫자 3으로 끝납니다) **자동으로 켜지 않고** 켜 달라고 안내합니다. 켜져 있고 동의했으면 `--run` 으로 올립니다(그래픽카드 메모리 약 22GB를 약 2분 씁니다). 기본 주소는 `http://127.0.0.1:8188` 입니다.
@@ -270,7 +289,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 ### 6.5 결과 파일 읽는 법
 
-`--prefix` 를 `library`, 첫 시도(`--attempt 1`)라면 `--out-dir`(기본 `outputs/renderboss`) 안에 이렇게 생깁니다.
+아래 이름은 예시이며 실제 이름은 Claude가 정합니다. `--prefix` 를 `library`, 첫 시도(`--attempt 1`)라면 `--out-dir`(기본 `outputs/renderboss`) 안에 이렇게 생깁니다.
 
 | 파일 | 무엇인가요 |
 |---|---|
@@ -281,7 +300,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 | `library_attempt1_manifest.json` | 검증 기록(크기, 비율 통과 여부, 마스크 적용 여부, `errors`) |
 | `_previews/…jpg` | 작게 줄인 미리보기 |
 
-같은 `--prefix` 와 `--attempt` 는 다시 쓸 수 없습니다(덮어쓰기 방지). 다시 하려면 `--attempt 2` 로 올리거나 이름을 바꿉니다.
+같은 `--prefix` 와 `--attempt` 는 다시 쓸 수 없습니다(덮어쓰기 방지). 다시 할 때는 Claude가 시도 번호를 하나 올려 새 파일(`…_attempt2…`)로 만듭니다(직접 하려면 `--attempt 2` 로 올리거나 이름을 바꿉니다).
 
 ## 7. 설정 방법
 
@@ -289,12 +308,12 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 | 설정 | 방법 | 기본값 |
 |---|---|---|
-| ComfyUI 주소 | `--comfy-url 주소` 또는 환경변수 `RENDERBOSS_COMFY_URL` | `http://127.0.0.1:8188` |
+| ComfyUI 주소 | `--comfy-url 주소` 또는 환경변수(윈도우가 기억해 두는 설정값) `RENDERBOSS_COMFY_URL` | `http://127.0.0.1:8188` |
 | 다른 PC의 ComfyUI | `--allow-remote` 를 직접 붙임 (아래 경고 참고) | 꺼짐(이 PC 주소만 허용) |
 | 결과 폴더 | `--out-dir 폴더` (명령을 실행한 폴더 기준) | `outputs/renderboss` |
-| 파일 이름 앞부분 | `--prefix 이름` (영문·숫자·`_`·`-` 만) | `render_guard` |
+| 파일 이름 앞부분 | `--prefix 이름` (영문·숫자·`_`·`-` 만, 첫 글자는 영문 또는 숫자) | `render_guard` |
 | 시도 번호 | `--attempt 숫자` (1 이상) | 1 |
-| 비율 | `--aspect-ratio` (`auto`, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9) | `auto` (새 그림은 16:9) |
+| 비율 | `--aspect-ratio` (`auto`, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9). 마스크 편집에서는 `auto` 로 두세요(원본과 다른 비율을 직접 정하면 결과는 저장되지만 `aspect_ratio_pass` 가 `false` 가 됩니다) | `auto` (새 그림은 16:9) |
 | 해상도 요청 | `--resolution` (`native`, `1K`, `2K`) | `2K` (보장하지 않음) |
 | 미리보기 | `--preview-max-edge`(128 이상), `--preview-quality`(20~95), `--no-preview` | 960, 72 |
 | ComfyUI 단계 수 | `--steps` (1~150) | 30 |
@@ -303,7 +322,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 | 무작위 값 고정 | `--seed` (0~4294967295) | 자동 |
 | Pillow 자동 설치 끄기 | `--init --no-install` | 켜짐 |
 
-환경변수 예 (PowerShell, **현재 창에서만** 적용):
+ComfyUI를 8188이 아닌 다른 번호(예: 8190)로 켠 경우에만 필요합니다. 환경변수 예 (PowerShell, **현재 창에서만** 적용되므로 같은 창에서 `claude` 를 실행해야 합니다):
 
 ```
 $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
@@ -326,7 +345,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 | `python scripts/render_guard.py --prepare --image "원본" [참조…] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir 폴더 --prefix 이름` | 편집용 작업지시서 만들기(편집은 `--locked-subject` 와 `--style` 또는 `--prompt` 필요) |
 | `python scripts/render_guard.py --prepare --prompt "…" --aspect-ratio 16:9 --out-dir 폴더 --prefix 이름` | 새 이미지용 작업지시서 만들기 |
 | `--prepare` 에 덧붙일 수 있는 설명 | `--edit-area "…"`(고칠 부분), `--keep-text "…"`(그대로 보여야 하는 간판 글자), `--extra "…"`(추가 요구), `--avoid "…"`(피할 것) |
-| `--prepare` 에 덧붙이는 `--size 가로x세로` | 정확한 픽셀 크기 요청(예: `2528x1696`). 만든 뒤 확인만 하며 보장하지 않습니다. 마스크 편집에서는 원본과 같은 크기여야 하고, `--aspect-ratio` 와 비율이 다르면 거절됩니다. |
+| `--prepare` 에 덧붙이는 `--size 가로x세로` | 정확한 픽셀 크기 요청(예: `2528x1696`). 만든 뒤 확인만 하며 보장하지 않습니다. 한쪽 변은 3840 이하, 가로·세로 모두 16의 배수, 긴 변이 짧은 변의 3배 이하, 전체 화소 655,360~8,294,400 이어야 하고, 만든 그림 크기가 다르면 그림은 저장되지만 `errors` 에 이유가 적히고 종료코드 2가 됩니다. 마스크 편집에서는 원본과 같은 크기여야 하고, `--aspect-ratio` 와 비율이 다르면 거절됩니다. |
 | `python scripts/render_guard.py --finalize --job "…_job.json" --output "받은_그림"` | 결과 검증·마스크 합성·기록 파일 만들기 |
 | `python scripts/render_guard.py --preview-only --image "그림"` | 미리보기만 만들기 |
 
@@ -342,7 +361,8 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 | 번호 | 뜻 |
 |---|---|
 | 0 | 성공 |
-| 2 | 입력이 잘못됐거나 검증에 걸림(짧은 오류문이 나옴). 마스크 없는 편집의 결과가 비율 검사에서 걸린 경우에는 파일이 남고 `errors` 에 이유가 기록되며, 마스크 편집에서 걸리면 파일이 만들어지지 않음 |
+| 1 | Pillow가 없거나 자동 설치에 실패해 멈춤(`Pillow is missing…` 안내). `--init` 을 실행하거나 `python -m pip install -r requirements.txt` 를 실행하세요 |
+| 2 | 입력이 잘못됐거나 검증에 걸림(오류문이 마지막 줄에 나옴). 마스크 없는 편집의 결과가 비율 검사에서 걸린 경우에는 파일이 남고 `errors` 에 이유가 기록되며, 마스크 편집에서 걸리면 파일이 만들어지지 않음 |
 | 3 | (`comfy_connector.py`) 지정한 주소의 ComfyUI에 연결할 수 없음 |
 
 `scripts/builtin_guard.py` 는 `render_guard.py` 가 쓰는 내부 모듈입니다(`--prepare`·`--verify`). 직접 실행할 필요는 없습니다.
@@ -353,7 +373,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 |---|---|
 | `claude plugin list` | 설치된 플러그인 목록 |
 | `claude plugin validate .` | 플러그인 꾸러미(매니페스트·스킬·에이전트) 검사 (저장소 폴더에서) |
-| `claude plugin update` / `disable` / `enable` / `uninstall` `sodam-renderboss` | [4.4](#4-다운로드와-설치) 참고 |
+| `claude plugin update` / `disable` / `enable` / `uninstall` `sodam-renderboss` | [4.4](#44-업데이트-끄기-제거) 참고 |
 
 ## 9. 작동 방법과 워크플로우
 
@@ -418,6 +438,8 @@ SoDam-RenderBoss/
   codex/             Codex판 (안내: codex/README.md)
   agy/               Antigravity판 (설치 프로그램 install.py, 플러그인 plugins/sodam-renderboss/)
   .agents/plugins/   marketplace.json   Codex판 마켓플레이스 (codex/ 안의 플러그인을 가리킴)
+  .github/workflows/ tests.yml          GitHub 자동 시험(CI)
+  .gitignore, .gitattributes            git 설정 파일
 ```
 
 Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `hooks/`)만 읽으므로, `codex/`·`agy/` 안의 파일은 Claude Code판에 섞여 들어가지 않습니다.
@@ -437,15 +459,16 @@ Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `ho
 
 | 데이터 | 어디로 가나요 | 어디에 남나요 | 알아둘 점 |
 |---|---|---|---|
-| 원본 사진 | 읽기만 합니다(수정·삭제 안 함) | 원본 위치 그대로 | 결과는 새 파일로만 저장하고 기존 파일을 덮어쓰지 않습니다. |
+| 원본 사진 | 읽기만 합니다(수정·삭제 안 함) | 원본 위치 그대로 | 원본 사진과 결과 파일은 덮어쓰지 않습니다(결과는 새 파일로만 저장). 작업지시서(`…_job.json`)만 `--prepare`·`--run` 중에 내용이 갱신됩니다. |
 | 사진·지시문 → Codex / Antigravity | 도구를 새로 실행해 작업 폴더의 사본을 보여 줌 | 각 도구의 내부 기록 폴더에 남을 수 있음 | 사용자 구독 사용량을 씁니다. 민감한 사진이면 알려 줍니다. |
 | 사진 → ComfyUI | 이 PC의 ComfyUI(`http://127.0.0.1:8188`)로만 | ComfyUI의 `input/renderboss/` 폴더에 무작위 이름으로 남음(삭제 기능 없음) | `--allow-remote` 를 직접 붙이지 않는 한 다른 PC로 나가지 않습니다. |
+| 사진 → 검수(Claude Code) | Claude가 원본과 결과를 눈으로 비교할 때 Claude Code가 사진 내용을 처리합니다 | Claude Code의 규칙을 따름(이 문서에서는 확인하지 않음) | 민감한 사진이면 쓰기 전에 생각해 주세요. 이 플러그인의 스크립트와 훅은 사진을 네트워크로 보내지 않습니다. |
 | 작업·기록 파일 | `--out-dir`(기본 `outputs/renderboss`) | 같은 폴더 | **이 PC의 폴더 경로가 적힙니다.** 남에게 보내기 전에 확인하세요. `outputs/` 는 git에 올리지 마세요(`.gitignore` 로 제외돼 있음). |
 | API 키 | 이 플러그인은 다루지 않음 | - | 이미지 생성 API 키를 읽거나 요구하지 않습니다. |
 | 훅 | 입력 문장의 앞부분을 글자 검사(메모리). 건축 문장으로 판단되면 지금 폴더가 플러그인 폴더인지만 읽기 전용으로 확인 | 남기지 않음 | 파일을 쓰거나 네트워크를 쓰지 않고 항상 정상 종료합니다. |
-| Pillow 설치 | 없을 때만 `pip` 로 사용자 폴더에 설치(인터넷) | 사용자 폴더 | `--no-install` 로 막을 수 있습니다. |
+| Pillow 설치 | `--init` 을 실행했는데 Pillow가 없을 때만 `pip` 로 사용자 폴더에 설치(인터넷). 다른 명령은 설치하지 않고 멈춥니다 | 사용자 폴더 | `--no-install` 로 막을 수 있습니다. |
 
-그 밖의 약속: ComfyUI를 켜거나 끄지 않고, 다른 사람의 대기열을 멈추는 명령(`/interrupt`)을 쓰지 않으며, 시간 초과 시 아직 **대기 중인 내 항목만** 취소합니다(이미 실행 중인 작업은 ComfyUI에서 계속 돌아가니 필요하면 ComfyUI에서 직접 멈추세요). 저장소 전체 이력(37개 커밋, 모든 원격 브랜치)을 검사해 비밀키·토큰·개인키·개인 이메일 주소가 없음을 확인했습니다(2026-12-09). 커밋에 남은 작성자·병합자 주소는 GitHub이 제공하는 noreply 주소 2종뿐입니다.
+그 밖의 약속: ComfyUI를 켜거나 끄지 않고, 다른 사람의 대기열을 멈추는 명령(`/interrupt`)을 쓰지 않으며, 시간 초과 시 아직 **대기 중인 내 항목만** 취소합니다(이미 실행 중인 작업은 ComfyUI에서 계속 돌아가니 필요하면 ComfyUI에서 직접 멈추세요). 저장소 전체 이력(2026-12-13 기준 115개 커밋)을 검사해 비밀키·토큰·개인키 패턴이 없음을 확인했습니다. 현재 저장소 파일에는 이메일 주소가 들어 있지 않습니다. 커밋 기록에 남은 작성자·병합자 주소는 GitHub이 제공하는 noreply 주소 3종과, 옛 이력(원본 프로젝트·옛 Codex 저장소 시절)에 남은 일반 이메일 주소 2개입니다.
 
 ## 12. 한계와 주의
 
@@ -458,7 +481,7 @@ Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `ho
 - 자동 안내는 이미지가 아닌 작업에도 가끔 뜰 수 있습니다(예: "AI를 활용한 건설 …"). 안내일 뿐이며 무시해도 됩니다.
 - 다른 사람이 쓰는 ComfyUI에서는 내 작업이 대기열 뒤에 섭니다. 시간 초과 시 아직 대기 중이면 **내 항목만** 취소하고, 이미 실행 중인 작업은 ComfyUI에서 계속 돌아갑니다. 다른 작업을 멈추는 명령은 쓰지 않습니다.
 - 작업 파일과 이미지 경로는 **이 PC에서 내가 만든 것만** 읽는다는 전제로 만들었습니다. 작업 파일 크기를 미리 제한하지 않아 아주 큰 파일은 메모리를 많이 쓸 수 있고, 경로가 네트워크 공유(`\\서버\…`)이면 그 서버에 접속이 일어날 수 있습니다. 남이 보낸 작업 파일이나 공유 경로는 열기 전에 확인하세요.
-- **아주 큰 사진:** 8,000×8,000(약 6천4백만 화소) 시험 그림으로 마스크 편집을 마무리할 때 메모리를 최대 약 1.6GB(1.55GiB) 쓰는 것을 측정했습니다(2026-12-09, 이 PC 1회 측정). 약 1억 7천9백만 화소(178,956,970)를 넘는 그림은 Pillow의 기본 안전 한계에 걸려 한 줄 오류문과 함께 거절되고, 결과 파일은 남지 않습니다(14,000×14,000으로 확인. 한계값은 Pillow 설정에 따라 달라질 수 있음).
+- **아주 큰 사진:** 8,000×8,000(약 6천4백만 화소) 시험 그림으로 마스크 편집을 마무리할 때 메모리를 최대 약 1.6GB(1.55GiB) 쓰는 것을 측정했습니다(2026-12-09, 개발 PC 1회 측정). 약 1억 7천9백만 화소(178,956,970)를 넘는 그림은 Pillow의 기본 안전 한계에 걸려 거절되고(명령 사용법 안내 뒤에 오류 한 줄), 결과 파일은 남지 않습니다(14,000×14,000으로 확인. 한계값은 Pillow 설정에 따라 달라질 수 있음). 약 8천9백만 화소(89,478,485)를 넘는 그림은 `DecompressionBombWarning` 이라는 경고가 보일 수 있지만 계속 진행됩니다(13,000×13,000의 미리보기 만들기로 확인).
 - **환경:** Windows 11에서만 시험했습니다. macOS·Linux, 22GB보다 작은 그래픽카드는 미확인입니다.
 - **도구 속도·품질:** [2장](#2-주요-기능) 표의 수치는 1회 측정(1회 관측)입니다. 도구 버전과 계정 상태에 따라 달라집니다.
 
@@ -478,21 +501,22 @@ Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `ho
 | 증상 | 원인과 해결 |
 |---|---|
 | `claude` 를 찾을 수 없다고 나옴 | Claude Code가 설치되지 않았거나, 설치 직후라 터미널이 아직 모릅니다. [4.1](#41-공식-다운로드-주소)의 공식 안내대로 설치하고, 터미널을 닫았다가 새로 여세요. |
+| `claude plugin install …` 가 오류로 끝남 | 인터넷 연결을 확인하고 같은 명령을 한 번 더 입력하세요. 그래도 안 되면 오류문 전체를 복사해 아래 GitHub 이슈에 올려 주세요(키·폴더 경로는 가리고). |
 | 설치는 됐는데 RenderBoss가 반응하지 않음 | 설치 뒤 **새로 연** Claude Code에서만 적용됩니다. `claude plugin list` 에서 `Status: ✔ enabled` 인지 확인하고, 그 폴더에서 `claude` 를 다시 여세요. 그래도 안 되면 "RenderBoss 절차로 이 사진을 고쳐줘"처럼 분명히 말해 보세요. |
-| 그림 도구(Codex·Antigravity)가 로그인·권한 문제로 실패 | 해당 도구를 터미널에서 직접 열어 로그인을 마친 뒤 다시 하세요. 이때 나오는 정확한 오류문은 이 문서에서 확인하지 못했습니다. |
-| `python` 을 찾을 수 없거나 스토어가 열림 | Python을 설치하거나(설치 화면의 "Add python.exe to PATH" 체크) `py -3` 로 바꿔 실행하세요. |
+| 그림 도구(Codex·Antigravity)가 로그인·권한 문제로 실패 | 해당 도구를 터미널에서 직접 열어 로그인을 마친 뒤 다시 하세요(Codex는 `codex login status` 로 로그인 상태를 봅니다). 이때 나오는 정확한 오류문은 이 문서에서 확인하지 못했습니다. |
+| `python` 을 찾을 수 없거나 스토어가 열림 | Python을 설치하거나([5장 3단계](#5-빠른-시작)의 방법) Claude에게 "python 대신 `py -3` 으로 실행해 줘"라고 말하세요. |
 | `Pillow is missing` | Claude에게 "Pillow 설치해 줘"라고 하세요. 개발자는 `--init` 을 실행하거나 `pip install -r requirements.txt` 를 실행합니다. |
-| "ComfyUI is not reachable" (연결 실패를 뜻하는 숫자 3으로 끝남) | ComfyUI가 꺼져 있거나 주소가 다릅니다. 켠 뒤 다시 하세요. 주소가 다르면 `--comfy-url` 또는 `RENDERBOSS_COMFY_URL`. |
+| "ComfyUI is not reachable" (연결 실패를 뜻하는 숫자 3으로 끝남) | ComfyUI가 꺼져 있거나 주소가 다릅니다. 켠 뒤(브라우저에서 `http://127.0.0.1:8188` 이 열리면 켜진 것) 다시 하세요. 주소가 다르면 Claude에게 ComfyUI 주소를 알려 주세요(개발자: `--comfy-url` 또는 `RENDERBOSS_COMFY_URL`). |
 | "No … found in ComfyUI" | 필요한 모델 또는 ComfyUI-GGUF 확장이 없습니다. [3장](#3-사전-준비물과-필요-프로그램) 파일을 확인하세요. |
-| "Timed out" | 오래 걸렸습니다. 이미 실행 중이면 ComfyUI에서 계속됩니다. `--timeout` 을 늘리세요. |
-| "already exists" / "use a new --attempt" | 같은 `--prefix`·`--attempt` 는 다시 못 씁니다(덮어쓰기 방지). 이름을 바꾸거나 `--attempt 2`. |
+| "Timed out" | 오래 걸렸습니다. 이미 실행 중이면 ComfyUI에서 계속됩니다. Claude에게 "기다리는 시간을 늘려서 다시 해 줘"라고 하세요(개발자: `--timeout`). |
+| "already exists" / "use a new --attempt" | 같은 `--prefix`·`--attempt` 는 다시 못 씁니다(덮어쓰기 방지). Claude에게 "다시 해 줘"라고 하면 새 시도 번호로 만듭니다(개발자: 이름을 바꾸거나 `--attempt 2`). |
 | "Masked edit output aspect ratio differs from the primary image" | 마스크 편집의 결과 비율이 원본과 3%를 넘게 어긋났습니다. 결과·기록 파일은 만들어지지 않습니다. 다시 시도하세요(Antigravity는 고정 비율이라 걸릴 수 있습니다). |
 | "does not match the requested proportions … nothing was saved" | ComfyUI가 요청한 작업 크기와 다른 비율의 그림을 돌려줬습니다. 아무것도 저장되지 않았으니 다시 하세요(ComfyUI에서만 나옵니다). |
 | `Mask must be RGBA …` / `Mask dimensions must match …` | 마스크를 투명도가 있는 PNG로, 원본과 같은 크기로 다시 만드세요. |
 | `Image size (… pixels) exceeds limit of 178956970 pixels` (끝에 "decompression bomb" 문구) | 사진이 너무 큽니다(약 1억 7천9백만 화소 초과). 크기를 줄인 사본으로 다시 하세요. 결과 파일은 만들어지지 않습니다. |
-| `--prefix must contain only letters, digits, underscores, or hyphens` | 파일 이름 앞부분에는 영문·숫자·`_`·`-` 만 쓰세요(한글·공백·`\`·`/` 불가). |
+| `--prefix must contain only letters, digits, underscores, or hyphens` | 파일 이름 앞부분에는 영문·숫자·`_`·`-` 만 쓰세요(한글·공백·`\`·`/` 불가, 첫 글자는 영문 또는 숫자). |
 | "Only this PC (127.0.0.1 / localhost) is allowed" | 다른 PC 주소가 거절된 것입니다. 정말 필요하면 [7장](#7-설정-방법)의 `--allow-remote` 경고를 읽고 직접 붙이세요. |
-| 안내 한 줄이 안 뜨거나 오류 한 줄이 보임 | Node.js가 없거나 플러그인 폴더 안에서 작업 중일 수 있습니다. 작업에는 영향이 없습니다. |
+| 안내 한 줄이 안 뜨거나 훅 오류 알림이 보임 | Node.js가 없거나 플러그인 폴더 안에서 작업 중일 수 있습니다(터미널에 `node --version` 을 입력해 버전이 나오지 않으면 Node.js가 없는 것이며, [4.1](#41-공식-다운로드-주소)에서 설치합니다). 작업에는 영향이 없습니다. |
 | 안내가 건축이 아닌 작업에도 뜸 | 정상입니다(안내일 뿐). 계속 거슬리면 `claude plugin disable sodam-renderboss`. |
 | 결과가 마음에 안 듦 | Claude에게 다시 해 달라고 하세요. 새 시도로 이어집니다(`--attempt` 증가). |
 | 마스크 없이 돌렸더니 건물 세부(창·기둥)가 바뀜 | 마스크 없는 편집은 건물 형태 보존을 코드가 보장하지 못하는 방식입니다([12장](#12-한계와-주의)). 바꿀 곳만 투명한 마스크([6.3](#63-마스크-만들기))를 만들어 다시 하세요. |
@@ -521,7 +545,7 @@ claude plugin validate .
 | 실서버 시험 | ComfyUI는 2026-11-20·21(0.1.0 이전 코드)에 실제 그림 생성을 통과했습니다. 0.1.1 이후는 모델 없는 서버로 연결 구간만 확인했고 **실제 생성은 미확인**입니다. Codex·Antigravity는 2026-12-02에 1회씩 실제로 돌려 측정했습니다. 이번 문서 작성 중에는 모델을 호출하지 않았습니다(미실행). 아직 확인되지 않은 항목은 [`generators.md`](skills/renderboss/generators.md)의 "무엇이 확인되지 않았나"에 있습니다. |
 | 시험이 문서를 지킴 | 일부 시험이 README의 핵심 문구(설치 명령, 오류문, 기본값 등)를 검사합니다. README를 고치면 시험이 실패할 수 있으니 고친 뒤 시험을 다시 돌리세요. |
 
-**배포(현재 방식):** 작업 브랜치 → Pull Request → `main` 병합. 사용자는 `main` 기준으로 설치합니다. 버전을 올릴 때는 `.claude-plugin/plugin.json` 과 `marketplace.json` 의 버전을 **같은 번호**로 바꿉니다(시험이 확인). 사용자는 `claude plugin update sodam-renderboss` 로 받습니다. git 태그와 GitHub 릴리스는 2026-12-09에 `v0.1.4`, 2026-12-11에 `v0.2.0`을 만들었습니다(그 전에는 없었습니다). 버전 번호를 올릴 때마다 같은 번호의 태그·릴리스를 함께 만들어 최신으로 유지합니다.
+**배포(현재 방식):** 작업 브랜치 → Pull Request → `main` 병합. 사용자는 `main` 기준으로 설치합니다. 버전을 올릴 때는 `.claude-plugin/plugin.json` 과 `marketplace.json` 의 버전을 **같은 번호**로 바꿉니다(시험이 확인). 사용자는 `claude plugin update sodam-renderboss` 로 받습니다. git 태그와 GitHub 릴리스는 2026-12-09에 `v0.1.4`, 2026-12-11에 `v0.2.0`, 2026-12-12에 `v0.2.1`을 만들었습니다(그 전에는 없었습니다). 버전 번호를 올릴 때마다 같은 번호의 태그·릴리스를 함께 만들어 최신으로 유지합니다.
 
 **HTML 문서 다시 만들기:** `README.html`, `README.en.html` 은 Markdown에서 Pandoc으로 만든 파일입니다. `.md` 를 고친 뒤 저장소 폴더에서 다시 만드세요.
 
@@ -542,6 +566,7 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 - 새 사용자가 처음 `render_guard.py --init` 을 실행하면 Pillow는 설치되는데 같은 실행에서 찾지 못해 파이썬 오류 문구로 끝나던 문제를 고쳤습니다(두 번째 실행부터는 정상이었습니다). 이제 설치한 바로 그 실행에서 이어서 쓰입니다. 자동 설치가 실패하면 파이썬 오류 대신 한 줄 안내(`python -m pip install -r requirements.txt`)만 나옵니다. 세 판 모두 같은 수정입니다.
 - 같은 작업 이름으로 `--prepare` 가 동시에 두 번 돌면 둘 다 성공하고 서로의 지시문을 덮어쓰던 문제(0.1.4부터 있었음)를 고쳤습니다. 이제 한 쪽만 성공하고 다른 쪽은 "이미 있음"으로 멈춥니다. `--verify` 의 결과 파일도 같은 방식으로 지키고, 그 자리에 끊어진 바로가기(링크)가 있어도 따라 쓰지 않고 거절합니다.
 - 자동 시험(CI)에 "Pillow가 없는 환경" 확인 단계를 더했습니다(PR #16). 새 시험 9개씩이 루트와 `codex/`에 들어가 루트 168 · `codex/` 92 · `agy/` 36개가 되었습니다.
+- 그 밖에 v0.2.0 뒤로 들어온 것: Windows에서 받은 사본의 줄바꿈과 Antigravity 설치 점검 수정(PR #12·#13), GitHub 자동 시험(CI) 추가(PR #14), Codex판 시험의 코드 경고 제거와 세 판 설치 확인법 문서(PR #15).
 - Codex판을 이 버전으로 갱신한 PC에서는 플러그인 폴더 내용이 달라져 기존 훅 승인이 철회되므로, Codex 안내 훅을 한 번 다시 승인해야 합니다. 갱신하지 않은 PC는 영향이 없습니다.
 
 </details>
@@ -625,7 +650,7 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 <details>
 <summary>내 사진이 인터넷으로 나가나요?</summary>
 
-ComfyUI만 쓰면 사진은 이 PC 안(`127.0.0.1`)에서만 오갑니다. Codex·Antigravity를 고르면 그 도구가 사진을 처리하므로 그 도구의 규칙을 따릅니다. 훅과 검증 스크립트는 사진을 네트워크로 보내지 않습니다.
+ComfyUI로 그림을 그리는 동안 사진은 이 PC 안(`127.0.0.1` 은 "내 컴퓨터 자신"을 뜻하는 주소입니다)에서만 오갑니다. 다만 Claude가 사진을 눈으로 보고 검수할 때는 Claude Code(Anthropic)가 사진 내용을 처리합니다. Codex·Antigravity를 고르면 그 도구도 사진을 처리하므로 그 도구의 규칙을 따릅니다. 훅과 검증 스크립트는 사진을 네트워크로 보내지 않습니다.
 
 </details>
 
@@ -695,7 +720,7 @@ ComfyUI만 쓰면 사진은 이 PC 안(`127.0.0.1`)에서만 오갑니다. Codex
 <details>
 <summary>업데이트와 제거는 어떻게 하나요?</summary>
 
-[4.4](#4-다운로드와-설치) 표의 명령을 쓰세요.
+[4.4](#44-업데이트-끄기-제거) 표의 명령을 쓰세요.
 
 </details>
 
@@ -732,7 +757,7 @@ ComfyUI만 쓰면 사진은 이 PC 안(`127.0.0.1`)에서만 오갑니다. Codex
 
 ### 17.3 외부 자료와 상업적 이용 (구분해서 보세요)
 
-이 저장소에는 외부 이미지·폰트·모델·데이터가 **들어 있지 않습니다.** 저장소가 추적하는 파일의 확장자를 확인한 결과 이미지·폰트·아이콘·영상·음원·데이터 파일이 하나도 없습니다(2026-12-09). 아래는 따로 설치하거나 내려받는 것들입니다. 자세한 고지는 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 에 있습니다.
+이 저장소에는 외부 이미지·폰트·모델·데이터가 **들어 있지 않습니다.** 저장소가 추적하는 파일의 확장자를 확인한 결과 이미지·폰트·아이콘·영상·음원·데이터 파일이 하나도 없습니다(2026-12-13 다시 확인). 아래는 따로 설치하거나 내려받는 것들입니다. 자세한 고지는 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 에 있습니다.
 
 | 구성요소 | 라이선스(확인 방법) | 상업적 이용 메모 |
 |---|---|---|
@@ -742,14 +767,14 @@ ComfyUI만 쓰면 사진은 이 PC 안(`127.0.0.1`)에서만 오갑니다. Codex
 | ComfyUI-GGUF (확장) | Apache-2.0 (GitHub 표시로 확인) | 확인 필요 시 원문 참조 |
 | Codex CLI | Apache-2.0 (GitHub 표시로 확인) | **서비스 이용약관과 구독 조건은 별개**입니다 |
 | Antigravity, Claude Code | 각 서비스 약관 (미확인) | 약관의 상업 이용 조건을 직접 확인하세요 |
-| 모델 파일(Qwen-Image 계열, GGUF 변환본, 글자 해석·VAE) | 각 저장소 카드가 `apache-2.0` 로 표시 (Hugging Face 공식 API, 2026-12-09) | 카드 표시일 뿐 약관 전문은 사용 전 직접 확인하세요 |
+| 모델 파일(Qwen-Image 계열, GGUF 변환본, 글자 해석·VAE) | 각 저장소 카드가 `apache-2.0` 로 표시 (Hugging Face 공식 API, 2026-12-09 확인 · 2026-12-13 다시 확인) | 카드 표시일 뿐 약관 전문은 사용 전 직접 확인하세요 |
 | Python, Node.js (별도 설치) | 각 공식 배포처 확인 | |
 
 - **이 플러그인의 라이선스만으로 전체 구성요소의 상업적 이용이 허용된다고 볼 수 없습니다.** 프로그램·모델·서비스·사진·결과물은 각각 따로 확인해야 합니다.
 - **입력 사진과 결과물:** 사진의 저작권·초상권·개인정보, 사진 속 건축물과 설계도서의 저작권(건축물과 설계도서도 저작물로 보호될 수 있습니다)은 이 라이선스에 포함되지 않습니다. 남의 사진·건축물·설계도를 쓸 때는 권리자의 허락 여부를 확인하세요.
 - **AI가 만든 그림·코드·문서의 저작권:** 인정 범위와 사람이 한 기여의 기준은 나라마다 다르고 불확실합니다. 이 문서는 어떤 결과물의 저작권도 보장하지 않습니다. 이 저장소에는 AI의 도움을 받아 쓴 코드와 문서가 들어 있을 수 있고, 그림 도구가 만든 결과물을 공개·판매·납품하기 전에는 **저작권과 출처, 상업적 이용 가능 여부, 기존 저작물과 비슷해 침해로 볼 수 있는지**를 사용자가 직접 확인해야 합니다.
 - **요금제·사용량·모델 정책:** 이 플러그인은 API 키를 쓰지 않지만, Claude Code·Codex·Antigravity는 각자의 계정과 구독 한도, 이용 정책을 따릅니다. 허용되는 용도와 상업 이용 조건, 모델 사용 정책은 각 서비스의 최신 약관에서 직접 확인하세요.
-- **사용하는 외부 패키지:** Python은 Pillow 1개뿐이고(`requirements.txt`), Node.js 쪽은 내장 기능만 씁니다. 설치 과정에서 npm·pip를 부르는 단계는 없습니다(소스 확인, 2026-12-09). 전용 라이선스 점검 도구는 전역 설치를 하지 않아 쓰지 않았고, Pillow는 설치된 패키지의 메타데이터로 확인했습니다.
+- **사용하는 외부 패키지:** Python은 Pillow 1개뿐이고(`requirements.txt`), Node.js 쪽은 내장 기능만 씁니다. 플러그인을 설치할 때는 npm·pip를 부르지 않습니다. 다만 Pillow가 없는 PC에서 `--init` 을 실행하면(`--no-install` 을 붙이지 않은 경우) `pip` 로 Pillow를 사용자 폴더에 설치합니다(소스 확인, 2026-12-13). 전용 라이선스 점검 도구는 전역 설치를 하지 않아 쓰지 않았고, Pillow는 설치된 패키지의 메타데이터로 확인했습니다.
 - **예시 데이터:** 이 저장소에는 샘플 사진·계정·고객 자료가 없습니다. 문서의 폴더·파일 이름(건축사진작업, 외관.jpg, library 등)과 시험 코드의 사설망 주소는 가짜 예시입니다. 이슈·PR·스크린샷에 남의 사진, 고객 자료, 폴더 경로가 든 작업 파일을 올리지 마세요.
 - **개인정보:** 이 플러그인은 서버가 없고 개인정보를 수집하지 않습니다. 사진 속 사람·번호판·사생활 정보를 어떤 도구에 넘길지는 사용자 책임이며, 개인정보 보호법 등 관련 법령은 국가법령정보센터(https://www.law.go.kr)의 원문을 확인하세요.
 - **상표·이름:** "SoDam", "RenderBoss" 이름의 상표 등록·조사 여부는 **미확인**입니다. 이 문서에 나오는 Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP 등의 이름은 각 소유자의 상표이며 설명을 위해서만 썼습니다. 이 프로젝트는 그 소유자들과 제휴·후원·보증 관계가 없습니다.
