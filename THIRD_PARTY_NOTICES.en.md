@@ -2,7 +2,7 @@
 
 [한국어](THIRD_PARTY_NOTICES.md) · [README](README.en.md)
 
-*For reference only; no legal effect is guaranteed. Legal review is recommended before public or commercial distribution.* All check dates are **2026-12-09**. "Checked" here means the license label shown on that day was read; it is not a legal interpretation of the full terms.
+*For reference only; no legal effect is guaranteed. Legal review is recommended before public or commercial distribution.* All check dates are **2026-12-09**. On **2026-12-13** the Pillow metadata of the installed package and the license labels on GitHub and Hugging Face were checked again; nothing had changed. "Checked" here means the license label shown on that day was read; it is not a legal interpretation of the full terms.
 
 ## 1. At a glance
 
