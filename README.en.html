@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.html">한국어</a> · <a href="README.html">Korean HTML</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.</strong> The plugin does not handle any image-generation API key.</p>
 <blockquote>
-<p>Status: <strong>0.2.1</strong> (this document is current as of 2026-12-12). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
+<p>Status: <strong>0.2.1</strong> (this document is current as of 2026-12-13). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
 </blockquote>
 <p><strong>Three editions — pick the one for the AI tool you use.</strong></p>
 <table>
@@ -101,7 +101,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tr>
 <td data-label="Edition">Claude Code edition</td>
 <td data-label="Location">repository root (this document)</td>
-<td data-label="Install"><code>claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss</code> (<a href="#4-download-and-installation">chapter 4</a>)</td>
+<td data-label="Install"><code>claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss</code> (<a href="#4-download-and-install">chapter 4</a>)</td>
 <td data-label="Who draws the picture">the tool you choose (Codex, Antigravity, ComfyUI)</td>
 </tr>
 <tr>
@@ -118,6 +118,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 </tbody>
 </table>
+<p>If you use Claude Code, pick the Claude Code edition; if you only use Codex, the Codex edition; if you only use Antigravity, the Antigravity edition. Chapters 3 to 7 of this document are written for the <strong>Claude Code edition</strong>; for the other two, follow the guide linked in the table. How to download the repository for the Antigravity edition is in the first step of the <a href="agy/README.en.md">Antigravity edition guide</a>.</p>
 <p>The three editions share the same checking code. Files that must be identical are compared by a test (<code>tests/test_edition_drift.py</code>); files that differ on purpose (wording, default folders) are pinned by fingerprint, so the test speaks up when only one side changes. The Codex edition was moved here, with its history, from the separate repository <code>sodam-ai/SoDam-RenderBoss-Codex</code>. If you registered that repository in Codex, follow the move steps in the <a href="codex/README.en.md">Codex edition guide</a>.</p>
 <h2 id="table-of-contents">Table of contents</h2>
 <ol type="1">
@@ -215,6 +216,50 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <td data-label="Term">Exit code</td>
 <td data-label="Plain explanation">A number a command leaves when it ends. 0 means success; anything else means there was a problem.</td>
 </tr>
+<tr>
+<td data-label="Term">Proportions (aspect ratio)</td>
+<td data-label="Plain explanation">The ratio of a picture's width to its height (for example 16:9). If the original and the result differ by more than 3 %, the check flags it as a problem.</td>
+</tr>
+<tr>
+<td data-label="Term">Pixel</td>
+<td data-label="Plain explanation">One very small dot that a picture is made of.</td>
+</tr>
+<tr>
+<td data-label="Term">Compositing</td>
+<td data-label="Plain explanation">Laying two pictures over each other to make one. Here it means putting the original picture's dots back outside the mask.</td>
+</tr>
+<tr>
+<td data-label="Term">Repository</td>
+<td data-label="Plain explanation">A folder of program files kept on GitHub.</td>
+</tr>
+<tr>
+<td data-label="Term">Marketplace</td>
+<td data-label="Plain explanation">A list (a shop) from which plugins are downloaded.</td>
+</tr>
+<tr>
+<td data-label="Term">Session</td>
+<td data-label="Plain explanation">One working window in which you open Claude Code and start a conversation. A plugin takes effect from a session opened after installing it.</td>
+</tr>
+<tr>
+<td data-label="Term">Environment variable</td>
+<td data-label="Plain explanation">A named setting that Windows remembers.</td>
+</tr>
+<tr>
+<td data-label="Term">Script</td>
+<td data-label="Plain explanation">A small program file (<code>.py</code>) that this plugin uses.</td>
+</tr>
+<tr>
+<td data-label="Term">Pillow</td>
+<td data-label="Plain explanation">A part that lets Python read and save picture files.</td>
+</tr>
+<tr>
+<td data-label="Term">Reference image</td>
+<td data-label="Plain explanation">A helper photo you show besides the original, meaning "in this kind of mood".</td>
+</tr>
+<tr>
+<td data-label="Term">Codex · Antigravity</td>
+<td data-label="Plain explanation">AI programs made by OpenAI and Google. In this plugin they can take the role of drawing the picture (each needs its own account).</td>
+</tr>
 </tbody>
 </table>
 <h3 id="status-at-a-glance">Status at a glance</h3>
@@ -236,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 168 · <code>codex/</code> 92 · <code>agy/</code> 36, 0 failures (2026-12-12, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10 and 3.12 on this PC, all three versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 168 · <code>codex/</code> 92 · <code>agy/</code> 36, 0 failures (2026-12-12, a fresh copy from GitHub on Python 3.10 · 3.12 · 3.14). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10 and 3.12 on the development PC, all three versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -267,7 +312,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Feature">Edit existing building images</td>
-<td data-label="Description">Change lighting, materials, sky and so on. Up to 2 reference images besides the original (a limit confirmed in the code when using ComfyUI) and a mask are supported.</td>
+<td data-label="Description">Change lighting, materials, sky and so on. Up to 2 reference images besides the original (a limit that applies when using ComfyUI) and a mask are supported.</td>
 </tr>
 <tr>
 <td data-label="Feature">Original protection</td>
@@ -345,7 +390,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tr>
 <td data-label="Type">Required</td>
 <td data-label="What you need">Python 3 + Pillow (<code>requirements.txt</code>: Pillow 10 or newer, below 13)</td>
-<td data-label="Why">The scripts that measure size, composite masks and write records use them. With the python.org installer, tick "Add python.exe to PATH" on the first screen (otherwise the terminal cannot find <code>python</code>). The automated tests passed on Python 3.12, 3.13 and 3.14 (with a Pillow inside the required range), and on 3.10 with Pillow 9.5.0, which is outside the required range (3.11 is untested). The ComfyUI connection script uses a feature available from Python 3.10 (<code>zip(strict=True)</code>), so use <strong>Python 3.10 or newer</strong>. 3.9 and older were not tested.</td>
+<td data-label="Why">The scripts that measure size, composite masks and write records use them. When you use the python.org installer file (Windows installer), tick "Add python.exe to PATH" on the first screen (otherwise the terminal may not find <code>python</code>; steps are in <a href="#5-quick-start">step 3 of chapter 5</a>). The GitHub automated tests passed on Python 3.10, 3.12 and 3.14 (with Pillow installed from <code>requirements.txt</code>); on the development PC they passed on 3.12, 3.13, 3.14, and on 3.10 with Pillow 9.5.0, which is outside the required range. <strong>3.11 and 3.15 were not tested</strong> (for 3.15, only the existence of a Pillow 12.3.0 install file was checked, on 2026-12-13). The ComfyUI connection script uses a feature available from Python 3.10 (<code>zip(strict=True)</code>), so use <strong>Python 3.10 or newer</strong>. 3.9 and older were not tested.</td>
 <td data-label="If missing">The script stops with "Pillow is missing". When that happens, tell Claude "install Pillow" (<code>--init</code> installs it into your user folder; it needs internet; to avoid installing, use <code>--init --no-install</code>).</td>
 <td data-label="Cost">Free</td>
 </tr>
@@ -353,20 +398,20 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <td data-label="Type">Recommended</td>
 <td data-label="What you need">Node.js (tested with v26.7.0; the minimum version is unknown)</td>
 <td data-label="Why">Used by the hook that adds a hint line to architectural image requests.</td>
-<td data-label="If missing">Your work is not blocked; the hint is missing or one error line appears.</td>
+<td data-label="If missing">Your work is not blocked; the hint is missing, or a hook error notice may appear.</td>
 <td data-label="Cost">Free</td>
 </tr>
 <tr>
 <td data-label="Type">Optional (at least one drawing tool)</td>
 <td data-label="What you need">Codex CLI</td>
-<td data-label="Why">A drawing tool. Install it and sign in (follow the official address in <a href="#41-official-download-addresses">4.1</a>). If <code>codex --version</code> in a terminal prints a version number, it is installed (<code>codex-cli 0.174.0</code> was seen on this PC). How to check the sign-in state was not confirmed.</td>
+<td data-label="Why">A drawing tool. Install it (official address in <a href="#41-official-download-addresses">4.1</a>), then sign in with <code>codex login</code> in a terminal. If <code>codex --version</code> prints a version number, it is installed; if <code>codex login status</code> prints a line starting with <code>Logged in</code>, you are signed in (checked with <code>codex-cli 0.177.3</code> on the development PC, 2026-12-13).</td>
 <td data-label="If missing">You cannot use this tool.</td>
 <td data-label="Cost">Uses your own account and subscription quota.</td>
 </tr>
 <tr>
 <td data-label="Type">Optional (at least one drawing tool)</td>
 <td data-label="What you need">Antigravity CLI (<code>agy</code>)</td>
-<td data-label="Why">A drawing tool. Install the command-line tool <code>agy</code> and sign in. Where to get <code>agy</code> and how to check the sign-in are not in this repository's documents, so check Antigravity's official guide. If <code>agy --version</code> in a terminal prints a version number, it is installed (<code>1.5.26</code> was seen on this PC).</td>
+<td data-label="Why">A drawing tool. Install the command-line tool <code>agy</code> and sign in. Where to get <code>agy</code> and how to check the sign-in are not in this repository's documents, so check Antigravity's official guide. If <code>agy --version</code> in a terminal prints a version number, it is installed (<code>1.5.30</code> was seen on the development PC on 2026-12-13).</td>
 <td data-label="If missing">You cannot use this tool.</td>
 <td data-label="Cost">Uses your own account and subscription quota.</td>
 </tr>
@@ -424,13 +469,13 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tbody>
 </table>
 <ul>
-<li>Why the same file shows different numbers: Hugging Face counts 1 GB as 1 billion bytes, while Windows File Explorer counts about 1.07 billion bytes as 1 GB. The byte values were checked with the Hugging Face official API on 2026-12-09.</li>
+<li>Why the same file shows different numbers: Hugging Face counts 1 GB as 1 billion bytes, while Windows File Explorer counts about 1.07 billion bytes as 1 GB. The byte values were checked with the Hugging Face official API on 2026-12-09 and checked again on 2026-12-13.</li>
 <li>Disk: if you use both editing and generation, the four files total about 45.5 GB by Hugging Face's count and about 42.4 GB by File Explorer's. Using only editing or only generation is about 27.6 GB and about 25.7 GB. Real installed folder sizes were not measured.</li>
 <li>Graphics card: about 22 GB of memory was used on the development PC (RTX 4090). Smaller cards are <strong>untested</strong>.</li>
 </ul>
 <h2 id="4-download-and-install">4. Download and install</h2>
 <h3 id="41-official-download-addresses">4.1 Official download addresses</h3>
-<p>These addresses were checked to open on 2026-12-09. Follow each official guide to install.</p>
+<p>These addresses were checked to open on 2026-12-13. Follow each official guide to install.</p>
 <table>
 <thead>
 <tr>
@@ -445,7 +490,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="What">Python</td>
-<td data-label="Address"><a href="https://www.python.org/downloads/">https://www.python.org/downloads/</a></td>
+<td data-label="Address"><a href="https://www.python.org/downloads/windows/">https://www.python.org/downloads/windows/</a> (for Windows; you can pick the tested 3.14. Steps are in <a href="#5-quick-start">step 3 of chapter 5</a>)</td>
 </tr>
 <tr>
 <td data-label="What">Node.js</td>
@@ -468,11 +513,11 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <td data-label="Address"><a href="https://github.com/city96/ComfyUI-GGUF">https://github.com/city96/ComfyUI-GGUF</a></td>
 </tr>
 <tr>
-<td data-label="What">Edit model (original)</td>
+<td data-label="What">Edit model (original; for reference, no need to download)</td>
 <td data-label="Address"><a href="https://huggingface.co/Qwen/Qwen-Image-Edit-2511">https://huggingface.co/Qwen/Qwen-Image-Edit-2511</a></td>
 </tr>
 <tr>
-<td data-label="What">Generation model (original)</td>
+<td data-label="What">Generation model (original; for reference, no need to download)</td>
 <td data-label="Address"><a href="https://huggingface.co/Qwen/Qwen-Image-2512">https://huggingface.co/Qwen/Qwen-Image-2512</a></td>
 </tr>
 <tr>
@@ -494,28 +539,29 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tbody>
 </table>
 <h3 id="42-install-the-plugin">4.2 Install the plugin</h3>
-<p>The repository is public, so you can get it without signing in to GitHub (access to the repository without credentials was confirmed). In a terminal (PowerShell etc.):</p>
+<p>The repository is public, so you can get it without signing in to GitHub (access to the repository without credentials was confirmed). Paste the line below into a terminal (see <a href="#5-quick-start">step 1 of chapter 5</a> for how to open one) and press Enter. If you see <code>Successfully installed</code>, it is installed.</p>
 <pre><code>claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss</code></pre>
-<p>To do it inside Claude Code, enter these two lines one after the other:</p>
+<p>This is another way for when the terminal command does not work. Type <code>claude</code> in a terminal to open Claude Code, then enter these two lines inside it, one at a time, pressing Enter after each:</p>
 <pre><code>/plugin marketplace add sodam-ai/SoDam-RenderBoss
 /plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <p>What was checked: the terminal commands were all actually run (install, list, disable, enable, update, uninstall) against a temporary settings folder on 2026-12-09. The slash form (<code>/plugin …</code>) could not be run directly while this document was written (unconfirmed).</p>
-<p><strong>[Developer / admin]</strong> To install from a local folder after downloading the repository (<code>&lt;repository folder&gt;</code> is the folder you downloaded):</p>
+<p><strong>[Developer / admin]</strong> To install from a local folder after downloading the repository (<code>&lt;repository folder&gt;</code> is the folder you downloaded; get it with <code>git clone</code> or the ZIP download on the GitHub page):</p>
 <pre><code>claude plugin marketplace add &quot;&lt;repository folder&gt;&quot;
 claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
-<p>Then open a <strong>new session</strong>.</p>
+<p>Then close any Claude Code that is open and <strong>open it again</strong> (a new session; see <a href="#5-quick-start">step 6 of chapter 5</a> for how). Windows that were already open are not affected.</p>
 <h3 id="43-check-that-it-is-installed">4.3 Check that it is installed</h3>
 <ol type="1">
 <li>Run <code>claude plugin list</code> in a terminal. If <code>sodam-renderboss</code> appears in the list, it is installed.</li>
 <li><strong>[Developer / admin]</strong> Script check: in the repository (or installed plugin) folder run <code>python scripts/render_guard.py --init</code>. When all is well it prints <code>"ok": true</code>, <code>"pillow_available": true</code> and <code>"api_key_required": false</code>. Note: <strong>if Pillow is missing it installs it into your user folder automatically</strong> (add <code>--no-install</code> to prevent that).</li>
 <li>In a new session, ask something like "Change this building exterior photo to sunset lighting". If Claude says it will write a job sheet or asks which drawing tool to use, i.e. it follows the steps in <a href="#64-what-happens-step-by-step">6.4</a>, it is connected.</li>
 </ol>
-<p><strong>How to check the other two editions</strong> (both only read; nothing is changed).</p>
+<p><strong>[Developer / admin]</strong> Ordinary users can skip this. <strong>How to check the other two editions</strong> (both only read; nothing is changed).</p>
 <ul>
 <li><strong>Codex edition:</strong> run <code>codex plugin list</code> in a terminal and check that <code>architectural-render-guard@architectural-render-guard</code> shows <code>installed, enabled</code>. To see whether the approval of the guidance hook is still valid, run <code>python codex/scripts/check_hook_trust.py</code> (Python 3.11 or newer) in the folder where you downloaded the repository. <code>TRUSTED</code> (exit code 0) means it is valid; <code>WITHDRAWN</code> (exit code 1) means the approval has probably been withdrawn. If Codex changes its fingerprint rule in the future, WITHDRAWN can appear even though the hook still works, so first check in a new Codex session whether the guidance is really added, and approve the hook again only if it is not. If the settings folder Codex uses differs from the default (the <code>CODEX_HOME</code> environment variable, otherwise <code>~/.codex</code>), add <code>--codex-home &lt;that folder&gt;</code>. How to approve the hook again is in section 3-2 of the <a href="codex/README.md">Codex edition guide</a>.</li>
 <li><strong>Antigravity edition:</strong> run <code>agy plugin validate "&lt;your project folder&gt;/.agents/plugins/sodam-renderboss" --strict</code>. If it passes (exit code 0), the bundle structure is fine. A one-line note that there is no logo may appear; it is not an error. Whether the guidance hook is really added can only be seen by opening a new <code>agy</code> conversation in that project folder and asking for a building-image job (<a href="agy/README.md">Antigravity edition guide</a>).</li>
 </ul>
 <h3 id="44-update-turn-off-remove">4.4 Update, turn off, remove</h3>
+<p>Type these commands in the terminal (PowerShell) and press Enter.</p>
 <table>
 <thead>
 <tr>
@@ -551,35 +597,35 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <p><strong>[General user]</strong> For Windows 11. Follow the steps from the top.</p>
 <p>Have these ready first (details in <a href="#3-requirements-and-required-software">chapter 3</a>):</p>
 <ul>
-<li>Claude Code is installed and signed in. <strong>(required)</strong></li>
+<li>Claude Code is installed and signed in. <strong>(required)</strong> Install and sign in by following the Claude Code official documentation (in English) at <a href="#41-official-download-addresses">4.1</a>. If <code>claude --version</code> in a terminal prints a version number, it is installed. If you are not signed in yet, follow the sign-in instructions on screen when you open <code>claude</code>.</li>
 <li>Python 3 is installed. If it is not, you install it in step 3. <strong>(required)</strong></li>
 <li>You can use <strong>at least one</strong> drawing tool (Codex, Antigravity or ComfyUI). You check this in step 4. <strong>(one is required, the others are optional)</strong></li>
 </ul>
 <ol type="1">
 <li><p><strong>Open a terminal.</strong> Press the Start button, type <code>PowerShell</code> and press Enter. A blue (or black) window means it worked.</p></li>
-<li><p><strong>Install the plugin.</strong> Copy the line below, paste it and press Enter.</p>
+<li><p><strong>Install the plugin.</strong> Copy the line below, paste it into the terminal window (Ctrl+V or right-click) and press Enter.</p>
 <pre><code>claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss</code></pre>
-<p>If you see "Successfully installed plugin", it worked. Then type <code>claude plugin list</code> and check that <code>sodam-renderboss</code> and <code>Status: ✔ enabled</code> appear.</p></li>
-<li><p><strong>Check Python.</strong> Type <code>python --version</code>. If it prints a version such as <code>Python 3.…</code>, you are fine. If it says it cannot find it, install Python from <a href="https://www.python.org/downloads/">python.org</a>, tick "Add python.exe to PATH" on the first screen, then close the terminal and open a new one. You do not need to install Pillow now. If "Pillow is missing" appears later, tell Claude "install Pillow".</p></li>
-<li><p><strong>Check a drawing tool.</strong> You only need to check the one you will use. Sign in beforehand too (follow each tool's official guide).</p>
+<p>If you see <code>Successfully installed</code>, it worked. Then type <code>claude plugin list</code> and check that <code>sodam-renderboss</code> and <code>Status: ✔ enabled</code> appear. If an error appears, see <a href="#13-troubleshooting">chapter 13</a>.</p></li>
+<li><p><strong>Check Python.</strong> Type <code>python --version</code>. If it prints <code>Python 3.10</code> or newer (for example <code>Python 3.14.7</code>), you are fine. If it says it cannot find it (the same applies if the Microsoft Store opens) or the version is 3.9 or older, get "Download Windows installer (64-bit)" under <strong>Python 3.14</strong> on the <a href="https://www.python.org/downloads/windows/">python.org Windows download page</a> and install it (this is the one for ordinary Intel or AMD PCs). Tick "Add python.exe to PATH" on the installer's first screen, then close the terminal and open a new one. The "Python install manager" that python.org puts first gets the newest version (3.15 as of 2026-12-13), and 3.15 was not tested with this plugin. You do not need to install Pillow now. If "Pillow is missing" appears later, tell Claude "install Pillow".</p></li>
+<li><p><strong>Check a drawing tool.</strong> You only need to check the one you will use. Sign in beforehand too (follow each tool's official guide). If you see "not found" instead of a version, it is not installed yet; install it from the official address in <a href="#41-official-download-addresses">4.1</a>. If you cannot decide which tool to use, look at the table in <a href="#who-draws-the-picture">Who draws the picture?</a> and pick just one (Codex and Antigravity need their own accounts; ComfyUI needs the graphics card and model files from <a href="#3-requirements-and-required-software">chapter 3</a>).</p>
 <ul>
 <li>Codex: <code>codex --version</code> should print a version number.</li>
 <li>Antigravity: <code>agy --version</code> should print a version number.</li>
 <li>ComfyUI: start it yourself (the plugin never starts it). If <code>http://127.0.0.1:8188</code> opens in a browser, it is running.</li>
 </ul></li>
 <li><p><strong>Make a work folder.</strong> In File Explorer create a new folder (for example <code>site-photos</code>) and put a <strong>copy</strong> of the photo you want to edit in it. Keep the original somewhere else. JPG or PNG is recommended (the iPhone HEIC format was not checked, so save it as JPG first). If you cannot see <code>.jpg</code> at the end of file names, turn on "View → Show → File name extensions" in File Explorer.</p></li>
-<li><p><strong>Open Claude Code in that folder.</strong> Click the address bar at the top of File Explorer, type <code>powershell</code> and press Enter; a <strong>new terminal</strong> opens in that folder (you can close the earlier terminal). Type <code>claude</code> there. If it asks whether you trust the folder, check that it is the folder you just made and allow it. The plugin takes effect from a Claude Code opened this way.</p></li>
-<li><p><strong>Ask in words.</strong> For example: "Change exterior.jpg to sunset lighting. Keep floors, windows, entrance and signage unchanged. Use Codex." Say the photo name exactly as it appears in the folder. If you do not name a tool, Claude asks which one first. To change only part of the picture, put the mask file (<a href="#63-making-a-mask">6.3</a>) in the same folder and tell Claude: "exterior_mask.png is the mask".</p></li>
+<li><p><strong>Open Claude Code in that folder.</strong> Click the address bar at the top of File Explorer, type <code>powershell</code> and press Enter; a <strong>new terminal</strong> opens in that folder (you can close the earlier terminal). Type <code>claude</code> there and press Enter; the Claude Code screen opens. If it asks whether you trust the folder, check that it is the folder you just made and allow it. The plugin takes effect from a Claude Code opened this way.</p></li>
+<li><p><strong>Ask in words.</strong> Type in the input box at the bottom of the Claude Code screen you just opened (Enter sends it). For example: "Change exterior.jpg to sunset lighting. Keep floors, windows, entrance and signage unchanged. Use Codex." Say the photo name exactly as it appears in the folder. If you do not name a tool, Claude asks which one first. To change only part of the picture, put the mask file (<a href="#63-making-a-mask">6.3</a>) in the same folder and tell Claude: "exterior_mask.png is the mask".</p></li>
 <li><p><strong>Answer Claude's questions.</strong> Two kinds of question appear.</p>
 <ul>
 <li><strong>RenderBoss's "one confirmation"</strong>: Claude states "which tool, about how many minutes, one run of the drawing tool". If that is fine, answer "yes, go ahead". If you asked to keep the building but gave no mask, a question recommending a mask comes first. If making a mask is hard, you may answer "go without a mask, I will check it by eye". But then building details may change and you must check by eye.</li>
 <li><strong>Claude Code's own permission questions</strong>: screens asking whether a command may run can appear several times, in English. Read them and choose "Yes" if they look fine. This is Claude Code's built-in safety measure, not the plugin's.</li>
 </ul>
-<p>The waiting times, measured once on this PC, are about 2 minutes for ComfyUI, about 3 to 6 minutes for Antigravity and about 9 to 10 minutes for Codex. To stop midway, press the Esc key.</p></li>
-<li><p><strong>Check the result.</strong> <code>…_gpt.png</code> (the final result) and <code>…_manifest.json</code> (the check record) appear in <code>outputs/renderboss/</code> inside the work folder, and Claude reports the review. You can open the record file with right-click → "Open with" → Notepad. When all is well it shows <code>"errors": []</code> (empty) and <code>"aspect_ratio_pass": true</code>. If the picture's proportions drift more than 3% (this can happen with Antigravity, which supports only fixed proportions; about 5% was seen in one measurement), it depends on whether you used a mask.</p>
+<p>The waiting times, measured once on the development PC, are about 2 minutes for ComfyUI, about 3 to 6 minutes for Antigravity and about 9 to 10 minutes for Codex. To stop midway, press the Esc key.</p></li>
+<li><p><strong>Check the result.</strong> <code>…_gpt.png</code> (the final result; the "gpt" in the name is a leftover of an old name, and this is the file whichever tool drew it) and <code>…_manifest.json</code> (the check record) appear in <code>outputs/renderboss/</code> inside the work folder, and Claude reports the review. You can open the record file with right-click → "Open with" → Notepad. When all is well it shows <code>"errors": []</code> (empty) and <code>"aspect_ratio_pass": true</code>. If the picture's proportions drift more than 3% (this can happen with Antigravity, which supports only fixed proportions; about 5% was seen in one measurement), it depends on whether you used a mask.</p>
 <ul>
 <li><strong>Edit without a mask:</strong> the result file is kept, but <code>aspect_ratio_pass</code> becomes <code>false</code>, the reason is written in <code>errors</code>, and Claude reports it as a problem. Look at it and decide whether to use it or try again (a retry creates new <code>…_attempt2…</code> files).</li>
-<li><strong>Edit with a mask:</strong> <strong>no result or record file is created</strong>; only one short error line appears (<code>Masked edit output aspect ratio differs from the primary image</code>). Nothing was finalized, so the same job can be finalized again with a different picture file.</li>
+<li><strong>Edit with a mask:</strong> <strong>no result or record file is created</strong>; a few lines of usage help appear, and the last line is the error text (<code>Masked edit output aspect ratio differs from the primary image</code>). Nothing was finalized, so the same job can be finalized again with a different picture file.</li>
 </ul></li>
 </ol>
 <p>If you get stuck, see <a href="#13-troubleshooting">chapter 13 Troubleshooting</a>.</p>
@@ -601,7 +647,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <tbody>
 <tr>
 <td data-label="Task">Edit</td>
-<td data-label="Information needed">Path of the original photo, <strong>what must not be touched</strong> (floors, windows, entrance, signage and so on), <strong>what to change</strong>, (optional) a mask</td>
+<td data-label="Information needed">The original photo (if it is in the work folder, its file name is enough), <strong>what must not be touched</strong> (floors, windows, entrance, signage and so on), <strong>what to change</strong>, (optional) a mask</td>
 </tr>
 <tr>
 <td data-label="Task">New image</td>
@@ -618,10 +664,12 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li>Put the file in the same folder as the original photo and tell Claude its name (for example "exterior_mask.png is the mask").</li>
 </ul>
 <p>If the size differs or there is no transparency information, it is rejected with errors like <code>Mask dimensions must match the primary image</code> or <code>Mask must be RGBA: transparent pixels are editable</code>.</p>
+<p>If making a mask is hard, you can go without one. Building details may then change, so you must check by eye (see <a href="#5-quick-start">step 8 of chapter 5</a>).</p>
 <h3 id="64-what-happens-step-by-step">6.4 What happens step by step</h3>
+<p>Claude carries out the steps below by itself. You do not type any commands; you ask in words and answer the "confirm once" question.</p>
 <ol type="1">
 <li>Claude makes the job sheet (<code>…_job.json</code>, <code>…_prompt.txt</code>) with <code>render_guard.py --prepare</code>.</li>
-<li>Claude names the tool, the time and the usage and asks you to confirm once. Before you agree, no drawing tool is called (<code>--prepare</code>, <code>--check</code> and <code>--finalize</code> may run without your agreement).</li>
+<li>Claude names the tool, the time and the usage and asks you to confirm once. The procedure is set so that no drawing tool is called before you agree. The scripts (<code>--prepare</code>, <code>--check</code> and <code>--finalize</code>) never call a drawing tool themselves, so they may run without your agreement. Whether Claude keeps to this order in a real conversation was not confirmed in a real session (<a href="skills/renderboss/generators.md"><code>generators.md</code></a>).</li>
 <li>The tool you chose draws the picture.
 <ul>
 <li>Codex and Antigravity: the commands and instruction template in <a href="skills/renderboss/generators.md"><code>generators.md</code></a> are used. The tool is started <strong>as a new process</strong>; nothing is sent to chat windows that are already open.</li>
@@ -631,7 +679,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><code>renderboss-reviewer</code> compares original and result by eye and reports. Before that review it does not claim that the building shape was preserved.</li>
 </ol>
 <h3 id="65-reading-the-result-files">6.5 Reading the result files</h3>
-<p>With <code>--prefix library</code> and the first try (<code>--attempt 1</code>), these appear in <code>--out-dir</code> (default <code>outputs/renderboss</code>):</p>
+<p>The names below are examples; Claude chooses the real ones. With <code>--prefix library</code> and the first try (<code>--attempt 1</code>), these appear in <code>--out-dir</code> (default <code>outputs/renderboss</code>):</p>
 <table>
 <thead>
 <tr>
@@ -666,7 +714,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 </tbody>
 </table>
-<p>The same <code>--prefix</code> and <code>--attempt</code> cannot be reused (overwrite protection). To try again raise it with <code>--attempt 2</code> or change the name.</p>
+<p>The same <code>--prefix</code> and <code>--attempt</code> cannot be reused (overwrite protection). When you try again, Claude raises the attempt number so new files (<code>…_attempt2…</code>) are created (to do it yourself, raise it with <code>--attempt 2</code> or change the name).</p>
 <h2 id="7-settings">7. Settings</h2>
 <p><strong>[General user]</strong> Every setting below is <strong>optional</strong>. If you change nothing, the defaults in the table apply, and that is fine. When you ask Claude in words, Claude fills in the values it needs. <strong>[Developer / admin]</strong> Use this table when you add options to a command yourself.</p>
 <table>
@@ -680,7 +728,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <tbody>
 <tr>
 <td data-label="Setting">ComfyUI address</td>
-<td data-label="How"><code>--comfy-url address</code> or the environment variable <code>RENDERBOSS_COMFY_URL</code></td>
+<td data-label="How"><code>--comfy-url address</code> or the environment variable (a named setting Windows remembers) <code>RENDERBOSS_COMFY_URL</code></td>
 <td data-label="Default"><code>http://127.0.0.1:8188</code></td>
 </tr>
 <tr>
@@ -695,7 +743,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="Setting">Start of file names</td>
-<td data-label="How"><code>--prefix name</code> (letters, digits, <code>_</code> and <code>-</code> only)</td>
+<td data-label="How"><code>--prefix name</code> (letters, digits, <code>_</code> and <code>-</code> only; the first character must be a letter or digit)</td>
 <td data-label="Default"><code>render_guard</code></td>
 </tr>
 <tr>
@@ -705,7 +753,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="Setting">Proportions</td>
-<td data-label="How"><code>--aspect-ratio</code> (<code>auto</code>, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9)</td>
+<td data-label="How"><code>--aspect-ratio</code> (<code>auto</code>, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9). For a masked edit leave it at <code>auto</code> (if you set proportions different from the original, the result is saved but <code>aspect_ratio_pass</code> becomes <code>false</code>)</td>
 <td data-label="Default"><code>auto</code> (16:9 for new images)</td>
 </tr>
 <tr>
@@ -745,7 +793,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 </tbody>
 </table>
-<p>Environment variable example (PowerShell, applies <strong>to the current window only</strong>):</p>
+<p>This is needed only if you started ComfyUI on a port other than 8188 (for example 8190). Environment variable example (PowerShell, applies <strong>to the current window only</strong>, so run <code>claude</code> from the same window):</p>
 <pre><code>$env:RENDERBOSS_COMFY_URL = &quot;http://127.0.0.1:8190&quot;</code></pre>
 <p>To keep it, create a user variable <code>RENDERBOSS_COMFY_URL</code> in the Windows "Environment Variables" settings.</p>
 <p><strong><code>--allow-remote</code> warning:</strong> to use ComfyUI on another PC you must add it yourself, and images are then sent <strong>unencrypted (plain http)</strong> over the network, so use it only on a trusted private network. For safety, by default only addresses on this PC (<code>127.0.0.1</code>, <code>localhost</code>) are allowed. Putting a user name or password in the address, or using <code>https://</code> and similar, is also rejected.</p>
@@ -782,7 +830,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="Command"><code>--size WIDTHxHEIGHT</code> added to <code>--prepare</code></td>
-<td data-label="What it does">Request an exact pixel size (for example <code>2528x1696</code>). It is only checked after generation and not guaranteed. For a masked edit it must equal the original's size, and it is rejected if its proportions differ from <code>--aspect-ratio</code>.</td>
+<td data-label="What it does">Request an exact pixel size (for example <code>2528x1696</code>). It is only checked after generation and not guaranteed. Each side must be at most 3840, both sides must be multiples of 16, the long side at most 3 times the short side, and the total between 655,360 and 8,294,400 pixels; if the picture that was made has a different size, it is saved but the reason is written in <code>errors</code> and the exit code is 2. For a masked edit it must equal the original's size, and it is rejected if its proportions differ from <code>--aspect-ratio</code>.</td>
 </tr>
 <tr>
 <td data-label="Command"><code>python scripts/render_guard.py --finalize --job "…_job.json" --output "received_picture"</code></td>
@@ -827,8 +875,12 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <td data-label="Meaning">Success</td>
 </tr>
 <tr>
+<td data-label="Number">1</td>
+<td data-label="Meaning">Pillow is missing or its automatic install failed, so it stopped (a <code>Pillow is missing…</code> message). Run <code>--init</code> or <code>python -m pip install -r requirements.txt</code></td>
+</tr>
+<tr>
 <td data-label="Number">2</td>
-<td data-label="Meaning">The input was wrong or a check failed (a short error message appears). If the result of an edit without a mask fails the proportion check, the files are kept and the reason is recorded in <code>errors</code>; if a masked edit fails it, no files are created</td>
+<td data-label="Meaning">The input was wrong or a check failed (the error message is on the last line). If the result of an edit without a mask fails the proportion check, the files are kept and the reason is recorded in <code>errors</code>; if a masked edit fails it, no files are created</td>
 </tr>
 <tr>
 <td data-label="Number">3</td>
@@ -856,7 +908,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="Command"><code>claude plugin update</code> / <code>disable</code> / <code>enable</code> / <code>uninstall</code> <code>sodam-renderboss</code></td>
-<td data-label="What it does">See <a href="#4-download-and-install">4.4</a></td>
+<td data-label="What it does">See <a href="#44-update-turn-off-remove">4.4</a></td>
 </tr>
 </tbody>
 </table>
@@ -933,7 +985,9 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
   README.md, README.en.md, README.html, README.en.html
   codex/             the Codex edition (guide: codex/README.md)
   agy/               the Antigravity edition (installer install.py, plugin plugins/sodam-renderboss/)
-  .agents/plugins/   marketplace.json   the Codex edition&#39;s marketplace (points at the plugin inside codex/)</code></pre>
+  .agents/plugins/   marketplace.json   the Codex edition&#39;s marketplace (points at the plugin inside codex/)
+  .github/workflows/ tests.yml          GitHub automatic tests (CI)
+  .gitignore, .gitattributes            git settings files</code></pre>
 <p>Claude Code reads plugin parts only from the repository root (<code>skills/</code>, <code>agents/</code>, <code>hooks/</code>), so the files inside <code>codex/</code> and <code>agy/</code> do not become part of the Claude Code edition.</p>
 <table>
 <thead>
@@ -992,7 +1046,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <td data-label="Data">Original photo</td>
 <td data-label="Where it goes">Only read (never modified or deleted)</td>
 <td data-label="Where it stays">Where it already is</td>
-<td data-label="Good to know">Results are saved only as new files; existing files are never overwritten.</td>
+<td data-label="Good to know">The original photo and result files are never overwritten (results are saved only as new files). Only the job sheet (<code>…_job.json</code>) is updated during <code>--prepare</code> and <code>--run</code>.</td>
 </tr>
 <tr>
 <td data-label="Data">Photo and instructions → Codex / Antigravity</td>
@@ -1005,6 +1059,12 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <td data-label="Where it goes">Only to ComfyUI on this PC (<code>http://127.0.0.1:8188</code>)</td>
 <td data-label="Where it stays">Stays in ComfyUI's <code>input/renderboss/</code> folder under a random name (no delete function)</td>
 <td data-label="Good to know">It does not go to another PC unless you add <code>--allow-remote</code> yourself.</td>
+</tr>
+<tr>
+<td data-label="Data">Photo → review (Claude Code)</td>
+<td data-label="Where it goes">When Claude compares the original and the result by eye, Claude Code processes the picture content</td>
+<td data-label="Where it stays">Follows Claude Code's own rules (not checked in this document)</td>
+<td data-label="Good to know">Think before using a sensitive photo. This plugin's scripts and hook do not send photos over the network.</td>
 </tr>
 <tr>
 <td data-label="Data">Job and record files</td>
@@ -1026,13 +1086,13 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="Data">Pillow install</td>
-<td data-label="Where it goes">Only when missing, via <code>pip</code> into your user folder (internet)</td>
+<td data-label="Where it goes">Only when you run <code>--init</code> and Pillow is missing: installed via <code>pip</code> into your user folder (internet). Other commands do not install anything and stop instead</td>
 <td data-label="Where it stays">User folder</td>
 <td data-label="Good to know">You can prevent it with <code>--no-install</code>.</td>
 </tr>
 </tbody>
 </table>
-<p>Other promises: it never starts or stops ComfyUI, never uses the command that stops other people's queued jobs (<code>/interrupt</code>), and on a timeout cancels only your own item if it is still <strong>waiting</strong> (a job that is already running keeps running in ComfyUI; stop it there yourself if needed). The whole repository history (37 commits, all remote branches) was scanned, and no secret keys, tokens, private keys or personal e-mail addresses were found (2026-12-09). The only author and committer addresses left in the commits are two noreply addresses provided by GitHub.</p>
+<p>Other promises: it never starts or stops ComfyUI, never uses the command that stops other people's queued jobs (<code>/interrupt</code>), and on a timeout cancels only your own item if it is still <strong>waiting</strong> (a job that is already running keeps running in ComfyUI; stop it there yourself if needed). The whole repository history (115 commits on 2026-12-13) was scanned, and no secret-key, token or private-key patterns were found. The current repository files contain no e-mail addresses. The author and committer addresses recorded in the commits are three noreply addresses provided by GitHub, plus two ordinary e-mail addresses left in older history (the original project and the earlier Codex repository).</p>
 <h2 id="12-limits-and-cautions">12. Limits and cautions</h2>
 <p>Please read these.</p>
 <ul>
@@ -1043,7 +1103,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li>The automatic hint can occasionally appear for non-image work (for example "AI for construction ..."). It is only a hint and can be ignored.</li>
 <li>On a shared ComfyUI your job waits in the queue. On timeout, if it is still waiting only <strong>your own item</strong> is cancelled, and a job that is already running keeps running in ComfyUI. No command that stops other people's jobs is used.</li>
 <li>Job files and image paths are assumed to be <strong>ones you made yourself on this PC</strong>. The size of a job file is not limited before it is read, so a huge file can use a lot of memory, and a path on a network share (<code>\\server\...</code>) can make this PC connect to that server. Check job files someone else sent you, and network-share paths, before opening them.</li>
-<li><strong>Very large photos:</strong> finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on this PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected with a one-line error message and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings).</li>
+<li><strong>Very large photos:</strong> finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on the development PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected (the command's usage lines, then one error line), and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings). Pictures above about 89 million pixels (89,478,485) may show a <code>DecompressionBombWarning</code> but still go through (confirmed by making a preview of 13,000×13,000).</li>
 <li><strong>Environment:</strong> tested on Windows 11 only. macOS, Linux and graphics cards smaller than 22 GB are untested.</li>
 <li><strong>Tool speed and quality:</strong> the numbers in the table in <a href="#2-main-features">chapter 2</a> come from one measurement (one edit observed). They change with the tool version and your account.</li>
 </ul>
@@ -1089,16 +1149,20 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <td data-label="Cause and fix">Claude Code is not installed, or it was installed just now and the terminal does not know it yet. Install it as the official guide in <a href="#41-official-download-addresses">4.1</a> says, then close the terminal and open a new one.</td>
 </tr>
 <tr>
+<td data-label="Symptom"><code>claude plugin install …</code> ends with an error</td>
+<td data-label="Cause and fix">Check your internet connection and enter the same command once more. If it still fails, copy the whole error text and post it in the GitHub issues linked below (hide any keys and folder paths).</td>
+</tr>
+<tr>
 <td data-label="Symptom">Installed, but RenderBoss does not react</td>
 <td data-label="Cause and fix">It takes effect only in a <strong>newly opened</strong> Claude Code. Check with <code>claude plugin list</code> that it shows <code>Status: ✔ enabled</code>, then open <code>claude</code> again in that folder. If it still does not react, say it plainly, such as "Use the RenderBoss steps to edit this photo".</td>
 </tr>
 <tr>
 <td data-label="Symptom">A drawing tool (Codex, Antigravity) fails over sign-in or permission</td>
-<td data-label="Cause and fix">Open that tool directly in a terminal and finish signing in, then try again. The exact error text for this case was not confirmed in this document.</td>
+<td data-label="Cause and fix">Open that tool directly in a terminal and finish signing in, then try again (for Codex, <code>codex login status</code> shows the sign-in state). The exact error text for this case was not confirmed in this document.</td>
 </tr>
 <tr>
 <td data-label="Symptom"><code>python</code> is not found or the Store opens</td>
-<td data-label="Cause and fix">Install Python (tick "Add python.exe to PATH" on the first screen) or run with <code>py -3</code> instead.</td>
+<td data-label="Cause and fix">Install Python (see <a href="#5-quick-start">step 3 of chapter 5</a>) or tell Claude "run it with <code>py -3</code> instead of python".</td>
 </tr>
 <tr>
 <td data-label="Symptom"><code>Pillow is missing</code></td>
@@ -1106,7 +1170,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="Symptom">"ComfyUI is not reachable" (ends with the number 3, meaning "cannot connect")</td>
-<td data-label="Cause and fix">ComfyUI is off or on another address. Start it and retry. If the address differs, use <code>--comfy-url</code> or <code>RENDERBOSS_COMFY_URL</code>.</td>
+<td data-label="Cause and fix">ComfyUI is off or on another address. Start it (it is running if <code>http://127.0.0.1:8188</code> opens in a browser) and retry. If the address differs, tell Claude the ComfyUI address (developers: <code>--comfy-url</code> or <code>RENDERBOSS_COMFY_URL</code>).</td>
 </tr>
 <tr>
 <td data-label="Symptom">"No … found in ComfyUI"</td>
@@ -1114,11 +1178,11 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="Symptom">"Timed out"</td>
-<td data-label="Cause and fix">It took too long. If it was already running it continues in ComfyUI. Increase <code>--timeout</code>.</td>
+<td data-label="Cause and fix">It took too long. If it was already running it continues in ComfyUI. Tell Claude "wait longer and try again" (developers: <code>--timeout</code>).</td>
 </tr>
 <tr>
 <td data-label="Symptom">"already exists" / "use a new --attempt"</td>
-<td data-label="Cause and fix">The same <code>--prefix</code> and <code>--attempt</code> cannot be reused (overwrite protection). Change the name or use <code>--attempt 2</code>.</td>
+<td data-label="Cause and fix">The same <code>--prefix</code> and <code>--attempt</code> cannot be reused (overwrite protection). Ask Claude to try again and it uses a new attempt number (developers: change the name or use <code>--attempt 2</code>).</td>
 </tr>
 <tr>
 <td data-label="Symptom">"Masked edit output aspect ratio differs from the primary image"</td>
@@ -1138,15 +1202,15 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="Symptom"><code>--prefix must contain only letters, digits, underscores, or hyphens</code></td>
-<td data-label="Cause and fix">Use only letters, digits, <code>_</code> and <code>-</code> at the start of file names (no non-ASCII letters, spaces, <code>\</code> or <code>/</code>).</td>
+<td data-label="Cause and fix">Use only letters, digits, <code>_</code> and <code>-</code> at the start of file names (no non-ASCII letters, spaces, <code>\</code> or <code>/</code>; the first character must be a letter or digit).</td>
 </tr>
 <tr>
 <td data-label="Symptom">"Only this PC (127.0.0.1 / localhost) is allowed"</td>
 <td data-label="Cause and fix">An address on another PC was rejected. If you really need it, read the <code>--allow-remote</code> warning in <a href="#7-settings">chapter 7</a> and add it yourself.</td>
 </tr>
 <tr>
-<td data-label="Symptom">The hint line does not appear or one error line shows</td>
-<td data-label="Cause and fix">Node.js may be missing, or you may be working inside the plugin folder. Your work is not affected.</td>
+<td data-label="Symptom">The hint line does not appear or a hook error notice shows</td>
+<td data-label="Cause and fix">Node.js may be missing, or you may be working inside the plugin folder (type <code>node --version</code> in a terminal; if no version appears, Node.js is missing and you can install it from <a href="#41-official-download-addresses">4.1</a>). Your work is not affected.</td>
 </tr>
 <tr>
 <td data-label="Symptom">The hint appears for non-architecture work</td>
@@ -1207,7 +1271,7 @@ claude plugin validate .</code></pre>
 </tr>
 </tbody>
 </table>
-<p><strong>Release (current way):</strong> work branch → Pull Request → merge into <code>main</code>. Users install from <code>main</code>. When you raise the version, set the versions in <code>.claude-plugin/plugin.json</code> and <code>marketplace.json</code> to the <strong>same number</strong> (a test checks this). Users receive it with <code>claude plugin update sodam-renderboss</code>. Git tags and GitHub releases were created for <code>v0.1.4</code> on 2026-12-09 and for <code>v0.2.0</code> on 2026-12-11 (there were none before). Each time the version number is raised, a tag and release with the same number are created together so they stay current.</p>
+<p><strong>Release (current way):</strong> work branch → Pull Request → merge into <code>main</code>. Users install from <code>main</code>. When you raise the version, set the versions in <code>.claude-plugin/plugin.json</code> and <code>marketplace.json</code> to the <strong>same number</strong> (a test checks this). Users receive it with <code>claude plugin update sodam-renderboss</code>. Git tags and GitHub releases were created for <code>v0.1.4</code> on 2026-12-09 for <code>v0.2.0</code> on 2026-12-11 and for <code>v0.2.1</code> on 2026-12-12 (there were none before). Each time the version number is raised, a tag and release with the same number are created together so they stay current.</p>
 <p><strong>Rebuilding the HTML documents:</strong> <code>README.html</code> and <code>README.en.html</code> are built from the Markdown with Pandoc. After editing a <code>.md</code>, rebuild in the repository folder:</p>
 <pre><code>pandoc README.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/ko.yaml -o README.html
 pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/en.yaml -o README.en.html</code></pre>
@@ -1221,6 +1285,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <li>When a new user ran <code>render_guard.py --init</code> for the first time, Pillow was installed but the same run could not find it and ended with a Python error message (the second run worked). Now the run that installs it carries on and uses it. If the automatic install fails, a one-line instruction (<code>python -m pip install -r requirements.txt</code>) is shown instead of a Python error. All three editions got the same fix.</li>
 <li>When two <code>--prepare</code> runs with the same job name ran at the same time, both succeeded and overwrote each other's instruction file (present since 0.1.4). Now only one succeeds and the other stops with "already exists". The <code>--verify</code> result file is guarded the same way, and a broken shortcut (link) in that place is refused instead of being followed.</li>
 <li>The automated tests (CI) got a "no Pillow" check step (PR #16). Nine new tests each went into the root and <code>codex/</code> suites, giving root 168 · <code>codex/</code> 92 · <code>agy/</code> 36.</li>
+<li>Also added after v0.2.0: a fix for line endings in Windows checkouts and for the Antigravity install check (PR #12 and #13), the GitHub automated tests (CI) (PR #14), and removal of code warnings in the Codex edition's tests plus notes on how to check each of the three installs (PR #15).</li>
 <li>On a PC where the Codex edition is updated to this version, the plugin folder contents change and the earlier hook approval is withdrawn, so the Codex hint hook must be approved once more. A PC that is not updated is not affected.</li>
 </ul>
 </details>
@@ -1309,7 +1374,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <details>
 <summary>Do my photos go out to the internet?</summary>
 
-<p>With ComfyUI only, photos travel only inside this PC (<code>127.0.0.1</code>). If you choose Codex or Antigravity, that tool processes the photo and its own rules apply. The hook and the verification scripts do not send photos over the network.</p>
+<p>While ComfyUI draws the picture, photos travel only inside this PC (<code>127.0.0.1</code> is the address that means "this computer itself"). However, when Claude looks at the photos to review them, Claude Code (Anthropic) processes the picture content. If you choose Codex or Antigravity, that tool also processes the photo and its own rules apply. The hook and the verification scripts do not send photos over the network.</p>
 </details>
 
 <details>
@@ -1369,7 +1434,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <details>
 <summary>How do I update or remove it?</summary>
 
-<p>Use the commands in the table in <a href="#4-download-and-install">4.4</a>.</p>
+<p>Use the commands in the table in <a href="#44-update-turn-off-remove">4.4</a>.</p>
 </details>
 
 <h2 id="17-legal-and-license">17. Legal and license</h2>
@@ -1458,7 +1523,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 </table>
 <p>The repository is public and its license is Apache-2.0, so rights over copies already taken are not taken back even if the license is changed later.</p>
 <h3 id="173-external-materials-and-commercial-use-read-these-separately">17.3 External materials and commercial use (read these separately)</h3>
-<p>This repository <strong>contains no</strong> external images, fonts, models or data. Checking the extensions of the files the repository tracks found no image, font, icon, video, audio or data files at all (2026-12-09). The items below are installed or downloaded separately. Details are in <a href="THIRD_PARTY_NOTICES.en.md"><code>THIRD_PARTY_NOTICES.en.md</code></a>.</p>
+<p>This repository <strong>contains no</strong> external images, fonts, models or data. Checking the extensions of the files the repository tracks found no image, font, icon, video, audio or data files at all (checked again 2026-12-13). The items below are installed or downloaded separately. Details are in <a href="THIRD_PARTY_NOTICES.en.md"><code>THIRD_PARTY_NOTICES.en.md</code></a>.</p>
 <table>
 <thead>
 <tr>
@@ -1500,7 +1565,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 </tr>
 <tr>
 <td data-label="Component">Model files (Qwen-Image family, GGUF conversions, text encoder and VAE)</td>
-<td data-label="License (how it was checked)">Each repository card shows <code>apache-2.0</code> (Hugging Face official API, 2026-12-09)</td>
+<td data-label="License (how it was checked)">Each repository card shows <code>apache-2.0</code> (Hugging Face official API, checked 2026-12-09 and again 2026-12-13)</td>
 <td data-label="Commercial-use note">The card is only a label; check the full terms before use</td>
 </tr>
 <tr>
@@ -1515,7 +1580,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <li><strong>Input photos and results:</strong> the copyright, portrait rights and personal data of photos, and the copyright of the buildings and design documents in them (buildings and design documents can also be protected works), are not covered by this license. When you use someone else's photo, building or drawing, check whether the rights holder permits it.</li>
 <li><strong>Copyright of AI-made pictures, code and documents:</strong> how far it is recognised and what human contribution is needed differ by country and are uncertain. This document guarantees the copyright of no result. This repository may contain code and documents written with AI help, and before you publish, sell or deliver results made by an image tool, you must check for yourself <strong>the copyright and source, whether commercial use is allowed, and whether it resembles an existing work closely enough to be seen as infringing</strong>.</li>
 <li><strong>Plans, usage and model policies:</strong> this plugin uses no API key, but Claude Code, Codex and Antigravity follow their own accounts, subscription limits and usage policies. Check the permitted uses, commercial-use conditions and model usage policies in each service's latest terms yourself.</li>
-<li><strong>External packages used:</strong> Python needs only Pillow (<code>requirements.txt</code>) and the Node.js side uses only built-in features. No step in the installation calls npm or pip (checked in the source, 2026-12-09). No dedicated license-scanning tool was used because nothing is installed globally; Pillow was checked from the installed package metadata.</li>
+<li><strong>External packages used:</strong> Python needs only Pillow (<code>requirements.txt</code>) and the Node.js side uses only built-in features. Installing the plugin does not call npm or pip. However, on a PC without Pillow, running <code>--init</code> (without <code>--no-install</code>) installs Pillow into your user folder with <code>pip</code> (checked in the source, 2026-12-13). No dedicated license-scanning tool was used because nothing is installed globally; Pillow was checked from the installed package metadata.</li>
 <li><strong>Example data:</strong> this repository has no sample photos, accounts or client material. The folder and file names in the documents (건축사진작업, 외관.jpg, library and so on) and the private-network addresses in the test code are made-up examples. Do not upload other people's photos, client material or work files containing folder paths to issues, PRs or screenshots.</li>
 <li><strong>Personal data:</strong> the plugin has no server and collects no personal data. Which photo showing people, license plates or private information you hand to which tool is your responsibility; for laws such as the Personal Information Protection Act, check the original text at the National Law Information Center (<a href="https://www.law.go.kr">https://www.law.go.kr</a>).</li>
 <li><strong>Trademarks and names:</strong> whether the names "SoDam" and "RenderBoss" are registered or have been searched as trademarks is <strong>unconfirmed</strong>. The names Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP and others in this document are trademarks of their owners and are used for description only. This project has no affiliation, sponsorship or endorsement with those owners.</li>
