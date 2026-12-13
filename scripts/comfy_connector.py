@@ -364,7 +364,8 @@ def _write_atomic(path: Path, data: bytes) -> None:
         os.replace(temporary, path)
     except BaseException:
         with contextlib.suppress(OSError):
-            if made is None or os.path.samestat(made, os.lstat(temporary)):  # not a file put there instead
+            # Delete only what is surely this run's file: not one put there instead, nor one never identified.
+            if made is not None and os.path.samestat(made, os.lstat(temporary)):
                 temporary.unlink()
         raise
 
