@@ -6,6 +6,7 @@ import argparse
 import importlib.util
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -429,6 +430,60 @@ class NoHalfResultTests(unittest.TestCase):
                     self.assertRaisesRegex(OSError, "injected"):
                 comfy_connector._write_atomic(root / "job_raw.png", b"new data")
             self.assertEqual(list(root.iterdir()), [])
+
+    def test_atomic_write_keeps_a_file_that_already_has_the_temporary_name(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            real, theirs = Path.open, []
+
+            def someone_got_there_first(path: Path, mode: str = "r", *args: object, **kwargs: object) -> object:
+                if mode == "xb":
+                    path.write_bytes(b"theirs")
+                    theirs.append(path)
+                return real(path, mode, *args, **kwargs)
+
+            with patch.object(Path, "open", someone_got_there_first), self.assertRaises(FileExistsError):
+                comfy_connector._write_atomic(root / "job_raw.png", b"new data")
+            self.assertEqual(list(root.iterdir()), theirs, "a file this run did not create must stay")
+            self.assertEqual(theirs[0].read_bytes(), b"theirs")
+
+    def test_failed_atomic_write_keeps_a_file_that_replaced_the_temporary_one(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            real_replace = os.replace
+
+            def swapped_then_failed(source: Path, _destination: Path) -> None:
+                other = root / "other.bin"
+                other.write_bytes(b"theirs")
+                real_replace(other, source)
+                raise OSError("injected")
+
+            with patch.object(comfy_connector.os, "replace", swapped_then_failed), \
+                    self.assertRaisesRegex(OSError, "injected"):
+                comfy_connector._write_atomic(root / "job_raw.png", b"new data")
+            self.assertEqual([p.read_bytes() for p in root.iterdir()], [b"theirs"])
+
+    def test_the_longest_job_name_that_used_to_work_still_saves_the_image_and_the_record(self) -> None:
+        # "<name>_job.json.part" reached the 255-character limit of a file name with a 232-character prefix.
+        # A temporary name built on the real name must not be longer than that: the image would be saved, the
+        # record would not, and the existing image would then block every retry.
+        with tempfile.TemporaryDirectory() as folder:
+            # The \\?\ form lets Windows go past 260 characters for the whole path on any PC.
+            root = Path("\\\\?\\" + str(Path(folder).resolve())) if os.name == "nt" else Path(folder)
+            try:
+                prepared = run(RENDER_GUARD, "--prepare", "--prompt", "p", "--out-dir", root / "out",
+                               "--prefix", "a" * 232, "--aspect-ratio", "16:9", "--no-install")
+                self.assertEqual(prepared.returncode, 0, prepared.stderr)
+                job = Path(json.loads(prepared.stdout)["job_file"])
+                self.assertEqual(len(job.name + ".part"), 255)
+                with MockComfy() as mock:
+                    result = comfy_connector.run_job(job, comfy_connector.ComfyClient(mock.base), timeout=30)
+                self.assertTrue(Path(result["raw_output"]).is_file())
+                saved = json.loads(job.read_text(encoding="utf-8"))
+                self.assertEqual(saved["review_status"], "generated_pending_finalize")
+                self.assertEqual([p.name for p in (root / "out").glob("*.part")], [])
+            finally:
+                shutil.rmtree(root / "out", ignore_errors=True)
 
     def linked_preview(self, root: Path, name: str) -> tuple[Path, Path]:
         """Put a link whose target is missing where a preview would be written."""
