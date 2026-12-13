@@ -85,7 +85,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 |---|---|
 | 버전 | 0.2.1 (`.claude-plugin/plugin.json`) · Codex판 0.2.3 · Antigravity판 0.1.1 |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 168개 · `codex/` 92개 · `agy/` 36개, 실패 0 (2026-12-12, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(개발 PC의 3.10 · 3.12, GitHub 자동 시험의 세 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 168개 · `codex/` 92개 · `agy/` 36개, 실패 0 (2026-12-14, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(개발 PC의 3.10 · 3.12, GitHub 자동 시험의 다섯 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -119,7 +119,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 |---|---|---|---|---|
 | 권장 (시험한 환경) | Windows 11 PC | 개발과 시험을 이 환경에서 했습니다. Windows 10 등 다른 Windows 버전과 macOS·Linux는 **시험하지 않았습니다**(코드가 Python·Node의 기본 기능만 써서 동작할 가능성은 있으나 확인되지 않음). | 다른 환경에서는 동작을 보장하지 못합니다. | PC |
 | 필수 | Claude Code (플러그인 사용 가능 버전, 2.1.337에서 시험) | 이 플러그인이 올라타는 프로그램입니다. | 설치할 수 없습니다. | Anthropic 계정 필요. 요금제는 공식 안내를 확인하세요. |
-| 필수 | Python 3 + Pillow (`requirements.txt`: Pillow 10 이상 13 미만) | 크기 측정, 마스크 합성, 기록 파일을 만드는 스크립트가 씁니다. python.org의 설치 파일(Windows installer)로 설치할 때는 첫 화면의 "Add python.exe to PATH"에 체크하세요(안 하면 터미널이 `python` 을 찾지 못할 수 있습니다. 순서는 [5장 3단계](#5-빠른-시작)). GitHub 자동 시험은 Python 3.10 · 3.12 · 3.14(`requirements.txt` 로 설치한 Pillow)에서, 개발 PC에서는 3.12 · 3.13 · 3.14와 요구 범위 밖의 Pillow 9.5.0을 쓰는 3.10에서 통과했습니다. **3.11과 3.15는 시험하지 않았습니다**(3.15는 Pillow 12.3.0에 설치 파일이 있는 것만 2026-12-13에 확인). ComfyUI 연결 스크립트는 3.10부터 가능한 기능(`zip(strict=True)`)을 쓰므로 **Python 3.10 이상**을 쓰세요. 3.9 이하는 시험하지 않았습니다. | 스크립트가 "Pillow is missing"이라며 멈춥니다. 그때 Claude에게 "Pillow 설치해 줘"라고 하면 됩니다(`--init` 이 사용자 폴더에 설치하며 인터넷이 필요합니다. 설치를 원치 않으면 `--init --no-install`). | 무료 |
+| 필수 | Python 3 + Pillow (`requirements.txt`: Pillow 10 이상 13 미만) | 크기 측정, 마스크 합성, 기록 파일을 만드는 스크립트가 씁니다. python.org의 설치 파일(Windows installer)로 설치할 때는 첫 화면의 "Add python.exe to PATH"에 체크하세요(안 하면 터미널이 `python` 을 찾지 못할 수 있습니다. 순서는 [5장 3단계](#5-빠른-시작)). GitHub 자동 시험은 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15(`requirements.txt` 로 설치한 Pillow)에서, 개발 PC에서는 3.12 · 3.13 · 3.14와 요구 범위 밖의 Pillow 9.5.0을 쓰는 3.10에서 통과했습니다. 3.11과 3.15는 GitHub 자동 시험(Windows, 3.11.9 · 3.15.2, 2026-12-14)에서만 확인했고 **개발 PC에서는 시험하지 않았습니다**. ComfyUI 연결 스크립트는 3.10부터 가능한 기능(`zip(strict=True)`)을 쓰므로 **Python 3.10 이상**을 쓰세요. 3.9 이하는 시험하지 않았습니다. | 스크립트가 "Pillow is missing"이라며 멈춥니다. 그때 Claude에게 "Pillow 설치해 줘"라고 하면 됩니다(`--init` 이 사용자 폴더에 설치하며 인터넷이 필요합니다. 설치를 원치 않으면 `--init --no-install`). | 무료 |
 | 권장 | Node.js (v26.7.0에서 시험, 최소 버전은 미확인) | 건축 이미지 말에 안내 한 줄을 붙이는 훅이 씁니다. | 작업은 막히지 않고, 안내가 안 붙거나 훅 오류 알림이 보일 수 있습니다. | 무료 |
 | 선택 (그림 도구 중 하나 이상) | Codex CLI | 그림을 그리는 도구입니다. 설치([4.1](#41-공식-다운로드-주소)의 공식 주소)한 뒤 터미널에서 `codex login` 으로 로그인해 둡니다. `codex --version` 이 버전 번호를 보여 주면 설치된 것이고, `codex login status` 가 `Logged in` 으로 시작하는 글을 보여 주면 로그인된 것입니다(개발 PC에서 `codex-cli 0.177.3` 으로 확인, 2026-12-13). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
 | 선택 (그림 도구 중 하나 이상) | Antigravity CLI (`agy`) | 그림을 그리는 도구입니다. 명령줄 도구 `agy` 를 설치하고 로그인해 둬야 합니다. `agy` 를 받는 곳과 로그인 확인법은 이 저장소 문서에 없으니 Antigravity 공식 안내를 확인하세요. 터미널에서 `agy --version` 이 버전 번호를 보여 주면 설치된 것입니다(개발 PC에서 `1.5.30` 확인, 2026-12-13). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
@@ -227,7 +227,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
    ```
 
    `Successfully installed` 라는 글이 보이면 정상입니다. 이어서 `claude plugin list` 를 입력해 `sodam-renderboss` 와 `Status: ✔ enabled` 가 보이는지 확인합니다. 오류가 나오면 [13장](#13-문제-해결)을 보세요.
-3. **Python 확인.** `python --version` 을 입력해 `Python 3.10` 이상(예: `Python 3.14.7`)이 나오면 됩니다. 찾을 수 없다고 나오거나(Microsoft Store 창이 열리는 경우도 같습니다) 3.9 이하이면 [python.org의 Windows 내려받기 페이지](https://www.python.org/downloads/windows/)에서 **Python 3.14** 항목의 "Download Windows installer (64-bit)"를 받아 설치하세요(보통의 인텔·AMD PC용입니다). 설치 첫 화면의 "Add python.exe to PATH"에 체크한 뒤 터미널을 닫고 새로 여세요. python.org가 앞세우는 "Python install manager"는 최신 버전(2026-12-13 기준 3.15)을 받는데, 3.15는 이 플러그인으로 시험하지 않았습니다. Pillow는 지금 설치하지 않아도 됩니다. 나중에 "Pillow is missing"이 나오면 Claude에게 "Pillow 설치해 줘"라고 하세요.
+3. **Python 확인.** `python --version` 을 입력해 `Python 3.10` 이상(예: `Python 3.14.7`)이 나오면 됩니다. 찾을 수 없다고 나오거나(Microsoft Store 창이 열리는 경우도 같습니다) 3.9 이하이면 [python.org의 Windows 내려받기 페이지](https://www.python.org/downloads/windows/)에서 **Python 3.14** 항목의 "Download Windows installer (64-bit)"를 받아 설치하세요(보통의 인텔·AMD PC용입니다). 설치 첫 화면의 "Add python.exe to PATH"에 체크한 뒤 터미널을 닫고 새로 여세요. python.org가 앞세우는 "Python install manager"는 최신 버전(2026-12-13 기준 3.15)을 받는데, 3.15는 GitHub 자동 시험에서만 통과를 확인했고, 3.15를 쓰는 PC에 설치해 써 보는 시험은 하지 않았습니다. Pillow는 지금 설치하지 않아도 됩니다. 나중에 "Pillow is missing"이 나오면 Claude에게 "Pillow 설치해 줘"라고 하세요.
 4. **그림 도구 확인.** 쓰려는 도구 하나만 확인하면 됩니다. 로그인도 미리 해 두세요(각 도구의 공식 안내). 버전 대신 "찾을 수 없다"는 글이 나오면 아직 설치되지 않은 것이니 [4.1](#41-공식-다운로드-주소)의 공식 주소에서 설치하세요. 어느 도구를 쓸지 모르겠으면 [2장의 표](#그림은-누가-만드나요)를 보고 하나만 고르세요(Codex·Antigravity는 각자의 계정이, ComfyUI는 [3장](#3-사전-준비물과-필요-프로그램)의 그래픽카드와 모델 파일이 필요합니다).
    - Codex: `codex --version` 이 버전 번호를 보여 주면 됩니다.
    - Antigravity: `agy --version` 이 버전 번호를 보여 주면 됩니다.
@@ -537,9 +537,9 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 168개, `codex/` 92개, `agy/` 36개, 실패 0 (2026-12-12, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.12 · 3.14 모두). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 이 PC에서는 3.10 · 3.12, GitHub 자동 시험에서는 세 버전 모두 건너뛰므로 이 시험은 3.14가 설치된 이 PC에서만 실제로 돕니다. 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 단위 시험 | 저장소 루트 168개, `codex/` 92개, `agy/` 36개, 실패 0 (2026-12-14, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15 모두). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 이 PC에서는 3.10 · 3.12, GitHub 자동 시험에서는 다섯 버전 모두 건너뛰므로 이 시험은 3.14가 설치된 이 PC에서만 실제로 돕니다. 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
 | 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
-| 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.12 · 3.14로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
+| 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
 | 빌드 | 없음(해당 없음). 설치 가능한 꾸러미는 저장소 그대로입니다. |
 | 실서버 시험 | ComfyUI는 2026-11-20·21(0.1.0 이전 코드)에 실제 그림 생성을 통과했습니다. 0.1.1 이후는 모델 없는 서버로 연결 구간만 확인했고 **실제 생성은 미확인**입니다. Codex·Antigravity는 2026-12-02에 1회씩 실제로 돌려 측정했습니다. 이번 문서 작성 중에는 모델을 호출하지 않았습니다(미실행). 아직 확인되지 않은 항목은 [`generators.md`](skills/renderboss/generators.md)의 "무엇이 확인되지 않았나"에 있습니다. |
