@@ -351,11 +351,14 @@ def load_job(job_path: Path) -> dict:
 
 
 def _write_atomic(path: Path, data: bytes) -> None:
-    temporary = path.with_name(path.name + ".part")
+    # A name nobody can prepare in advance, opened "only if absent": a fixed "<name>.part" would follow a link
+    # left there and write the data into whatever it points at.
+    temporary = path.with_name(f"{path.name}.{secrets.token_hex(8)}.part")
     try:
-        temporary.write_bytes(data)
+        with temporary.open("xb") as file:
+            file.write(data)
         os.replace(temporary, path)
-    except OSError:
+    except BaseException:
         with contextlib.suppress(OSError):
             temporary.unlink()
         raise

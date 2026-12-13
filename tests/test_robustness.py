@@ -403,6 +403,75 @@ class NoHalfResultTests(unittest.TestCase):
                 self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
                 self.assertEqual(self.files(root), [f"out/{stem}_job.json", f"out/{stem}_prompt.txt"])
 
+    def test_atomic_write_never_goes_through_a_link_left_at_the_part_name(self) -> None:
+        # The temporary file used to be "<name>.part": a link put there received the picture.
+        for existing in (None, b"keep me"):
+            with self.subTest(existing=existing), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                final, link, target = root / "job_raw.png", root / "job_raw.png.part", root / "elsewhere.bin"
+                if existing is not None:
+                    target.write_bytes(existing)
+                try:
+                    link.symlink_to(target)
+                except (OSError, NotImplementedError):
+                    self.skipTest("this account cannot create symbolic links")
+                comfy_connector._write_atomic(final, b"new data")
+                self.assertEqual(target.read_bytes() if target.exists() else None, existing,
+                                 "the data must not be written through a link someone put there")
+                self.assertFalse(final.is_symlink(), "the result must be a real file, not the link")
+                self.assertEqual(final.read_bytes(), b"new data")
+                self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
+
+    def test_failed_atomic_write_leaves_no_temporary_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with patch.object(comfy_connector.os, "replace", side_effect=OSError("injected")), \
+                    self.assertRaisesRegex(OSError, "injected"):
+                comfy_connector._write_atomic(root / "job_raw.png", b"new data")
+            self.assertEqual(list(root.iterdir()), [])
+
+    def linked_preview(self, root: Path, name: str) -> tuple[Path, Path]:
+        """Put a link whose target is missing where a preview would be written."""
+        link = root / "out" / "_previews" / name
+        link.parent.mkdir(parents=True)
+        target = root / "elsewhere.bin"
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("this account cannot create symbolic links")
+        return link, target
+
+    def test_preview_function_refuses_a_dangling_link(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.png"
+            Image.new("RGB", (320, 240), "gray").save(source)
+            link, target = self.linked_preview(root, "p_preview.jpg")
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                render_guard.preview(source, root / "out", "p", 960, 72)
+            self.assertFalse(target.exists(), "a preview must not be written through a link someone put there")
+            self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
+
+    def test_preview_only_and_prepare_refuse_a_dangling_link_before_writing_anything(self) -> None:
+        cases = (("--preview-only", "p_input2_preview.jpg"), ("--prepare", "p_attempt1_input2_preview.jpg"))
+        for mode, name in cases:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                sources = [root / "first.png", root / "second.png"]
+                for source in sources:
+                    Image.new("RGB", (320, 240), "gray").save(source)
+                link, target = self.linked_preview(root, name)
+                extra = ["--style", "s", "--locked-subject", "l"] if mode == "--prepare" else []
+                process = run(RENDER_GUARD, mode, "--image", *sources, *extra,
+                              "--prefix", "p", "--out-dir", root / "out")
+                self.assertFalse(target.exists(), "a preview must not be written through a link someone put there")
+                self.assertEqual(process.returncode, 2, process.stdout + process.stderr)
+                self.assertIn("already exists", process.stdout + process.stderr)
+                self.assertNotIn("Traceback", process.stderr)
+                self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
+                written = sorted(p.name for p in (root / "out").rglob("*") if not p.is_symlink() and p.is_file())
+                self.assertEqual(written, [], "a refused run must not leave half a result")
+
 
 class JobWordingTests(unittest.TestCase):
     """A job file is read by whichever tool draws the picture (Codex, Antigravity or ComfyUI), so it must not say that

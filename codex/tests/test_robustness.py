@@ -278,6 +278,48 @@ class NoHalfResultTests(unittest.TestCase):
                 self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
                 self.assertEqual(self.files(root), [f"out/{stem}_job.json", f"out/{stem}_prompt.txt"])
 
+    def linked_preview(self, root: Path, name: str) -> tuple[Path, Path]:
+        """Put a link whose target is missing where a preview would be written."""
+        link = root / "out" / "_previews" / name
+        link.parent.mkdir(parents=True)
+        target = root / "elsewhere.bin"
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("this account cannot create symbolic links")
+        return link, target
+
+    def test_preview_function_refuses_a_dangling_link(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.png"
+            Image.new("RGB", (320, 240), "gray").save(source)
+            link, target = self.linked_preview(root, "p_preview.jpg")
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                render_guard.preview(source, root / "out", "p", 960, 72)
+            self.assertFalse(target.exists(), "a preview must not be written through a link someone put there")
+            self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
+
+    def test_preview_only_and_prepare_refuse_a_dangling_link_before_writing_anything(self) -> None:
+        cases = (("--preview-only", "p_input2_preview.jpg"), ("--prepare", "p_attempt1_input2_preview.jpg"))
+        for mode, name in cases:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                sources = [root / "first.png", root / "second.png"]
+                for source in sources:
+                    Image.new("RGB", (320, 240), "gray").save(source)
+                link, target = self.linked_preview(root, name)
+                extra = ["--style", "s", "--locked-subject", "l"] if mode == "--prepare" else []
+                process = run(RENDER_GUARD, mode, "--image", *sources, *extra,
+                              "--prefix", "p", "--out-dir", root / "out")
+                self.assertFalse(target.exists(), "a preview must not be written through a link someone put there")
+                self.assertEqual(process.returncode, 2, process.stdout + process.stderr)
+                self.assertIn("already exists", process.stdout + process.stderr)
+                self.assertNotIn("Traceback", process.stderr)
+                self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
+                written = sorted(p.name for p in (root / "out").rglob("*") if not p.is_symlink() and p.is_file())
+                self.assertEqual(written, [], "a refused run must not leave half a result")
+
 
 class ConsoleEncodingTests(unittest.TestCase):
     """A Korean Windows console is cp949: characters it cannot show (emoji, some Hanja) in a path must not crash."""
