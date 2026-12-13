@@ -35,11 +35,12 @@ SAME = (
 # the Codex edition names its built-in image_gen and writes to outputs/architectural-render-guard (2026-12-11 diff:
 # 23 and 18 changed lines, labels and defaults only). 2026-12-12: both editions got the same reviewed change to
 # render_guard.py (ensure_pillow) and builtin_guard.py (create_new: --prepare / --verify cannot overwrite each other),
-# so only the pins moved, not the differences. The hint hooks differ in shape: Claude has one entry file,
-# Codex splits a host-neutral core from its adapter.
+# so only the pins moved, not the differences. 2026-12-14: both render_guard.py got the same reviewed change
+# (claimed_outputs: --finalize refuses a link whose target is missing), so again only the pins moved.
+# The hint hooks differ in shape: Claude has one entry file, Codex splits a host-neutral core from its adapter.
 PINNED = {
-    "scripts/render_guard.py": "2761db82e75313d8762e7aae007ee104658bdc3f039ca7e40e6efe746fd2f44f",
-    "codex/scripts/render_guard.py": "5ff7083a558920cd74864a3e2002d7a4b60e3a36d33bec798704a96796c3a03a",
+    "scripts/render_guard.py": "755466b4b0395b83f93c5548a8b743576dbb34948826b159b0acb2d8a4e77e72",
+    "codex/scripts/render_guard.py": "02b8c305fccf87fc63cbfb66049e406a63fb12b63837b73ba2564f22fb805ad1",
     "scripts/builtin_guard.py": "71db96b1bc01384e8be9c95f7c5fef93930fadbea18484608485a9efb1d26e84",
     "codex/scripts/builtin_guard.py": "995ad3735915ca57521d3d7782d9d59317ea46797dbabb049f5cf69ddae03136",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
