@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import io
 import json
@@ -32,6 +33,57 @@ def run_installer(*args: str) -> tuple[int, str, str]:
         check=False,
     )
     return proc.returncode, proc.stdout, proc.stderr
+
+
+# 링크 시험을 건너뛰어도 되는 이유는 하나뿐입니다: 이 PC나 계정이 링크를 만들 수 없는 경우. Windows 번호 1·50은
+# 링크를 담지 못하는 드라이브, 5·1314는 링크를 만들 권한이 없는 계정입니다. winerror가 있으면 winerror만으로
+# 판단해 EACCES로 묶이는 공유 위반(32) 같은 오류는 건너뛰지 않고 실패시킵니다.
+NO_LINK_ERRNOS = (errno.EPERM, errno.EACCES, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP)
+NO_LINK_WINERRORS = (1, 5, 50, 1314)
+
+
+def is_no_link_error(error: OSError) -> bool:
+    winerror = getattr(error, "winerror", None)
+    if winerror is not None:
+        return winerror in NO_LINK_WINERRORS
+    return error.errno in NO_LINK_ERRNOS
+
+
+def make_file_link(test: unittest.TestCase, link_path: Path, target: Path) -> None:
+    """파일 심볼릭 링크를 만듭니다. 권한·미지원일 때만 건너뛰고 그 밖의 오류는 실패시킵니다."""
+    try:
+        link_path.symlink_to(target)
+        return
+    except NotImplementedError:
+        pass
+    except OSError as error:
+        if not is_no_link_error(error):
+            raise
+    test.skipTest("이 환경에서는 심볼릭 링크를 만들 권한이 없습니다.")
+
+
+def make_dir_link(test: unittest.TestCase, link_path: Path, target: Path) -> None:
+    """디렉터리 정션 또는 심볼릭 링크를 만듭니다. 권한·미지원일 때만 건너뛰고 그 밖의 오류는 실패시킵니다."""
+    if sys.platform == "win32":
+        try:
+            import _winapi
+
+            _winapi.CreateJunction(str(target), str(link_path))
+            return
+        except (ImportError, AttributeError, NotImplementedError):
+            pass
+        except OSError as error:
+            if not is_no_link_error(error):
+                raise
+    try:
+        link_path.symlink_to(target, target_is_directory=True)
+        return
+    except NotImplementedError:
+        pass
+    except OSError as error:
+        if not is_no_link_error(error):
+            raise
+    test.skipTest("이 환경에서는 디렉터리 정션 또는 심볼릭 링크를 만들 수 없습니다.")
 
 
 class InstallerTests(unittest.TestCase):
@@ -287,21 +339,7 @@ class InstallerTests(unittest.TestCase):
             outside.mkdir()
             link_path = project / ".agents"
 
-            created = False
-            if sys.platform == "win32":
-                try:
-                    import _winapi
-
-                    _winapi.CreateJunction(str(outside), str(link_path))
-                    created = True
-                except (ImportError, OSError):
-                    created = False
-            if not created:
-                try:
-                    link_path.symlink_to(outside, target_is_directory=True)
-                    created = True
-                except OSError:
-                    self.skipTest("이 환경에서는 디렉터리 정션 또는 심볼릭 링크를 만들 수 없습니다.")
+            make_dir_link(self, link_path, outside)
 
             try:
                 code, _, stderr = run_installer("--project", str(project))
@@ -328,21 +366,7 @@ class InstallerTests(unittest.TestCase):
             scripts_dir = project / ".agents" / "plugins" / "sodam-renderboss" / "scripts"
             shutil.rmtree(scripts_dir)
 
-            created = False
-            if sys.platform == "win32":
-                try:
-                    import _winapi
-
-                    _winapi.CreateJunction(str(outside), str(scripts_dir))
-                    created = True
-                except (ImportError, OSError):
-                    created = False
-            if not created:
-                try:
-                    scripts_dir.symlink_to(outside, target_is_directory=True)
-                    created = True
-                except OSError:
-                    self.skipTest("이 환경에서는 디렉터리 정션 또는 심볼릭 링크를 만들 수 없습니다.")
+            make_dir_link(self, scripts_dir, outside)
 
             try:
                 code_up, _, stderr_up = run_installer("--project", str(project))
@@ -372,10 +396,7 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(run_installer("--project", str(project))[0], 0)
             notice = project / ".agents" / "plugins" / "sodam-renderboss" / "NOTICE"
             notice.unlink()
-            try:
-                os.symlink(str(ghost_target), str(notice))
-            except OSError:
-                self.skipTest("이 환경에서는 심볼릭 링크를 만들 권한이 없습니다.")
+            make_file_link(self, notice, ghost_target)
 
             try:
                 code, _, stderr = run_installer("--project", str(project))
@@ -475,6 +496,59 @@ class InstallerTests(unittest.TestCase):
                 if p.is_file()
             }
             self.assertEqual(before_bytes, after_bytes)
+
+    def test_link_tests_skip_only_when_links_cannot_be_made(self) -> None:
+        cannot = [PermissionError(errno.EPERM, "injected"), PermissionError(errno.EACCES, "injected"),
+                  OSError(errno.ENOTSUP, "injected"), NotImplementedError("injected")]
+        must_fail = [OSError(errno.ENOSPC, "injected")]
+        if os.name == "nt":
+            cannot.append(OSError(errno.EINVAL, "injected", None, 1314))  # 링크를 만들 권한 없음
+            cannot.append(PermissionError(errno.EACCES, "injected", None, 5))  # 접근 거부
+            must_fail.append(PermissionError(errno.EACCES, "injected", None, 32))  # 공유 위반
+
+        # 파일 심볼릭 링크 시험
+        file_test = "test_dangling_symlink_replacing_recorded_file_blocks_update"
+        for error in (*cannot, *must_fail):
+            with self.subTest(test=file_test, error=error), mock.patch.object(Path, "symlink_to", side_effect=error):
+                result = unittest.TestResult()
+                type(self)(file_test).run(result)
+                skips = error in cannot
+                self.assertEqual((bool(result.skipped), bool(result.errors)), (skips, not skips))
+                self.assertEqual(result.failures, [])
+
+        # 디렉터리 정션·심볼릭 링크 시험
+        dir_tests = (
+            "test_refuses_link_pointing_outside_project",
+            "test_junction_replacing_scripts_blocks_update_and_uninstall",
+        )
+        for name in dir_tests:
+            for error in (*cannot, *must_fail):
+                with self.subTest(test=name, error=error), contextlib.ExitStack() as stack:
+                    if sys.platform == "win32":
+                        import _winapi
+
+                        stack.enter_context(mock.patch.object(_winapi, "CreateJunction", side_effect=error))
+                    stack.enter_context(mock.patch.object(Path, "symlink_to", side_effect=error))
+                    result = unittest.TestResult()
+                    type(self)(name).run(result)
+                    skips = error in cannot
+                    self.assertEqual((bool(result.skipped), bool(result.errors)), (skips, not skips))
+                    self.assertEqual(result.failures, [])
+
+        # Windows에서 정션이 미지원(1)으로 실패해 심볼릭 링크로 넘어갔을 때도 공유 위반(32)은 실패해야 함
+        if sys.platform == "win32":
+            import _winapi
+
+            unsupported = OSError(errno.EINVAL, "injected", None, 1)
+            sharing = PermissionError(errno.EACCES, "injected", None, 32)
+            with (
+                mock.patch.object(_winapi, "CreateJunction", side_effect=unsupported),
+                mock.patch.object(Path, "symlink_to", side_effect=sharing),
+            ):
+                result = unittest.TestResult()
+                type(self)("test_refuses_link_pointing_outside_project").run(result)
+                self.assertEqual((bool(result.skipped), bool(result.errors)), (False, True))
+                self.assertEqual(result.failures, [])
 
 
 if __name__ == "__main__":

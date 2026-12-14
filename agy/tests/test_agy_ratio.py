@@ -59,9 +59,17 @@ def make_building_image(width: int = 360, height: int = 254) -> Image.Image:
 
 
 # 링크 시험을 건너뛰어도 되는 이유는 하나뿐입니다: 이 PC나 계정이 링크를 만들 수 없는 경우. Windows 번호 1·50은
-# 링크를 담지 못하는 드라이브, 1314는 링크를 만들 권한이 없는 계정입니다.
+# 링크를 담지 못하는 드라이브, 5·1314는 링크를 만들 권한이 없는 계정입니다. winerror가 있으면 winerror만으로
+# 판단해 EACCES로 묶이는 공유 위반(32) 같은 오류는 건너뛰지 않고 실패시킵니다.
 NO_LINK_ERRNOS = (errno.EPERM, errno.EACCES, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP)
-NO_LINK_WINERRORS = (1, 50, 1314)
+NO_LINK_WINERRORS = (1, 5, 50, 1314)
+
+
+def is_no_link_error(error: OSError) -> bool:
+    winerror = getattr(error, "winerror", None)
+    if winerror is not None:
+        return winerror in NO_LINK_WINERRORS
+    return error.errno in NO_LINK_ERRNOS
 
 
 def make_link(test: unittest.TestCase, link: Path, target: Path) -> None:
@@ -72,7 +80,7 @@ def make_link(test: unittest.TestCase, link: Path, target: Path) -> None:
     except NotImplementedError:
         pass
     except OSError as error:
-        if getattr(error, "winerror", None) not in NO_LINK_WINERRORS and error.errno not in NO_LINK_ERRNOS:
+        if not is_no_link_error(error):
             raise
     test.skipTest("이 환경에서는 심볼릭 링크를 만들 권한이 없습니다.")
 
@@ -427,9 +435,12 @@ class AgyRatioTests(unittest.TestCase):
         name = "test_dangling_link_in_place_of_an_output_is_refused"
         cannot = [PermissionError(errno.EPERM, "injected"), PermissionError(errno.EACCES, "injected"),
                   OSError(errno.ENOTSUP, "injected"), NotImplementedError("injected")]
+        must_fail = [OSError(errno.ENOSPC, "injected")]
         if os.name == "nt":
             cannot.append(OSError(errno.EINVAL, "injected", None, 1314))  # 링크를 만들 권한 없음
-        for error in (*cannot, OSError(errno.ENOSPC, "injected")):
+            cannot.append(PermissionError(errno.EACCES, "injected", None, 5))  # 접근 거부
+            must_fail.append(PermissionError(errno.EACCES, "injected", None, 32))  # 공유 위반
+        for error in (*cannot, *must_fail):
             with self.subTest(error=error), mock.patch.object(Path, "symlink_to", side_effect=error):
                 result = unittest.TestResult()
                 type(self)(name).run(result)

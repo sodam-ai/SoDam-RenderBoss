@@ -69,17 +69,214 @@ class PluginManifestTests(unittest.TestCase):
         self.assertEqual(sorted(load(ROOT / "hooks" / "hooks.json")["hooks"]), ["UserPromptSubmit"])
 
 
+PINNED_ACTION = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}")
+VERSION_COMMENT = re.compile(r"#\s*v\d+\.\d+\.\d+")
+BLOCK_SCALAR_START = re.compile(r":[ \t]*[|>][+-]?\d*[ \t]*$")
+BLOCK_USES = re.compile(r"^[ \t]*(?:-[ \t]+)*(?:uses|\"uses\"|'uses')[ \t]*:(.*)$")
+FLOW_USES_KEY = re.compile(r"(?:uses|\"uses\"|'uses')[ \t]*:")
+
+
+def _split_yaml_comment(line: str) -> tuple[str, str]:
+    """Split a YAML line into (code, comment) without cutting inside single or double quotes."""
+    quote: str | None = None
+    index = 0
+    while index < len(line):
+        ch = line[index]
+        if quote is not None:
+            if quote == '"' and ch == "\\" and index + 1 < len(line):
+                index += 2
+                continue
+            if quote == "'" and ch == "'" and index + 1 < len(line) and line[index + 1] == "'":
+                index += 2
+                continue
+            if ch == quote:
+                quote = None
+        else:
+            if ch in ("'", '"'):
+                quote = ch
+            elif ch == "#" and (index == 0 or line[index - 1] in (" ", "\t")):
+                return line[:index], line[index:]
+        index += 1
+    return line, ""
+
+
+def _read_flow_value(code: str, start: int) -> tuple[str, int]:
+    """Read a YAML flow-mapping value up to a comma or closing brace at the same nesting level."""
+    quote: str | None = None
+    depth = 0
+    index = start
+    while index < len(code):
+        ch = code[index]
+        if quote is not None:
+            if quote == '"' and ch == "\\" and index + 1 < len(code):
+                index += 2
+                continue
+            if quote == "'" and ch == "'" and index + 1 < len(code) and code[index + 1] == "'":
+                index += 2
+                continue
+            if ch == quote:
+                quote = None
+        else:
+            if ch in ("'", '"'):
+                quote = ch
+            elif ch in ("{", "["):
+                depth += 1
+            elif ch in ("}", "]"):
+                if depth == 0:
+                    break
+                depth -= 1
+            elif ch == "," and depth == 0:
+                break
+        index += 1
+    return code[start:index].strip(), index
+
+
+def _extract_flow_uses(code: str, brace_depth: int) -> tuple[list[str], int]:
+    """Extract inline/flow-mapping `uses:` values on one YAML line, updating brace depth."""
+    found: list[str] = []
+    quote: str | None = None
+    expect_key = brace_depth > 0
+    prev_non_space = ""
+    index = 0
+    while index < len(code):
+        ch = code[index]
+        if quote is not None:
+            if quote == '"' and ch == "\\" and index + 1 < len(code):
+                index += 2
+                continue
+            if quote == "'" and ch == "'" and index + 1 < len(code) and code[index + 1] == "'":
+                index += 2
+                continue
+            if ch == quote:
+                quote = None
+            index += 1
+            continue
+        if code.startswith("${{", index):
+            end = code.find("}}", index + 3)
+            index = len(code) if end == -1 else end + 2
+            prev_non_space = "}"
+            continue
+        if expect_key and brace_depth > 0:
+            while index < len(code) and code[index] in (" ", "\t"):
+                index += 1
+            if index >= len(code):
+                break
+            match = FLOW_USES_KEY.match(code, index)
+            if match:
+                val, index = _read_flow_value(code, match.end())
+                found.append(val)
+                expect_key = False
+                prev_non_space = ":"
+                continue
+            expect_key = False
+            ch = code[index]
+        if ch in ("'", '"'):
+            quote = ch
+            prev_non_space = ch
+        elif ch == "{" and (brace_depth > 0 or prev_non_space in ("", "-", ":", "[", ",", "{")):
+            brace_depth += 1
+            expect_key = True
+            prev_non_space = ch
+        elif ch == "}" and brace_depth > 0:
+            brace_depth -= 1
+            expect_key = False
+            prev_non_space = ch
+        elif ch == "," and brace_depth > 0:
+            expect_key = True
+            prev_non_space = ch
+        elif ch not in (" ", "\t"):
+            prev_non_space = ch
+        index += 1
+    return found, brace_depth
+
+
+def find_workflow_uses(text: str) -> list[tuple[str, str]]:
+    """Return every (action_ref, trailing_comment) referenced by `uses:` in a workflow YAML."""
+    entries: list[tuple[str, str]] = []
+    block_indent: int | None = None
+    brace_depth = 0
+    for raw_line in text.splitlines():
+        if block_indent is not None:
+            if not raw_line.strip():
+                continue
+            indent = len(raw_line) - len(raw_line.lstrip(" "))
+            if indent > block_indent:
+                continue
+            block_indent = None
+        code, comment = _split_yaml_comment(raw_line)
+        if not code.strip():
+            continue
+        if brace_depth == 0:
+            match = BLOCK_USES.match(code)
+            if match:
+                entries.append((match.group(1).strip(), comment.strip()))
+                continue
+        flow_refs, brace_depth = _extract_flow_uses(code, brace_depth)
+        for ref in flow_refs:
+            entries.append((ref, comment.strip()))
+        if brace_depth == 0 and BLOCK_SCALAR_START.search(code):
+            prefix = re.match(r"^[ \t]*(?:-[ \t]+)*", raw_line)
+            block_indent = len(prefix.group(0)) if prefix else 0
+    return entries
+
+
+def is_pinned_action(ref: str, comment: str) -> bool:
+    cleaned = ref.strip()
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in ("'", '"'):
+        cleaned = cleaned[1:-1]
+    return PINNED_ACTION.fullmatch(cleaned) is not None and VERSION_COMMENT.fullmatch(comment.strip()) is not None
+
+
 class WorkflowTests(unittest.TestCase):
     """A version tag of an action can be moved to other code later; a full commit id cannot."""
 
     def test_every_action_is_pinned_to_a_commit_with_its_version_noted(self) -> None:
-        pinned = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+")
-        used = [value.strip() for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
-                for value in re.findall(r"^\s*(?:-\s+)?uses:(.*)$", path.read_text(encoding="utf-8"), re.MULTILINE)]
+        used = [entry for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
+                for entry in find_workflow_uses(path.read_text(encoding="utf-8"))]
         self.assertTrue(used, "no action found: this check is looking in the wrong place")
-        for value in used:
-            with self.subTest(uses=value):
-                self.assertIsNotNone(pinned.fullmatch(value), f"not pinned to a commit with its version: {value}")
+        for ref, comment in used:
+            with self.subTest(uses=ref, comment=comment):
+                self.assertTrue(
+                    is_pinned_action(ref, comment),
+                    f"not pinned to a commit with its version: {ref} {comment}".strip(),
+                )
+
+    def test_workflow_action_pin_check_handles_spacing_and_inline_uses(self) -> None:
+        sha = "a" * 40
+        valid_yaml = f"""
+jobs:
+  test:
+    steps:
+      -   uses :   actions/checkout@{sha}   #   v5.1.0
+      - uses: "actions/setup-python@{sha}"  # v6.3.0
+      - {{ name: Node, uses: actions/setup-node@{sha} }} # v5.0.0
+      # - uses: actions/ignored-comment@v1
+      - name: Script containing uses text
+        run: |
+          echo "uses: actions/not-a-step@v1"
+      - run: echo '{{ uses: actions/quoted-shell@v1 }}'
+      - run: echo {{ uses: actions/plain-shell@v1 }}
+"""
+        found_valid = find_workflow_uses(valid_yaml)
+        self.assertEqual(len(found_valid), 3)
+        for ref, comment in found_valid:
+            with self.subTest(valid_ref=ref, valid_comment=comment):
+                self.assertTrue(is_pinned_action(ref, comment))
+
+        invalid_samples = [
+            "      - { name: Checkout, uses: actions/checkout@v5 }",
+            "      - {name: Checkout, uses : 'actions/checkout@v5', with: {fetch-depth: 0}}",
+            "    steps: [{uses: actions/checkout@v5}, {uses: actions/setup-python@v6}]",
+            "      - {\n          name: Checkout,\n          uses: actions/checkout@v5,\n        }",
+            f"      - uses: actions/checkout@{sha}",
+            f"      - {{ uses: actions/checkout@{sha} }}",
+            "      - run: |\n          echo hi\n        uses: actions/checkout@v5",
+        ]
+        for sample in invalid_samples:
+            with self.subTest(invalid_sample=sample):
+                found = find_workflow_uses(sample)
+                self.assertTrue(found, f"inline or block uses was missed: {sample}")
+                self.assertTrue(any(not is_pinned_action(ref, comment) for ref, comment in found))
 
 
 class ReadmeTests(unittest.TestCase):
