@@ -78,26 +78,32 @@ class PluginManifestTests(unittest.TestCase):
         self.assertEqual(sorted(load(ROOT / "hooks" / "hooks.json")["hooks"]), ["UserPromptSubmit"])
 
 
-# Scan comments and scripts too. Escaped keys and YAML anchors are outside the raw scan's scope.
-WORKFLOW_USE = re.compile(r"""(?:uses|'uses'|"uses")\s*:\s*['"]?([^\s'"#,}\]]+)""")
-PINNED_ACTION = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}")
-PINNED_IMAGE = re.compile(r"docker://[^\s@]+@sha256:[0-9a-f]{64}")
+# Policy: one complete uses entry per line, even in comments and scripts. No multiline uses.
+# Escaped keys and YAML anchors are outside the raw scan's scope.
+USES_WORD = re.compile(r"\buses\b", re.IGNORECASE)
+WORKFLOW_USE = re.compile(r"""uses\s*:\s*(['"]?)([^\s'"#,}]+)\1(?=$|[\s,}'"])""", re.IGNORECASE)
+PINNED_ACTION = re.compile(r"""[^\s'"@#]+@[0-9a-f]{40}""")
+LOCAL_ACTION = re.compile(r"""\./[^\s'"#]+""")
+PINNED_IMAGE = re.compile(r"""docker://[^\s'"#]+@sha256:[0-9a-f]{64}""")
 VERSION_COMMENT = re.compile(r"#[ \t]*v\d+\.\d+\.\d+")
 
 
 def find_workflow_uses(text: str) -> list[tuple[str, str]]:
     entries = []
-    for match in WORKFLOW_USE.finditer(text):
-        end = text.find("\n", match.end())
-        tail = text[match.end():end if end != -1 else None]
-        comment = re.search(r"[ \t]+(#.*)", tail)
-        entries.append((match[1], comment[1].strip() if comment else ""))
+    for line in text.splitlines():
+        words = list(USES_WORD.finditer(line))
+        if len(words) != 1:
+            continue
+        match = WORKFLOW_USE.match(line, words[0].start())
+        if match:
+            comment = re.search(r"[ \t]+(#.*)", line[match.end():])
+            entries.append((match[2], comment[1].strip() if comment else ""))
     return entries
 
 
 def is_pinned_action(ref: str, comment: str) -> bool:
     if ref.startswith("./"):
-        return len(ref) > 2
+        return LOCAL_ACTION.fullmatch(ref) is not None
     if ref.startswith("docker://"):
         return PINNED_IMAGE.fullmatch(ref) is not None
     return PINNED_ACTION.fullmatch(ref) is not None and VERSION_COMMENT.fullmatch(comment) is not None
@@ -109,24 +115,58 @@ class WorkflowTests(unittest.TestCase):
             return
         workflow = yaml.safe_load(text)
         expected = Counter(
-            step["uses"]
+            entry["uses"]
             for job in workflow["jobs"].values()
-            for step in job.get("steps", [])
-            if "uses" in step
+            for entry in (job, *job.get("steps", []))
+            if "uses" in entry
         )
-        self.assertFalse(expected - Counter(ref for ref, _ in found), "raw scan missed a YAML step")
+        self.assertFalse(expected - Counter(ref for ref, _ in found), "raw scan missed a YAML job or step")
+
+    def check_raw_pins(self, text: str) -> list[tuple[str, str]]:
+        lines = sum(bool(USES_WORD.search(line)) for line in text.splitlines())
+        found = find_workflow_uses(text)
+        self.assertTrue(lines, "no action found")
+        for ref, comment in found:
+            self.assertTrue(is_pinned_action(ref, comment), f"check pin and version: {ref}")
+        self.assertEqual(lines, len(found), "each uses line must contain one complete pin")
+        return found
+
+    def check_workflow_pins(self, text: str) -> None:
+        self.check_yaml_uses(text, self.check_raw_pins(text))
 
     def test_every_action_is_pinned_to_a_commit_with_its_version_noted(self) -> None:
         workflows = sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
         self.assertTrue(workflows, "no workflows found")
         for path in workflows:
-            text = path.read_text(encoding="utf-8")
-            found = find_workflow_uses(text)
-            self.assertTrue(found, f"no action found in {path.name}")
-            self.check_yaml_uses(text, found)
-            for ref, comment in found:
-                with self.subTest(workflow=path.name, uses=ref):
-                    self.assertTrue(is_pinned_action(ref, comment), f"check pin and version: {ref}")
+            with self.subTest(workflow=path.name):
+                self.check_workflow_pins(path.read_text(encoding="utf-8"))
+
+    def test_requires_one_complete_pin_per_uses_line(self) -> None:
+        sha = "a" * 40
+        first = f"jobs:\n  build:\n    steps:\n      - uses: actions/checkout@{sha} # v5.1.0\n"
+        self.check_workflow_pins(first + "  other:\n    uses: './.github/workflows/local.yml'")
+        self.check_raw_pins(f"  - {{USES: 'actions/setup-node@{sha}', name: Node}} # v5.0.0")
+        for extra in (
+            "      - uses: # comment\n          actions/setup-node@v5",
+            "  other:\n    uses: # comment\n      actions/setup-node@v5",
+            f"      - uses: actions/setup-node@{sha}#candidate # v5.0.0",
+            f"      - uses: actions/setup-node@{sha}#candidate",
+            f"      - uses:\n          actions/setup-node@{sha} # v5.0.0",
+            "      - uses:",
+            "      - Uses: actions/setup-node@v5",
+            "      - run: echo USES",
+            "      - uses: ./local#candidate",
+            f"      - uses: docker://example/image@sha256:{'b' * 64}#candidate",
+            "      - uses: './local'#candidate",
+            "      - uses: './local",
+            "      - uses: # uses: ./local",
+            "      - uses: # comment\n      - {uses: ./local, uses: ./other}",
+            "      - {uses: ./local, uses: ./other}",
+            "      - 'uses': 'actions/setup-node@v5'",
+            '      - "uses": "actions/setup-node@v5"',
+        ):
+            with self.subTest(extra=extra), self.assertRaises(AssertionError):
+                self.check_workflow_pins(first + extra)
 
     def test_workflow_action_pin_check_handles_spacing_and_inline_uses(self) -> None:
         sha = "a" * 40
@@ -141,7 +181,7 @@ jobs:
       - uses: ./local/action
       - uses: docker://example/image@sha256:{digest}
 """
-        found_valid = find_workflow_uses(valid_yaml)
+        found_valid = self.check_raw_pins(valid_yaml)
         self.assertEqual(len(found_valid), 5)
         self.check_yaml_uses(valid_yaml, found_valid)
         for ref, comment in found_valid:
@@ -173,10 +213,8 @@ jobs:
             "- run: 'echo { uses: actions/plain-shell@v1 }'",
         ]
         for sample in invalid_samples:
-            with self.subTest(invalid_sample=sample):
-                found = find_workflow_uses(sample)
-                self.assertTrue(found, f"inline or block uses was missed: {sample}")
-                self.assertTrue(any(not is_pinned_action(ref, comment) for ref, comment in found))
+            with self.subTest(invalid_sample=sample), self.assertRaises(AssertionError):
+                self.check_raw_pins(f"- uses: actions/checkout@{sha} # v5.1.0\n" + sample)
 
     def test_workflow_pin_check_regressions(self) -> None:
         pinned = "actions/checkout@" + "a" * 40
@@ -206,8 +244,6 @@ jobs:
             ("- {name: Setup # example, uses: example/fake@v1\n   , run: echo ok}", [fake]),
             ('- run: "echo\n    uses: example/fake@v1"', [fake]),
             ("# uses: example/fake@v1", [fake]),
-            ("- 'uses': 'actions/setup-node@v5'", [node]),
-            ('- "uses": "actions/setup-node@v5"', [node]),
         ]
         for steps, expected in cases:
             with self.subTest(steps=steps):
@@ -216,6 +252,8 @@ jobs:
                 self.assertEqual([ref for ref, _ in found], [pinned, *expected])
                 self.assertTrue(is_pinned_action(*found[0]))
                 self.assertTrue(all(not is_pinned_action(*entry) for entry in found[1:]))
+                with self.assertRaises(AssertionError):
+                    self.check_raw_pins(sample)
                 self.check_yaml_uses("jobs:\n  build:\n    steps:\n" + indent(sample, "      "), found)
 
     def test_yaml_crosscheck_detects_hidden_or_repeated_steps(self) -> None:
