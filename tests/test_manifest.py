@@ -71,160 +71,65 @@ class PluginManifestTests(unittest.TestCase):
 
 PINNED_ACTION = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}")
 VERSION_COMMENT = re.compile(r"#\s*v\d+\.\d+\.\d+")
-BLOCK_SCALAR_START = re.compile(r":[ \t]*[|>](?:[+-][1-9]?|[1-9][+-]?)?[ \t]*$")
-BLOCK_USES = re.compile(r"^[ \t]*(?:-[ \t]+)*(?:uses|\"uses\"|'uses')[ \t]*:(.*)$")
-FLOW_USES_KEY = re.compile(r"(?:uses|\"uses\"|'uses')[ \t]*:")
-
-
-def _starts_yaml_quote(text: str, index: int) -> bool:
-    """Only a scalar's opening quote is structural. A plain name can contain apostrophes."""
-    if text[index] not in ("'", '"'):
-        return False
-    prefix = text[:index].rstrip()
-    return not prefix or prefix[-1] in "{[,:" or (prefix == "-" and text[index - 1].isspace())
-
-
-def _split_yaml_comment(line: str) -> tuple[str, str]:
-    """Split a YAML line into (code, comment) without cutting inside single or double quotes."""
-    quote: str | None = None
-    index = 0
-    while index < len(line):
-        ch = line[index]
-        if quote is not None:
-            if quote == '"' and ch == "\\" and index + 1 < len(line):
-                index += 2
-                continue
-            if quote == "'" and ch == "'" and index + 1 < len(line) and line[index + 1] == "'":
-                index += 2
-                continue
-            if ch == quote:
-                quote = None
-        else:
-            if _starts_yaml_quote(line, index):
-                quote = ch
-            elif ch == "#" and (index == 0 or line[index - 1] in (" ", "\t")):
-                return line[:index], line[index:]
-        index += 1
-    return line, ""
-
-
-def _read_flow_value(code: str, start: int) -> tuple[str, int]:
-    """Read a YAML flow-mapping value up to a comma or closing brace at the same nesting level."""
-    quote: str | None = None
-    depth = 0
-    index = start
-    while index < len(code):
-        ch = code[index]
-        if quote is not None:
-            if quote == '"' and ch == "\\" and index + 1 < len(code):
-                index += 2
-                continue
-            if quote == "'" and ch == "'" and index + 1 < len(code) and code[index + 1] == "'":
-                index += 2
-                continue
-            if ch == quote:
-                quote = None
-        else:
-            if _starts_yaml_quote(code, index):
-                quote = ch
-            elif ch in ("{", "["):
-                depth += 1
-            elif ch in ("}", "]"):
-                if depth == 0:
-                    break
-                depth -= 1
-            elif ch == "," and depth == 0:
-                break
-        index += 1
-    return code[start:index].strip(), index
-
-
-def _extract_flow_uses(code: str, brace_depth: int) -> tuple[list[str], int]:
-    """Extract inline/flow-mapping `uses:` values on one YAML line, updating brace depth."""
-    found: list[str] = []
-    quote: str | None = None
-    expect_key = brace_depth > 0
-    prev_non_space = ""
-    index = 0
-    while index < len(code):
-        ch = code[index]
-        if quote is not None:
-            if quote == '"' and ch == "\\" and index + 1 < len(code):
-                index += 2
-                continue
-            if quote == "'" and ch == "'" and index + 1 < len(code) and code[index + 1] == "'":
-                index += 2
-                continue
-            if ch == quote:
-                quote = None
-            index += 1
-            continue
-        if code.startswith("${{", index):
-            end = code.find("}}", index + 3)
-            index = len(code) if end == -1 else end + 2
-            prev_non_space = "}"
-            continue
-        if expect_key and brace_depth > 0:
-            while index < len(code) and code[index] in (" ", "\t"):
-                index += 1
-            if index >= len(code):
-                break
-            match = FLOW_USES_KEY.match(code, index)
-            if match:
-                val, index = _read_flow_value(code, match.end())
-                found.append(val)
-                expect_key = False
-                prev_non_space = ":"
-                continue
-            expect_key = False
-            ch = code[index]
-        if _starts_yaml_quote(code, index):
-            quote = ch
-            prev_non_space = ch
-        elif ch == "{" and (brace_depth > 0 or prev_non_space in ("", "-", ":", "[", ",", "{")):
-            brace_depth += 1
-            expect_key = True
-            prev_non_space = ch
-        elif ch == "}" and brace_depth > 0:
-            brace_depth -= 1
-            expect_key = False
-            prev_non_space = ch
-        elif ch == "," and brace_depth > 0:
-            expect_key = True
-            prev_non_space = ch
-        elif ch not in (" ", "\t"):
-            prev_non_space = ch
-        index += 1
-    return found, brace_depth
+BLOCK_SCALAR = re.compile(r"[|>](?:[+-][1-9]?|[1-9][+-]?)?(?:[ \t]+#.*)?")
+STEP_PREFIX = re.compile(r"^[ \t]*(?:-[ \t]+)*")
+FIELD = re.compile(r"""(?P<key>[\w.-]+|"[^"]*"|'[^']*')[ \t]*:[ \t]*""")
+# In a flow collection, commas inside a quoted value do not start a new field.
+FLOW_VALUE = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:''|[^'])*'|[^,{}\[\]]+''')
 
 
 def find_workflow_uses(text: str) -> list[tuple[str, str]]:
-    """Return every (action_ref, trailing_comment) referenced by `uses:` in a workflow YAML."""
+    """Read block keys directly. Only a collection at the start of a value opens flow syntax."""
     entries: list[tuple[str, str]] = []
     block_indent: int | None = None
-    brace_depth = 0
-    for raw_line in text.splitlines():
+    flow_depth = 0
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
         if block_indent is not None:
-            if not raw_line.strip():
-                continue
-            indent = len(raw_line) - len(raw_line.lstrip(" "))
-            if indent > block_indent:
+            if len(line) - len(line.lstrip()) > block_indent:
                 continue
             block_indent = None
-        code, comment = _split_yaml_comment(raw_line)
-        if not code.strip():
-            continue
-        if brace_depth == 0:
-            match = BLOCK_USES.match(code)
-            if match:
-                entries.append((match.group(1).strip(), comment.strip()))
+
+        pos = STEP_PREFIX.match(line).end()
+        value = line[pos:]
+        if not flow_depth:
+            field = FIELD.match(value)
+            if field:
+                value = value[field.end():]
+                key = _unquote_yaml_scalar(field["key"])
+                if key == "uses":
+                    ref, *comment = re.split(r"\s+(?=#)", value.rstrip(), maxsplit=1)
+                    entries.append((ref, comment[0] if comment else ""))
+                    continue
+                if BLOCK_SCALAR.fullmatch(value.rstrip()):
+                    block_indent = pos
+                    continue
+                if key == "run":
+                    continue
+            if not value.startswith(("{", "[")):
                 continue
-        flow_refs, brace_depth = _extract_flow_uses(code, brace_depth)
-        for ref in flow_refs:
-            entries.append((ref, comment.strip()))
-        if brace_depth == 0 and BLOCK_SCALAR_START.search(code):
-            prefix = re.match(r"^[ \t]*(?:-[ \t]+)*", raw_line)
-            block_indent = len(prefix.group(0)) if prefix else 0
+
+        refs = []
+        while value and not value.startswith("#"):
+            if value[0] in "{[":
+                flow_depth += 1
+                value = value[1:].lstrip()
+            elif value[0] in "}]":
+                flow_depth -= 1
+                value = value[1:].lstrip()
+            elif value[0] == ",":
+                value = value[1:].lstrip()
+            else:
+                field = FIELD.match(value)
+                if field:
+                    value = value[field.end():]
+                scalar = None if value.startswith("#") else FLOW_VALUE.match(value)
+                if field and _unquote_yaml_scalar(field["key"]) == "uses":
+                    refs.append(scalar[0].strip() if scalar else "")
+                if scalar:
+                    value = value[scalar.end():].lstrip()
+        entries.extend((ref, value.strip()) for ref in refs)
     return entries
 
 
@@ -307,6 +212,7 @@ jobs:
             "    steps: [{uses: actions/checkout@v5}, {uses: actions/setup-python@v6}]",
             "      - {\n          name: Checkout,\n          uses: actions/checkout@v5,\n        }",
             f"      - uses: actions/checkout@{sha}",
+            f"      - uses: actions/checkout@{sha}#v5.1.0",
             f"      - {{ uses: actions/checkout@{sha} }}",
             "      - run: |\n          echo hi\n        uses: actions/checkout@v5",
             "      - run: |2-\n          uses: example/in-body@v1\n        uses: actions/checkout@v5",
@@ -329,11 +235,15 @@ jobs:
             with self.subTest(workflow=path.name):
                 self.check_yaml_uses(path.read_text(encoding="utf-8"))
 
-    def test_workflow_pin_check_after_an_apostrophe_or_block_scalar(self) -> None:
+    def test_workflow_pin_check_after_an_apostrophe_or_script(self) -> None:
         pinned = "actions/checkout@" + "a" * 40
         first = f"- uses: {pinned} # v5.1.0\n"
         cases = [
             ("- {name: Check project's files, uses: actions/checkout@v5}\n", "actions/checkout@v5"),
+            ("- run: echo '[{'\n- uses: actions/setup-node@v5\n", "actions/setup-node@v5"),
+            ("- run: echo '[{uses:actions/checkout@v5}]'\n- uses: actions/setup-node@v5\n", "actions/setup-node@v5"),
+            ("- name: Print '[{'\n  run: echo ok\n- uses: actions/setup-node@v5\n", "actions/setup-node@v5"),
+            ("- {run: \"echo '[{uses:actions/fake@v1}]'\"}\n- uses: actions/setup-node@v5\n", "actions/setup-node@v5"),
             (
                 (
                     "- run: |2-\n    <#\n    uses: example/example@v1\n    #>\n    echo ok\n"
