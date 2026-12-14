@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import io
 import json
 import os
@@ -55,6 +56,25 @@ def make_building_image(width: int = 360, height: int = 254) -> Image.Image:
     door_x = width // 2 - 14
     draw.rectangle([door_x, by1 - 36, door_x + 28, by1], fill=(88, 56, 38), outline=(25, 25, 25), width=2)
     return img
+
+
+# 링크 시험을 건너뛰어도 되는 이유는 하나뿐입니다: 이 PC나 계정이 링크를 만들 수 없는 경우. Windows 번호 1·50은
+# 링크를 담지 못하는 드라이브, 1314는 링크를 만들 권한이 없는 계정입니다.
+NO_LINK_ERRNOS = (errno.EPERM, errno.EACCES, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP)
+NO_LINK_WINERRORS = (1, 50, 1314)
+
+
+def make_link(test: unittest.TestCase, link: Path, target: Path) -> None:
+    """링크를 만듭니다. 만들 수 없는 환경이면 건너뛰고, 그 밖의 실패는 시험 실패입니다."""
+    try:
+        link.symlink_to(target)
+        return
+    except NotImplementedError:
+        pass
+    except OSError as error:
+        if getattr(error, "winerror", None) not in NO_LINK_WINERRORS and error.errno not in NO_LINK_ERRNOS:
+            raise
+    test.skipTest("이 환경에서는 심볼릭 링크를 만들 권한이 없습니다.")
 
 
 class AgyRatioTests(unittest.TestCase):
@@ -392,10 +412,7 @@ class AgyRatioTests(unittest.TestCase):
                     link = padded_path if case == "pad-png" else padded_path.with_suffix(".pad.json")
                     args = ("pad", "--image", str(orig_path), "--out", str(padded_path))
                 target = root / "elsewhere.bin"
-                try:
-                    link.symlink_to(target)
-                except (OSError, NotImplementedError):
-                    self.skipTest("이 환경에서는 심볼릭 링크를 만들 권한이 없습니다.")
+                make_link(self, link, target)
 
                 code, _, err = run_ratio(*args)
 
@@ -404,6 +421,21 @@ class AgyRatioTests(unittest.TestCase):
                 self.assertTrue(link.is_symlink(), "남이 둔 링크는 지우지 않아야 합니다.")
                 if case == "pad-json":
                     self.assertFalse(padded_path.exists(), "정보 파일을 거절했으면 PNG도 남기지 않아야 합니다.")
+
+    def test_a_link_test_is_skipped_only_when_links_cannot_be_made_here(self) -> None:
+        # 그 밖의 이유로 링크를 못 만들면 드러나야 합니다. 건너뛰면 검사가 조용히 사라집니다.
+        name = "test_dangling_link_in_place_of_an_output_is_refused"
+        cannot = [PermissionError(errno.EPERM, "injected"), PermissionError(errno.EACCES, "injected"),
+                  OSError(errno.ENOTSUP, "injected"), NotImplementedError("injected")]
+        if os.name == "nt":
+            cannot.append(OSError(errno.EINVAL, "injected", None, 1314))  # 링크를 만들 권한 없음
+        for error in (*cannot, OSError(errno.ENOSPC, "injected")):
+            with self.subTest(error=error), mock.patch.object(Path, "symlink_to", side_effect=error):
+                result = unittest.TestResult()
+                type(self)(name).run(result)
+                skips = error in cannot
+                self.assertEqual((bool(result.skipped), bool(result.errors)), (skips, not skips))
+                self.assertEqual(result.failures, [])
 
 
 if __name__ == "__main__":

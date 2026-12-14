@@ -4,6 +4,7 @@ and a rejected job must leave no half-written result behind."""
 from __future__ import annotations
 
 import argparse
+import errno
 import importlib.util
 import json
 import os
@@ -24,6 +25,25 @@ from scripts import builtin_guard, render_guard
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 RENDER_GUARD = SCRIPTS / "render_guard.py"
 BUILTIN_GUARD = SCRIPTS / "builtin_guard.py"
+
+
+# The only reasons to skip a link test: this PC or account cannot make links. Windows numbers: 1 and 50
+# come from a drive that cannot hold links, 1314 from an account without the right to make them.
+NO_LINK_ERRNOS = (errno.EPERM, errno.EACCES, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP)
+NO_LINK_WINERRORS = (1, 50, 1314)
+
+
+def make_link(test: unittest.TestCase, link: Path, target: Path) -> None:
+    """Make a link, or skip the test where links cannot be made. Any other failure fails the test."""
+    try:
+        link.symlink_to(target)
+        return
+    except NotImplementedError:
+        pass
+    except OSError as error:
+        if getattr(error, "winerror", None) not in NO_LINK_WINERRORS and error.errno not in NO_LINK_ERRNOS:
+            raise
+    test.skipTest("this account cannot create symbolic links")
 
 
 def _chunk(kind: bytes, data: bytes) -> bytes:
@@ -268,10 +288,7 @@ class NoHalfResultTests(unittest.TestCase):
                 parent.mkdir(exist_ok=True)
                 link = parent / (stem + suffix)
                 target = root / "elsewhere.bin"
-                try:
-                    link.symlink_to(target)
-                except (OSError, NotImplementedError):
-                    self.skipTest("this account cannot create symbolic links")
+                make_link(self, link, target)
                 with self.assertRaisesRegex(ValueError, "already exists"):
                     render_guard.finalize(args)
                 self.assertFalse(target.exists(), "finalize must not write through a link someone put there")
@@ -283,10 +300,7 @@ class NoHalfResultTests(unittest.TestCase):
         link = root / "out" / "_previews" / name
         link.parent.mkdir(parents=True)
         target = root / "elsewhere.bin"
-        try:
-            link.symlink_to(target)
-        except (OSError, NotImplementedError):
-            self.skipTest("this account cannot create symbolic links")
+        make_link(self, link, target)
         return link, target
 
     def test_preview_function_refuses_a_dangling_link(self) -> None:
@@ -319,6 +333,24 @@ class NoHalfResultTests(unittest.TestCase):
                 self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
                 written = sorted(p.name for p in (root / "out").rglob("*") if not p.is_symlink() and p.is_file())
                 self.assertEqual(written, [], "a refused run must not leave half a result")
+
+    def test_a_link_test_is_skipped_only_when_links_cannot_be_made_here(self) -> None:
+        # Any other failure to make the link must show up: a skip would let the check silently disappear.
+        names = ("test_finalize_refuses_a_dangling_link_in_place_of_any_output",
+                 "test_preview_function_refuses_a_dangling_link",
+                 "test_preview_only_and_prepare_refuse_a_dangling_link_before_writing_anything")
+        cannot = [PermissionError(errno.EPERM, "injected"), PermissionError(errno.EACCES, "injected"),
+                  OSError(errno.ENOTSUP, "injected"), NotImplementedError("injected")]
+        if os.name == "nt":
+            cannot.append(OSError(errno.EINVAL, "injected", None, 1314))  # no privilege to create links
+        for name in names:
+            for error in (*cannot, OSError(errno.ENOSPC, "injected")):
+                with self.subTest(test=name, error=error), patch.object(Path, "symlink_to", side_effect=error):
+                    result = unittest.TestResult()
+                    type(self)(name).run(result)
+                    skips = error in cannot
+                    self.assertEqual((bool(result.skipped), bool(result.errors)), (skips, not skips))
+                    self.assertEqual(result.failures, [])
 
 
 class ConsoleEncodingTests(unittest.TestCase):
