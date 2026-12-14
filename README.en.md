@@ -83,7 +83,7 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | 0.2.2 (`.claude-plugin/plugin.json`) · Codex edition 0.2.4 · Antigravity edition 0.1.2 |
+| Version | 0.2.2 (`.claude-plugin/plugin.json`) · Codex edition 0.2.4 · Antigravity edition 0.1.3 |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | Automated tests | Repository root 179 · `codex/` 96 · `agy/` 38, 0 failures (baseline `5a25885`, 2026-12-14, a fresh copy from GitHub on Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10, the isolated 3.11.13 venv, and 3.12 on the development PC, and all five versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
@@ -559,6 +559,14 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 ## 15. Update summary
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
+
+<details>
+<summary><strong>Antigravity edition 0.1.3</strong> — 2026-12-14 Plugin logo added</summary>
+
+- Added a logo file (`agy/plugins/sodam-renderboss/assets/logo.svg`) to the Antigravity edition plugin and wired `"logo": "assets/logo.svg"` in `plugin.json`, clearing the missing-logo notice in `agy plugin validate --strict`.
+- The Claude Code edition (`0.2.2`) and Codex edition (`0.2.4`) are unchanged, so their versions stay the same and no Codex hint-hook re-approval is needed.
+
+</details>
 
 <details>
 <summary><strong>0.2.2</strong> (Claude Code edition) · Codex edition 0.2.4 · Antigravity edition 0.1.2 — 2026-12-14 No more writing through links</summary>

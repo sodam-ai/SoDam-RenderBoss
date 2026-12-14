@@ -83,7 +83,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 0.2.2 (`.claude-plugin/plugin.json`) · Codex판 0.2.4 · Antigravity판 0.1.2 |
+| 버전 | 0.2.2 (`.claude-plugin/plugin.json`) · Codex판 0.2.4 · Antigravity판 0.1.3 |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | 자동 시험 | 저장소 루트 179개 · `codex/` 96개 · `agy/` 38개, 실패 0 (기준본 `5a25885`, 2026-12-14, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(개발 PC의 3.10 · 3.11.13 격리 venv · 3.12, GitHub 자동 시험의 다섯 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
@@ -559,6 +559,14 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 ## 15. 업데이트 내용 요약
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
+
+<details>
+<summary><strong>Antigravity판 0.1.3</strong> — 2026-12-14 플러그인 로고 추가</summary>
+
+- Antigravity판 플러그인에 로고 파일(`agy/plugins/sodam-renderboss/assets/logo.svg`)을 추가하고 `plugin.json`에 `"logo": "assets/logo.svg"` 항목을 연결했습니다. `agy plugin validate --strict` 실행 시 나오던 로고 없음 안내가 사라집니다.
+- Claude Code판(`0.2.2`)과 Codex판(`0.2.4`)은 변경이 없어 버전이 그대로이며, Codex 안내 훅 재승인도 필요하지 않습니다.
+
+</details>
 
 <details>
 <summary><strong>0.2.2</strong> (Claude Code판) · Codex판 0.2.4 · Antigravity판 0.1.2 — 2026-12-14 링크를 따라 쓰지 않게 보강</summary>

@@ -16,8 +16,17 @@ class PluginLayoutTests(unittest.TestCase):
     def test_plugin_json_name_and_version(self) -> None:
         data = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(data["name"], "sodam-renderboss")
-        self.assertEqual(data["version"], "0.1.2")
+        self.assertEqual(data["version"], "0.1.3")
         self.assertEqual(data["license"], "Apache-2.0")
+        self.assertEqual(data["logo"], "assets/logo.svg")
+
+    def test_plugin_logo_file_exists_and_is_svg(self) -> None:
+        data = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
+        logo_path = PLUGIN_ROOT / data["logo"]
+        self.assertTrue(logo_path.is_file(), f"로고 파일이 없습니다: {logo_path}")
+        svg = logo_path.read_text(encoding="utf-8")
+        self.assertIn("<svg ", svg)
+        self.assertIn("</svg>", svg)
 
     def test_hooks_json_exact_schema(self) -> None:
         data = json.loads((PLUGIN_ROOT / "hooks.json").read_text(encoding="utf-8"))
