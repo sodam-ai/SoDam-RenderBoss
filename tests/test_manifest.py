@@ -72,14 +72,54 @@ class PluginManifestTests(unittest.TestCase):
 class WorkflowTests(unittest.TestCase):
     """A version tag of an action can be moved to other code later; a full commit id cannot."""
 
+    def check_pins(self, text: str) -> None:
+        # Repository policy: reserve "uses" for one complete line, even in comments and scripts.
+        # Reject numeric YAML escapes too, so an encoded key cannot evade the literal scan.
+        candidate = re.compile(r"\buses\b|\\[xuU][0-9a-f]", re.IGNORECASE)
+        pinned = re.compile(r" *(?:- +)?uses: [A-Za-z0-9_-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+ *")
+        found = False
+        for number, line in enumerate(text.split("\n"), 1):
+            if candidate.search(line):
+                self.assertIsNotNone(pinned.fullmatch(line), f"line {number}: not pinned with a version comment")
+                found = True
+        self.assertTrue(found, "no action found: this check is looking in the wrong place")
+
     def test_every_action_is_pinned_to_a_commit_with_its_version_noted(self) -> None:
-        pinned = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+")
-        used = [value.strip() for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
-                for value in re.findall(r"^\s*(?:-\s+)?uses:(.*)$", path.read_text(encoding="utf-8"), re.MULTILINE)]
-        self.assertTrue(used, "no action found: this check is looking in the wrong place")
-        for value in used:
-            with self.subTest(uses=value):
-                self.assertIsNotNone(pinned.fullmatch(value), f"not pinned to a commit with its version: {value}")
+        workflows = sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
+        self.assertTrue(workflows, "no workflows found")
+        for path in workflows:
+            with self.subTest(workflow=path.name):
+                self.check_pins(path.read_text(encoding="utf-8"))
+
+    def test_rejects_ambiguous_or_unpinned_uses_after_a_valid_step(self) -> None:
+        sha = "a" * 40
+        first = f"jobs:\n  build:\n    steps:\n      - uses: actions/checkout@{sha} # v5.1.0\n"
+        self.check_pins(first + f"      - name: Node\n        uses: actions/setup-node@{sha} # v5.0.0")
+        for extra in (
+            # RB-R-020-1 through -5: keep the valid step so missing a second reference cannot pass.
+            "      - {name: Check project's files, uses: actions/checkout@v5}",
+            "      - run: echo '[{'\n      - uses: actions/setup-node@v5",
+            "      - {name: Setup # old step ended here }\n         , uses: actions/setup-node@v5}",
+            "      - uses: # comment\n          actions/setup-node@v5",
+            "  other:\n    uses: # comment\n      actions/setup-node@v5",
+            f"      - uses: actions/setup-node@{sha}#candidate # v5.0.0",
+            f"      - uses: actions/setup-node@{sha}, # v5.0.0",
+            f"      - uses: actions/setup-node@{sha},candidate # v5.0.0",
+            "      - run: |2-\n          uses: example/example@v1",
+            '      - {name: "Build\n           #1", uses: actions/setup-node@v5}',
+            "      - &setup {uses: actions/setup-node@v5}\n      - *setup",
+            r'      - "us\u0065s": actions/setup-node@v5',
+            "      - uses : actions/setup-node@v5",
+            "      - USES: actions/setup-node@v5",
+            f"      - uses: actions/setup-node@{sha}",
+            f"      - uses: actions/setup-node@{sha}0 # v5.0.0",
+            f"      - uses: 'actions/setup-node@{sha}' # v5.0.0",
+            f"      - {{uses: actions/setup-node@{sha}}} # v5.0.0",
+            "      - uses: ./local",
+            "      - uses: docker://example/image@sha256:" + "b" * 64,
+        ):
+            with self.subTest(extra=extra), self.assertRaisesRegex(AssertionError, "not pinned"):
+                self.check_pins(first + extra)
 
 
 class ReadmeTests(unittest.TestCase):
