@@ -69,6 +69,19 @@ class PluginManifestTests(unittest.TestCase):
         self.assertEqual(sorted(load(ROOT / "hooks" / "hooks.json")["hooks"]), ["UserPromptSubmit"])
 
 
+class WorkflowTests(unittest.TestCase):
+    """A version tag of an action can be moved to other code later; a full commit id cannot."""
+
+    def test_every_action_is_pinned_to_a_commit_with_its_version_noted(self) -> None:
+        pinned = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+")
+        used = [value.strip() for path in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
+                for value in re.findall(r"^\s*(?:-\s+)?uses:(.*)$", path.read_text(encoding="utf-8"), re.MULTILINE)]
+        self.assertTrue(used, "no action found: this check is looking in the wrong place")
+        for value in used:
+            with self.subTest(uses=value):
+                self.assertIsNotNone(pinned.fullmatch(value), f"not pinned to a commit with its version: {value}")
+
+
 class ReadmeTests(unittest.TestCase):
     """The READMEs must stay true to the code (install line, error messages, defaults)."""
 
