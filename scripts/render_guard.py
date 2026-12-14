@@ -64,7 +64,7 @@ def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claim
     if edge < 128 or not 20 <= quality <= 95:
         raise ValueError("Preview edge must be >= 128 and JPEG quality must be 20..95")
     destination = out_dir / "_previews" / f"{name}_preview.jpg"
-    if destination.exists() and not claimed:
+    if os.path.lexists(destination) and not claimed:  # a dangling link too
         raise ValueError(f"Preview already exists: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(path) as file:
@@ -136,7 +136,7 @@ def prepare(args: argparse.Namespace) -> dict:
         for index in range(1, len(args.image) + 1):
             path = (args.out_dir / "_previews" /
                     f"{original_prefix}_attempt{args.attempt}_input{index}_preview.jpg")
-            if path.exists():
+            if os.path.lexists(path):
                 raise ValueError(f"Preview already exists: {path}")
     args.prefix = f"{original_prefix}_attempt{args.attempt}"
     try:
@@ -334,7 +334,7 @@ def main() -> int:
                 builtin_guard.dimensions(path)
                 preview_path = (args.out_dir / "_previews" /
                                 f"{args.prefix}_input{index}_preview.jpg")
-                if preview_path.exists():
+                if os.path.lexists(preview_path):
                     raise ValueError(f"Preview already exists: {preview_path}")
             source_size = builtin_guard.dimensions(args.image[0])
             ratio = (args.aspect_ratio if args.aspect_ratio != "auto" else

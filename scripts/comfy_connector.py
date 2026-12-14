@@ -351,13 +351,21 @@ def load_job(job_path: Path) -> dict:
 
 
 def _write_atomic(path: Path, data: bytes) -> None:
-    temporary = path.with_name(path.name + ".part")
+    # A name nobody can prepare in advance, opened "only if absent": a fixed "<name>.part" would follow a link
+    # left there and write the data into whatever it points at. The name does not grow with the real one, which
+    # may already be close to the 255-character limit of a file name.
+    temporary = path.with_name(f".tmp-{secrets.token_hex(8)}.part")
+    file = temporary.open("xb")  # if this fails, whatever is there belongs to someone else and stays
+    made = None
     try:
-        temporary.write_bytes(data)
+        with file:
+            made = os.lstat(temporary)
+            file.write(data)
         os.replace(temporary, path)
-    except OSError:
+    except BaseException:
         with contextlib.suppress(OSError):
-            temporary.unlink()
+            if made is None or os.path.samestat(made, os.lstat(temporary)):  # not a file put there instead
+                temporary.unlink()
         raise
 
 

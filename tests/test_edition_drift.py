@@ -37,10 +37,12 @@ SAME = (
 # render_guard.py (ensure_pillow) and builtin_guard.py (create_new: --prepare / --verify cannot overwrite each other),
 # so only the pins moved, not the differences. 2026-12-14: both render_guard.py got the same reviewed change
 # (claimed_outputs: --finalize refuses a link whose target is missing), so again only the pins moved.
+# Later the same day both got one more reviewed change (preview, --preview-only and --prepare refuse a preview path
+# that is a link whose target is missing): only the pins moved.
 # The hint hooks differ in shape: Claude has one entry file, Codex splits a host-neutral core from its adapter.
 PINNED = {
-    "scripts/render_guard.py": "755466b4b0395b83f93c5548a8b743576dbb34948826b159b0acb2d8a4e77e72",
-    "codex/scripts/render_guard.py": "02b8c305fccf87fc63cbfb66049e406a63fb12b63837b73ba2564f22fb805ad1",
+    "scripts/render_guard.py": "44c94f869b9c3e97e665bf6af45c5176f95b75b5c99bf00b0739a3c9ab18df70",
+    "codex/scripts/render_guard.py": "fd1e63f4dd920d3fa61fa8c346932eea935ef6780b56364d54dafd19f3d7a219",
     "scripts/builtin_guard.py": "71db96b1bc01384e8be9c95f7c5fef93930fadbea18484608485a9efb1d26e84",
     "codex/scripts/builtin_guard.py": "995ad3735915ca57521d3d7782d9d59317ea46797dbabb049f5cf69ddae03136",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",

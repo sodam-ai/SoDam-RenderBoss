@@ -6,6 +6,7 @@ import argparse
 import importlib.util
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -402,6 +403,129 @@ class NoHalfResultTests(unittest.TestCase):
                 self.assertFalse(target.exists(), "finalize must not write through a link someone put there")
                 self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
                 self.assertEqual(self.files(root), [f"out/{stem}_job.json", f"out/{stem}_prompt.txt"])
+
+    def test_atomic_write_never_goes_through_a_link_left_at_the_part_name(self) -> None:
+        # The temporary file used to be "<name>.part": a link put there received the picture.
+        for existing in (None, b"keep me"):
+            with self.subTest(existing=existing), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                final, link, target = root / "job_raw.png", root / "job_raw.png.part", root / "elsewhere.bin"
+                if existing is not None:
+                    target.write_bytes(existing)
+                try:
+                    link.symlink_to(target)
+                except (OSError, NotImplementedError):
+                    self.skipTest("this account cannot create symbolic links")
+                comfy_connector._write_atomic(final, b"new data")
+                self.assertEqual(target.read_bytes() if target.exists() else None, existing,
+                                 "the data must not be written through a link someone put there")
+                self.assertFalse(final.is_symlink(), "the result must be a real file, not the link")
+                self.assertEqual(final.read_bytes(), b"new data")
+                self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
+
+    def test_failed_atomic_write_leaves_no_temporary_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with patch.object(comfy_connector.os, "replace", side_effect=OSError("injected")), \
+                    self.assertRaisesRegex(OSError, "injected"):
+                comfy_connector._write_atomic(root / "job_raw.png", b"new data")
+            self.assertEqual(list(root.iterdir()), [])
+
+    def test_atomic_write_keeps_a_file_that_already_has_the_temporary_name(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            real, theirs = Path.open, []
+
+            def someone_got_there_first(path: Path, mode: str = "r", *args: object, **kwargs: object) -> object:
+                if mode == "xb":
+                    path.write_bytes(b"theirs")
+                    theirs.append(path)
+                return real(path, mode, *args, **kwargs)
+
+            with patch.object(Path, "open", someone_got_there_first), self.assertRaises(FileExistsError):
+                comfy_connector._write_atomic(root / "job_raw.png", b"new data")
+            self.assertEqual(list(root.iterdir()), theirs, "a file this run did not create must stay")
+            self.assertEqual(theirs[0].read_bytes(), b"theirs")
+
+    def test_failed_atomic_write_keeps_a_file_that_replaced_the_temporary_one(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            real_replace = os.replace
+
+            def swapped_then_failed(source: Path, _destination: Path) -> None:
+                other = root / "other.bin"
+                other.write_bytes(b"theirs")
+                real_replace(other, source)
+                raise OSError("injected")
+
+            with patch.object(comfy_connector.os, "replace", swapped_then_failed), \
+                    self.assertRaisesRegex(OSError, "injected"):
+                comfy_connector._write_atomic(root / "job_raw.png", b"new data")
+            self.assertEqual([p.read_bytes() for p in root.iterdir()], [b"theirs"])
+
+    def test_the_longest_job_name_that_used_to_work_still_saves_the_image_and_the_record(self) -> None:
+        # "<name>_job.json.part" reached the 255-character limit of a file name with a 232-character prefix.
+        # A temporary name built on the real name must not be longer than that: the image would be saved, the
+        # record would not, and the existing image would then block every retry.
+        with tempfile.TemporaryDirectory() as folder:
+            # The \\?\ form lets Windows go past 260 characters for the whole path on any PC.
+            root = Path("\\\\?\\" + str(Path(folder).resolve())) if os.name == "nt" else Path(folder)
+            try:
+                prepared = run(RENDER_GUARD, "--prepare", "--prompt", "p", "--out-dir", root / "out",
+                               "--prefix", "a" * 232, "--aspect-ratio", "16:9", "--no-install")
+                self.assertEqual(prepared.returncode, 0, prepared.stderr)
+                job = Path(json.loads(prepared.stdout)["job_file"])
+                self.assertEqual(len(job.name + ".part"), 255)
+                with MockComfy() as mock:
+                    result = comfy_connector.run_job(job, comfy_connector.ComfyClient(mock.base), timeout=30)
+                self.assertTrue(Path(result["raw_output"]).is_file())
+                saved = json.loads(job.read_text(encoding="utf-8"))
+                self.assertEqual(saved["review_status"], "generated_pending_finalize")
+                self.assertEqual([p.name for p in (root / "out").glob("*.part")], [])
+            finally:
+                shutil.rmtree(root / "out", ignore_errors=True)
+
+    def linked_preview(self, root: Path, name: str) -> tuple[Path, Path]:
+        """Put a link whose target is missing where a preview would be written."""
+        link = root / "out" / "_previews" / name
+        link.parent.mkdir(parents=True)
+        target = root / "elsewhere.bin"
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("this account cannot create symbolic links")
+        return link, target
+
+    def test_preview_function_refuses_a_dangling_link(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.png"
+            Image.new("RGB", (320, 240), "gray").save(source)
+            link, target = self.linked_preview(root, "p_preview.jpg")
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                render_guard.preview(source, root / "out", "p", 960, 72)
+            self.assertFalse(target.exists(), "a preview must not be written through a link someone put there")
+            self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
+
+    def test_preview_only_and_prepare_refuse_a_dangling_link_before_writing_anything(self) -> None:
+        cases = (("--preview-only", "p_input2_preview.jpg"), ("--prepare", "p_attempt1_input2_preview.jpg"))
+        for mode, name in cases:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                sources = [root / "first.png", root / "second.png"]
+                for source in sources:
+                    Image.new("RGB", (320, 240), "gray").save(source)
+                link, target = self.linked_preview(root, name)
+                extra = ["--style", "s", "--locked-subject", "l"] if mode == "--prepare" else []
+                process = run(RENDER_GUARD, mode, "--image", *sources, *extra,
+                              "--prefix", "p", "--out-dir", root / "out")
+                self.assertFalse(target.exists(), "a preview must not be written through a link someone put there")
+                self.assertEqual(process.returncode, 2, process.stdout + process.stderr)
+                self.assertIn("already exists", process.stdout + process.stderr)
+                self.assertNotIn("Traceback", process.stderr)
+                self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
+                written = sorted(p.name for p in (root / "out").rglob("*") if not p.is_symlink() and p.is_file())
+                self.assertEqual(written, [], "a refused run must not leave half a result")
 
 
 class JobWordingTests(unittest.TestCase):
