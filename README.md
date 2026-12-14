@@ -4,7 +4,7 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: **0.2.1** (이 문서 기준일 2026-12-13). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: **0.2.2** (이 문서 기준일 2026-12-14). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
@@ -83,9 +83,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 0.2.1 (`.claude-plugin/plugin.json`) · Codex판 0.2.3 · Antigravity판 0.1.1 |
+| 버전 | 0.2.2 (`.claude-plugin/plugin.json`) · Codex판 0.2.4 · Antigravity판 0.1.2 |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 168개 · `codex/` 92개 · `agy/` 36개, 실패 0 (2026-12-14, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(개발 PC의 3.10 · 3.12, GitHub 자동 시험의 다섯 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 179개 · `codex/` 96개 · `agy/` 38개, 실패 0 (2026-12-14, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(개발 PC의 3.10 · 3.12, GitHub 자동 시험의 다섯 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -537,7 +537,7 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 168개, `codex/` 92개, `agy/` 36개, 실패 0 (2026-12-14, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15 모두). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 이 PC에서는 3.10 · 3.12, GitHub 자동 시험에서는 다섯 버전 모두 건너뛰므로 이 시험은 3.14가 설치된 이 PC에서만 실제로 돕니다. 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 단위 시험 | 저장소 루트 179개, `codex/` 96개, `agy/` 38개, 실패 0 (2026-12-14, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15 모두). 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 이 PC에서는 3.10 · 3.12, GitHub 자동 시험에서는 다섯 버전 모두 건너뛰므로 이 시험은 3.14가 설치된 이 PC에서만 실제로 돕니다. 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
 | 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
@@ -545,7 +545,7 @@ claude plugin validate .
 | 실서버 시험 | ComfyUI는 2026-11-20·21(0.1.0 이전 코드)에 실제 그림 생성을 통과했습니다. 0.1.1 이후는 모델 없는 서버로 연결 구간만 확인했고 **실제 생성은 미확인**입니다. Codex·Antigravity는 2026-12-02에 1회씩 실제로 돌려 측정했습니다. 이번 문서 작성 중에는 모델을 호출하지 않았습니다(미실행). 아직 확인되지 않은 항목은 [`generators.md`](skills/renderboss/generators.md)의 "무엇이 확인되지 않았나"에 있습니다. |
 | 시험이 문서를 지킴 | 일부 시험이 README의 핵심 문구(설치 명령, 오류문, 기본값 등)를 검사합니다. README를 고치면 시험이 실패할 수 있으니 고친 뒤 시험을 다시 돌리세요. |
 
-**배포(현재 방식):** 작업 브랜치 → Pull Request → `main` 병합. 사용자는 `main` 기준으로 설치합니다. 버전을 올릴 때는 `.claude-plugin/plugin.json` 과 `marketplace.json` 의 버전을 **같은 번호**로 바꿉니다(시험이 확인). 사용자는 `claude plugin update sodam-renderboss` 로 받습니다. git 태그와 GitHub 릴리스는 2026-12-09에 `v0.1.4`, 2026-12-11에 `v0.2.0`, 2026-12-12에 `v0.2.1`을 만들었습니다(그 전에는 없었습니다). 버전 번호를 올릴 때마다 같은 번호의 태그·릴리스를 함께 만들어 최신으로 유지합니다.
+**배포(현재 방식):** 작업 브랜치 → Pull Request → `main` 병합. 사용자는 `main` 기준으로 설치합니다. 버전을 올릴 때는 `.claude-plugin/plugin.json` 과 `marketplace.json` 의 버전을 **같은 번호**로 바꿉니다(시험이 확인). 사용자는 `claude plugin update sodam-renderboss` 로 받습니다. git 태그와 GitHub 릴리스는 2026-12-09에 `v0.1.4`, 2026-12-11에 `v0.2.0`, 2026-12-12에 `v0.2.1`, 2026-12-14에 `v0.2.2`를 만들었습니다(그 전에는 없었습니다). 버전 번호를 올릴 때마다 같은 번호의 태그·릴리스를 함께 만들어 최신으로 유지합니다.
 
 **HTML 문서 다시 만들기:** `README.html`, `README.en.html` 은 Markdown에서 Pandoc으로 만든 파일입니다. `.md` 를 고친 뒤 저장소 폴더에서 다시 만드세요.
 
@@ -559,6 +559,17 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 ## 15. 업데이트 내용 요약
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
+
+<details>
+<summary><strong>0.2.2</strong> (Claude Code판) · Codex판 0.2.4 · Antigravity판 0.1.2 — 2026-12-14 링크를 따라 쓰지 않게 보강</summary>
+
+- 결과를 저장할 자리에 끊어진 바로가기(링크)가 있으면 따라 쓰지 않고 "이미 있음"으로 거절합니다. `--prepare`, `--finalize`, 미리보기와 Antigravity판의 `pad`·`unpad` 가 해당합니다. 전에는 Windows에서 링크가 가리키는 곳에 파일이 만들어질 수 있었습니다(PR #19·#21).
+- ComfyUI 결과를 저장할 때 쓰는 임시 파일 이름을 미리 알 수 없는 `.tmp-<무작위>.part` 로 바꿨고, 저장에 실패하면 이번 실행이 만든 것으로 확인된 파일만 지웁니다. 확인하지 못하면 남겨 두므로 드물게 `.part` 파일이 남을 수 있습니다(Claude Code판, PR #21·#22).
+- 자동 시험(CI)에 Python 3.11 · 3.15를 더하고(PR #20), 시험에 쓰는 GitHub Actions를 전체 커밋 번호로 고정했습니다(PR #23). 시험 수는 루트 179 · `codex/` 96 · `agy/` 38개입니다.
+- v0.2.1 뒤에 README 4종을 실제 코드와 다시 대조해 설명을 바로잡은 것도 들어 있습니다(PR #18).
+- Codex판을 이 버전으로 갱신한 PC에서는 플러그인 폴더 내용이 달라져 기존 훅 승인이 철회되므로, Codex 안내 훅을 한 번 다시 승인해야 합니다. 갱신하지 않은 PC는 영향이 없습니다.
+
+</details>
 
 <details>
 <summary><strong>0.2.1</strong> (Claude Code판) · Codex판 0.2.3 · Antigravity판 0.1.1 — 2026-12-12 새 사용자 첫 실행과 동시 실행 수정</summary>
