@@ -146,10 +146,14 @@ def _save_png_exclusive(image: Image.Image, out_path: Path, label: str) -> os.st
     except OSError as exc:
         raise UsageError(f"{label} 폴더를 만들지 못했습니다({out_path.parent}): {exc}") from exc
 
+    refused = f"출력 파일이 이미 있어 덮어쓰지 않았습니다: {out_path}"
+    # 대상이 없는 링크도 거절합니다. Windows는 "xb"로도 링크를 따라가 링크 끝에 파일을 만듭니다.
+    if os.path.lexists(out_path):
+        raise UsageError(refused)
     try:
         handle = out_path.open("xb")
     except FileExistsError as exc:
-        raise UsageError(f"출력 파일이 이미 있어 덮어쓰지 않았습니다: {out_path}") from exc
+        raise UsageError(refused) from exc
     except OSError as exc:
         raise UsageError(f"{label}을(를) 저장하지 못했습니다({out_path}): {exc}") from exc
 
@@ -167,10 +171,13 @@ def _save_png_exclusive(image: Image.Image, out_path: Path, label: str) -> os.st
 
 def _write_text_exclusive(path: Path, text: str, label: str) -> os.stat_result:
     """텍스트 파일을 배타적 생성("x")으로 저장하고, 쓰기 실패 시 이 실행이 만든 파일만 삭제합니다."""
+    refused = f"{label} 파일이 이미 있어 덮어쓰지 않았습니다: {path}"
+    if os.path.lexists(path):  # 대상이 없는 링크도 거절 (_save_png_exclusive 와 같은 이유)
+        raise UsageError(refused)
     try:
         handle = path.open("x", encoding="utf-8", newline="\n")
     except FileExistsError as exc:
-        raise UsageError(f"{label} 파일이 이미 있어 덮어쓰지 않았습니다: {path}") from exc
+        raise UsageError(refused) from exc
     except OSError as exc:
         raise UsageError(f"{label} 파일을 저장하지 못했습니다({path}): {exc}") from exc
 

@@ -374,6 +374,37 @@ class AgyRatioTests(unittest.TestCase):
             self.assertTrue(target.is_file(), "같은 경로의 새 파일은 지우지 않아야 합니다.")
             self.assertEqual(target.read_bytes(), b"second-different-file")
 
+    def test_dangling_link_in_place_of_an_output_is_refused(self) -> None:
+        # Windows는 대상이 없는 링크도 "xb"/"x"로 따라가 링크 끝에 파일을 만듭니다.
+        for case in ("pad-png", "pad-json", "unpad-png"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                orig_path = root / "orig.png"
+                padded_path = root / "padded.png"
+                make_building_image(360, 254).save(orig_path, "PNG")
+                if case == "unpad-png":
+                    code, _, err = run_ratio("pad", "--image", str(orig_path), "--out", str(padded_path))
+                    self.assertEqual(code, 0, err)
+                    link = root / "restored.png"
+                    args = ("unpad", "--result", str(padded_path),
+                            "--pad-info", str(padded_path.with_suffix(".pad.json")), "--out", str(link))
+                else:
+                    link = padded_path if case == "pad-png" else padded_path.with_suffix(".pad.json")
+                    args = ("pad", "--image", str(orig_path), "--out", str(padded_path))
+                target = root / "elsewhere.bin"
+                try:
+                    link.symlink_to(target)
+                except (OSError, NotImplementedError):
+                    self.skipTest("이 환경에서는 심볼릭 링크를 만들 권한이 없습니다.")
+
+                code, _, err = run_ratio(*args)
+
+                self.assertFalse(target.exists(), "링크를 따라 다른 곳에 파일을 만들면 안 됩니다.")
+                self.assertEqual(code, 2, err)
+                self.assertTrue(link.is_symlink(), "남이 둔 링크는 지우지 않아야 합니다.")
+                if case == "pad-json":
+                    self.assertFalse(padded_path.exists(), "정보 파일을 거절했으면 PNG도 남기지 않아야 합니다.")
+
 
 if __name__ == "__main__":
     unittest.main()

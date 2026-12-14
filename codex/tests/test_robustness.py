@@ -257,6 +257,27 @@ class NoHalfResultTests(unittest.TestCase):
             self.assertTrue(Path(result["manifest_file"]).is_file())
             self.assertEqual([p for p in (root / "out").rglob("*.jpg")], [])
 
+    def test_finalize_refuses_a_dangling_link_in_place_of_any_output(self) -> None:
+        # Windows follows a link whose target is missing even with "only if absent", and writes at the far end.
+        for suffix in ("_gpt.png", "_manifest.json", "_gpt_preview.jpg"):
+            with self.subTest(link=suffix), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                job, args = self.prepared(root)
+                stem = job.stem.removesuffix("_job")
+                parent = job.parent / "_previews" if suffix.endswith(".jpg") else job.parent
+                parent.mkdir(exist_ok=True)
+                link = parent / (stem + suffix)
+                target = root / "elsewhere.bin"
+                try:
+                    link.symlink_to(target)
+                except (OSError, NotImplementedError):
+                    self.skipTest("this account cannot create symbolic links")
+                with self.assertRaisesRegex(ValueError, "already exists"):
+                    render_guard.finalize(args)
+                self.assertFalse(target.exists(), "finalize must not write through a link someone put there")
+                self.assertTrue(link.is_symlink(), "the link is not this run's to remove")
+                self.assertEqual(self.files(root), [f"out/{stem}_job.json", f"out/{stem}_prompt.txt"])
+
 
 class ConsoleEncodingTests(unittest.TestCase):
     """A Korean Windows console is cp949: characters it cannot show (emoji, some Hanja) in a path must not crash."""

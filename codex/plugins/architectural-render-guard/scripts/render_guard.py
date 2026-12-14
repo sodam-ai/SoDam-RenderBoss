@@ -12,6 +12,7 @@ import contextlib
 import importlib.util
 import json
 import math
+import os
 import re
 import site
 import subprocess
@@ -85,15 +86,19 @@ def claimed_outputs(claim: list):
 
     Each path in `claim` is created with "only if absent", so a file (or link) that appeared meanwhile, for
     example from a second finalize of the same job, is refused and never touched. The first path acts as the
-    lock for the job, which is why it is removed last.
+    lock for the job, which is why it is removed last. A link whose target is missing needs its own check:
+    Windows lets "only if absent" through it and creates the file at the far end.
     """
+    refused = ValueError("Output, manifest or preview already exists; use a new --attempt")
     mine = []
     try:
         for path in claim:
+            if os.path.lexists(path):
+                raise refused
             try:
                 path.open("xb").close()
             except FileExistsError as exc:
-                raise ValueError("Output, manifest or preview already exists; use a new --attempt") from exc
+                raise refused from exc
             mine.append(path)
         yield
     except BaseException:
