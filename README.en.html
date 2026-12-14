@@ -1229,7 +1229,9 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <p>If it is still not solved you can open a GitHub issue (<a href="https://github.com/sodam-ai/SoDam-RenderBoss/issues">https://github.com/sodam-ai/SoDam-RenderBoss/issues</a>). <strong>Do not post photos, job files that contain folder paths, or keys.</strong></p>
 <h2 id="14-testing-and-release">14. Testing and release</h2>
 <p><strong>[Developer / admin]</strong></p>
-<pre><code>python -m unittest discover -s tests
+<p>Activate a test virtual environment at the repository root, then run the commands below. Only the GitHub Actions workflow tests require PyYAML.</p>
+<pre><code>python -m pip install -r requirements.txt -r requirements-test.txt
+python -m unittest discover -s tests
 ruff check scripts tests
 claude plugin validate .</code></pre>
 <p>The other two editions have their own tests. Run the same <code>python -m unittest discover -s tests</code> inside <code>codex/</code> and inside <code>agy/</code>.</p>

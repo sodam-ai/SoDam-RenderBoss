@@ -527,7 +527,10 @@ If it is still not solved you can open a GitHub issue (https://github.com/sodam-
 
 **[Developer / admin]**
 
+Activate a test virtual environment at the repository root, then run the commands below. Only the GitHub Actions workflow tests require PyYAML.
+
 ```
+python -m pip install -r requirements.txt -r requirements-test.txt
 python -m unittest discover -s tests
 ruff check scripts tests
 claude plugin validate .

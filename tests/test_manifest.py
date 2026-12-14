@@ -7,15 +7,9 @@ import re
 import shutil
 import subprocess
 import unittest
-from collections import Counter
 from pathlib import Path
 
-try:
-    import yaml
-except ModuleNotFoundError as exc:
-    if exc.name != "yaml":
-        raise
-    yaml = None
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_JSON = ROOT / ".claude-plugin" / "plugin.json"
@@ -80,36 +74,74 @@ class PluginManifestTests(unittest.TestCase):
 class WorkflowTests(unittest.TestCase):
     """A version tag of an action can be moved to other code later; a full commit id cannot."""
 
+    def fields(self, node: yaml.Node | None) -> dict[str, yaml.Node]:
+        self.assertIsInstance(node, yaml.MappingNode, "not pinned: expected a mapping")
+        result = {}
+        for key, value in node.value:
+            self.assertIsInstance(key, yaml.ScalarNode, "not pinned: complex key")
+            self.assertNotIn(key.value, result, "not pinned: duplicate key")
+            self.assertNotEqual(key.value, "<<", "not pinned: merge key")
+            result[key.value] = value
+        return result
+
     def check_pins(self, text: str) -> None:
-        # Reserve "uses" for complete pins. Script text cannot establish that an action exists.
-        candidate = re.compile(r"\buses\b|\\[xuU][0-9a-f]", re.IGNORECASE)
-        pinned = re.compile(r" *(?:- +)?uses: ([A-Za-z0-9_-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}) # v[0-9]+\.[0-9]+\.[0-9]+ *")
-        non_plain = re.compile(r"""(?:^|[\s{,\[])\?|\?[^:]*:|['"]\s*:|\\\s*$""")
-        found = Counter()
-        run_indent = None
-        for number, line in enumerate(text.split("\n"), 1):
-            if not line.strip():
+        # Composition preserves mapping style, duplicate keys and the source lines of scalar values.
+        try:
+            root = yaml.compose(text, Loader=yaml.SafeLoader)
+            tokens = yaml.scan(text, Loader=yaml.SafeLoader)
+            for token in tokens:
+                if isinstance(token, yaml.tokens.KeyToken):
+                    self.assertEqual(token.start_mark.index, token.end_mark.index, "not pinned: explicit key")
+                    key = next(tokens)
+                    if isinstance(key, yaml.tokens.AnchorToken):
+                        key = next(tokens)
+                    self.assertIsInstance(key, yaml.tokens.ScalarToken, "not pinned: expected a plain key")
+                    self.assertTrue(key.plain, "not pinned: quoted key")
+                    self.assertNotIn("?", key.value, "not pinned: complex key")
+        except yaml.YAMLError as exc:
+            self.fail(f"not pinned: invalid YAML ({type(exc).__name__})")
+
+        reference = r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}"
+        actual = {}
+        scripts = set()
+        step_count = 0
+
+        def record_reference(value: yaml.Node) -> None:
+            self.assertIsInstance(value, yaml.ScalarNode, "not pinned: expected a reference")
+            self.assertIsNotNone(re.fullmatch(reference, value.value), "not pinned to a full SHA")
+            actual[value.start_mark.line] = value.value
+
+        jobs = self.fields(root).get("jobs")
+        for job in self.fields(jobs).values():
+            job_fields = self.fields(job)
+            if "uses" in job_fields:
+                record_reference(job_fields["uses"])
+            steps = job_fields.get("steps")
+            if steps is None:
                 continue
-            if run_indent is not None and len(line) - len(line.lstrip(" ")) <= run_indent:
-                run_indent = None
-            if run_indent is None:
-                self.assertNotRegex(line, non_plain, f"line {number}: not pinned using plain keys")
-                run = re.match(r" *(?:- +)?((?:[&!]\S+ +)*run) *:", line)
-                if run:
-                    run_indent = run.start(1)
-            if candidate.search(line):
+            self.assertIsInstance(steps, yaml.SequenceNode, "not pinned: expected a step list")
+            for step in steps.value:
+                fields = self.fields(step)
+                self.assertFalse(step.flow_style, "not pinned: flow-style step")
+                if "run" in fields:
+                    run = fields["run"]
+                    self.assertIsInstance(run, yaml.ScalarNode, "not pinned: expected a command")
+                    scripts.update(range(run.start_mark.line, run.end_mark.line + bool(run.end_mark.column)))
+                if "uses" in fields:
+                    record_reference(fields["uses"])
+                    step_count += 1
+        self.assertGreater(step_count, 0, "no action found in workflow steps")
+
+        # Only the source line carries the required version comment.
+        pinned = re.compile(rf" *(?:- +)?uses: ({reference}) # v[0-9]+\.[0-9]+\.[0-9]+ *")
+        found = {}
+        for number, line in enumerate(text.split("\n")):
+            if re.search(r"\buses\b|\\[xuU][0-9a-f]", line, re.IGNORECASE):
                 match = pinned.fullmatch(line)
-                self.assertIsNotNone(match, f"line {number}: not pinned with a version comment")
-                if run_indent is None:
-                    found[match[1]] += 1
-        self.assertTrue(found, "no action found: this check is looking in the wrong place")
-        if yaml is not None:
-            jobs = yaml.safe_load(text)["jobs"]
-            actual = Counter(
-                entry["uses"] for job in jobs.values()
-                for entry in (job, *job.get("steps", [])) if "uses" in entry
-            )
-            self.assertEqual(actual, found, "not pinned: YAML jobs and steps differ from the line check")
+                self.assertIsNotNone(match, f"line {number + 1}: not pinned with a version comment")
+                if number not in scripts:
+                    found[number] = match[1]
+        self.assertEqual(actual, found, "not pinned: YAML jobs and steps differ from the line check")
 
     def test_every_action_is_pinned_to_a_commit_with_its_version_noted(self) -> None:
         workflows = sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
@@ -144,9 +176,29 @@ class WorkflowTests(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, "no action found"):
                     self.check_pins(script)
                 self.check_pins(script + f"      - {pin}\n")
-        if yaml is not None:
-            with self.assertRaisesRegex(AssertionError, "YAML jobs and steps differ"):
-                self.check_pins(f"jobs:\n  build:\n    env:\n      {pin}\n    steps:\n      - {pin}\n")
+        with self.assertRaisesRegex(AssertionError, "YAML jobs and steps differ"):
+            self.check_pins(f"jobs:\n  build:\n    env:\n      {pin}\n    steps:\n      - {pin}\n")
+
+    def test_rejects_flow_steps_even_after_a_valid_action(self) -> None:
+        first = f"jobs:\n  build:\n    steps:\n      - uses: actions/checkout@{'a' * 40} # v5.1.0\n"
+        for extra in (
+            '      - {name: "Hello\n        run: world",\n          ? "us\\\n            es" : actions/setup-node@v5}',
+            "      - {name: Setup, run: echo ok}",
+            "      - &setup {run: echo ok}",
+        ):
+            with self.subTest(extra=extra), self.assertRaisesRegex(AssertionError, "not pinned"):
+                self.check_pins(first + extra)
+
+    def test_requires_a_real_action_step(self) -> None:
+        pin = f"uses: actions/checkout@{'a' * 40} # v5.1.0"
+        for body in (
+            f'    steps:\n      - {{run: "echo\n          {pin}\n          done"}}',
+            f"    env:\n      {pin}\n    steps:\n      - run: echo ok",
+            f"    steps:\n      - name: |\n          {pin}\n        run: echo ok",
+            f"    {pin}",
+        ):
+            with self.subTest(body=body), self.assertRaises(AssertionError):
+                self.check_pins("jobs:\n  build:\n" + body)
 
     def test_rejects_ambiguous_or_unpinned_uses_after_a_valid_step(self) -> None:
         sha = "a" * 40
