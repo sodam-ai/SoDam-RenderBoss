@@ -527,7 +527,10 @@ Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `ho
 
 **[개발자·관리자]**
 
+저장소 루트에서 시험용 가상환경을 활성화한 뒤 아래 명령을 실행하세요. PyYAML은 GitHub Actions 워크플로 검사에만 필요합니다.
+
 ```
+python -m pip install -r requirements.txt -r requirements-test.txt
 python -m unittest discover -s tests
 ruff check scripts tests
 claude plugin validate .
