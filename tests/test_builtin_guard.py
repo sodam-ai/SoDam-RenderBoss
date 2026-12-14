@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import json
+import os
 import tempfile
 import threading
 import unittest
@@ -11,6 +13,33 @@ from unittest.mock import patch
 from PIL import Image
 
 from scripts import builtin_guard
+
+# The only reasons to skip a link test: this PC or account cannot make links. Windows numbers: 1 and 50
+# come from a drive that cannot hold links, 5 and 1314 from an account denied the right to make them.
+# When winerror is present, judge by winerror alone so Windows errors that map to EACCES (like 32,
+# sharing violation) fail the test instead of skipping it.
+NO_LINK_ERRNOS = (errno.EPERM, errno.EACCES, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP)
+NO_LINK_WINERRORS = (1, 5, 50, 1314)
+
+
+def is_no_link_error(error: OSError) -> bool:
+    winerror = getattr(error, "winerror", None)
+    if winerror is not None:
+        return winerror in NO_LINK_WINERRORS
+    return error.errno in NO_LINK_ERRNOS
+
+
+def make_link(test: unittest.TestCase, link: Path, target: Path) -> None:
+    """Make a link, or skip the test where links cannot be made. Any other failure fails the test."""
+    try:
+        link.symlink_to(target)
+        return
+    except NotImplementedError:
+        pass
+    except OSError as error:
+        if not is_no_link_error(error):
+            raise
+    test.skipTest("this account cannot create symbolic links")
 
 
 def args(out_dir: Path, **overrides: object) -> argparse.Namespace:
@@ -265,13 +294,27 @@ class ConcurrentUseTests(unittest.TestCase):
             root = Path(folder)
             target = root / "elsewhere.txt"
             link = root / "test_job.json"
-            try:
-                link.symlink_to(target)
-            except (OSError, NotImplementedError):
-                self.skipTest("this account cannot create symbolic links")
+            make_link(self, link, target)
             with self.assertRaisesRegex(ValueError, "already exists"):
                 builtin_guard.prepare(args(root))
             self.assertFalse(target.exists(), "the guard must not write through a link someone put there")
+
+    def test_dangling_link_test_skips_only_when_links_cannot_be_made(self) -> None:
+        name = "test_prepare_refuses_a_dangling_link_in_place_of_the_job_file"
+        cannot = [PermissionError(errno.EPERM, "injected"), PermissionError(errno.EACCES, "injected"),
+                  OSError(errno.ENOTSUP, "injected"), NotImplementedError("injected")]
+        must_fail = [OSError(errno.ENOSPC, "injected")]
+        if os.name == "nt":
+            cannot.append(OSError(errno.EINVAL, "injected", None, 1314))  # no privilege to create links
+            cannot.append(PermissionError(errno.EACCES, "injected", None, 5))  # access denied
+            must_fail.append(PermissionError(errno.EACCES, "injected", None, 32))  # sharing violation
+        for error in (*cannot, *must_fail):
+            with self.subTest(error=error), patch.object(Path, "symlink_to", side_effect=error):
+                result = unittest.TestResult()
+                type(self)(name).run(result)
+                skips = error in cannot
+                self.assertEqual((bool(result.skipped), bool(result.errors)), (skips, not skips))
+                self.assertEqual(result.failures, [])
 
 
 if __name__ == "__main__":

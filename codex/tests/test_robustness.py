@@ -28,9 +28,18 @@ BUILTIN_GUARD = SCRIPTS / "builtin_guard.py"
 
 
 # The only reasons to skip a link test: this PC or account cannot make links. Windows numbers: 1 and 50
-# come from a drive that cannot hold links, 1314 from an account without the right to make them.
+# come from a drive that cannot hold links, 5 and 1314 from an account denied the right to make them.
+# When winerror is present, judge by winerror alone so Windows errors that map to EACCES (like 32,
+# sharing violation) fail the test instead of skipping it.
 NO_LINK_ERRNOS = (errno.EPERM, errno.EACCES, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP)
-NO_LINK_WINERRORS = (1, 50, 1314)
+NO_LINK_WINERRORS = (1, 5, 50, 1314)
+
+
+def is_no_link_error(error: OSError) -> bool:
+    winerror = getattr(error, "winerror", None)
+    if winerror is not None:
+        return winerror in NO_LINK_WINERRORS
+    return error.errno in NO_LINK_ERRNOS
 
 
 def make_link(test: unittest.TestCase, link: Path, target: Path) -> None:
@@ -41,7 +50,7 @@ def make_link(test: unittest.TestCase, link: Path, target: Path) -> None:
     except NotImplementedError:
         pass
     except OSError as error:
-        if getattr(error, "winerror", None) not in NO_LINK_WINERRORS and error.errno not in NO_LINK_ERRNOS:
+        if not is_no_link_error(error):
             raise
     test.skipTest("this account cannot create symbolic links")
 
@@ -341,10 +350,13 @@ class NoHalfResultTests(unittest.TestCase):
                  "test_preview_only_and_prepare_refuse_a_dangling_link_before_writing_anything")
         cannot = [PermissionError(errno.EPERM, "injected"), PermissionError(errno.EACCES, "injected"),
                   OSError(errno.ENOTSUP, "injected"), NotImplementedError("injected")]
+        must_fail = [OSError(errno.ENOSPC, "injected")]
         if os.name == "nt":
             cannot.append(OSError(errno.EINVAL, "injected", None, 1314))  # no privilege to create links
+            cannot.append(PermissionError(errno.EACCES, "injected", None, 5))  # access denied
+            must_fail.append(PermissionError(errno.EACCES, "injected", None, 32))  # sharing violation
         for name in names:
-            for error in (*cannot, OSError(errno.ENOSPC, "injected")):
+            for error in (*cannot, *must_fail):
                 with self.subTest(test=name, error=error), patch.object(Path, "symlink_to", side_effect=error):
                     result = unittest.TestResult()
                     type(self)(name).run(result)
