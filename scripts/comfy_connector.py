@@ -350,6 +350,15 @@ def load_job(job_path: Path) -> dict:
     return job
 
 
+def _same_temporary_file(path: Path, made: os.stat_result) -> bool:
+    # An inode can be reused immediately after unlink. Compare the flushed file's metadata too.
+    current = os.lstat(path)
+    return (os.path.samestat(made, current)
+            and made.st_size == current.st_size
+            and made.st_mtime_ns == current.st_mtime_ns
+            and (os.name == "nt" or made.st_ctime_ns == current.st_ctime_ns))
+
+
 def _write_atomic(path: Path, data: bytes) -> None:
     # A name nobody can prepare in advance, opened "only if absent": a fixed "<name>.part" would follow a link
     # left there and write the data into whatever it points at. The name does not grow with the real one, which
@@ -359,13 +368,20 @@ def _write_atomic(path: Path, data: bytes) -> None:
     made = None
     try:
         with file:
-            made = os.lstat(temporary)
-            file.write(data)
+            try:
+                file.write(data)
+            finally:
+                file.flush()
+                written = os.fstat(file.fileno())
+                if _same_temporary_file(temporary, written):
+                    made = written
+        if made is None:
+            raise OSError("Temporary file changed before replacement")
         os.replace(temporary, path)
     except BaseException:
         with contextlib.suppress(OSError):
             # Delete only what is surely this run's file: not one put there instead, nor one never identified.
-            if made is not None and os.path.samestat(made, os.lstat(temporary)):
+            if made is not None and _same_temporary_file(temporary, made):
                 temporary.unlink()
         raise
 

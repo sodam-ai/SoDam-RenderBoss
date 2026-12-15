@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zlib
 from pathlib import Path
@@ -478,7 +479,15 @@ class NoHalfResultTests(unittest.TestCase):
             def swapped_then_failed(source: Path, _destination: Path) -> None:
                 other = root / "other.bin"
                 other.write_bytes(b"theirs")
-                real_replace(other, source)
+                # A transient Windows read handle can prevent the test swap. Require a real swap.
+                for attempt in range(6):
+                    try:
+                        real_replace(other, source)
+                        break
+                    except PermissionError as exc:
+                        if getattr(exc, "winerror", None) not in (5, 32) or attempt == 5:
+                            raise
+                        time.sleep(0.02 * (attempt + 1))
                 raise OSError("injected")
 
             with patch.object(comfy_connector.os, "replace", swapped_then_failed), \
@@ -486,12 +495,41 @@ class NoHalfResultTests(unittest.TestCase):
                 comfy_connector._write_atomic(root / "job_raw.png", b"new data")
             self.assertEqual([p.read_bytes() for p in root.iterdir()], [b"theirs"])
 
+    def test_failed_atomic_write_keeps_changed_file_even_with_same_file_number(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def changed_then_failed(source: Path, _destination: Path) -> None:
+                stamp = source.stat().st_mtime_ns + 2_000_000_000
+                source.write_bytes(b"replaced")
+                os.utime(source, ns=(stamp, stamp))
+                raise OSError("injected")
+
+            with patch.object(comfy_connector.os, "replace", changed_then_failed), \
+                    self.assertRaisesRegex(OSError, "injected"):
+                comfy_connector._write_atomic(root / "job_raw.png", b"new data")
+            self.assertEqual([p.read_bytes() for p in root.iterdir()], [b"replaced"])
+
     def test_failed_atomic_write_keeps_a_temporary_file_it_could_not_identify(self) -> None:
         # Without its identity nothing tells whether the file at that name is still this run's: leave it.
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             with patch.object(comfy_connector.os, "lstat", side_effect=OSError("injected")), \
                     self.assertRaisesRegex(OSError, "injected"):
+                comfy_connector._write_atomic(root / "job_raw.png", b"new data")
+            self.assertEqual([p.suffix for p in root.iterdir()], [".part"])
+
+    def test_one_failed_identity_check_is_enough_to_keep_the_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            real_lstat = os.lstat
+
+            def fail_once(path: Path) -> os.stat_result:
+                check.side_effect = real_lstat
+                raise OSError("unidentified")
+
+            with patch.object(os, "lstat", side_effect=fail_once) as check, \
+                    self.assertRaisesRegex(OSError, "unidentified"):
                 comfy_connector._write_atomic(root / "job_raw.png", b"new data")
             self.assertEqual([p.suffix for p in root.iterdir()], [".part"])
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import tempfile
@@ -94,10 +93,9 @@ class MatchingTests(unittest.TestCase):
         self.assertLess(len(hint), 900)
         self.assertEqual(len(hint.strip().splitlines()), 1 + hint.count("\n"))
         for name in ("render_guard.py", "comfy_connector.py"):
-            self.assertIn(name, hint)
-        scripts = re.search(r"([A-Za-z]:[\\/][^\s\"'`]*scripts)", hint)
-        self.assertIsNotNone(scripts, hint)
-        self.assertTrue(Path(scripts.group(1)).is_dir())
+            script = ROOT / "scripts" / name
+            self.assertIn(f'"{script}"', hint)
+            self.assertTrue(script.is_file())
         self.assertIn("다른", hint)  # defers to the user's own instructions
 
     def test_hint_never_leads_to_a_job_without_asking_the_user(self) -> None:

@@ -218,6 +218,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 
 | 증상 | 확인과 해결 |
 | --- | --- |
+| 자동 안내 누락 또는 Node.js 오류 | Node.js가 없으면 훅 오류(종료 코드 1)가 표시될 수 있습니다. 자동 안내만 빠지고 작업은 계속됩니다. 터미널에서 `node --version`으로 확인하세요. |
 | `codex`, `git` 또는 `python` 명령을 찾을 수 없음 | 해당 프로그램의 공식 설치를 완료하고 PowerShell을 새로 연 뒤 `codex --version`, `git --version`, `python --version`을 다시 실행하세요. |
 | `Pillow is missing` / `No module named PIL` | 저장소의 codex/ 폴더가 있으면 `python -m pip install -r requirements.txt`, 플러그인만 설치했다면 `python -m pip install "Pillow>=10,<13"`을 실행하세요. 설치와 작업에 같은 `python`을 사용해야 합니다. |
 | 플러그인이 목록에 없거나 API 키를 요청함 | GitHub에서 직접 설치했다면 `codex plugin list`에 `architectural-render-guard@architectural-render-guard`가 있어야 합니다. 로컬 패키지로 설치했다면 끝이 `@architectural-render-guard-keyless-local`인지 확인하세요. 공개 원본과 혼동하지 말고 새 Codex 작업을 시작하세요. |

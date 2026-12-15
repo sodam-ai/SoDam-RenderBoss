@@ -94,6 +94,7 @@ This removes only files managed by the installer and the marker file, leaving `.
 
 ## Troubleshooting
 
+- If Node.js is missing, the hook may report exit code 1. The automatic hint is omitted and your work continues.
 - **Hint does not appear**:
   1. Make sure you started a **new** `agy` conversation in that project folder after installing.
   2. Verify `node --version` works in your terminal (`node` must be on `PATH`).
