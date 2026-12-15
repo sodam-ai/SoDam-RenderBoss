@@ -40,11 +40,12 @@ SAME = (
 # Later the same day both got one more reviewed change (preview, --preview-only and --prepare refuse a preview path
 # that is a link whose target is missing): only the pins moved.
 # The hint hooks differ in shape: Claude has one entry file, Codex splits a host-neutral core from its adapter.
+# 2026-12-15: both guards now verify file identity before cleanup. Edition labels and defaults still differ.
 PINNED = {
-    "scripts/render_guard.py": "44c94f869b9c3e97e665bf6af45c5176f95b75b5c99bf00b0739a3c9ab18df70",
-    "codex/scripts/render_guard.py": "fd1e63f4dd920d3fa61fa8c346932eea935ef6780b56364d54dafd19f3d7a219",
-    "scripts/builtin_guard.py": "71db96b1bc01384e8be9c95f7c5fef93930fadbea18484608485a9efb1d26e84",
-    "codex/scripts/builtin_guard.py": "995ad3735915ca57521d3d7782d9d59317ea46797dbabb049f5cf69ddae03136",
+    "scripts/render_guard.py": "c8124522f8b2be4a2ba2b8a32f85531cfc1286eba362fa1c751ae123c363f674",
+    "codex/scripts/render_guard.py": "9a27f058b3e9bdde0f8fcf723e86b57f06893f54cb135190bdbe89525dc910a4",
+    "scripts/builtin_guard.py": "644158c158857b4205580246a49ef8921fab7174a3e960c8dea36b30275623f8",
+    "codex/scripts/builtin_guard.py": "6e6e1689f8656fce8cd9a05d7dc075431bb0487e1077403ea6f161d8126dbebe",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
 }

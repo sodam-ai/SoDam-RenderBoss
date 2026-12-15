@@ -8,6 +8,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from PIL import Image
@@ -54,6 +55,37 @@ def args(out_dir: Path, **overrides: object) -> argparse.Namespace:
 
 
 class BuiltinGuardTests(unittest.TestCase):
+    def test_failed_text_write_keeps_unidentifiable_file(self) -> None:
+        attrs = {"st_dev": 1, "st_size": 0, "st_mtime_ns": 1, "st_ctime_ns": 2}
+        for info in (SimpleNamespace(st_ino=0, **attrs), SimpleNamespace(**attrs)):
+            with self.subTest(info=info), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "job.json"
+                with (
+                    patch.object(os, "fstat", return_value=info),
+                    patch.object(Path, "lstat", return_value=info),
+                    self.assertRaises(UnicodeEncodeError),
+                ):
+                    builtin_guard.create_new(path, "\ud800", "Job", "retry")
+                self.assertTrue(path.is_file())
+
+    def test_prompt_failure_preserves_replaced_job(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            job = root / "test_job.json"
+            create = builtin_guard.create_new
+
+            def fail_prompt(path, text, label, advice):
+                if label == "Prompt":
+                    other = root / "other.json"
+                    other.write_bytes(b"other job")
+                    other.replace(job)
+                    raise OSError("injected")
+                return create(path, text, label, advice)
+
+            with patch.object(builtin_guard, "create_new", fail_prompt), self.assertRaisesRegex(OSError, "injected"):
+                builtin_guard.prepare(args(root))
+            self.assertEqual(job.read_bytes() if job.exists() else None, b"other job")
+
     def test_generation_prepares_keyless_job(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             result = builtin_guard.prepare(args(Path(folder)))

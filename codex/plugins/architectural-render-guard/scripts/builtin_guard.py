@@ -197,7 +197,27 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
     return "\n".join(parts) + "\n"
 
 
-def create_new(path: Path, text: str, label: str, advice: str) -> None:
+def same_output(created: os.stat_result | None, current: os.stat_result) -> bool:
+    """A missing or zero file number cannot identify an output. Numbers can also be reused."""
+    if not getattr(created, "st_ino", None) or not getattr(current, "st_ino", None):
+        return False
+    return (os.path.samestat(created, current)
+            and created.st_size == current.st_size
+            and created.st_mtime_ns == current.st_mtime_ns
+            and (os.name == "nt" or created.st_ctime_ns == current.st_ctime_ns))
+
+
+def remove_if_unchanged(path: Path, created: os.stat_result | None) -> None:
+    try:
+        if created is not None and same_output(created, path.lstat()):
+            path.unlink()
+    except FileNotFoundError:
+        pass
+    except OSError:
+        print(f"warning: could not check or remove {path}", file=sys.stderr)
+
+
+def create_new(path: Path, text: str, label: str, advice: str) -> os.stat_result:
     """Write `text` to `path` only if nothing is there yet.
 
     Looking and creating are one step, so two runs started at the same moment cannot both win. A link is refused
@@ -210,12 +230,18 @@ def create_new(path: Path, text: str, label: str, advice: str) -> None:
         file = path.open("x", encoding="utf-8")
     except FileExistsError as exc:
         raise refused from exc
+    created = None
     try:
         with file:
-            file.write(text)
+            try:
+                file.write(text)
+            finally:
+                file.flush()
+                created = os.fstat(file.fileno())
     except BaseException:
-        path.unlink(missing_ok=True)  # the half-written file this run created, so the same name can be retried
+        remove_if_unchanged(path, created)
         raise
+    return created
 
 
 def prepare(args: argparse.Namespace) -> dict:
@@ -276,11 +302,11 @@ def prepare(args: argparse.Namespace) -> dict:
         "review_status": "pending_generation",
     }
     # The job file is the lock for this prefix, so it is taken first; if the prompt file is refused it goes too.
-    create_new(job_path, json.dumps(job, ensure_ascii=False, indent=2), "Job", "choose another --prefix")
+    created = create_new(job_path, json.dumps(job, ensure_ascii=False, indent=2), "Job", "choose another --prefix")
     try:
         create_new(prompt_path, prompt, "Prompt", "choose another --prefix")
     except BaseException:
-        job_path.unlink(missing_ok=True)
+        remove_if_unchanged(job_path, created)
         raise
     return {"job_file": str(job_path.resolve()), **job}
 
