@@ -59,11 +59,24 @@ PREVIEW_EDGE = 960
 PREVIEW_QUALITY = 72
 
 
-def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claimed: bool = False) -> Path:
+@contextlib.contextmanager
+def track_write(path: Path, claims: dict):
+    # The writer opens the path itself. Keep the original file open so a replacement cannot supply its metadata.
+    created, claims[path] = claims[path], None
+    with path.open("rb") as handle:
+        if not builtin_guard.same_output(created, os.fstat(handle.fileno())):
+            raise OSError(f"Cannot identify claimed output: {path}")
+        try:
+            yield
+        finally:
+            claims[path] = os.fstat(handle.fileno())
+
+
+def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claimed: dict | None = None) -> Path:
     if edge < 128 or not 20 <= quality <= 95:
         raise ValueError("Preview edge must be >= 128 and JPEG quality must be 20..95")
     destination = out_dir / "_previews" / f"{name}_preview.jpg"
-    if os.path.lexists(destination) and not claimed:  # a dangling link too
+    if os.path.lexists(destination) and claimed is None:  # a dangling link too
         raise ValueError(f"Preview already exists: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(path) as file:
@@ -75,7 +88,8 @@ def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claim
             ).convert("RGB")
         else:
             image = image.convert("RGB")
-        image.save(destination, "JPEG", quality=quality, optimize=True)
+        with track_write(destination, claimed) if claimed is not None else contextlib.nullcontext():
+            image.save(destination, "JPEG", quality=quality, optimize=True)
     return destination.resolve()
 
 
@@ -90,23 +104,20 @@ def claimed_outputs(claim: list):
     Windows lets "only if absent" through it and creates the file at the far end.
     """
     refused = ValueError("Output, manifest or preview already exists; use a new --attempt")
-    mine = []
+    mine = {}
     try:
         for path in claim:
             if os.path.lexists(path):
                 raise refused
             try:
-                path.open("xb").close()
+                with path.open("xb") as handle:
+                    mine[path] = os.fstat(handle.fileno())
             except FileExistsError as exc:
                 raise refused from exc
-            mine.append(path)
-        yield
+        yield mine
     except BaseException:
         for path in reversed(mine):
-            try:
-                path.unlink(missing_ok=True)
-            except OSError:
-                print(f"warning: could not remove {path}; delete it before retrying", file=sys.stderr)
+            builtin_guard.remove_if_unchanged(path, mine[path])
         raise
 
 
@@ -229,8 +240,9 @@ def finalize(args: argparse.Namespace) -> dict:
         mask_applied = True
     if not args.no_preview:
         preview_target.parent.mkdir(parents=True, exist_ok=True)
-    with claimed_outputs([destination, manifest_path] + ([] if args.no_preview else [preview_target])):
-        generated.save(destination, "PNG")
+    with claimed_outputs([destination, manifest_path] + ([] if args.no_preview else [preview_target])) as claims:
+        with track_write(destination, claims):
+            generated.save(destination, "PNG")
         width, height = generated.size
         ratio = job["target_aspect_ratio"]
         ratio_pass = abs(math.log((width / height) / builtin_guard.expected_ratio(job))) <= 0.03
@@ -240,10 +252,10 @@ def finalize(args: argparse.Namespace) -> dict:
         if not args.no_preview:
             try:
                 result_preview = preview(destination, destination.parent, destination.stem,
-                                         args.preview_max_edge, args.preview_quality, claimed=True)
+                                         args.preview_max_edge, args.preview_quality, claimed=claims)
             except (ValueError, OSError) as exc:
                 preview_error = str(exc)
-                preview_target.unlink(missing_ok=True)  # the empty file this run claimed, not someone else's
+                builtin_guard.remove_if_unchanged(preview_target, claims.pop(preview_target))
         manifest = {
             "mode": job["mode"],
             "input_images": job["images"],
@@ -271,7 +283,8 @@ def finalize(args: argparse.Namespace) -> dict:
                       ([f"Preview failed: {preview_error}"] if preview_error else []),
             "semantic_review": "pending_visual_inspection",
         }
-        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        with track_write(manifest_path, claims):
+            manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     return {"manifest_file": str(manifest_path.resolve()), **manifest}
 
 

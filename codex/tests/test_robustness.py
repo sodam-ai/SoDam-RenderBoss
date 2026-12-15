@@ -200,6 +200,49 @@ class NoHalfResultTests(unittest.TestCase):
         self.assertTrue(Path(result["manifest_file"]).is_file())
         self.assertTrue(Path(result["outputs"]["gpt"]).is_file())
 
+    def test_rollback_preserves_claim_when_write_check_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "output"
+            with (
+                self.assertRaisesRegex(OSError, "unknown"),
+                render_guard.claimed_outputs([path]) as claims,
+                patch.object(os, "fstat", side_effect=OSError("unknown")),
+                render_guard.track_write(path, claims),
+            ):
+                self.fail("should not write to an unidentified output")
+            self.assertTrue(path.exists())
+
+    def test_rollback_preserves_replaced_and_changed_claims(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            changed, replaced, untouched = (root / name for name in ("changed", "replaced", "untouched"))
+            with self.assertRaisesRegex(OSError, "injected"), render_guard.claimed_outputs([changed, replaced, untouched]):
+                changed.write_bytes(b"changed")
+                other = root / "other"
+                other.touch()
+                other.replace(replaced)
+                raise OSError("injected")
+            self.assertTrue(replaced.exists())
+            self.assertEqual(changed.read_bytes(), b"changed")
+            self.assertFalse(untouched.exists())
+
+    def test_preview_failure_preserves_replacement(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            job, args = self.prepared(root)
+            target = job.parent / "_previews" / (job.stem.removesuffix("_job") + "_gpt_preview.jpg")
+
+            def fail_preview(*args, **kwargs):
+                other = root / "other.jpg"
+                other.write_bytes(b"other preview")
+                other.replace(target)
+                raise OSError("injected")
+
+            with patch.object(render_guard, "preview", fail_preview):
+                result = render_guard.finalize(args)
+            self.assertIn("Preview failed: injected", result["errors"])
+            self.assertEqual(target.read_bytes() if target.exists() else None, b"other preview")
+
     def test_manifest_that_cannot_be_written_leaves_nothing_behind(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
