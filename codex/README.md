@@ -202,7 +202,9 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 | `tests/` | 자동 테스트. |
 | `outputs/<작업 이름>/` | 작업 JSON, 프롬프트, 결과 PNG, manifest JSON, `_previews/` JPEG. `outputs/`는 Git에서 제외됩니다. |
 
-HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어도 플러그인이 실행되거나 이미지가 생성되지는 않습니다.** 로컬 패키지 빌더는 핵심 플러그인 파일과 네 README 문서, `LICENSE`, 원본 MIT 고지, `NOTICE`를 함께 포함합니다. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
+HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어도 플러그인이 실행되거나 이미지가 생성되지는 않습니다.**
+
+로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 검사 스크립트 2개, `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 4개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
 
 <a id="security"></a>
 ## 8. 보안과 데이터 흐름

@@ -308,7 +308,8 @@ git status --short
 </tr>
 </tbody>
 </table>
-<p>HTML 문서는 브라우저로 열어 읽을 수 있습니다. <strong>HTML을 열어도 플러그인이 실행되거나 이미지가 생성되지는 않습니다.</strong> 로컬 패키지 빌더는 핵심 플러그인 파일과 네 README 문서, <code>LICENSE</code>, 원본 MIT 고지, <code>NOTICE</code>를 함께 포함합니다. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 <code>--prepare</code> 작업을 만드세요.</p>
+<p>HTML 문서는 브라우저로 열어 읽을 수 있습니다. <strong>HTML을 열어도 플러그인이 실행되거나 이미지가 생성되지는 않습니다.</strong></p>
+<p>로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 검사 스크립트 2개, <code>requirements.txt</code>, <code>LICENSE</code>, <code>LICENSES/MIT-upstream.txt</code>, <code>NOTICE</code>를 복사하고 <code>.agents/plugins/marketplace.json</code>을 새로 만듭니다. 한영 README 4개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 <code>--prepare</code> 작업을 만드세요.</p>
 <p><a id="security"></a></p>
 <h2>8. 보안과 데이터 흐름</h2>
 <ul>

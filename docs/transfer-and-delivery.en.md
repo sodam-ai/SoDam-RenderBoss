@@ -31,7 +31,9 @@ Mask faces, plates, addresses and drawing title blocks and remove unnecessary lo
 
 ## 3. Remote use and deletion of copies
 
-**When to pause remote use** Pause if the client prohibits transfers or if a sensitive project lacks a verified recipient, protected connection, access restrictions or disposal plan. The Claude Code edition connects to ComfyUI on this PC by default. With `--allow-remote`, transfers continue after the plain HTTP warning. The warning neither encrypts nor blocks traffic. Limit work to permitted local operations until safeguards are verified.
+**When to pause remote use** Pause if the client prohibits transfers or if a sensitive project lacks a verified recipient, protected connection, access restrictions or disposal plan. Limit work to permitted local operations until safeguards are verified.
+
+The Claude Code edition connects to ComfyUI on this PC by default. The plain HTTP warning appears before connection only when you use `--allow-remote` with a remote address. With `localhost` or a loopback address such as `127.0.0.1` or `::1`, no warning appears even with this option enabled. The warning does not stop the operation or encrypt traffic. **Do not send sensitive material to a remote server over plain HTTP.**
 
 | Copies | Responsible person and access | Retention start and deadline | Disposal method, check date and evidence |
 |---|---|---|---|
