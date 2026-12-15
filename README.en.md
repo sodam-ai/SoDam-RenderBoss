@@ -482,7 +482,7 @@ Please read these.
 - On a shared ComfyUI your job waits in the queue. On timeout, if it is still waiting only **your own item** is cancelled, and a job that is already running keeps running in ComfyUI. No command that stops other people's jobs is used.
 - Job files and image paths are assumed to be **ones you made yourself on this PC**. The size of a job file is not limited before it is read, so a huge file can use a lot of memory, and a path on a network share (`\\server\...`) can make this PC connect to that server. Check job files someone else sent you, and network-share paths, before opening them.
 - **Very large photos:** finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on the development PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected (the command's usage lines, then one error line), and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings). Pictures above about 89 million pixels (89,478,485) may show a `DecompressionBombWarning` but still go through (confirmed by making a preview of 13,000×13,000).
-- **Environment:** tested on Windows 11 only. macOS, Linux and graphics cards smaller than 22 GB are untested.
+- **Test environment** We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
 ### Measured results (one development PC, 2026-11-20, ComfyUI)
@@ -701,7 +701,7 @@ The table in [chapter 2](#2-main-features) comes from one measurement, so no ran
 <details>
 <summary>Does it work on a Mac (macOS) or Linux?</summary>
 
-Unconfirmed. It was tested on Windows 11 only.
+We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2. We have not verified operation on macOS or native Linux.
 
 </details>
 

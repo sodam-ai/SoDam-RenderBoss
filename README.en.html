@@ -1104,7 +1104,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li>On a shared ComfyUI your job waits in the queue. On timeout, if it is still waiting only <strong>your own item</strong> is cancelled, and a job that is already running keeps running in ComfyUI. No command that stops other people's jobs is used.</li>
 <li>Job files and image paths are assumed to be <strong>ones you made yourself on this PC</strong>. The size of a job file is not limited before it is read, so a huge file can use a lot of memory, and a path on a network share (<code>\\server\...</code>) can make this PC connect to that server. Check job files someone else sent you, and network-share paths, before opening them.</li>
 <li><strong>Very large photos:</strong> finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on the development PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected (the command's usage lines, then one error line), and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings). Pictures above about 89 million pixels (89,478,485) may show a <code>DecompressionBombWarning</code> but still go through (confirmed by making a preview of 13,000×13,000).</li>
-<li><strong>Environment:</strong> tested on Windows 11 only. macOS, Linux and graphics cards smaller than 22 GB are untested.</li>
+<li><strong>Test environment</strong> We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.</li>
 <li><strong>Tool speed and quality:</strong> the numbers in the table in <a href="#2-main-features">chapter 2</a> come from one measurement (one edit observed). They change with the tool version and your account.</li>
 </ul>
 <h3 id="measured-results-one-development-pc-2026-11-20-comfyui">Measured results (one development PC, 2026-11-20, ComfyUI)</h3>
@@ -1424,7 +1424,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <details>
 <summary>Does it work on a Mac (macOS) or Linux?</summary>
 
-<p>Unconfirmed. It was tested on Windows 11 only.</p>
+<p>We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2. We have not verified operation on macOS or native Linux.</p>
 </details>
 
 <details>
