@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: **0.2.4** (this document is current as of 2026-12-15). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.2.5** (this document is current as of 2026-12-15). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,7 +83,7 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | 0.2.4 (`.claude-plugin/plugin.json`) · Codex edition 0.2.5 · Antigravity edition 0.1.5 |
+| Version | 0.2.5 (`.claude-plugin/plugin.json`) · Codex edition 0.2.5 · Antigravity edition 0.1.5 |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | Automated tests | Repository root 179 · `codex/` 96 · `agy/` 38, 0 failures (baseline `5a25885`, 2026-12-14, a fresh copy from GitHub on Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10, the isolated 3.11.13 venv, and 3.12 on the development PC, and all five versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
@@ -570,6 +570,14 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 ## 15. Update summary
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
+
+<details>
+<summary><strong>Claude Code 0.2.5</strong> (2026-12-15) Remote ComfyUI transfer warning</summary>
+
+- With `--allow-remote` and a remote server, the connector warns about unencrypted HTTP and retained uploads before connecting. The command continues.
+- All three guides cover external processing, local paths and rights checks before delivery. The Codex and Antigravity changes are documentation only.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.2.4 · Codex 0.2.5 · Antigravity 0.1.5</strong> (2026-12-15) Cleanup after a failed save</summary>

@@ -4,7 +4,7 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: **0.2.4** (이 문서 기준일 2026-12-15). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: **0.2.5** (이 문서 기준일 2026-12-15). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
@@ -83,7 +83,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 0.2.4 (`.claude-plugin/plugin.json`) · Codex판 0.2.5 · Antigravity판 0.1.5 |
+| 버전 | 0.2.5 (`.claude-plugin/plugin.json`) · Codex판 0.2.5 · Antigravity판 0.1.5 |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | 자동 시험 | 저장소 루트 179개 · `codex/` 96개 · `agy/` 38개, 실패 0 (기준본 `5a25885`, 2026-12-14, GitHub에서 새로 받은 사본으로 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15 모두). Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(개발 PC의 3.10 · 3.11.13 격리 venv · 3.12, GitHub 자동 시험의 다섯 버전 모두). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
@@ -570,6 +570,14 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 ## 15. 업데이트 내용 요약
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
+
+<details>
+<summary><strong>Claude Code판 0.2.5</strong> (2026-12-15) 원격 ComfyUI 전송 경고</summary>
+
+- `--allow-remote`로 원격 서버를 허용하면 연결 전에 HTTP 평문 전송과 서버에 남는 업로드 사본을 알리고 작업을 계속합니다.
+- 세 판 안내서에 외부 전송, PC 경로, 납품 전 권리 확인 항목을 추가했습니다. Codex판과 Antigravity판은 문서만 바뀌었습니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.2.4 · Codex판 0.2.5 · Antigravity판 0.1.5</strong> (2026-12-15) 저장 실패 후 파일 정리</summary>
