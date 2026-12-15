@@ -331,9 +331,13 @@ class NoHalfResultTests(unittest.TestCase):
     def test_rollback_preserves_claim_when_write_check_fails(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "output"
-            with self.assertRaises(OSError), render_guard.claimed_outputs([path]) as claims:
-                with patch.object(os, "fstat", side_effect=OSError("unknown")), render_guard.track_write(path, claims):
-                    self.fail("should not write to an unidentified output")
+            with (
+                self.assertRaisesRegex(OSError, "unknown"),
+                render_guard.claimed_outputs([path]) as claims,
+                patch.object(os, "fstat", side_effect=OSError("unknown")),
+                render_guard.track_write(path, claims),
+            ):
+                self.fail("should not write to an unidentified output")
             self.assertTrue(path.exists())
 
     def test_rollback_preserves_replaced_and_changed_claims(self) -> None:

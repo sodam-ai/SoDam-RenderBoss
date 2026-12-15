@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex edition
 
-> Documentation date: 2026-12-14 · Plugin version: `0.2.4+codex.20261214150716` · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-15 · Plugin version: `0.2.5+codex.20261215145206` · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -256,6 +256,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.2.5 (2026-12-15)</strong> After a failed save, cleanup keeps changed files and files whose identity it cannot verify. Inspect any remaining files and retry with a new prefix or attempt number. Reapprove the hint hook once after updating.</p>
 <p><strong>0.2.4 (2026-12-14):</strong> A broken shortcut (link) where a result would be saved is now refused as "already exists" instead of being followed (<code>--prepare</code>, <code>--finalize</code>, previews). After updating to this version, approve the hint hook once more.</p>
 <p>The former external image API/Gemini route was replaced with a prepare → generate → finalize workflow using Codex built-in image generation. No user API key is required.</p>
 <ul><li>Supports new-image creation, editing, multiple references, building-preservation instructions, RGBA mask compositing, input/output previews, and attempt-specific records.</li><li>Records actual size and ratio; an explicit pixel-size mismatch fails. Exact 2K pixels and semantic preservation from the built-in tool are not guaranteed.</li><li>Direct installation from the previous GitHub marketplace was checked; a local package builder and automated tests are included. New contributions use Apache 2.0, and the upstream MIT notice is preserved.</li></ul>
