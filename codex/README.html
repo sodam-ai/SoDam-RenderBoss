@@ -199,7 +199,7 @@ git status --short
 </tr>
 <tr>
 <td><code>--aspect-ratio</code></td>
-<td>기본 <code>auto</code>; 지원값은 <code>--list-formats</code>에서 확인합니다. 새 이미지는 기본 <code>16:9</code>, 편집은 원본에 가장 가까운 지원 비율입니다.</td>
+<td>기본 <code>auto</code>; 지원값은 <code>--list-formats</code>에서 확인합니다. 새 이미지는 기본 <code>16:9</code>, 편집은 원본에 가장 가까운 지원 비율을 표기로만 기록하고, 생성 지시와 검사는 원본의 가로세로 비율을 씁니다.</td>
 </tr>
 <tr>
 <td><code>--resolution</code></td>
@@ -328,6 +328,10 @@ git status --short
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>자동 안내 누락 또는 Node.js 오류</td>
+<td>Node.js가 없으면 훅 오류(종료 코드 1)가 표시될 수 있습니다. 자동 안내만 빠지고 작업은 계속됩니다. 터미널에서 <code>node --version</code>으로 확인하세요.</td>
+</tr>
 <tr>
 <td><code>codex</code>, <code>git</code> 또는 <code>python</code> 명령을 찾을 수 없음</td>
 <td>해당 프로그램의 공식 설치를 완료하고 PowerShell을 새로 연 뒤 <code>codex --version</code>, <code>git --version</code>, <code>python --version</code>을 다시 실행하세요.</td>

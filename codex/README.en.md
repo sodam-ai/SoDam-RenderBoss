@@ -218,6 +218,7 @@ Open the HTML document in a browser to read it. **Opening HTML does not run the 
 
 | Symptom | Check and remedy |
 | --- | --- |
+| Missing hint or Node.js error | If Node.js is missing, the hook may report exit code 1. The automatic hint is omitted and your work continues. Run `node --version` in your terminal. |
 | `codex`, `git`, or `python` not found | Finish the official installation for the missing program, open a new PowerShell window, then retry `codex --version`, `git --version`, and `python --version`. |
 | `Pillow is missing` / `No module named PIL` | If you have the codex/ directory, run `python -m pip install -r requirements.txt`; if you installed only the plugin, run `python -m pip install "Pillow>=10,<13"`. Use the same `python` for installation and the job. |
 | Plugin missing or asks for an API key | For direct GitHub installation, `codex plugin list` should show `architectural-render-guard@architectural-render-guard`. For a local package, check for `@architectural-render-guard-keyless-local`. Do not confuse either with public upstream; start a new Codex task. |

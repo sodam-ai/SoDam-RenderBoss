@@ -133,7 +133,15 @@ def compute_pad_layout(width: int, height: int) -> tuple[str, tuple[int, int], t
 def _unlink_if_same_file(path: Path, created: os.stat_result) -> None:
     """경로에 아직 이 실행이 만든 동일한 파일이 있을 때만 삭제합니다."""
     try:
-        if os.path.samestat(os.stat(path), created):
+        # 삭제 직후 파일 번호가 재사용될 수 있어 쓰기를 마친 시점의 정보도 대조합니다.
+        current = path.lstat()
+        # 파일 번호가 0이거나 없으면 다른 속성이 같아도 파일을 식별할 수 없습니다.
+        if not getattr(created, "st_ino", None) or not getattr(current, "st_ino", None):
+            return
+        if (os.path.samestat(current, created)
+                and current.st_size == created.st_size
+                and current.st_mtime_ns == created.st_mtime_ns
+                and (os.name == "nt" or current.st_ctime_ns == created.st_ctime_ns)):
             path.unlink()
     except FileNotFoundError:
         pass
@@ -160,8 +168,11 @@ def _save_png_exclusive(image: Image.Image, out_path: Path, label: str) -> os.st
     created: os.stat_result | None = None
     try:
         with handle:
-            created = os.fstat(handle.fileno())
-            image.save(handle, "PNG")
+            try:
+                image.save(handle, "PNG")
+            finally:
+                handle.flush()
+                created = os.fstat(handle.fileno())
     except (OSError, ValueError) as exc:
         if created is not None:
             _unlink_if_same_file(out_path, created)
@@ -184,8 +195,11 @@ def _write_text_exclusive(path: Path, text: str, label: str) -> os.stat_result:
     created: os.stat_result | None = None
     try:
         with handle:
-            created = os.fstat(handle.fileno())
-            handle.write(text)
+            try:
+                handle.write(text)
+            finally:
+                handle.flush()
+                created = os.fstat(handle.fileno())
     except OSError as exc:
         if created is not None:
             _unlink_if_same_file(path, created)

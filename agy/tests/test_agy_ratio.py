@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from PIL import Image, ImageChops, ImageDraw
@@ -401,6 +402,41 @@ class AgyRatioTests(unittest.TestCase):
             agy_ratio._unlink_if_same_file(target, first_stat)
             self.assertTrue(target.is_file(), "같은 경로의 새 파일은 지우지 않아야 합니다.")
             self.assertEqual(target.read_bytes(), b"second-different-file")
+
+    def test_cleanup_requires_a_known_file_number(self) -> None:
+        attrs = {"st_dev": 77, "st_size": 8, "st_mtime_ns": 333, "st_ctime_ns": 444}
+        known = SimpleNamespace(st_ino=5, **attrs)
+        for unknown in (SimpleNamespace(st_ino=0, **attrs), SimpleNamespace(**attrs)):
+            for created, current in ((unknown, unknown), (known, unknown), (unknown, known)):
+                with self.subTest(created=created, current=current):
+                    target = mock.Mock(spec=Path)
+                    target.lstat.return_value = current
+                    agy_ratio._unlink_if_same_file(target, created)
+                    target.unlink.assert_not_called()
+
+    def test_cleanup_keeps_changed_file_even_with_same_file_number(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "output.png"
+            for contents in (b"longer", b"other"):
+                with self.subTest(contents=contents):
+                    target.write_bytes(b"first")
+                    created = target.stat()
+                    target.write_bytes(contents)
+                    stamp = created.st_mtime_ns + (0 if len(contents) != 5 else 2_000_000_000)
+                    os.utime(target, ns=(stamp, stamp))
+                    agy_ratio._unlink_if_same_file(target, created)
+                    self.assertEqual(target.read_bytes() if target.exists() else None, contents)
+
+    def test_pad_metadata_failure_removes_only_unchanged_png(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            original, out = Path(tmp) / "input.png", Path(tmp) / "out.png"
+            make_building_image(300, 200).save(original, "PNG")
+            with (
+                mock.patch.object(agy_ratio, "_write_text_exclusive", side_effect=agy_ratio.UsageError("full")),
+                self.assertRaisesRegex(agy_ratio.UsageError, "full"),
+            ):
+                agy_ratio.pad_image(original, out)
+            self.assertFalse(out.exists())
 
     def test_dangling_link_in_place_of_an_output_is_refused(self) -> None:
         # Windows는 대상이 없는 링크도 "xb"/"x"로 따라가 링크 끝에 파일을 만듭니다.

@@ -199,7 +199,7 @@ git status --short
 </tr>
 <tr>
 <td><code>--aspect-ratio</code></td>
-<td>Default <code>auto</code>; see <code>--list-formats</code>. New images default to <code>16:9</code>; edits choose the nearest supported ratio to the original.</td>
+<td>Default <code>auto</code>; see <code>--list-formats</code>. New images default to <code>16:9</code>; edits record the nearest supported ratio as a label only; the instruction and the check use the original's own proportions.</td>
 </tr>
 <tr>
 <td><code>--resolution</code></td>
@@ -328,6 +328,10 @@ git status --short
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Missing hint or Node.js error</td>
+<td>If Node.js is missing, the hook may report exit code 1. The automatic hint is omitted and your work continues. Run <code>node --version</code> in your terminal.</td>
+</tr>
 <tr>
 <td><code>codex</code>, <code>git</code>, or <code>python</code> not found</td>
 <td>Finish the official installation for the missing program, open a new PowerShell window, then retry <code>codex --version</code>, <code>git --version</code>, and <code>python --version</code>.</td>

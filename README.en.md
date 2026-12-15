@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: **0.2.2** (this document is current as of 2026-12-14). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.2.3** (this document is current as of 2026-12-15). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,12 +83,12 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | 0.2.2 (`.claude-plugin/plugin.json`) · Codex edition 0.2.4 · Antigravity edition 0.1.3 |
+| Version | 0.2.3 (`.claude-plugin/plugin.json`) · Codex edition 0.2.4 · Antigravity edition 0.1.4 |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | Automated tests | Repository root 179 · `codex/` 96 · `agy/` 38, 0 failures (baseline `5a25885`, 2026-12-14, a fresh copy from GitHub on Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10, the isolated 3.11.13 venv, and 3.12 on the development PC, and all five versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
-| Not tested | macOS · Linux, graphics cards smaller than 22 GB, other PCs |
+| Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
 
 ## 2. Main features
 
@@ -117,7 +117,7 @@ Before starting any tool, Claude asks you to confirm once and only runs it as a 
 
 | Type | What you need | Why | If missing | Cost |
 |---|---|---|---|---|
-| Recommended (the tested environment) | A Windows 11 PC | Development and testing were done on this. Other Windows versions such as Windows 10, macOS and Linux were **not tested** (the code uses only basic Python and Node features, so it may work, but this is unconfirmed). | Behaviour on other systems is not guaranteed. | The PC |
+| Recommended (the tested environment) | A Windows 11 PC | We also ran unit tests on Ubuntu under WSL. We did not test Windows 10, macOS or native Linux. | Behaviour on other systems is not guaranteed. | The PC |
 | Required | Claude Code (a plugin-capable version; tested with 2.1.337) | The program this plugin plugs into. | You cannot install it. | Needs an Anthropic account. Check the official pages for plans. |
 | Required | Python 3 + Pillow (`requirements.txt`: Pillow 10 or newer, below 13) | The scripts that measure size, composite masks and write records use them. When you use the python.org installer file (Windows installer), tick "Add python.exe to PATH" on the first screen (otherwise the terminal may not find `python`; steps are in [step 3 of chapter 5](#5-quick-start)). The GitHub automated tests passed on Python 3.10, 3.11, 3.12, 3.14 and 3.15 (with Pillow installed from `requirements.txt`); on the development PC they passed on 3.11.13 (isolated venv, baseline `5a25885`, 2026-12-14, 179 (1 skipped) · 96 · 38 passed), 3.12, 3.13, 3.14, and on 3.10 with Pillow 9.5.0, which is outside the required range. 3.15 was checked only in the GitHub automated tests (Windows, 3.15.2, 2026-12-14) and was **not tested on the development PC**. The ComfyUI connection script uses a feature available from Python 3.10 (`zip(strict=True)`), so use **Python 3.10 or newer**. 3.9 and older were not tested. | The script stops with "Pillow is missing". When that happens, tell Claude "install Pillow" (`--init` installs it into your user folder; it needs internet; to avoid installing, use `--init --no-install`). | Free |
 | Recommended | Node.js (tested with v26.7.0; the minimum version is unknown) | Used by the hook that adds a hint line to architectural image requests. | Your work is not blocked; the hint is missing, or a hook error notice may appear. | Free |
@@ -482,7 +482,7 @@ Please read these.
 - On a shared ComfyUI your job waits in the queue. On timeout, if it is still waiting only **your own item** is cancelled, and a job that is already running keeps running in ComfyUI. No command that stops other people's jobs is used.
 - Job files and image paths are assumed to be **ones you made yourself on this PC**. The size of a job file is not limited before it is read, so a huge file can use a lot of memory, and a path on a network share (`\\server\...`) can make this PC connect to that server. Check job files someone else sent you, and network-share paths, before opening them.
 - **Very large photos:** finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on the development PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected (the command's usage lines, then one error line), and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings). Pictures above about 89 million pixels (89,478,485) may show a `DecompressionBombWarning` but still go through (confirmed by making a preview of 13,000×13,000).
-- **Environment:** tested on Windows 11 only. macOS, Linux and graphics cards smaller than 22 GB are untested.
+- **Test environment** We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
 ### Measured results (one development PC, 2026-11-20, ComfyUI)
@@ -516,7 +516,7 @@ Claude often relays the error messages below in their original English. If only 
 | `Image size (… pixels) exceeds limit of 178956970 pixels` (with "decompression bomb" at the end) | The photo is too large (more than about 179 million pixels). Try again with a smaller copy. No result file is created. |
 | `--prefix must contain only letters, digits, underscores, or hyphens` | Use only letters, digits, `_` and `-` at the start of file names (no non-ASCII letters, spaces, `\` or `/`; the first character must be a letter or digit). |
 | "Only this PC (127.0.0.1 / localhost) is allowed" | An address on another PC was rejected. If you really need it, read the `--allow-remote` warning in [chapter 7](#7-settings) and add it yourself. |
-| The hint line does not appear or a hook error notice shows | Node.js may be missing, or you may be working inside the plugin folder (type `node --version` in a terminal; if no version appears, Node.js is missing and you can install it from [4.1](#41-official-download-addresses)). Your work is not affected. |
+| The hint is missing or a hook error appears | If Node.js is missing, the hook may report exit code 1. The automatic hint is omitted and your work continues. Check `node --version` and [install Node.js](#41-official-download-addresses) if needed. The hook also stays silent inside the plugin folder. |
 | The hint appears for non-architecture work | That is normal (it is only a hint). If it keeps bothering you, run `claude plugin disable sodam-renderboss`. |
 | You do not like the result | Ask Claude to try again. It continues as a new attempt (`--attempt` goes up). |
 | Building details (windows, columns) changed when you ran without a mask | An edit without a mask is a mode in which the code cannot guarantee that the building shape is kept ([chapter 12](#12-limits-and-cautions)). Make a mask ([6.3](#63-making-a-mask)) that is transparent only where you want changes, and run again. |
@@ -562,6 +562,14 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 ## 15. Update summary
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
+
+<details>
+<summary><strong>Claude Code 0.2.3 · Antigravity 0.1.4</strong> (2026-12-15) Safer cleanup after a failed save</summary>
+
+- The ComfyUI connector and the Antigravity ratio tool check file size and modification time as well as file identity before cleanup. If the file has changed, they leave it in place.
+- The hint test now checks both script paths on Windows and Linux. The Codex edition remains at 0.2.4 with documentation changes only.
+
+</details>
 
 <details>
 <summary><strong>Antigravity edition 0.1.3</strong> — 2026-12-14 Plugin logo added</summary>
@@ -693,7 +701,7 @@ The table in [chapter 2](#2-main-features) comes from one measurement, so no ran
 <details>
 <summary>Does it work on a Mac (macOS) or Linux?</summary>
 
-Unconfirmed. It was tested on Windows 11 only.
+We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2. We have not verified operation on macOS or native Linux.
 
 </details>
 
