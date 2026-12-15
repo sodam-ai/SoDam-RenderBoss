@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: **0.2.5** (this document is current as of 2026-12-15). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.2.6** (this document is current as of 2026-12-15). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | 0.2.5 (`.claude-plugin/plugin.json`) · Codex edition 0.2.5 · Antigravity edition 0.1.5 |
+| Version | Claude Code 0.2.6 (`.claude-plugin/plugin.json`) · Codex edition `0.2.5+codex.20261215145206` · Antigravity edition 0.1.5 |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 179 · `codex/` 96 · `agy/` 38, 0 failures (baseline `5a25885`, 2026-12-14, a fresh copy from GitHub on Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10, the isolated 3.11.13 venv, and 3.12 on the development PC, and all five versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 194 · `codex/` 102 · `agy/` 43. All passed on Windows with Python 3.14.7 on 2026-12-15, with no skips. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -550,7 +550,7 @@ The other two editions have their own tests. Run the same `python -m unittest di
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 179, `codex/` 96, `agy/` 38, 0 failures (baseline `5a25885`, 2026-12-14, a fresh copy from GitHub on Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15). The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). It is skipped on 3.10, the isolated 3.11.13 venv, and 3.12 on this PC and on all five versions in the GitHub automated tests, so it really runs only on this PC's 3.14. The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Unit tests | Repository root 194 · `codex/` 102 · `agy/` 43. All passed on Windows with Python 3.14.7 on 2026-12-15, with no skips. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -558,7 +558,9 @@ The other two editions have their own tests. Run the same `python -m unittest di
 | Live-server tests | ComfyUI passed real picture generation on 2026-11-20 and 21 (code before 0.1.0 was released). Since 0.1.1 only the connection part was checked with a server that has no models, and **real generation is unconfirmed**. Codex and Antigravity were run once each and measured on 2026-12-02. No model was called while writing this document (not run). Items still unconfirmed are listed under "What has not been confirmed" in [`generators.md`](skills/renderboss/generators.md). |
 | Tests guard the docs | Some tests check key README wording (install command, error messages, defaults). If you edit a README, the tests may fail, so run them again after editing. |
 
-**Release (current way):** work branch → Pull Request → merge into `main`. Users install from `main`. When you raise the version, set the versions in `.claude-plugin/plugin.json` and `marketplace.json` to the **same number** (a test checks this). Users receive it with `claude plugin update sodam-renderboss`. Git tags and GitHub releases were created for `v0.1.4` on 2026-12-09, for `v0.2.0` on 2026-12-11, for `v0.2.1` on 2026-12-12 and for `v0.2.2` on 2026-12-14 (there were none before the first of these). Each time the version number is raised, a tag and release with the same number are created together so they stay current.
+**Release process**
+
+Users install from `main` after a pull request is merged. Keep the Claude Code version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` identical. A test checks that they match. After the merge, use the same version for the Git tag and [GitHub release](https://github.com/sodam-ai/SoDam-RenderBoss/releases). To update, run `claude plugin update sodam-renderboss`.
 
 **Rebuilding the HTML documents:** `README.html` and `README.en.html` are built from the Markdown with Pandoc. After editing a `.md`, rebuild in the repository folder:
 
@@ -572,6 +574,17 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 ## 15. Update summary
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
+
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.2.6.
+
+<details>
+<summary><strong>Claude Code 0.2.6</strong> (2026-12-15) Transfer notice, delivery rights checklist and AI disclosure examples</summary>
+
+- The [transfer and delivery guide](docs/transfer-and-delivery.en.md) includes a notice to fill out for each transfer and a checklist for rights to the material you deliver. It gives separate examples for informing users before they start and labelling AI work at delivery. These are AI drafts pending legal review.
+- The Claude Code installation caches the README. Updating to 0.2.6 brings in the new documentation. No code changed.
+- The Codex and Antigravity packages are unchanged at `0.2.5+codex.20261215145206` and 0.1.5 respectively. This update requires no new approval for the Codex hint hook.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.2.5</strong> (2026-12-15) Remote ComfyUI transfer warning</summary>

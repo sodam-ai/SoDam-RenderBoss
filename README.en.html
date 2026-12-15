@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.html">한국어</a> · <a href="README.html">Korean HTML</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.</strong> The plugin does not handle any image-generation API key.</p>
 <blockquote>
-<p>Status: <strong>0.2.5</strong> (this document is current as of 2026-12-15). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
+<p>Status: <strong>0.2.6</strong> (this document is current as of 2026-12-15). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
 </blockquote>
 <p><strong>Three editions — pick the one for the AI tool you use.</strong></p>
 <table>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="Item">Version</td>
-<td data-label="Details">0.2.5 (<code>.claude-plugin/plugin.json</code>) · Codex edition 0.2.5 · Antigravity edition 0.1.5</td>
+<td data-label="Details">Claude Code 0.2.6 (<code>.claude-plugin/plugin.json</code>) · Codex edition <code>0.2.5+codex.20261215145206</code> · Antigravity edition 0.1.5</td>
 </tr>
 <tr>
 <td data-label="Item">Tested environment</td>
@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 179 · <code>codex/</code> 96 · <code>agy/</code> 38, 0 failures (baseline <code>5a25885</code>, 2026-12-14, a fresh copy from GitHub on Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10, the isolated 3.11.13 venv, and 3.12 on the development PC, and all five versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 194 · <code>codex/</code> 102 · <code>agy/</code> 43. All passed on Windows with Python 3.14.7 on 2026-12-15, with no skips. GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -1253,7 +1253,7 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 179, <code>codex/</code> 96, <code>agy/</code> 38, 0 failures (baseline <code>5a25885</code>, 2026-12-14, a fresh copy from GitHub on Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15). The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). It is skipped on 3.10, the isolated 3.11.13 venv, and 3.12 on this PC and on all five versions in the GitHub automated tests, so it really runs only on this PC's 3.14. The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 194 · <code>codex/</code> 102 · <code>agy/</code> 43. All passed on Windows with Python 3.14.7 on 2026-12-15, with no skips. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
@@ -1281,13 +1281,25 @@ claude plugin validate .</code></pre>
 </tr>
 </tbody>
 </table>
-<p><strong>Release (current way):</strong> work branch → Pull Request → merge into <code>main</code>. Users install from <code>main</code>. When you raise the version, set the versions in <code>.claude-plugin/plugin.json</code> and <code>marketplace.json</code> to the <strong>same number</strong> (a test checks this). Users receive it with <code>claude plugin update sodam-renderboss</code>. Git tags and GitHub releases were created for <code>v0.1.4</code> on 2026-12-09, for <code>v0.2.0</code> on 2026-12-11, for <code>v0.2.1</code> on 2026-12-12 and for <code>v0.2.2</code> on 2026-12-14 (there were none before the first of these). Each time the version number is raised, a tag and release with the same number are created together so they stay current.</p>
+<p><strong>Release process</strong></p>
+<p>Users install from <code>main</code> after a pull request is merged. Keep the Claude Code version in <code>.claude-plugin/plugin.json</code> and <code>.claude-plugin/marketplace.json</code> identical. A test checks that they match. After the merge, use the same version for the Git tag and <a href="https://github.com/sodam-ai/SoDam-RenderBoss/releases">GitHub release</a>. To update, run <code>claude plugin update sodam-renderboss</code>.</p>
 <p><strong>Rebuilding the HTML documents:</strong> <code>README.html</code> and <code>README.en.html</code> are built from the Markdown with Pandoc. After editing a <code>.md</code>, rebuild in the repository folder:</p>
 <pre><code>pandoc README.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/ko.yaml -o README.html
 pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/en.yaml -o README.en.html</code></pre>
 <p>The files used are in <code>docs/readme-html/</code>: <code>template.html</code> (the look), <code>links.lua</code> (turns README.md links into README.html links), and <code>ko.yaml</code> / <code>en.yaml</code> (the title and short guide texts).</p>
 <h2 id="15-update-summary">15. Update summary</h2>
 <p>Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.</p>
+<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.2.6.</p>
+<details>
+<summary><strong>Claude Code 0.2.6</strong> (2026-12-15) Transfer notice, delivery rights checklist and AI disclosure examples</summary>
+
+<ul>
+<li>The <a href="docs/transfer-and-delivery.en.md">transfer and delivery guide</a> includes a notice to fill out for each transfer and a checklist for rights to the material you deliver. It gives separate examples for informing users before they start and labelling AI work at delivery. These are AI drafts pending legal review.</li>
+<li>The Claude Code installation caches the README. Updating to 0.2.6 brings in the new documentation. No code changed.</li>
+<li>The Codex and Antigravity packages are unchanged at <code>0.2.5+codex.20261215145206</code> and 0.1.5 respectively. This update requires no new approval for the Codex hint hook.</li>
+</ul>
+</details>
+
 <details>
 <summary><strong>Claude Code 0.2.5</strong> (2026-12-15) Remote ComfyUI transfer warning</summary>
 
