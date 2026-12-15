@@ -202,7 +202,9 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 | `tests/` | 자동 테스트. |
 | `outputs/<작업 이름>/` | 작업 JSON, 프롬프트, 결과 PNG, manifest JSON, `_previews/` JPEG. `outputs/`는 Git에서 제외됩니다. |
 
-HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어도 플러그인이 실행되거나 이미지가 생성되지는 않습니다.** 로컬 패키지 빌더는 핵심 플러그인 파일과 네 README 문서, `LICENSE`, 원본 MIT 고지, `NOTICE`를 함께 포함합니다. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
+HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어도 플러그인이 실행되거나 이미지가 생성되지는 않습니다.**
+
+로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 검사 스크립트 2개, `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 4개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
 
 <a id="security"></a>
 ## 8. 보안과 데이터 흐름
@@ -216,6 +218,8 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 ### 개인정보와 외부 전송
 
 **AI 초안, 법률 자문 전입니다.**
+
+[전송별 고지와 납품 확인표](../docs/transfer-and-delivery.md)에서 전송 내역, 원격 사본 관리, 권리 확인 항목과 이용 전·납품 시 AI 표시 문안을 확인하세요.
 
 - **전송 전**에 고객이 외부 처리를 허용했는지 확인하세요. 외부 서비스에 생성이나 검수를 맡기면 제출한 사진·지시문·결과물이 해당 서비스로 전송됩니다. [Codex](https://openai.com/policies/terms-of-use/)의 약관과 계정별 보관·학습 이용·삭제 설정을 확인하세요. 반출이 금지된 자료는 대화창에도 올리지 마세요. 불필요한 얼굴·주소·차량 번호판·도면 표제란을 가리고 사진 위치 정보도 지우세요.
 - **공유 전**에 결과 폴더를 확인하세요. 작업 기록(`*_job.json`, `*_manifest.json`)에 PC의 전체 경로가 들어갈 수 있습니다. 사진에 저장된 정보도 확인한 뒤 필요한 파일만 공유하세요. PC에서 지워도 서버 사본이나 백업은 남을 수 있습니다.

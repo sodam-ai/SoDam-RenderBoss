@@ -96,6 +96,8 @@ This removes only files managed by the installer and the marker file, leaving `.
 
 **AI draft pending legal review.**
 
+Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.en.md) to document each transfer, check remote copies and rights, and choose AI wording for clients before use and at delivery.
+
 - **Before uploading**, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for [Antigravity](https://antigravity.google/terms/). Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.
 - **Before sharing**, inspect the output folder. Job records (`*_job.json`, `*_manifest.json`) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.
 - **Before delivery**, confirm the rights to use the original photos and plans for the intended purpose and check consent for identifiable people.

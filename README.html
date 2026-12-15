@@ -558,7 +558,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <p><strong>[개발자·관리자]</strong> 일반 사용자는 건너뛰어도 됩니다. <strong>다른 두 판은 이렇게 확인합니다</strong>(둘 다 읽기만 하고 아무것도 바꾸지 않습니다).</p>
 <ul>
 <li><strong>Codex판:</strong> 터미널에서 <code>codex plugin list</code> 를 실행해 <code>architectural-render-guard@architectural-render-guard</code> 가 <code>installed, enabled</code> 인지 봅니다. 안내 훅의 승인이 아직 유효한지는 저장소를 받아 둔 폴더에서 <code>python codex/scripts/check_hook_trust.py</code> (Python 3.11 이상)로 확인합니다. <code>TRUSTED</code>(종료 코드 0)면 유효하고, <code>WITHDRAWN</code>(종료 코드 1)이면 승인이 풀렸을 가능성이 큽니다. 다만 앞으로 Codex가 지문 계산 규칙을 바꾸면 훅이 잘 도는데도 WITHDRAWN이 나올 수 있으니, 새 Codex 세션에서 안내가 실제로 붙는지 먼저 보고 붙지 않을 때 훅을 다시 승인하세요. Codex가 쓰는 설정 폴더가 기본(<code>CODEX_HOME</code> 환경변수, 없으면 <code>~/.codex</code>)과 다르면 <code>--codex-home &lt;그 폴더&gt;</code> 를 붙입니다. 훅을 다시 승인하는 방법은 <a href="codex/README.md">Codex판 안내</a>의 3-2에 있습니다.</li>
-<li><strong>Antigravity판:</strong> <code>agy plugin validate "&lt;내 프로젝트 폴더&gt;/.agents/plugins/sodam-renderboss" --strict</code> 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 로고가 없다는 안내 한 줄이 함께 나올 수 있는데 오류가 아닙니다. 안내 훅이 실제로 붙는지는 그 프로젝트 폴더에서 새 <code>agy</code> 대화를 열어 건축 이미지 요청을 해 봐야 알 수 있습니다(<a href="agy/README.md">Antigravity판 안내</a>).</li>
+<li><strong>Antigravity판:</strong> <code>agy plugin validate "&lt;내 프로젝트 폴더&gt;/.agents/plugins/sodam-renderboss" --strict</code> 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 0.1.3 이전 버전은 검사에 통과해도 로고 없음 안내가 나올 수 있습니다. 0.1.3부터 로고가 포함되므로 같은 안내가 나오면 설치 버전과 <code>assets/logo.svg</code>를 확인하세요. 안내 훅이 실제로 붙는지는 그 프로젝트 폴더에서 새 <code>agy</code> 대화를 열어 건축 이미지 요청을 해 봐야 알 수 있습니다(<a href="agy/README.md">Antigravity판 안내</a>).</li>
 </ul>
 <h3 id="44-업데이트-끄기-제거">4.4 업데이트, 끄기, 제거</h3>
 <p>아래 명령은 터미널(PowerShell)에 입력하고 Enter 를 누릅니다.</p>
@@ -1095,6 +1095,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <p>그 밖의 약속: ComfyUI를 켜거나 끄지 않고, 다른 사람의 대기열을 멈추는 명령(<code>/interrupt</code>)을 쓰지 않으며, 시간 초과 시 아직 <strong>대기 중인 내 항목만</strong> 취소합니다(이미 실행 중인 작업은 ComfyUI에서 계속 돌아가니 필요하면 ComfyUI에서 직접 멈추세요). 저장소 전체 이력(2026-12-13 기준 115개 커밋)을 검사해 비밀키·토큰·개인키 패턴이 없음을 확인했습니다. 현재 저장소 파일에는 이메일 주소가 들어 있지 않습니다. 커밋 기록에 남은 작성자·병합자 주소는 GitHub이 제공하는 noreply 주소 3종과, 옛 이력(원본 프로젝트·옛 Codex 저장소 시절)에 남은 일반 이메일 주소 2개입니다.</p>
 <h3 id="개인정보와-외부-전송">개인정보와 외부 전송</h3>
 <p><strong>AI 초안, 법률 자문 전입니다.</strong></p>
+<p><a href="docs/transfer-and-delivery.md">전송별 고지와 납품 확인표</a>에서 전송 내역, 원격 사본 관리, 권리 확인 항목과 이용 전·납품 시 AI 표시 문안을 확인하세요.</p>
 <ul>
 <li><strong>전송 전</strong>에 고객이 외부 처리를 허용했는지 확인하세요. 외부 서비스에 생성이나 검수를 맡기면 제출한 사진·지시문·결과물이 해당 서비스로 전송됩니다. <a href="https://code.claude.com/docs/en/legal-and-compliance">Claude Code</a>, <a href="https://openai.com/policies/terms-of-use/">Codex</a>, <a href="https://antigravity.google/terms/">Antigravity</a>의 약관과 계정별 보관·학습 이용·삭제 설정을 확인하세요. 반출이 금지된 자료는 대화창에도 올리지 마세요. 불필요한 얼굴·주소·차량 번호판·도면 표제란을 가리고 사진 위치 정보도 지우세요.</li>
 <li><strong>공유 전</strong>에 결과 폴더를 확인하세요. 작업 기록(<code>*_job.json</code>, <code>*_manifest.json</code>)에 PC의 전체 경로가 들어갈 수 있습니다. 사진에 저장된 정보도 확인한 뒤 필요한 파일만 공유하세요. PC에서 지워도 서버 사본이나 백업은 남을 수 있습니다.</li>
@@ -1318,7 +1319,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <summary><strong>Antigravity판 0.1.3</strong> — 2026-12-14 플러그인 로고 추가</summary>
 
 <ul>
-<li>Antigravity판 플러그인에 로고 파일(<code>agy/plugins/sodam-renderboss/assets/logo.svg</code>)을 추가하고 <code>plugin.json</code>에 <code>"logo": "assets/logo.svg"</code> 항목을 연결했습니다. <code>agy plugin validate --strict</code> 실행 시 나오던 로고 없음 안내가 사라집니다.</li>
+<li>Antigravity판 0.1.3에 로고 파일(<code>agy/plugins/sodam-renderboss/assets/logo.svg</code>)을 추가하고 <code>plugin.json</code>에 <code>"logo": "assets/logo.svg"</code>를 연결했습니다. 이 변경으로 이전 버전의 <code>agy plugin validate --strict</code>에서 나오던 로고 없음 안내가 사라졌습니다.</li>
 <li>Claude Code판(<code>0.2.2</code>)과 Codex판(<code>0.2.4</code>)은 변경이 없어 버전이 그대로이며, Codex 안내 훅 재승인도 필요하지 않습니다.</li>
 </ul>
 </details>
@@ -1485,7 +1486,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <details>
 <summary>사진에 사람 얼굴이나 번호판이 있어요.</summary>
 
-<p>개인정보·초상권 문제가 생길 수 있습니다. 이 플러그인은 서버가 없고 개인정보를 모으지 않지만, 어떤 사진을 어떤 도구에 넘길지는 사용자 책임입니다. <a href="#17-법률과-라이선스">17장</a>을 보세요.</p>
+<p>전송 전에 불필요한 얼굴과 번호판을 가리세요. 플러그인이 코드 배포자에게 사진을 자동으로 보내지는 않습니다. 외부 생성이나 검수를 선택하면 제출한 사진을 해당 서비스가 처리하므로 먼저 허락 범위와 계정 설정을 확인하세요. <a href="#17-법률과-라이선스">17장</a>을 보세요.</p>
 </details>
 
 <details>
@@ -1639,7 +1640,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <li><strong>요금제·사용량·모델 정책:</strong> 이 플러그인은 API 키를 쓰지 않지만, Claude Code·Codex·Antigravity는 각자의 계정과 구독 한도, 이용 정책을 따릅니다. 허용되는 용도와 상업 이용 조건, 모델 사용 정책은 각 서비스의 최신 약관에서 직접 확인하세요.</li>
 <li><strong>의존성.</strong> 실행에 필요한 외부 Python 패키지는 Pillow(<code>requirements.txt</code>) 하나입니다. PyYAML 6.0.3은 시험에만 씁니다. Node.js 훅은 내장 모듈만 씁니다. Pillow가 없을 때 <code>--init</code>을 실행하면 <code>--no-install</code>을 지정하지 않은 경우 <code>pip</code>로 사용자 폴더에 설치할 수 있습니다.</li>
 <li><strong>예시 데이터:</strong> 이 저장소에는 샘플 사진·계정·고객 자료가 없습니다. 문서의 폴더·파일 이름(건축사진작업, 외관.jpg, library 등)과 시험 코드의 사설망 주소는 가짜 예시입니다. 이슈·PR·스크린샷에 남의 사진, 고객 자료, 폴더 경로가 든 작업 파일을 올리지 마세요.</li>
-<li><strong>개인정보:</strong> 이 플러그인은 서버가 없고 개인정보를 수집하지 않습니다. 사진 속 사람·번호판·사생활 정보를 어떤 도구에 넘길지는 사용자 책임이며, 개인정보 보호법 등 관련 법령은 국가법령정보센터(<a href="https://www.law.go.kr">https://www.law.go.kr</a>)의 원문을 확인하세요.</li>
+<li><strong>개인정보:</strong> 코드를 배포한다고 해서 배포자에게 작업 파일이 자동으로 전달되지는 않습니다. 운영자가 전송 항목과 수신처를 정하며, 외부 서비스나 원격 서버는 제출한 자료를 처리·보관할 수 있습니다. 수신처별로 계약, 계정 설정과 <a href="docs/transfer-and-delivery.md">전송별 고지</a>를 확인하세요. 관련 법령 원문은 <a href="https://www.law.go.kr">국가법령정보센터</a>에서 확인하세요.</li>
 <li><strong>상표·이름:</strong> "SoDam", "RenderBoss" 이름의 상표 등록·조사 여부는 <strong>미확인</strong>입니다. 이 문서에 나오는 Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP 등의 이름은 각 소유자의 상표이며 설명을 위해서만 썼습니다. 이 프로젝트는 그 소유자들과 제휴·후원·보증 관계가 없습니다.</li>
 <li><strong>확인이 필요한 사항(전문가 검토):</strong> 저작권자 명의(SoDam AI Studio)의 법적 지위, AI가 도운 코드의 저작권 귀속, ComfyUI(GPL-3.0)와의 관계, 모델 약관 전문, 대상 지역별 법령.</li>
 </ul>

@@ -196,7 +196,7 @@ Then close any Claude Code that is open and **open it again** (a new session; se
 **[Developer / admin]** Ordinary users can skip this. **How to check the other two editions** (both only read; nothing is changed).
 
 - **Codex edition:** run `codex plugin list` in a terminal and check that `architectural-render-guard@architectural-render-guard` shows `installed, enabled`. To see whether the approval of the guidance hook is still valid, run `python codex/scripts/check_hook_trust.py` (Python 3.11 or newer) in the folder where you downloaded the repository. `TRUSTED` (exit code 0) means it is valid; `WITHDRAWN` (exit code 1) means the approval has probably been withdrawn. If Codex changes its fingerprint rule in the future, WITHDRAWN can appear even though the hook still works, so first check in a new Codex session whether the guidance is really added, and approve the hook again only if it is not. If the settings folder Codex uses differs from the default (the `CODEX_HOME` environment variable, otherwise `~/.codex`), add `--codex-home <that folder>`. How to approve the hook again is in section 3-2 of the [Codex edition guide](codex/README.md).
-- **Antigravity edition:** run `agy plugin validate "<your project folder>/.agents/plugins/sodam-renderboss" --strict`. If it passes (exit code 0), the bundle structure is fine. A one-line note that there is no logo may appear; it is not an error. Whether the guidance hook is really added can only be seen by opening a new `agy` conversation in that project folder and asking for a building-image job ([Antigravity edition guide](agy/README.md)).
+- **Antigravity edition:** run `agy plugin validate "<your project folder>/.agents/plugins/sodam-renderboss" --strict`. If it passes (exit code 0), the bundle structure is fine. Versions before 0.1.3 may report a missing logo even when validation passes. Version 0.1.3 introduced the logo. If the notice appears on 0.1.3 or later, check the installed version and `assets/logo.svg`. Whether the guidance hook is really added can only be seen by opening a new `agy` conversation in that project folder and asking for a building-image job ([Antigravity edition guide](agy/README.en.md)).
 
 ### 4.4 Update, turn off, remove
 
@@ -474,6 +474,8 @@ Other promises: it never starts or stops ComfyUI, never uses the command that st
 
 **AI draft pending legal review.**
 
+Use the [transfer notice and delivery checklist](docs/transfer-and-delivery.en.md) to document each transfer, check remote copies and rights, and choose AI wording for clients before use and at delivery.
+
 - **Before uploading**, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for [Claude Code](https://code.claude.com/docs/en/legal-and-compliance), [Codex](https://openai.com/policies/terms-of-use/), [Antigravity](https://antigravity.google/terms/). Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.
 - **Before sharing**, inspect the output folder. Job records (`*_job.json`, `*_manifest.json`) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.
 - **Before delivery**, confirm the rights to use the original photos and plans for the intended purpose and check consent for identifiable people.
@@ -598,7 +600,7 @@ Taken from the Git history (merge commits and individual commit titles). A chang
 <details>
 <summary><strong>Antigravity edition 0.1.3</strong> — 2026-12-14 Plugin logo added</summary>
 
-- Added a logo file (`agy/plugins/sodam-renderboss/assets/logo.svg`) to the Antigravity edition plugin and wired `"logo": "assets/logo.svg"` in `plugin.json`, clearing the missing-logo notice in `agy plugin validate --strict`.
+- Antigravity 0.1.3 added `agy/plugins/sodam-renderboss/assets/logo.svg` and linked it in `plugin.json` with `"logo": "assets/logo.svg"`. This cleared the missing-logo notice that `agy plugin validate --strict` could show in earlier versions.
 - The Claude Code edition (`0.2.2`) and Codex edition (`0.2.4`) are unchanged, so their versions stay the same and no Codex hint-hook re-approval is needed.
 
 </details>
@@ -767,7 +769,7 @@ The plugin code itself is Apache-2.0, so yes if you follow its conditions. But t
 <details>
 <summary>My photo shows people's faces or license plates.</summary>
 
-Personal-data and portrait-right issues can arise. The plugin has no server and collects no personal data, but which photo you hand to which tool is your responsibility. See [chapter 17](#17-legal-and-license).
+Mask unnecessary faces and licence plates before uploading. The plugin does not automatically send photos to the code distributor. External generation or review sends the files you submit to the selected service. Check permissions and account settings before sharing. See [chapter 17](#17-legal-and-license).
 
 </details>
 
@@ -830,7 +832,7 @@ The Antigravity edition includes an SVG logo. The repository does not bundle cli
 - **Plans, usage and model policies:** this plugin uses no API key, but Claude Code, Codex and Antigravity follow their own accounts, subscription limits and usage policies. Check the permitted uses, commercial-use conditions and model usage policies in each service's latest terms yourself.
 - **Dependencies.** Pillow (`requirements.txt`) is the only external Python package required at runtime. PyYAML 6.0.3 is for tests only. The Node.js hook uses built-in modules. If Pillow is missing, `--init` can install it with `pip` in your user folder unless you specify `--no-install`.
 - **Example data:** this repository has no sample photos, accounts or client material. The folder and file names in the documents (건축사진작업, 외관.jpg, library and so on) and the private-network addresses in the test code are made-up examples. Do not upload other people's photos, client material or work files containing folder paths to issues, PRs or screenshots.
-- **Personal data:** the plugin has no server and collects no personal data. Which photo showing people, license plates or private information you hand to which tool is your responsibility; for laws such as the Personal Information Protection Act, check the original text at the National Law Information Center (https://www.law.go.kr).
+- **Personal data:** distributing the code does not give the distributor automatic access to your files. The operator selects the data and recipients. External services or remote servers may process and retain submitted files. Check the contract, account settings and [transfer notice](docs/transfer-and-delivery.en.md) for each recipient. Consult the [National Law Information Center](https://www.law.go.kr) for Korean legislation.
 - **Trademarks and names:** whether the names "SoDam" and "RenderBoss" are registered or have been searched as trademarks is **unconfirmed**. The names Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP and others in this document are trademarks of their owners and are used for description only. This project has no affiliation, sponsorship or endorsement with those owners.
 - **Matters that need expert review:** the legal status of the copyright holder name (SoDam AI Studio), who holds copyright in AI-assisted code, the relationship with ComfyUI (GPL-3.0), the full model terms, and the laws of each target region.
 

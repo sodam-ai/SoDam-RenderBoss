@@ -202,7 +202,9 @@ There are two kinds of checks. **Automatic checks** cover file existence, mask f
 | `tests/` | Automated tests. |
 | `outputs/<job name>/` | Job JSON, prompt, PNG, manifest JSON, and JPEG files in `_previews/`. `outputs/` is Git-ignored. |
 
-Open the HTML document in a browser to read it. **Opening HTML does not run the plugin or create images.** The local package builder includes the core plugin files, all four README documents, `LICENSE`, the original MIT notice, and `NOTICE`. Moving the project leaves old absolute paths in existing job JSON; create a new job with `--prepare` after a move.
+Open the HTML document in a browser to read it. **Opening HTML does not run the plugin or create images.**
+
+The local package builder copies the plugin manifest, skill, hooks, two guard scripts, `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The four README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
 
 <a id="security"></a>
 ## 8. Security and data flow
@@ -216,6 +218,8 @@ Open the HTML document in a browser to read it. **Opening HTML does not run the 
 ### Privacy and external transfers
 
 **AI draft pending legal review.**
+
+Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.en.md) to document each transfer, check remote copies and rights, and choose AI wording for clients before use and at delivery.
 
 - **Before uploading**, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for [Codex](https://openai.com/policies/terms-of-use/). Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.
 - **Before sharing**, inspect the output folder. Job records (`*_job.json`, `*_manifest.json`) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.
