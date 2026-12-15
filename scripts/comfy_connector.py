@@ -2,7 +2,7 @@
 """Local ComfyUI connector for SoDam RenderBoss (Claude Code edition).
 
 Runs between `render_guard.py --prepare` and `render_guard.py --finalize`:
-it sends the prepared job to a ComfyUI server on this PC, waits for the image and saves
+it sends the prepared job to a ComfyUI server (local by default), waits for the image and saves
 `<job>_raw.png`. Standard library + Pillow only. It never starts ComfyUI, never needs an
 API key, talks only to loopback addresses unless --allow-remote is given, and never calls
 /interrupt (which could stop somebody else's running job).
@@ -20,6 +20,7 @@ import math
 import os
 import re
 import secrets
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -87,6 +88,10 @@ def validate_base_url(url: str, allow_remote: bool = False) -> str:
     if not loopback and not allow_remote:
         raise ValueError("Only this PC (127.0.0.1 / localhost) is allowed; building images must not leave "
                          "the machine. Use --allow-remote only if you accept that.")
+    if not loopback:
+        print("warning: Remote ComfyUI uses unencrypted HTTP. Images and prompts may be exposed in transit. "
+              "The server keeps copies of uploaded images. Check its input/renderboss folder after use.",
+              file=sys.stderr)
     shown = f"[{host}]" if ":" in host else host
     return f"http://{shown}" + (f":{port}" if port else "")
 
@@ -168,7 +173,7 @@ class ComfyClient:
               limit: int = MAX_JSON_BYTES, timeout: float | None = None) -> bytes:
         request = urllib.request.Request(self.base + path, data=body, method=method, headers=headers or {})
         try:
-            # Only plain http to a validated loopback host reaches this point (see validate_base_url).
+            # Non-loopback HTTP requires explicit opt-in in validate_base_url.
             with self.opener.open(request, timeout=timeout or self.timeout) as response:
                 data = response.read(limit + 1)
         except urllib.error.HTTPError as exc:

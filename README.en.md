@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: **0.2.4** (this document is current as of 2026-12-15). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.2.5** (this document is current as of 2026-12-15). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,7 +83,7 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | 0.2.4 (`.claude-plugin/plugin.json`) · Codex edition 0.2.5 · Antigravity edition 0.1.5 |
+| Version | 0.2.5 (`.claude-plugin/plugin.json`) · Codex edition 0.2.5 · Antigravity edition 0.1.5 |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | Automated tests | Repository root 179 · `codex/` 96 · `agy/` 38, 0 failures (baseline `5a25885`, 2026-12-14, a fresh copy from GitHub on Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15). One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (3.10, the isolated 3.11.13 venv, and 3.12 on the development PC, and all five versions in the GitHub automated tests). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
@@ -330,7 +330,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 
 To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Environment Variables" settings.
 
-**`--allow-remote` warning:** to use ComfyUI on another PC you must add it yourself, and images are then sent **unencrypted (plain http)** over the network, so use it only on a trusted private network. For safety, by default only addresses on this PC (`127.0.0.1`, `localhost`) are allowed. Putting a user name or password in the address, or using `https://` and similar, is also rejected.
+**Remote ComfyUI** requires `--allow-remote`. By default, only loopback addresses such as `127.0.0.1` and `localhost` are allowed. The connector rejects credentials in the URL and schemes other than HTTP. For a remote address it warns on standard error and continues. Photos and prompts travel **without encryption**. Use only a trusted private network and keep sensitive material off this connection.
 
 ## 8. Command reference
 
@@ -461,14 +461,22 @@ Note: from 0.2.0 the version number goes up together with the documents, so `cla
 |---|---|---|---|
 | Original photo | Only read (never modified or deleted) | Where it already is | The original photo and result files are never overwritten (results are saved only as new files). Only the job sheet (`…_job.json`) is updated during `--prepare` and `--run`. |
 | Photo and instructions → Codex / Antigravity | The tool is started as a new process and shown the copy in the work folder | May stay in each tool's own history folder | Uses your own subscription quota. Claude tells you if the photo may be sensitive. |
-| Photo → ComfyUI | Only to ComfyUI on this PC (`http://127.0.0.1:8188`) | Stays in ComfyUI's `input/renderboss/` folder under a random name (no delete function) | It does not go to another PC unless you add `--allow-remote` yourself. |
-| Photo → review (Claude Code) | When Claude compares the original and the result by eye, Claude Code processes the picture content | Follows Claude Code's own rules (not checked in this document) | Think before using a sensitive photo. This plugin's scripts and hook do not send photos over the network. |
+| Photo → ComfyUI | This PC by default, another server only with `--allow-remote` | The server keeps a copy under a random name in `input/renderboss/` | Check the server after use. The connector does not delete uploads. |
+| Photo → review (Claude Code) | Claude Code processes the original and result you submit for comparison | Retention depends on the service and account | Confirm permission to send both images before review. |
 | Job and record files | `--out-dir` (default `outputs/renderboss`) | The same folder | **They contain this PC's folder paths.** Check before sending them to anyone. Do not commit `outputs/` to git (it is excluded by `.gitignore`). |
 | API keys | The plugin does not handle them | - | It neither reads nor asks for an image-generation API key. |
 | Hook | The start of your message gets a text check (in memory). If it looks architectural, a read-only check tells whether the current folder is the plugin's own folder | Nothing is kept | It writes no files, uses no network and always ends normally. |
 | Pillow install | Only when you run `--init` and Pillow is missing: installed via `pip` into your user folder (internet). Other commands do not install anything and stop instead | User folder | You can prevent it with `--no-install`. |
 
 Other promises: it never starts or stops ComfyUI, never uses the command that stops other people's queued jobs (`/interrupt`), and on a timeout cancels only your own item if it is still **waiting** (a job that is already running keeps running in ComfyUI; stop it there yourself if needed). The whole repository history (115 commits on 2026-12-13) was scanned, and no secret-key, token or private-key patterns were found. The current repository files contain no e-mail addresses. The author and committer addresses recorded in the commits are three noreply addresses provided by GitHub, plus two ordinary e-mail addresses left in older history (the original project and the earlier Codex repository).
+
+### Privacy and external transfers
+
+**AI draft pending legal review.**
+
+- **Before uploading**, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for [Claude Code](https://code.claude.com/docs/en/legal-and-compliance), [Codex](https://openai.com/policies/terms-of-use/), [Antigravity](https://antigravity.google/terms/). Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.
+- **Before sharing**, inspect the output folder. Job records (`*_job.json`, `*_manifest.json`) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.
+- **Before delivery**, confirm the rights to use the original photos and plans for the intended purpose and check consent for identifiable people.
 
 ## 12. Limits and cautions
 
@@ -562,6 +570,14 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 ## 15. Update summary
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
+
+<details>
+<summary><strong>Claude Code 0.2.5</strong> (2026-12-15) Remote ComfyUI transfer warning</summary>
+
+- With `--allow-remote` and a remote server, the connector warns about unencrypted HTTP and retained uploads before connecting. The command continues.
+- All three guides cover external processing, local paths and rights checks before delivery. The Codex and Antigravity changes are documentation only.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.2.4 · Codex 0.2.5 · Antigravity 0.1.5</strong> (2026-12-15) Cleanup after a failed save</summary>
@@ -688,7 +704,7 @@ The plugin itself is free to use (Apache-2.0). No image-generation API key is ne
 <details>
 <summary>Do my photos go out to the internet?</summary>
 
-While ComfyUI draws the picture, photos travel only inside this PC (`127.0.0.1` is the address that means "this computer itself"). However, when Claude looks at the photos to review them, Claude Code (Anthropic) processes the picture content. If you choose Codex or Antigravity, that tool also processes the photo and its own rules apply. The hook and the verification scripts do not send photos over the network.
+ComfyUI runs locally by default. With `--allow-remote` and a remote address, the connector sends images over unencrypted HTTP and the server keeps uploaded copies. External generation and review can also send photos off this PC, even if you generated the first image locally.
 
 </details>
 
@@ -795,13 +811,13 @@ The repository is public and its license is Apache-2.0, so rights over copies al
 
 ### 17.3 External materials and commercial use (read these separately)
 
-This repository **contains no** external images, fonts, models or data. Checking the extensions of the files the repository tracks found no image, font, icon, video, audio or data files at all (checked again 2026-12-13). The items below are installed or downloaded separately. Details are in [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md).
+The Antigravity edition includes an SVG logo. The repository does not bundle client photos, fonts or model weights. See [third-party notices](THIRD_PARTY_NOTICES.en.md) for separately installed software and licence references.
 
 | Component | License (how it was checked) | Commercial-use note |
 |---|---|---|
 | This plugin's code | Apache-2.0 | Possible if you follow the conditions |
 | Pillow (installed separately) | MIT-CMU (checked in the installed package metadata) | Not redistributed. Check its license notice |
-| ComfyUI (a separate program that this plugin does not start) | GPL-3.0 (checked from the GitHub label) | This plugin only talks to a local address and neither includes nor links ComfyUI code. Whether GPL duties spread to this side **needs legal review** |
+| ComfyUI (separate program) | [GPL-3.0](https://github.com/Comfy-Org/ComfyUI/blob/master/LICENSE) | The connector communicates over HTTP, locally by default. ComfyUI code is distributed separately. Consult legal counsel about obligations for your distribution. |
 | ComfyUI-GGUF (extension) | Apache-2.0 (checked from the GitHub label) | Read the original text if you need certainty |
 | Codex CLI | Apache-2.0 (checked from the GitHub label) | **The service terms and subscription conditions are separate** |
 | Antigravity, Claude Code | Each service's terms (unchecked) | Check the commercial-use conditions in the terms yourself |
@@ -812,7 +828,7 @@ This repository **contains no** external images, fonts, models or data. Checking
 - **Input photos and results:** the copyright, portrait rights and personal data of photos, and the copyright of the buildings and design documents in them (buildings and design documents can also be protected works), are not covered by this license. When you use someone else's photo, building or drawing, check whether the rights holder permits it.
 - **Copyright of AI-made pictures, code and documents:** how far it is recognised and what human contribution is needed differ by country and are uncertain. This document guarantees the copyright of no result. This repository may contain code and documents written with AI help, and before you publish, sell or deliver results made by an image tool, you must check for yourself **the copyright and source, whether commercial use is allowed, and whether it resembles an existing work closely enough to be seen as infringing**.
 - **Plans, usage and model policies:** this plugin uses no API key, but Claude Code, Codex and Antigravity follow their own accounts, subscription limits and usage policies. Check the permitted uses, commercial-use conditions and model usage policies in each service's latest terms yourself.
-- **External packages used:** Python needs only Pillow (`requirements.txt`) and the Node.js side uses only built-in features. Installing the plugin does not call npm or pip. However, on a PC without Pillow, running `--init` (without `--no-install`) installs Pillow into your user folder with `pip` (checked in the source, 2026-12-13). No dedicated license-scanning tool was used because nothing is installed globally; Pillow was checked from the installed package metadata.
+- **Dependencies.** Pillow (`requirements.txt`) is the only external Python package required at runtime. PyYAML 6.0.3 is for tests only. The Node.js hook uses built-in modules. If Pillow is missing, `--init` can install it with `pip` in your user folder unless you specify `--no-install`.
 - **Example data:** this repository has no sample photos, accounts or client material. The folder and file names in the documents (건축사진작업, 외관.jpg, library and so on) and the private-network addresses in the test code are made-up examples. Do not upload other people's photos, client material or work files containing folder paths to issues, PRs or screenshots.
 - **Personal data:** the plugin has no server and collects no personal data. Which photo showing people, license plates or private information you hand to which tool is your responsibility; for laws such as the Personal Information Protection Act, check the original text at the National Law Information Center (https://www.law.go.kr).
 - **Trademarks and names:** whether the names "SoDam" and "RenderBoss" are registered or have been searched as trademarks is **unconfirmed**. The names Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP and others in this document are trademarks of their owners and are used for description only. This project has no affiliation, sponsorship or endorsement with those owners.

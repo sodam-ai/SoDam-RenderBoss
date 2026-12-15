@@ -2,15 +2,17 @@
 
 [English](THIRD_PARTY_NOTICES.en.md) · [README](README.md)
 
-*참고용이며 법적 효력을 보장하지 않습니다. 공개·상업 배포 전 변호사 확인을 권장합니다.* 확인 날짜는 모두 **2026-12-09**입니다. **2026-12-13**에 Pillow 설치본 메타데이터와 GitHub·Hugging Face의 라이선스 표시를 다시 확인했고 바뀐 것이 없었습니다. 이 문서의 "확인"은 그날 표시된 라이선스 표기를 읽은 것이며, 약관 전문을 법적으로 해석한 것이 아닙니다.
+**AI 초안, 법률 자문 전.** 2026-12-15에 저장소의 로고와 실행·시험 의존성, ComfyUI 전송 경로를 대조했습니다. 기존 모델·프로그램 표시는 2026-12-09 조사와 12-13 재확인 기록입니다. 서비스별 계약이나 실제 계정 설정은 별도 확인이 필요합니다.
 
 ## 1. 한눈에
 
 | 구분 | 내용 |
 |---|---|
 | 이 저장소에 **들어 있는** 외부 저작물 | 업스트림 `architectural-render-guard` (MIT)에서 이어받은 코드와 문서 |
-| 이 저장소에 **들어 있지 않은** 것 | 외부 이미지, 폰트, 모델 파일, 데이터셋, 다른 프로그램의 소스 코드 |
+| 저장소의 이미지 자료 | Antigravity판의 [제품 로고 SVG 1개](agy/plugins/sodam-renderboss/assets/logo.svg). 로고의 권리 귀속은 별도 확인 대상입니다. |
+| 포함하지 않는 자료 | 고객·예시 사진, 외부 폰트, 모델 가중치, 데이터셋, 아래 별도 설치 프로그램의 소스 코드 |
 | 별도로 설치·내려받는 것 | Python, Pillow, Node.js, Claude Code, Codex CLI, Antigravity, ComfyUI, ComfyUI-GGUF, 모델 파일 4종 (3장) |
+| 시험 전용 | PyYAML 6.0.3 (`requirements-test.txt`) |
 | 이 저장소 자체의 라이선스 | Apache-2.0 (새로 만든 부분) — [`LICENSE`](LICENSE), [`NOTICE`](NOTICE) |
 
 ## 2. 이 저장소에 들어 있는 외부 저작물
@@ -25,17 +27,34 @@
 
 ## 3. 별도로 설치하거나 내려받는 것
 
-이 플러그인은 아래 항목의 코드를 **포함하거나 재배포하지 않습니다.** 사용자가 직접 설치하고, 각 항목의 조건은 해당 소유자가 정합니다.
+아래 항목의 코드는 플러그인 배포본에 포함되지 않습니다. 각 항목에는 해당 배포처의 이용 조건이 적용됩니다.
 
 | 구성요소 | 이 플러그인과의 관계 | 라이선스 표기 | 확인 방법 | 주소 |
 |---|---|---|---|---|
 | Pillow | `requirements.txt` 에 `Pillow>=10,<13` 으로 명시. 없으면 `--init` 이 사용자 폴더에 `pip` 로 설치 | **MIT-CMU** (12.3.0에서 확인. 다른 버전은 그 버전의 고지를 확인하세요) | 설치본 메타데이터 | https://github.com/python-pillow/Pillow |
-| ComfyUI | 사용자가 따로 켜는 프로그램. 이 플러그인은 `http://127.0.0.1:8188` 같은 이 PC 주소로 요청만 보내고, ComfyUI 코드를 포함하거나 연결(링크)하지 않습니다 | **GPL-3.0** | GitHub 저장소의 라이선스 표시 | https://github.com/Comfy-Org/ComfyUI |
+| ComfyUI | 따로 실행하는 서버. 기본은 이 PC이며 원격 주소와 `--allow-remote`를 함께 지정하면 이미지와 지시문이 평문 HTTP로 전송될 수 있습니다 | **GPL-3.0** | 서버의 라이선스 원문 | [ComfyUI](https://github.com/Comfy-Org/ComfyUI/blob/master/LICENSE) |
 | ComfyUI-GGUF | ComfyUI 확장. 설계도 틀의 `UnetLoaderGGUF` 노드가 이 확장에서 옵니다 | **Apache-2.0** | GitHub 저장소의 라이선스 표시 | https://github.com/city96/ComfyUI-GGUF |
 | Codex CLI (`openai/codex`) | 사용자가 고를 수 있는 그림 도구. 새 프로세스로 실행만 합니다 | **Apache-2.0** (프로그램 코드). 서비스 이용약관·구독 조건은 별개이며 **미확인** | GitHub 저장소의 라이선스 표시 | https://github.com/openai/codex |
 | Antigravity | 사용자가 고를 수 있는 그림 도구 | **미확인** — 설치 때 보이는 약관을 직접 확인하세요 | (확인하지 않음) | https://antigravity.google/ |
 | Claude Code | 이 플러그인이 올라타는 프로그램 | **미확인** — Anthropic의 약관을 직접 확인하세요 | (확인하지 않음) | https://code.claude.com/docs/en/overview |
-| Python, Node.js | 스크립트와 안내 훅 실행에 필요 | **미확인** — 각 공식 배포처의 라이선스를 확인하세요 | (확인하지 않음) | https://www.python.org/downloads/ · https://nodejs.org/en/download |
+| Python 및 pip | 스크립트 실행과 패키지 설치 | PSF 및 포함 구성요소별 고지, pip는 MIT | 배포처 고지 | [Python](https://docs.python.org/3/license.html) · [pip](https://github.com/pypa/pip/blob/main/LICENSE.txt) |
+| Node.js | 안내 훅에서 내장 모듈과 자체 코드 사용 | 22 계열 본체 MIT, 포함 구성요소별 별도 고지 | 배포처 고지 | [Node.js](https://github.com/nodejs/node/blob/v22.x/LICENSE) |
+| PyYAML 6.0.3 | GitHub Actions 설정 시험 전용 | MIT | 패키지 표시 | [PyPI](https://pypi.org/project/PyYAML/6.0.3/) |
+
+### 선택 구성요소와 시험·개발 도구
+
+아래 항목은 플러그인 실행에 필요하지 않습니다. GitHub Actions 세 항목과 Ruff의 버전은 2026-12-15에 [자동 시험 설정](.github/workflows/tests.yml)과 대조했습니다.
+
+| 항목 | 용도 | 라이선스 및 근거 |
+|---|---|---|
+| LibYAML | 시험용 PyYAML이 선택적으로 사용하는 YAML 처리 라이브러리 | [MIT](https://github.com/yaml/libyaml) |
+| actions/checkout v5.1.0 | 자동 시험용 저장소 사본 준비 | [MIT](https://github.com/actions/checkout/blob/v5.1.0/LICENSE) |
+| actions/setup-python v6.3.0 | 자동 시험용 Python 환경 준비 | [MIT](https://github.com/actions/setup-python/blob/v6.3.0/LICENSE) |
+| actions/setup-node v5.0.0 | 자동 시험용 Node.js 환경 준비 | [MIT](https://github.com/actions/setup-node/blob/v5.0.0/LICENSE) |
+| Ruff 0.16.2 | Python 코드 검사 | [MIT](https://raw.githubusercontent.com/astral-sh/ruff/main/LICENSE) |
+| Git | 소스 버전 관리와 자동 시험용 사본 설정 | [GPLv2](https://git-scm.com/about) |
+| Pandoc | 루트 README를 HTML로 변환 | [GPLv2 이상 및 구성요소별 예외](https://raw.githubusercontent.com/jgm/pandoc/main/COPYRIGHT) |
+| PowerShell | 개발자용 발행 스크립트 실행 | [공개판은 MIT](https://raw.githubusercontent.com/PowerShell/PowerShell/master/LICENSE.txt). Windows 내장판인 [Windows PowerShell 5.1](https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/overview)은 Windows 이용 조건을 확인하세요. |
 
 ### 3.1 모델 파일 (ComfyUI를 고른 경우에만 필요)
 
@@ -53,17 +72,17 @@
 
 ### 3.2 ComfyUI(GPL-3.0)와의 관계 — 법무 검토 필요
 
-이 플러그인은 ComfyUI를 같이 배포하지 않고, 이 PC 안의 주소로 요청을 보내는 방식으로만 이용합니다. 이런 방식이 GPL-3.0의 의무를 이 저장소에 옮기는지는 법적 판단이 필요한 문제이며 **이 문서는 결론을 내리지 않습니다.** ComfyUI 자체를 다시 배포하거나 고쳐서 배포하려는 경우에는 GPL-3.0 조건을 직접 확인하세요.
+ComfyUI는 별도 프로그램입니다. 연결 스크립트는 기본적으로 이 PC에만 요청합니다. 원격 주소에 `--allow-remote`를 지정하면 암호화 없이 전송하며 서버의 `input/renderboss/`에 업로드 사본이 남습니다. 작업 폴더를 지워도 서버 사본은 남습니다. 서버나 확장 기능을 함께 배포한다면 해당 구성의 GPL 의무를 별도로 검토하세요.
 
 ## 4. 사용자의 사진과 결과물
 
 - 입력 사진, 그 속 건축물과 설계도서, 사람·번호판의 권리는 이 저장소의 라이선스에 **포함되지 않습니다.**
 - 그림 도구가 만든 결과물의 저작권 인정 여부와 상업 이용 조건은 나라와 도구마다 다르고 불확실합니다. 이 문서는 어느 결과물의 권리도 보장하지 않습니다.
-- 위 사실은 `NOTICE` 마지막 줄("This attribution does not grant rights to third-party input images or generated outputs.")과 같은 취지입니다.
+- [NOTICE](NOTICE)와 [원본 MIT 고지](LICENSES/MIT-upstream.txt)를 함께 확인하세요. 제품명은 호환 대상을 설명하며 보증이나 제휴를 뜻하지 않습니다.
 
 ## 5. 확인하지 못한 것 (확인 필요)
 
-- Python, Node.js, Claude Code, Antigravity, Codex 서비스의 약관
+- 사용 중인 Python·Node.js 배포본의 개별 구성요소와 Claude Code·Antigravity·Codex 계정에 적용되는 약관 및 보관 설정
 - 모델 변환본의 라이선스 상속 여부와 모델 약관 전문
 - "SoDam", "RenderBoss" 이름의 상표 등록·조사 여부
 - 저작권자 명의(SoDam AI Studio)의 법적 지위, AI가 도운 코드의 저작권 귀속
