@@ -89,8 +89,16 @@ This removes only files managed by the installer and the marker file, leaving `.
 - **Whole-image redraw**: The built-in tool redraws the entire image. In one measured `pad → AGY edit → unpad` test run, post-crop shift was `0 px` and total runtime was `204 s` (including one HTTP 503 retry); typical runs take about 3–6 minutes depending on tool version and account state.
 - **Resolution not guaranteed**: Output pixel resolution is not guaranteed.
 - **Internal storage**: Input images and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
-- **Local paths in outputs**: `outputs/` and job JSON files (`*_job.json`, `*_manifest.json`, `*.pad.json`) record local machine paths; review them before sharing.
+- **Local paths** can appear in the command output. The `*.pad.json` file records the dimensions and crop area.
 - **Tested environment**: Measured and tested on Windows with Antigravity CLI `1.5.28`. On `1.5.29` (2026-12-11), a live workspace install was also checked: the hint arrives in a new conversation for an architectural request, nothing is added for an unrelated request, and install, update, and uninstall all completed.
+
+## Privacy and external transfers
+
+**AI draft pending legal review.**
+
+- **Before uploading**, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for [Antigravity](https://antigravity.google/terms/). Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.
+- **Before sharing**, inspect the output folder. Job records (`*_job.json`, `*_manifest.json`) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.
+- **Before delivery**, confirm the rights to use the original photos and plans for the intended purpose and check consent for identifiable people.
 
 ## Troubleshooting
 

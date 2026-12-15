@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import math
@@ -14,6 +15,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 from PIL import Image
@@ -597,6 +599,32 @@ class RunJobTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_remote_http_warns_before_check_without_changing_json(self) -> None:
+        for host in ("example.invalid", "192.0.2.1", "[2001:db8::1]", "localhost", "127.0.0.2", "[::1]"):
+            remote = host not in ("localhost", "127.0.0.2", "[::1]")
+            args = ["comfy_connector.py", "--check", "--comfy-url", f"http://{host}:8188", "--allow-remote"]
+            out, err = io.StringIO(), io.StringIO()
+
+            def check(remote=remote, err=err):
+                if remote:
+                    self.assertIn("unencrypted HTTP", err.getvalue())
+                    self.assertIn("copies", err.getvalue())
+                    self.assertIn("server", err.getvalue())
+                return {}
+
+            with (
+                self.subTest(host=host),
+                patch.object(sys, "argv", args),
+                patch.object(cc.ComfyClient, "check", side_effect=check),
+                contextlib.redirect_stdout(out),
+                contextlib.redirect_stderr(err),
+            ):
+                self.assertEqual(cc.main(), 0)
+                self.assertEqual(json.loads(out.getvalue()), {"ok": True})
+                self.assertEqual(err.getvalue().count("warning:"), int(remote))
+                if not remote:
+                    self.assertEqual(err.getvalue(), "")
+
     def test_cp949_console_with_unprintable_path_character_still_succeeds(self) -> None:
         cp949 = {"PYTHONIOENCODING": "cp949:strict", "PYTHONUTF8": "0"}
         with tempfile.TemporaryDirectory() as folder, MockComfy() as mock:

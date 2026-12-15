@@ -796,7 +796,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <p>This is needed only if you started ComfyUI on a port other than 8188 (for example 8190). Environment variable example (PowerShell, applies <strong>to the current window only</strong>, so run <code>claude</code> from the same window):</p>
 <pre><code>$env:RENDERBOSS_COMFY_URL = &quot;http://127.0.0.1:8190&quot;</code></pre>
 <p>To keep it, create a user variable <code>RENDERBOSS_COMFY_URL</code> in the Windows "Environment Variables" settings.</p>
-<p><strong><code>--allow-remote</code> warning:</strong> to use ComfyUI on another PC you must add it yourself, and images are then sent <strong>unencrypted (plain http)</strong> over the network, so use it only on a trusted private network. For safety, by default only addresses on this PC (<code>127.0.0.1</code>, <code>localhost</code>) are allowed. Putting a user name or password in the address, or using <code>https://</code> and similar, is also rejected.</p>
+<p><strong>Remote ComfyUI</strong> requires <code>--allow-remote</code>. By default, only loopback addresses such as <code>127.0.0.1</code> and <code>localhost</code> are allowed. The connector rejects credentials in the URL and schemes other than HTTP. For a remote address it warns on standard error and continues. Photos and prompts travel <strong>without encryption</strong>. Use only a trusted private network and keep sensitive material off this connection.</p>
 <h2 id="8-command-reference">8. Command reference</h2>
 <p><strong>[Developer / admin]</strong> Run commands in the repository (or installed plugin) folder. If <code>python</code> does not open on Windows, use <code>py -3</code>. Wrap paths that contain spaces in double quotes.</p>
 <h3 id="81-render_guardpy-prepare-and-verify">8.1 render_guard.py (prepare and verify)</h3>
@@ -1056,15 +1056,15 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="Data">Photo → ComfyUI</td>
-<td data-label="Where it goes">Only to ComfyUI on this PC (<code>http://127.0.0.1:8188</code>)</td>
-<td data-label="Where it stays">Stays in ComfyUI's <code>input/renderboss/</code> folder under a random name (no delete function)</td>
-<td data-label="Good to know">It does not go to another PC unless you add <code>--allow-remote</code> yourself.</td>
+<td data-label="Where it goes">This PC by default, another server only with <code>--allow-remote</code></td>
+<td data-label="Where it stays">The server keeps a copy under a random name in <code>input/renderboss/</code></td>
+<td data-label="Good to know">Check the server after use. The connector does not delete uploads.</td>
 </tr>
 <tr>
 <td data-label="Data">Photo → review (Claude Code)</td>
-<td data-label="Where it goes">When Claude compares the original and the result by eye, Claude Code processes the picture content</td>
-<td data-label="Where it stays">Follows Claude Code's own rules (not checked in this document)</td>
-<td data-label="Good to know">Think before using a sensitive photo. This plugin's scripts and hook do not send photos over the network.</td>
+<td data-label="Where it goes">Claude Code processes the original and result you submit for comparison</td>
+<td data-label="Where it stays">Retention depends on the service and account</td>
+<td data-label="Good to know">Confirm permission to send both images before review.</td>
 </tr>
 <tr>
 <td data-label="Data">Job and record files</td>
@@ -1093,6 +1093,13 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tbody>
 </table>
 <p>Other promises: it never starts or stops ComfyUI, never uses the command that stops other people's queued jobs (<code>/interrupt</code>), and on a timeout cancels only your own item if it is still <strong>waiting</strong> (a job that is already running keeps running in ComfyUI; stop it there yourself if needed). The whole repository history (115 commits on 2026-12-13) was scanned, and no secret-key, token or private-key patterns were found. The current repository files contain no e-mail addresses. The author and committer addresses recorded in the commits are three noreply addresses provided by GitHub, plus two ordinary e-mail addresses left in older history (the original project and the earlier Codex repository).</p>
+<h3 id="privacy-and-external-transfers">Privacy and external transfers</h3>
+<p><strong>AI draft pending legal review.</strong></p>
+<ul>
+<li><strong>Before uploading</strong>, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for <a href="https://code.claude.com/docs/en/legal-and-compliance">Claude Code</a>, <a href="https://openai.com/policies/terms-of-use/">Codex</a>, <a href="https://antigravity.google/terms/">Antigravity</a>. Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.</li>
+<li><strong>Before sharing</strong>, inspect the output folder. Job records (<code>*_job.json</code>, <code>*_manifest.json</code>) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.</li>
+<li><strong>Before delivery</strong>, confirm the rights to use the original photos and plans for the intended purpose and check consent for identifiable people.</li>
+</ul>
 <h2 id="12-limits-and-cautions">12. Limits and cautions</h2>
 <p>Please read these.</p>
 <ul>
@@ -1415,7 +1422,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <details>
 <summary>Do my photos go out to the internet?</summary>
 
-<p>While ComfyUI draws the picture, photos travel only inside this PC (<code>127.0.0.1</code> is the address that means "this computer itself"). However, when Claude looks at the photos to review them, Claude Code (Anthropic) processes the picture content. If you choose Codex or Antigravity, that tool also processes the photo and its own rules apply. The hook and the verification scripts do not send photos over the network.</p>
+<p>ComfyUI runs locally by default. With <code>--allow-remote</code> and a remote address, the connector sends images over unencrypted HTTP and the server keeps uploaded copies. External generation and review can also send photos off this PC, even if you generated the first image locally.</p>
 </details>
 
 <details>
@@ -1564,7 +1571,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 </table>
 <p>The repository is public and its license is Apache-2.0, so rights over copies already taken are not taken back even if the license is changed later.</p>
 <h3 id="173-external-materials-and-commercial-use-read-these-separately">17.3 External materials and commercial use (read these separately)</h3>
-<p>This repository <strong>contains no</strong> external images, fonts, models or data. Checking the extensions of the files the repository tracks found no image, font, icon, video, audio or data files at all (checked again 2026-12-13). The items below are installed or downloaded separately. Details are in <a href="THIRD_PARTY_NOTICES.en.md"><code>THIRD_PARTY_NOTICES.en.md</code></a>.</p>
+<p>The Antigravity edition includes an SVG logo. The repository does not bundle client photos, fonts or model weights. See <a href="THIRD_PARTY_NOTICES.en.md">third-party notices</a> for separately installed software and licence references.</p>
 <table>
 <thead>
 <tr>
@@ -1585,9 +1592,9 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <td data-label="Commercial-use note">Not redistributed. Check its license notice</td>
 </tr>
 <tr>
-<td data-label="Component">ComfyUI (a separate program that this plugin does not start)</td>
-<td data-label="License (how it was checked)">GPL-3.0 (checked from the GitHub label)</td>
-<td data-label="Commercial-use note">This plugin only talks to a local address and neither includes nor links ComfyUI code. Whether GPL duties spread to this side <strong>needs legal review</strong></td>
+<td data-label="Component">ComfyUI (separate program)</td>
+<td data-label="License (how it was checked)"><a href="https://github.com/Comfy-Org/ComfyUI/blob/master/LICENSE">GPL-3.0</a></td>
+<td data-label="Commercial-use note">The connector communicates over HTTP, locally by default. ComfyUI code is distributed separately. Consult legal counsel about obligations for your distribution.</td>
 </tr>
 <tr>
 <td data-label="Component">ComfyUI-GGUF (extension)</td>
@@ -1621,7 +1628,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <li><strong>Input photos and results:</strong> the copyright, portrait rights and personal data of photos, and the copyright of the buildings and design documents in them (buildings and design documents can also be protected works), are not covered by this license. When you use someone else's photo, building or drawing, check whether the rights holder permits it.</li>
 <li><strong>Copyright of AI-made pictures, code and documents:</strong> how far it is recognised and what human contribution is needed differ by country and are uncertain. This document guarantees the copyright of no result. This repository may contain code and documents written with AI help, and before you publish, sell or deliver results made by an image tool, you must check for yourself <strong>the copyright and source, whether commercial use is allowed, and whether it resembles an existing work closely enough to be seen as infringing</strong>.</li>
 <li><strong>Plans, usage and model policies:</strong> this plugin uses no API key, but Claude Code, Codex and Antigravity follow their own accounts, subscription limits and usage policies. Check the permitted uses, commercial-use conditions and model usage policies in each service's latest terms yourself.</li>
-<li><strong>External packages used:</strong> Python needs only Pillow (<code>requirements.txt</code>) and the Node.js side uses only built-in features. Installing the plugin does not call npm or pip. However, on a PC without Pillow, running <code>--init</code> (without <code>--no-install</code>) installs Pillow into your user folder with <code>pip</code> (checked in the source, 2026-12-13). No dedicated license-scanning tool was used because nothing is installed globally; Pillow was checked from the installed package metadata.</li>
+<li><strong>Dependencies.</strong> Pillow (<code>requirements.txt</code>) is the only external Python package required at runtime. PyYAML 6.0.3 is for tests only. The Node.js hook uses built-in modules. If Pillow is missing, <code>--init</code> can install it with <code>pip</code> in your user folder unless you specify <code>--no-install</code>.</li>
 <li><strong>Example data:</strong> this repository has no sample photos, accounts or client material. The folder and file names in the documents (건축사진작업, 외관.jpg, library and so on) and the private-network addresses in the test code are made-up examples. Do not upload other people's photos, client material or work files containing folder paths to issues, PRs or screenshots.</li>
 <li><strong>Personal data:</strong> the plugin has no server and collects no personal data. Which photo showing people, license plates or private information you hand to which tool is your responsibility; for laws such as the Personal Information Protection Act, check the original text at the National Law Information Center (<a href="https://www.law.go.kr">https://www.law.go.kr</a>).</li>
 <li><strong>Trademarks and names:</strong> whether the names "SoDam" and "RenderBoss" are registered or have been searched as trademarks is <strong>unconfirmed</strong>. The names Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP and others in this document are trademarks of their owners and are used for description only. This project has no affiliation, sponsorship or endorsement with those owners.</li>

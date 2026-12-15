@@ -796,7 +796,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <p>ComfyUI를 8188이 아닌 다른 번호(예: 8190)로 켠 경우에만 필요합니다. 환경변수 예 (PowerShell, <strong>현재 창에서만</strong> 적용되므로 같은 창에서 <code>claude</code> 를 실행해야 합니다):</p>
 <pre><code>$env:RENDERBOSS_COMFY_URL = &quot;http://127.0.0.1:8190&quot;</code></pre>
 <p>계속 쓰려면 Windows 설정의 "환경 변수"에서 사용자 변수 <code>RENDERBOSS_COMFY_URL</code> 을 만드세요.</p>
-<p><strong><code>--allow-remote</code> 주의:</strong> 다른 PC의 ComfyUI를 쓰려면 직접 붙여야 하며, 이때 이미지가 <strong>암호화 없이(http) 네트워크로</strong> 나가므로 믿을 수 있는 사설망에서만 쓰세요. 보안상 기본은 이 PC 안의 주소(<code>127.0.0.1</code>, <code>localhost</code>)만 허용합니다. 주소에 사용자 이름·비밀번호를 넣거나 <code>https://</code> 등을 쓰는 것도 거절됩니다.</p>
+<p><strong>다른 PC의 ComfyUI</strong>를 쓰려면 <code>--allow-remote</code>를 붙여야 합니다. 기본값은 <code>127.0.0.1</code>, <code>localhost</code>처럼 이 PC를 가리키는 주소만 허용합니다. 사용자 이름·비밀번호가 든 주소와 HTTP 이외의 방식은 거부합니다. 원격 주소를 허용하면 표준 오류에 경고를 표시하고 작업을 계속합니다. 사진과 지시문은 <strong>암호화 없이</strong> 전송됩니다. 신뢰할 수 있는 사설망에서만 쓰고 민감한 자료는 보내지 마세요.</p>
 <h2 id="8-명령어-모음">8. 명령어 모음</h2>
 <p><strong>[개발자·관리자]</strong> 명령은 저장소(또는 설치된 플러그인) 폴더에서 실행합니다. Windows에서 <code>python</code> 이 열리지 않으면 <code>py -3</code> 을 쓰세요. 경로에 공백이 있으면 큰따옴표로 감쌉니다.</p>
 <h3 id="81-render_guardpy-준비검증">8.1 render_guard.py (준비·검증)</h3>
@@ -1056,15 +1056,15 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="데이터">사진 → ComfyUI</td>
-<td data-label="어디로 가나요">이 PC의 ComfyUI(<code>http://127.0.0.1:8188</code>)로만</td>
-<td data-label="어디에 남나요">ComfyUI의 <code>input/renderboss/</code> 폴더에 무작위 이름으로 남음(삭제 기능 없음)</td>
-<td data-label="알아둘 점"><code>--allow-remote</code> 를 직접 붙이지 않는 한 다른 PC로 나가지 않습니다.</td>
+<td data-label="어디로 가나요">기본은 이 PC, 원격 서버는 <code>--allow-remote</code>로 허용</td>
+<td data-label="어디에 남나요">서버의 <code>input/renderboss/</code>에 무작위 이름으로 업로드 사본이 남음</td>
+<td data-label="알아둘 점">사용 후 서버를 확인하세요. 연결 도구에는 업로드 사본 삭제 기능이 없습니다.</td>
 </tr>
 <tr>
 <td data-label="데이터">사진 → 검수(Claude Code)</td>
-<td data-label="어디로 가나요">Claude가 원본과 결과를 눈으로 비교할 때 Claude Code가 사진 내용을 처리합니다</td>
-<td data-label="어디에 남나요">Claude Code의 규칙을 따름(이 문서에서는 확인하지 않음)</td>
-<td data-label="알아둘 점">민감한 사진이면 쓰기 전에 생각해 주세요. 이 플러그인의 스크립트와 훅은 사진을 네트워크로 보내지 않습니다.</td>
+<td data-label="어디로 가나요">비교를 위해 제출한 원본과 결과를 Claude Code가 처리</td>
+<td data-label="어디에 남나요">서비스와 계정에 따라 보관 방식이 다름</td>
+<td data-label="알아둘 점">검수 전에 두 사진을 보내도 되는지 확인하세요.</td>
 </tr>
 <tr>
 <td data-label="데이터">작업·기록 파일</td>
@@ -1093,6 +1093,13 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tbody>
 </table>
 <p>그 밖의 약속: ComfyUI를 켜거나 끄지 않고, 다른 사람의 대기열을 멈추는 명령(<code>/interrupt</code>)을 쓰지 않으며, 시간 초과 시 아직 <strong>대기 중인 내 항목만</strong> 취소합니다(이미 실행 중인 작업은 ComfyUI에서 계속 돌아가니 필요하면 ComfyUI에서 직접 멈추세요). 저장소 전체 이력(2026-12-13 기준 115개 커밋)을 검사해 비밀키·토큰·개인키 패턴이 없음을 확인했습니다. 현재 저장소 파일에는 이메일 주소가 들어 있지 않습니다. 커밋 기록에 남은 작성자·병합자 주소는 GitHub이 제공하는 noreply 주소 3종과, 옛 이력(원본 프로젝트·옛 Codex 저장소 시절)에 남은 일반 이메일 주소 2개입니다.</p>
+<h3 id="개인정보와-외부-전송">개인정보와 외부 전송</h3>
+<p><strong>AI 초안, 법률 자문 전입니다.</strong></p>
+<ul>
+<li><strong>전송 전</strong>에 고객이 외부 처리를 허용했는지 확인하세요. 외부 서비스에 생성이나 검수를 맡기면 제출한 사진·지시문·결과물이 해당 서비스로 전송됩니다. <a href="https://code.claude.com/docs/en/legal-and-compliance">Claude Code</a>, <a href="https://openai.com/policies/terms-of-use/">Codex</a>, <a href="https://antigravity.google/terms/">Antigravity</a>의 약관과 계정별 보관·학습 이용·삭제 설정을 확인하세요. 반출이 금지된 자료는 대화창에도 올리지 마세요. 불필요한 얼굴·주소·차량 번호판·도면 표제란을 가리고 사진 위치 정보도 지우세요.</li>
+<li><strong>공유 전</strong>에 결과 폴더를 확인하세요. 작업 기록(<code>*_job.json</code>, <code>*_manifest.json</code>)에 PC의 전체 경로가 들어갈 수 있습니다. 사진에 저장된 정보도 확인한 뒤 필요한 파일만 공유하세요. PC에서 지워도 서버 사본이나 백업은 남을 수 있습니다.</li>
+<li><strong>납품 전</strong>에 원본 사진과 설계도를 해당 용도로 사용할 권리와 사진 속 인물의 초상 이용 동의를 확인하세요.</li>
+</ul>
 <h2 id="12-한계와-주의">12. 한계와 주의</h2>
 <p>꼭 읽어 주세요.</p>
 <ul>
@@ -1415,7 +1422,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <details>
 <summary>내 사진이 인터넷으로 나가나요?</summary>
 
-<p>ComfyUI로 그림을 그리는 동안 사진은 이 PC 안(<code>127.0.0.1</code> 은 "내 컴퓨터 자신"을 뜻하는 주소입니다)에서만 오갑니다. 다만 Claude가 사진을 눈으로 보고 검수할 때는 Claude Code(Anthropic)가 사진 내용을 처리합니다. Codex·Antigravity를 고르면 그 도구도 사진을 처리하므로 그 도구의 규칙을 따릅니다. 훅과 검증 스크립트는 사진을 네트워크로 보내지 않습니다.</p>
+<p>ComfyUI는 기본적으로 이 PC에서 동작합니다. 원격 주소에 <code>--allow-remote</code>를 쓰면 사진이 암호화되지 않은 HTTP로 전송되고 서버에 사본이 남습니다. 이 PC에서 이미지를 만들었어도 외부 서비스에 생성이나 검수를 맡기는 단계에서 사진이 밖으로 나갈 수 있습니다.</p>
 </details>
 
 <details>
@@ -1564,7 +1571,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 </table>
 <p>이 저장소는 공개 상태이고 라이선스가 Apache-2.0이므로, 이미 받아 간 사본에 대한 권리는 나중에 라이선스를 바꿔도 회수되지 않습니다.</p>
 <h3 id="173-외부-자료와-상업적-이용-구분해서-보세요">17.3 외부 자료와 상업적 이용 (구분해서 보세요)</h3>
-<p>이 저장소에는 외부 이미지·폰트·모델·데이터가 <strong>들어 있지 않습니다.</strong> 저장소가 추적하는 파일의 확장자를 확인한 결과 이미지·폰트·아이콘·영상·음원·데이터 파일이 하나도 없습니다(2026-12-13 다시 확인). 아래는 따로 설치하거나 내려받는 것들입니다. 자세한 고지는 <a href="THIRD_PARTY_NOTICES.md"><code>THIRD_PARTY_NOTICES.md</code></a> 에 있습니다.</p>
+<p>Antigravity판에는 SVG 로고가 들어 있습니다. 고객 사진·폰트·모델 가중치는 저장소에 포함하지 않습니다. 별도 설치하는 프로그램과 라이선스 근거는 <a href="THIRD_PARTY_NOTICES.md">제3자 고지</a>를 참조하세요.</p>
 <table>
 <thead>
 <tr>
@@ -1585,9 +1592,9 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <td data-label="상업적 이용 메모">재배포하지 않음. 라이선스 고지 확인</td>
 </tr>
 <tr>
-<td data-label="구성요소">ComfyUI (별도 프로그램, 이 플러그인이 켜지 않음)</td>
-<td data-label="라이선스(확인 방법)">GPL-3.0 (GitHub 표시로 확인)</td>
-<td data-label="상업적 이용 메모">이 플러그인은 로컬 주소로 통신만 하고 ComfyUI 코드를 포함·연결하지 않습니다. GPL 의무가 이쪽으로 번지는지는 <strong>법무 검토 필요</strong></td>
+<td data-label="구성요소">ComfyUI (별도 프로그램)</td>
+<td data-label="라이선스(확인 방법)"><a href="https://github.com/Comfy-Org/ComfyUI/blob/master/LICENSE">GPL-3.0</a></td>
+<td data-label="상업적 이용 메모">연결 도구는 기본적으로 이 PC에서 HTTP로 통신하며 ComfyUI 코드는 별도로 배포됩니다. 배포 방식에 따른 의무는 법률 자문을 받으세요.</td>
 </tr>
 <tr>
 <td data-label="구성요소">ComfyUI-GGUF (확장)</td>
@@ -1621,7 +1628,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <li><strong>입력 사진과 결과물:</strong> 사진의 저작권·초상권·개인정보, 사진 속 건축물과 설계도서의 저작권(건축물과 설계도서도 저작물로 보호될 수 있습니다)은 이 라이선스에 포함되지 않습니다. 남의 사진·건축물·설계도를 쓸 때는 권리자의 허락 여부를 확인하세요.</li>
 <li><strong>AI가 만든 그림·코드·문서의 저작권:</strong> 인정 범위와 사람이 한 기여의 기준은 나라마다 다르고 불확실합니다. 이 문서는 어떤 결과물의 저작권도 보장하지 않습니다. 이 저장소에는 AI의 도움을 받아 쓴 코드와 문서가 들어 있을 수 있고, 그림 도구가 만든 결과물을 공개·판매·납품하기 전에는 <strong>저작권과 출처, 상업적 이용 가능 여부, 기존 저작물과 비슷해 침해로 볼 수 있는지</strong>를 사용자가 직접 확인해야 합니다.</li>
 <li><strong>요금제·사용량·모델 정책:</strong> 이 플러그인은 API 키를 쓰지 않지만, Claude Code·Codex·Antigravity는 각자의 계정과 구독 한도, 이용 정책을 따릅니다. 허용되는 용도와 상업 이용 조건, 모델 사용 정책은 각 서비스의 최신 약관에서 직접 확인하세요.</li>
-<li><strong>사용하는 외부 패키지:</strong> Python은 Pillow 1개뿐이고(<code>requirements.txt</code>), Node.js 쪽은 내장 기능만 씁니다. 플러그인을 설치할 때는 npm·pip를 부르지 않습니다. 다만 Pillow가 없는 PC에서 <code>--init</code> 을 실행하면(<code>--no-install</code> 을 붙이지 않은 경우) <code>pip</code> 로 Pillow를 사용자 폴더에 설치합니다(소스 확인, 2026-12-13). 전용 라이선스 점검 도구는 전역 설치를 하지 않아 쓰지 않았고, Pillow는 설치된 패키지의 메타데이터로 확인했습니다.</li>
+<li><strong>의존성.</strong> 실행에 필요한 외부 Python 패키지는 Pillow(<code>requirements.txt</code>) 하나입니다. PyYAML 6.0.3은 시험에만 씁니다. Node.js 훅은 내장 모듈만 씁니다. Pillow가 없을 때 <code>--init</code>을 실행하면 <code>--no-install</code>을 지정하지 않은 경우 <code>pip</code>로 사용자 폴더에 설치할 수 있습니다.</li>
 <li><strong>예시 데이터:</strong> 이 저장소에는 샘플 사진·계정·고객 자료가 없습니다. 문서의 폴더·파일 이름(건축사진작업, 외관.jpg, library 등)과 시험 코드의 사설망 주소는 가짜 예시입니다. 이슈·PR·스크린샷에 남의 사진, 고객 자료, 폴더 경로가 든 작업 파일을 올리지 마세요.</li>
 <li><strong>개인정보:</strong> 이 플러그인은 서버가 없고 개인정보를 수집하지 않습니다. 사진 속 사람·번호판·사생활 정보를 어떤 도구에 넘길지는 사용자 책임이며, 개인정보 보호법 등 관련 법령은 국가법령정보센터(<a href="https://www.law.go.kr">https://www.law.go.kr</a>)의 원문을 확인하세요.</li>
 <li><strong>상표·이름:</strong> "SoDam", "RenderBoss" 이름의 상표 등록·조사 여부는 <strong>미확인</strong>입니다. 이 문서에 나오는 Claude, Codex, Antigravity, ComfyUI, Qwen, Hugging Face, GitHub, Photoshop, GIMP 등의 이름은 각 소유자의 상표이며 설명을 위해서만 썼습니다. 이 프로젝트는 그 소유자들과 제휴·후원·보증 관계가 없습니다.</li>

@@ -318,6 +318,13 @@ git status --short
 <li><code>.env</code>, <code>*.log</code>, <code>outputs/</code>는 <code>.gitignore</code>에서 제외됩니다. <strong><code>outputs/</code> 밖의 이미지까지 자동 제외되지는 않습니다.</strong> 무시 규칙만으로 모든 비밀정보 유출을 막을 수 없으므로 공유·커밋 전 파일 목록과 이미지의 내용·간판·인물·주소를 직접 확인하세요. 민감한 고객 자료는 업로드 권한과 계정 데이터 정책을 먼저 확인하세요.</li>
 <li>같은 이름의 기존 결과와 작업을 덮어쓰지 않도록 설계했습니다. 완료된 <code>manifest</code>의 <code>errors</code>가 비어 있어도 시각 검수는 별도입니다.</li>
 </ul>
+<h3>개인정보와 외부 전송</h3>
+<p><strong>AI 초안, 법률 자문 전입니다.</strong></p>
+<ul>
+<li><strong>전송 전</strong>에 고객이 외부 처리를 허용했는지 확인하세요. 외부 서비스에 생성이나 검수를 맡기면 제출한 사진·지시문·결과물이 해당 서비스로 전송됩니다. <a href="https://openai.com/policies/terms-of-use/">Codex</a>의 약관과 계정별 보관·학습 이용·삭제 설정을 확인하세요. 반출이 금지된 자료는 대화창에도 올리지 마세요. 불필요한 얼굴·주소·차량 번호판·도면 표제란을 가리고 사진 위치 정보도 지우세요.</li>
+<li><strong>공유 전</strong>에 결과 폴더를 확인하세요. 작업 기록(<code>*_job.json</code>, <code>*_manifest.json</code>)에 PC의 전체 경로가 들어갈 수 있습니다. 사진에 저장된 정보도 확인한 뒤 필요한 파일만 공유하세요. PC에서 지워도 서버 사본이나 백업은 남을 수 있습니다.</li>
+<li><strong>납품 전</strong>에 원본 사진과 설계도를 해당 용도로 사용할 권리와 사진 속 인물의 초상 이용 동의를 확인하세요.</li>
+</ul>
 <p><a id="troubleshooting"></a></p>
 <h2>9. 문제·오류 대처</h2>
 <table>

@@ -318,6 +318,13 @@ git status --short
 <li><code>.gitignore</code> excludes <code>.env</code>, <code>*.log</code>, and <code>outputs/</code>. <strong>Images outside <code>outputs/</code> are not automatically excluded.</strong> Ignore rules alone cannot prevent every secret leak; review files and image content, signs, people, and addresses before sharing or committing. Check upload permission and account data policies before using confidential client material.</li>
 <li>Existing named jobs and results are protected from overwrite. An empty <code>errors</code> array in the manifest is still not visual approval.</li>
 </ul>
+<h3>Privacy and external transfers</h3>
+<p><strong>AI draft pending legal review.</strong></p>
+<ul>
+<li><strong>Before uploading</strong>, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for <a href="https://openai.com/policies/terms-of-use/">Codex</a>. Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.</li>
+<li><strong>Before sharing</strong>, inspect the output folder. Job records (<code>*_job.json</code>, <code>*_manifest.json</code>) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.</li>
+<li><strong>Before delivery</strong>, confirm the rights to use the original photos and plans for the intended purpose and check consent for identifiable people.</li>
+</ul>
 <p><a id="troubleshooting"></a></p>
 <h2>9. Troubleshooting</h2>
 <table>
