@@ -353,6 +353,9 @@ def load_job(job_path: Path) -> dict:
 def _same_temporary_file(path: Path, made: os.stat_result) -> bool:
     # An inode can be reused immediately after unlink. Compare the flushed file's metadata too.
     current = os.lstat(path)
+    # A zero or missing file number cannot identify the file, even if all other fields match.
+    if not getattr(made, "st_ino", None) or not getattr(current, "st_ino", None):
+        return False
     return (os.path.samestat(made, current)
             and made.st_size == current.st_size
             and made.st_mtime_ns == current.st_mtime_ns

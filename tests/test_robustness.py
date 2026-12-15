@@ -16,6 +16,7 @@ import time
 import unittest
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 from typing import ClassVar
 from unittest.mock import patch
 
@@ -518,6 +519,27 @@ class NoHalfResultTests(unittest.TestCase):
                     self.assertRaisesRegex(OSError, "injected"):
                 comfy_connector._write_atomic(root / "job_raw.png", b"new data")
             self.assertEqual([p.suffix for p in root.iterdir()], [".part"])
+
+    def test_atomic_write_requires_a_known_file_number_for_replace_and_cleanup(self) -> None:
+        attrs = {"st_dev": 77, "st_size": 8, "st_mtime_ns": 333, "st_ctime_ns": 444}
+        known = SimpleNamespace(st_ino=5, **attrs)
+        for unknown in (SimpleNamespace(st_ino=0, **attrs), SimpleNamespace(**attrs)):
+            for written, first, expected_calls in (
+                (unknown, unknown, 0), (unknown, known, 0), (known, unknown, 0), (known, known, 1),
+            ):
+                error = "injected" if expected_calls else "Temporary file changed before replacement"
+                with self.subTest(written=written, first=first), tempfile.TemporaryDirectory() as tmp:
+                    with (
+                        patch.object(os, "fstat", return_value=written),
+                        patch.object(os, "lstat", side_effect=[first, unknown]),
+                        patch.object(os, "replace", side_effect=OSError("injected")) as replace,
+                        patch.object(Path, "unlink") as unlink,
+                        self.assertRaisesRegex(OSError, error),
+                    ):
+                        comfy_connector._write_atomic(Path(tmp) / "result.png", b"new data")
+                    self.assertEqual(replace.call_count, expected_calls)
+                    unlink.assert_not_called()
+                    self.assertEqual([p.suffix for p in Path(tmp).iterdir()], [".part"])
 
     def test_one_failed_identity_check_is_enough_to_keep_the_file(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

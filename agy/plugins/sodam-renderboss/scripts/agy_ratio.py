@@ -135,6 +135,9 @@ def _unlink_if_same_file(path: Path, created: os.stat_result) -> None:
     try:
         # 삭제 직후 파일 번호가 재사용될 수 있어 쓰기를 마친 시점의 정보도 대조합니다.
         current = path.lstat()
+        # 파일 번호가 0이거나 없으면 다른 속성이 같아도 파일을 식별할 수 없습니다.
+        if not getattr(created, "st_ino", None) or not getattr(current, "st_ino", None):
+            return
         if (os.path.samestat(current, created)
                 and current.st_size == created.st_size
                 and current.st_mtime_ns == created.st_mtime_ns

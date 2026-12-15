@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from PIL import Image, ImageChops, ImageDraw
@@ -401,6 +402,17 @@ class AgyRatioTests(unittest.TestCase):
             agy_ratio._unlink_if_same_file(target, first_stat)
             self.assertTrue(target.is_file(), "같은 경로의 새 파일은 지우지 않아야 합니다.")
             self.assertEqual(target.read_bytes(), b"second-different-file")
+
+    def test_cleanup_requires_a_known_file_number(self) -> None:
+        attrs = {"st_dev": 77, "st_size": 8, "st_mtime_ns": 333, "st_ctime_ns": 444}
+        known = SimpleNamespace(st_ino=5, **attrs)
+        for unknown in (SimpleNamespace(st_ino=0, **attrs), SimpleNamespace(**attrs)):
+            for created, current in ((unknown, unknown), (known, unknown), (unknown, known)):
+                with self.subTest(created=created, current=current):
+                    target = mock.Mock(spec=Path)
+                    target.lstat.return_value = current
+                    agy_ratio._unlink_if_same_file(target, created)
+                    target.unlink.assert_not_called()
 
     def test_cleanup_keeps_changed_file_even_with_same_file_number(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
