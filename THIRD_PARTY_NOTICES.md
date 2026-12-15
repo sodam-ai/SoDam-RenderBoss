@@ -27,7 +27,7 @@
 
 ## 3. 별도로 설치하거나 내려받는 것
 
-이 플러그인은 아래 항목의 코드를 **포함하거나 재배포하지 않습니다.** 사용자가 직접 설치하고, 각 항목의 조건은 해당 소유자가 정합니다.
+아래 항목의 코드는 플러그인 배포본에 포함되지 않습니다. 각 항목에는 해당 배포처의 이용 조건이 적용됩니다.
 
 | 구성요소 | 이 플러그인과의 관계 | 라이선스 표기 | 확인 방법 | 주소 |
 |---|---|---|---|---|
@@ -40,6 +40,21 @@
 | Python 및 pip | 스크립트 실행과 패키지 설치 | PSF 및 포함 구성요소별 고지, pip는 MIT | 배포처 고지 | [Python](https://docs.python.org/3/license.html) · [pip](https://github.com/pypa/pip/blob/main/LICENSE.txt) |
 | Node.js | 안내 훅에서 내장 모듈과 자체 코드 사용 | 22 계열 본체 MIT, 포함 구성요소별 별도 고지 | 배포처 고지 | [Node.js](https://github.com/nodejs/node/blob/v22.x/LICENSE) |
 | PyYAML 6.0.3 | GitHub Actions 설정 시험 전용 | MIT | 패키지 표시 | [PyPI](https://pypi.org/project/PyYAML/6.0.3/) |
+
+### 선택 구성요소와 시험·개발 도구
+
+아래 항목은 플러그인 실행에 필요하지 않습니다. GitHub Actions 세 항목과 Ruff의 버전은 2026-12-15에 [자동 시험 설정](.github/workflows/tests.yml)과 대조했습니다.
+
+| 항목 | 용도 | 라이선스 및 근거 |
+|---|---|---|
+| LibYAML | 시험용 PyYAML이 선택적으로 사용하는 YAML 처리 라이브러리 | [MIT](https://github.com/yaml/libyaml) |
+| actions/checkout v5.1.0 | 자동 시험용 저장소 사본 준비 | [MIT](https://github.com/actions/checkout/blob/v5.1.0/LICENSE) |
+| actions/setup-python v6.3.0 | 자동 시험용 Python 환경 준비 | [MIT](https://github.com/actions/setup-python/blob/v6.3.0/LICENSE) |
+| actions/setup-node v5.0.0 | 자동 시험용 Node.js 환경 준비 | [MIT](https://github.com/actions/setup-node/blob/v5.0.0/LICENSE) |
+| Ruff 0.16.2 | Python 코드 검사 | [MIT](https://raw.githubusercontent.com/astral-sh/ruff/main/LICENSE) |
+| Git | 소스 버전 관리와 자동 시험용 사본 설정 | [GPLv2](https://git-scm.com/about) |
+| Pandoc | 루트 README를 HTML로 변환 | [GPLv2 이상 및 구성요소별 예외](https://raw.githubusercontent.com/jgm/pandoc/main/COPYRIGHT) |
+| PowerShell | 개발자용 발행 스크립트 실행 | [공개판은 MIT](https://raw.githubusercontent.com/PowerShell/PowerShell/master/LICENSE.txt). Windows 내장판인 [Windows PowerShell 5.1](https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/overview)은 Windows 이용 조건을 확인하세요. |
 
 ### 3.1 모델 파일 (ComfyUI를 고른 경우에만 필요)
 

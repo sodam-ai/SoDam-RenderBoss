@@ -27,7 +27,7 @@
 
 ## 3. Installed or downloaded separately
 
-This plugin **neither includes nor redistributes** the code of the items below. You install them yourself, and each owner sets its own terms.
+The plugin distribution excludes the code of the items below. Each item is subject to its distributor's terms.
 
 | Component | Relationship to this plugin | License label | How checked | Address |
 |---|---|---|---|---|
@@ -40,6 +40,21 @@ This plugin **neither includes nor redistributes** the code of the items below. 
 | Python and pip | Run scripts and install packages | PSF and bundled component notices, MIT for pip | Distribution notices | [Python](https://docs.python.org/3/license.html) · [pip](https://github.com/pypa/pip/blob/main/LICENSE.txt) |
 | Node.js | The hint hook uses built-in modules and project code | MIT for the Node.js 22 core, separate notices for bundled components | Distribution notices | [Node.js](https://github.com/nodejs/node/blob/v22.x/LICENSE) |
 | PyYAML 6.0.3 | Tests for GitHub Actions workflows only | MIT | Package metadata | [PyPI](https://pypi.org/project/PyYAML/6.0.3/) |
+
+### Optional component and tools for testing and development
+
+The plugin runs without the items below. We checked the versions of the three GitHub Actions and Ruff against the [test workflow](.github/workflows/tests.yml) on 2026-12-15.
+
+| Item | Use | License and source |
+|---|---|---|
+| LibYAML | Optional YAML processing library for PyYAML in tests | [MIT](https://github.com/yaml/libyaml) |
+| actions/checkout v5.1.0 | Check out the repository for automated tests | [MIT](https://github.com/actions/checkout/blob/v5.1.0/LICENSE) |
+| actions/setup-python v6.3.0 | Set up Python for automated tests | [MIT](https://github.com/actions/setup-python/blob/v6.3.0/LICENSE) |
+| actions/setup-node v5.0.0 | Set up Node.js for automated tests | [MIT](https://github.com/actions/setup-node/blob/v5.0.0/LICENSE) |
+| Ruff 0.16.2 | Check Python code | [MIT](https://raw.githubusercontent.com/astral-sh/ruff/main/LICENSE) |
+| Git | Track source changes and configure the test checkout | [GPLv2](https://git-scm.com/about) |
+| Pandoc | Convert the root README files to HTML | [GPLv2 or later with component-specific exceptions](https://raw.githubusercontent.com/jgm/pandoc/main/COPYRIGHT) |
+| PowerShell | Run the developer publishing script | [MIT for open-source PowerShell](https://raw.githubusercontent.com/PowerShell/PowerShell/master/LICENSE.txt). For [Windows PowerShell 5.1](https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/overview), which ships with Windows, check the Windows license terms. |
 
 ### 3.1 Model files (needed only if you choose ComfyUI)
 
