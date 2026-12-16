@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: **0.2.6** (this document is current as of 2026-12-15). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: **0.2.7** (this document is current as of 2026-12-17). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Claude Code 0.2.6 (`.claude-plugin/plugin.json`) · Codex edition `0.2.5+codex.20261215145206` · Antigravity edition 0.1.5 |
+| Version | Claude Code 0.2.7 (`.claude-plugin/plugin.json`) · Codex edition `0.2.6+codex.20261217020155` · Antigravity edition 0.1.6 |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 194 · `codex/` 102 · `agy/` 43. All passed on Windows with Python 3.14.7 on 2026-12-15, with no skips. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 194 · `codex/` 102 · `agy/` 43. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -486,6 +486,7 @@ Please read these.
 
 - **Output resolution is not guaranteed.** It differs by tool. ComfyUI edits without a mask come out at the working size (about 1 megapixel), Codex kept the original size in one observation, and Antigravity produces fixed proportions. A masked edit is fitted to the original size whichever tool is used (rejected when the proportions differ by more than 3 %).
 - **Building-shape preservation is guaranteed pixel-for-pixel only outside the mask.** Inside the mask, and for edits without a mask, check by eye. Only 1-2 samples have been checked by eye so far.
+- **C2PA provenance does not survive in the result file.** C2PA is a record inside a file saying who made it and with what. The record in Antigravity's original JPG is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). If you need the provenance, **keep the original JPG separately**. Pictures from other tools were not checked.
 - **Your input image stays in ComfyUI's `input/renderboss/` folder** (random name, no delete function). Think twice about sensitive images.
 - Job files (`*_job.json`, `*_manifest.json`) contain **local folder paths of this PC**. Check before sharing. Do not commit the `outputs/` folder.
 - The automatic hint can occasionally appear for non-image work (for example "AI for construction ..."). It is only a hint and can be ignored.
@@ -550,7 +551,7 @@ The other two editions have their own tests. Run the same `python -m unittest di
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 194 · `codex/` 102 · `agy/` 43. All passed on Windows with Python 3.14.7 on 2026-12-15, with no skips. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Unit tests | Repository root 194 · `codex/` 102 · `agy/` 43. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -575,7 +576,15 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.2.6.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.2.7.
+
+<details>
+<summary><strong>Claude Code 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6</strong> (2026-12-17) C2PA provenance limit documented</summary>
+
+- The guides now say that the C2PA provenance in Antigravity's original JPG is gone after saving as PNG or running `--finalize`. Keep the original JPG separately if you need it.
+- No code changed. The Codex edition may ask you to approve the hint hook again after updating.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.2.6</strong> (2026-12-15) Transfer notice, delivery rights checklist and AI disclosure examples</summary>

@@ -88,6 +88,7 @@ This removes only files managed by the installer and the marker file, leaving `.
 - **7 fixed aspect ratios only**: Antigravity's built-in image generator supports only `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`. New images must choose one of those 7; edits pad onto gray borders and crop back.
 - **Whole-image redraw**: The built-in tool redraws the entire image. In one measured `pad → AGY edit → unpad` test run, post-crop shift was `0 px` and total runtime was `204 s` (including one HTTP 503 retry); typical runs take about 3–6 minutes depending on tool version and account state.
 - **Resolution not guaranteed**: Output pixel resolution is not guaranteed.
+- **C2PA provenance is lost**: the C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). Keep the original JPG separately if you need it.
 - **Internal storage**: Input images and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
 - **Local paths** can appear in the command output. The `*.pad.json` file records the dimensions and crop area.
 - **Tested environment**: Measured and tested on Windows with Antigravity CLI `1.5.28`. On `1.5.29` (2026-12-11), a live workspace install was also checked: the hint arrives in a new conversation for an architectural request, nothing is added for an unrelated request, and install, update, and uninstall all completed.

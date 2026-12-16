@@ -4,6 +4,13 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.2.7 (2026-12-17)
+
+Codex `0.2.6+codex.20261217020155` · Antigravity 0.1.6
+
+- The C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize`. The guides of all three editions and the tool guide now describe this limit, observed in 2 real calls. Keep the original JPG separately if you need the provenance.
+- No code changed. The Codex edition may ask you to approve the hint hook again after updating.
+
 ## Claude Code 0.2.6 (2026-12-15)
 
 Codex `0.2.5+codex.20261215145206` · Antigravity 0.1.5
