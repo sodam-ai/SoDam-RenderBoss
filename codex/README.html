@@ -26,7 +26,7 @@ details { padding: .8rem 1rem; border: 1px solid #cbd5df; border-radius: 8px; } 
 <!-- BEGIN_MARKDOWN_RENDER -->
 <h1>SoDam RenderBoss Codex판</h1>
 <blockquote>
-<p>문서 기준: 2026-12-15 · 플러그인 버전: <code>0.2.5+codex.20261215145206</code> · <code>sodam-ai/SoDam-RenderBoss</code>의 <code>codex/</code> 폴더</p>
+<p>문서 기준: 2026-12-17 · 플러그인 버전: <code>0.2.6+codex.20261217020155</code> · <code>sodam-ai/SoDam-RenderBoss</code>의 <code>codex/</code> 폴더</p>
 </blockquote>
 <p>이 플러그인은 <strong>Codex의 내장 이미지 생성 도구</strong>로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. <strong>사용자 API 키와 Gemini는 필요하지 않습니다.</strong> 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.</p>
 <p><strong>저장소:</strong> 이 무키 버전의 배포 대상은 공개 저장소 <a href="https://github.com/sodam-ai/SoDam-RenderBoss"><code>sodam-ai/SoDam-RenderBoss</code></a>입니다. Codex판은 codex/ 폴더에 있습니다. 이전 원본 프로젝트 <a href="https://github.com/m174460635/architectural-render-guard">m174460635/architectural-render-guard</a>는 API 키가 필요한 다른 판입니다.</p>
@@ -325,6 +325,7 @@ git status --short
 <ul>
 <li><strong>전송 전</strong>에 고객이 외부 처리를 허용했는지 확인하세요. 외부 서비스에 생성이나 검수를 맡기면 제출한 사진·지시문·결과물이 해당 서비스로 전송됩니다. <a href="https://openai.com/policies/terms-of-use/">Codex</a>의 약관과 계정별 보관·학습 이용·삭제 설정을 확인하세요. 반출이 금지된 자료는 대화창에도 올리지 마세요. 불필요한 얼굴·주소·차량 번호판·도면 표제란을 가리고 사진 위치 정보도 지우세요.</li>
 <li><strong>공유 전</strong>에 결과 폴더를 확인하세요. 작업 기록(<code>*_job.json</code>, <code>*_manifest.json</code>)에 PC의 전체 경로가 들어갈 수 있습니다. 사진에 저장된 정보도 확인한 뒤 필요한 파일만 공유하세요. PC에서 지워도 서버 사본이나 백업은 남을 수 있습니다.</li>
+<li><strong>C2PA 출처 증명</strong>(누가, 무엇으로 만들었는지를 파일 안에 적는 기록)이 필요하면 원본 파일을 따로 보관하세요. Antigravity 원본 JPG에 있던 증명은 PNG 저장·<code>--finalize</code> 뒤 사라지는 것을 확인했습니다(2026-12-17). Codex가 만든 그림은 확인하지 않았습니다.</li>
 <li><strong>납품 전</strong>에 원본 사진과 설계도를 해당 용도로 사용할 권리와 사진 속 인물의 초상 이용 동의를 확인하세요.</li>
 </ul>
 <p><a id="troubleshooting"></a></p>
@@ -402,6 +403,7 @@ git status --short
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.2.6 (2026-12-17)</strong> C2PA 출처 증명의 한계를 안내서에 추가했습니다. 실행 코드는 그대로입니다. 갱신 뒤 안내 훅 승인을 다시 요청받을 수 있습니다.</p>
 <p><strong>0.2.5 (2026-12-15)</strong> 저장 실패 뒤 이번 작업이 만든 파일만 정리합니다. 바뀐 파일과 파일 번호를 확인할 수 없는 파일은 남깁니다. 남은 파일을 확인하고 새 작업 이름이나 시도 번호로 다시 실행하세요. 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>
 <p><strong>0.2.4 (2026-12-14):</strong> 결과를 저장할 자리에 끊어진 바로가기(링크)가 있으면 따라 쓰지 않고 "이미 있음"으로 거절합니다(<code>--prepare</code>·<code>--finalize</code>·미리보기). 이 버전으로 갱신하면 안내 훅을 한 번 다시 승인해야 합니다.</p>
 <p>기존 외부 이미지 API/Gemini 경로 대신 Codex 내장 이미지 생성 도구를 사용하는 준비 → 생성 → 마무리 흐름으로 바꿨습니다. 사용자 API 키는 요구하지 않습니다.</p>

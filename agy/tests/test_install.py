@@ -104,7 +104,7 @@ class InstallerTests(unittest.TestCase):
 
             marker = json.loads(marker_path.read_text(encoding="utf-8"))
             self.assertEqual(marker["installer"], "sodam-renderboss-agy")
-            self.assertEqual(marker["version"], "0.1.5")
+            self.assertEqual(marker["version"], "0.1.6")
             self.assertIn("plugin.json", marker["files"])
             self.assertIn("assets/logo.svg", marker["files"])
             self.assertIn("scripts/agy_ratio.py", marker["files"])
