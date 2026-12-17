@@ -26,7 +26,6 @@ SAME = (
      f"{AGY_PLUGIN}/LICENSES/MIT-upstream.txt"),
     ("requirements.txt", "codex/requirements.txt", f"{CODEX_PLUGIN}/requirements.txt",
      f"{AGY_PLUGIN}/requirements.txt"),
-    ("scripts/render_guard.py", f"{AGY_PLUGIN}/scripts/render_guard.py"),
     ("codex/hooks/renderboss-hint-core.mjs", f"{AGY_PLUGIN}/hooks/renderboss-hint-core.mjs"),
 )
 
@@ -42,6 +41,8 @@ SAME = (
 # 2026-12-15: both guards now verify file identity before cleanup. Edition labels and defaults still differ.
 # 2026-12-17: R-042 (G01) added recovery hints for missing --output images and preview filename collisions in both editions.
 # 2026-12-17: R-042 (G13) AGY builtin_guard.py now rejects 21:9, 4:5, 5:4 for --aspect-ratio and suggests the closest of the 7 AGY-supported ratios (16:9, 3:4, 4:3); moved from SAME to PINNED.
+# 2026-12-17: R-043 AGY render_guard.py --list-formats lists only the 7 AGY-supported ratios (plus the nearest supported ratio
+# for 21:9, 4:5, 5:4); moved from SAME to PINNED. The Claude and Codex render_guard.py files are unchanged.
 PINNED = {
     "scripts/render_guard.py": "5499d087b602ddea7ff513a699b4b88a4a80dc98924159ccae89df7c3160b9e4",
     "codex/scripts/render_guard.py": "ef44030bfa4606c445ab368853dead98ab640f3a31452d4d1bf1e40fb2c3672e",
@@ -50,10 +51,21 @@ PINNED = {
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "dcb2e1935af0ca1ff9a066e5c0eff51c777c73b88f37de90530f3f75ef0037ac",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "80ddacdbddc0cab8f70f7c2cf07b343b91a34986cca409fec5b67d9991f9c8c5",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
-    "scripts/render_guard.py": ("codex/scripts/render_guard.py",),
-    "codex/scripts/render_guard.py": ("scripts/render_guard.py",),
+    "scripts/render_guard.py": (
+        "codex/scripts/render_guard.py",
+        "agy/plugins/sodam-renderboss/scripts/render_guard.py",
+    ),
+    "codex/scripts/render_guard.py": (
+        "scripts/render_guard.py",
+        "agy/plugins/sodam-renderboss/scripts/render_guard.py",
+    ),
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": (
+        "scripts/render_guard.py",
+        "codex/scripts/render_guard.py",
+    ),
     "scripts/builtin_guard.py": (
         "codex/scripts/builtin_guard.py",
         "agy/plugins/sodam-renderboss/scripts/builtin_guard.py",

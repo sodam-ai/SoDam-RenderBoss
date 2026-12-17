@@ -26,7 +26,7 @@ details { padding: .8rem 1rem; border: 1px solid #cbd5df; border-radius: 8px; } 
 <!-- BEGIN_MARKDOWN_RENDER -->
 <h1>SoDam RenderBoss Codex edition</h1>
 <blockquote>
-<p>Documentation date: 2026-12-17 · Current Release: <code>v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)</code> (<code>0.2.6+codex.20261217020155</code>) / Planned release for this change: <code>v0.2.8</code> (to be published after merge, plugin version <code>0.2.7+codex.20261217163000</code>, planned Release title <code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code>) · folder <code>codex/</code> of <code>sodam-ai/SoDam-RenderBoss</code></p>
+<p>Documentation date: 2026-12-17 · Current Release: <code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code> (plugin version <code>0.2.7+codex.20261217163000</code>) · folder <code>codex/</code> of <code>sodam-ai/SoDam-RenderBoss</code></p>
 </blockquote>
 <p>This plugin helps you create or edit architectural images with <strong>Codex's built-in image generation tool</strong>. It prepares instructions to preserve the building and records checks on the result. <strong>You do not need a user API key or Gemini.</strong> You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.</p>
 <p><strong>Repository:</strong> The distribution target for this keyless edition is the public repository <a href="https://github.com/sodam-ai/SoDam-RenderBoss"><code>sodam-ai/SoDam-RenderBoss</code></a>. The Codex edition is in codex/. The earlier upstream project <a href="https://github.com/m174460635/architectural-render-guard">m174460635/architectural-render-guard</a> is a different edition that requires an API key.</p>
@@ -118,7 +118,7 @@ git --version
 codex plugin add architectural-render-guard@architectural-render-guard
 codex plugin list
 </code></pre>
-<p>Confirm that <code>architectural-render-guard@architectural-render-guard</code> is <code>installed, enabled</code>. The plugin is installed from GitHub's <code>codex/plugins/architectural-render-guard/</code> directory. If you registered the old marketplace, run <code>codex plugin marketplace remove architectural-render-guard</code>, add the new marketplace with the command above, and approve the hook once again. Open a <strong>new Codex task</strong> afterward. For a ZIP or offline transfer, build a local package with <code>python scripts/build_local_marketplace.py --out-dir &lt;new folder&gt;</code>, register the resulting folder with <code>codex plugin marketplace add &lt;output folder&gt;</code>, and install with <code>codex plugin add architectural-render-guard@architectural-render-guard-keyless-local</code>.</p>
+<p>Confirm that <code>architectural-render-guard@architectural-render-guard</code> is <code>installed, enabled</code>. The plugin is installed from GitHub's <code>codex/plugins/architectural-render-guard/</code> directory. If you registered the old marketplace, run <code>codex plugin marketplace remove architectural-render-guard</code>, add the new marketplace with the command above, and approve the hook once again. Open a <strong>new Codex task</strong> afterward. For a ZIP or offline transfer, build a local package with <code>python scripts/build_local_marketplace.py --out-dir "&lt;new folder&gt;"</code>, register the resulting folder with <code>codex plugin marketplace add "&lt;output folder&gt;"</code>, and install with <code>codex plugin add architectural-render-guard@architectural-render-guard-keyless-local</code>.</p>
 <p><strong>Trust approval for the guidance hook (0.2.2 or later).</strong> This plugin includes a <code>UserPromptSubmit</code> hook that adds one line of guidance to requests that look like architectural-image work (where the skill file is, confirm with the user before generating, never overwrite the original). Detection is word-based, so an unrelated architecture question can also get the line; the line itself says to ignore it when the work is not about images. The hook only adds guidance: no blocking, no file writes, no network. Codex does not run a new hook until you trust it, so after installing or updating, open a new Codex session, choose <code>1. Review hooks</code> on the <code>Hooks need review</code> screen, check that the hook's source is <code>architectural-render-guard@architectural-render-guard</code> (its command loads <code>renderboss-hint-codex.mjs</code>), and press <code>t</code> to trust <strong>only that hook</strong> (<code>2. Trust all and continue</code> trusts every hook waiting for review at once, so check first). The official Codex documentation says the same review is available through <code>/hooks</code>. Without approval the plugin and skill stay installed, but the guidance line is not added. Every time the hook runs, Codex compares a fingerprint of the whole plugin folder (<code>codex/plugins/architectural-render-guard/</code>) with the approved one, so a change to any file in this folder, not only the hook files, withdraws the approval and the guidance line stops being added. This document lives outside that folder, so editing the documentation alone does not withdraw the approval. The same happens when Codex fetches a fresh installed copy after GitHub <code>main</code> is updated (observed on this PC on 2026-12-08). If that happens, approve again in a new Codex session the same way. After the trust entry was added, the same request delivered the guidance to the model; this was verified on 2026-12-08 with Codex CLI 0.174.0. In a new chat of the Codex desktop app (0.174.0-alpha.17) the same day, the guidance also arrived while the approval was valid (the app's first test ran after the installed copy had changed and the approval had already been withdrawn, so it did not arrive).</p>
 <h3>3-3. Prepare Python and Pillow for actual image work</h3>
 <p><strong>Using the marketplace-installed plugin in a Codex conversation also requires</strong> Python and Pillow. Install Python and pip, then run the commands below. The <code>requirements.txt</code> command and the following manual checks assume you separately downloaded the public repository and opened its <strong>codex/ directory</strong>. If you installed only the plugin, use <code>python -m pip install &quot;Pillow&gt;=10,&lt;13&quot;</code> for the same dependency before using it in Codex.</p>
@@ -130,14 +130,83 @@ python scripts/render_guard.py --list-formats
 </code></pre>
 <p><code>--init</code> checks the local skill file and Pillow. It <strong>does not test access to the built-in image tool</strong>. Requesting a real image in a new Codex task checks that part. This plugin alone cannot generate an image without account access and connectivity.</p>
 <h3>3-4. Developer testing and public repository delivery</h3>
-<pre><code class="language-powershell">python -m unittest discover -s tests -v
-python -m ruff check scripts tests
+<pre><code class="language-powershell">python -B -X utf8 -m unittest discover -s tests
+python -m ruff check --no-cache scripts tests
 python -m compileall -q scripts tests
 python scripts/build_local_marketplace.py --out-dir outputs/release-check
 git status --short
 </code></pre>
 <p>Ruff is a developer lint tool. If missing, install it with <code>python -m pip install ruff</code>; ordinary users do not need it. If a test fails, fix it before delivery. Choose a new build folder if the destination exists. Developers push only the <strong>current reviewed and committed working branch</strong>, then open a PR from that branch to <code>main</code> and review the changed files and tests. <strong>Do not push directly to <code>main</code> or run <code>scripts/publish.ps1</code> during normal use.</strong> This project needs no user API-key environment variable. Codex handles sign-in.</p>
-<p>The <code>codex plugin marketplace add</code> and <code>codex plugin add</code> syntax was checked against this PC's CLI <code>0.156.1</code> help and installation status. Check <code>codex plugin --help</code> if your version differs. This documented installation uses the CLI; a separate desktop-only installation path was not verified.</p>
+<p>The <code>codex plugin marketplace add</code> and <code>codex plugin add</code> syntax was checked against this PC's CLI <code>0.156.1</code> help and installation status. Check <code>codex plugin --help</code> if your version differs. This documented installation uses the CLI; a separate desktop-only installation path was not verified. The test commands above are the same ones the automated checks (CI) use. Run them inside this folder (<code>codex/</code>); what differs by operating system, and what to check on macOS, is in <a href="../docs/platform-notes.en.md"><code>docs/platform-notes.en.md</code></a>.</p>
+<h3>3-5. Updating, removing and going back to an earlier release</h3>
+<p>The command names and arguments below were checked in the help of Codex CLI 0.177.4 on 2026-12-17 (<code>codex plugin --help</code> and friends, read only). Installing, removing and going back were run for real in an <strong>isolated temporary config folder</strong> (<code>CODEX_HOME</code>). The <code>~/.codex</code> you actually use was not touched. Anything not verified is marked &quot;not verified&quot;.</p>
+<p><strong>Know the difference first.</strong> A <em>marketplace</em> is the source you registered to fetch the plugin list; a <em>plugin</em> is the program installed from that source. They are removed separately.</p>
+<table>
+<thead>
+<tr>
+<th>To do</th>
+<th>Command</th>
+<th>What was observed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Check installation</td>
+<td><code>codex plugin list -m architectural-render-guard</code></td>
+<td>Shows <code>installed, enabled</code> and the version (for example <code>0.2.7+codex.20261217163000</code>).</td>
+</tr>
+<tr>
+<td>See registered marketplaces</td>
+<td><code>codex plugin marketplace list</code></td>
+<td>Shows registered names and locations.</td>
+</tr>
+<tr>
+<td>Refresh the marketplace list (update step 1)</td>
+<td><code>codex plugin marketplace upgrade architectural-render-guard</code></td>
+<td>Works <strong>only for marketplaces registered through Git</strong>. For a marketplace registered from a local folder it fails with &quot;not configured as a Git marketplace&quot;.</td>
+</tr>
+<tr>
+<td>Remove the plugin</td>
+<td><code>codex plugin remove architectural-render-guard@architectural-render-guard</code></td>
+<td>Removes the plugin and cleans its local cache. The marketplace registration stays.</td>
+</tr>
+<tr>
+<td>Remove the marketplace registration</td>
+<td><code>codex plugin marketplace remove architectural-render-guard</code></td>
+<td>Removes the registration (the source) and the downloaded marketplace folder. Remove the installed plugin separately with the command above.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Updating.</strong> After refreshing the list with <code>marketplace upgrade</code>, check with <code>codex plugin list -m architectural-render-guard</code> that the new version is shown. This CLI's help has no separate <code>update</code> command for an installed plugin. Running <code>codex plugin add</code> again for the same plugin installs it again under the same name (checked with a local marketplace). Whether <code>upgrade</code> plus <code>add</code> really turns the installed copy into a newer GitHub version was <strong>not verified</strong>, because no newer version existed during the isolated test. After updating you may need to reapprove the hint hook as described in 3-2.</p>
+<p><strong>Removing completely.</strong> Run plugin removal first and marketplace removal second (this order was checked), then check the list again with <code>codex plugin list -m architectural-render-guard</code>.</p>
+<pre><code class="language-powershell">codex plugin remove architectural-render-guard@architectural-render-guard
+codex plugin marketplace remove architectural-render-guard
+</code></pre>
+<p><strong>Going back to an earlier release.</strong> The plugin entry of the GitHub marketplace points at the <code>main</code> branch (shown as <code>ref main</code> in the SOURCE column of <code>codex plugin list</code>). So even if you change <code>--ref</code> when registering the marketplace, the plugin is installed from the latest <code>main</code>. Install an earlier version from that release as a <strong>local package</strong> instead.</p>
+<ol>
+<li>
+<p>Write down the current version: <code>codex plugin list -m architectural-render-guard</code>.</p>
+</li>
+<li>
+<p>Remove the current install and the marketplace registration with the two commands above.</p>
+</li>
+<li>
+<p>On the <a href="https://github.com/sodam-ai/SoDam-RenderBoss/releases">Releases page</a>, download and unpack the source ZIP of the release you want (for example <code>v0.2.6</code>), or run <code>git checkout v0.2.6</code>, then build a local package from its <code>codex/</code> folder.</p>
+<pre><code class="language-powershell">python scripts/build_local_marketplace.py --out-dir "&lt;new folder&gt;"
+</code></pre>
+</li>
+<li>
+<p>Register the folder you built and install from it.</p>
+<pre><code class="language-powershell">codex plugin marketplace add "&lt;new folder&gt;"
+codex plugin add architectural-render-guard@architectural-render-guard-keyless-local
+</code></pre>
+</li>
+<li>
+<p>In <code>codex plugin list -m architectural-render-guard-keyless-local</code>, check <code>installed, enabled</code> and the version you went back to (the v0.2.6 release is <code>0.2.5+codex.20261215145206</code>), then start a <strong>new task</strong> in Codex.</p>
+</li>
+</ol>
+<p><strong>Hook reapproval.</strong> As explained in 3-2, Codex does not run the hint hook when the fingerprint of the whole plugin folder differs from the one you approved. Switching versions changes the folder contents, and a local package has a different marketplace name, <code>architectural-render-guard-keyless-local</code>, so the hook's source label also becomes <code>architectural-render-guard@architectural-render-guard-keyless-local</code>. You will <strong>very likely need to approve the hook again</strong> in a new Codex session after going back. The approval screen itself was not opened in the isolated test, so this is <strong>not verified</strong>. Without approval the plugin and skill still work; only the one-line hint is not added.</p>
+<p><strong>Not verified:</strong> the ZIP file downloaded from the GitHub page itself (the test used a ZIP made from the same tag with <code>git archive</code>), real image work after going back, and the same steps in the Codex desktop app.</p>
 <p><a id="quick-start"></a></p>
 <h2>4. Quick start for first-time users</h2>
 <ol>
@@ -403,7 +472,7 @@ git status --short
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
-<p><strong>0.2.7 (2026-12-17, planned v0.2.8 release after merge)</strong> Fixed <code>check_hook_trust.py</code> to return <code>UNKNOWN</code> with active home guidance when <code>hooks.state</code> is not a table, and improved missing-output and preview-collision error hints in <code>render_guard.py</code> and <code>builtin_guard.py</code>. Reapprove the hint hook once after updating.</p>
+<p><strong>0.2.7 (2026-12-17, Release v0.2.8)</strong> Fixed <code>check_hook_trust.py</code> to return <code>UNKNOWN</code> with active home guidance when <code>hooks.state</code> is not a table, and improved missing-output and preview-collision error hints in <code>render_guard.py</code> and <code>builtin_guard.py</code>. Reapprove the hint hook once after updating.</p>
 <p><strong>0.2.6 (2026-12-17)</strong> The guide now describes the C2PA provenance limit. No code changed. You may be asked to approve the hint hook again after updating.</p>
 <p><strong>0.2.5 (2026-12-15)</strong> After a failed save, cleanup keeps changed files and files whose identity it cannot verify. Inspect any remaining files and retry with a new prefix or attempt number. Reapprove the hint hook once after updating.</p>
 <p><strong>0.2.4 (2026-12-14):</strong> A broken shortcut (link) where a result would be saved is now refused as "already exists" instead of being followed (<code>--prepare</code>, <code>--finalize</code>, previews). After updating to this version, approve the hint hook once more.</p>

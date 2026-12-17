@@ -336,11 +336,13 @@ def main() -> int:
                       "ok": skill_present}
         elif args.list_formats:
             result = {"default": {"resolution_requested": "2K", "aspect_ratio": "16:9"},
-                      "aspect_ratios": list(builtin_guard.RATIOS),
+                      "aspect_ratios": list(builtin_guard.AGY_SUPPORTED_RATIOS),
+                      "unsupported_aspect_ratios_nearest_supported": dict(builtin_guard.AGY_UNSUPPORTED_NEAREST),
                       "resolutions_requested": ["1K", "2K"],
                       "original_gpt_reference_dimensions": {
                           level: {ratio: f"{width}x{height}"
-                                  for ratio, (width, height) in sizes.items()}
+                                  for ratio, (width, height) in sizes.items()
+                                  if ratio in builtin_guard.AGY_SUPPORTED_RATIOS}
                           for level, sizes in builtin_guard.OUTPUT_DIMENSIONS.items()},
                       "native_output_size_guaranteed": False}
         elif args.preview_only:

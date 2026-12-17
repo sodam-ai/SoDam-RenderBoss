@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.en.html">English</a> · <a href="README.html">HTML 문서</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.</strong> 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.</p>
 <blockquote>
-<p>상태: 현재 Release <strong>v0.2.7</strong> (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6, 2026-12-17) / 이 변경의 예정판 <strong>v0.2.8</strong> (병합 뒤 발행 예정: Claude 0.2.8 · Codex <code>0.2.7+codex.20261217163000</code> · Antigravity 0.1.7, 기준일 2026-12-17). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 <strong>공개(PUBLIC)</strong> 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.</p>
+<p>상태: 현재 Release <strong>v0.2.8</strong> (Claude 0.2.8 · Codex <code>0.2.7+codex.20261217163000</code> · Antigravity 0.1.7, 2026-12-17). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 <strong>공개(PUBLIC)</strong> 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.</p>
 </blockquote>
 <p><strong>세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.</strong></p>
 <table>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="항목">버전</td>
-<td data-label="내용">현재 Release <code>v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)</code> (2026-12-17, Codex <code>0.2.6+codex.20261217020155</code>) / 이 변경의 예정판 <code>v0.2.8</code> (병합 뒤 발행 예정: Claude Code판 0.2.8 · Codex판 <code>0.2.7+codex.20261217163000</code> · Antigravity판 0.1.7, 후보 Release 이름 <code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code>)</td>
+<td data-label="내용">현재 Release <code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code> (2026-12-17, Codex <code>0.2.7+codex.20261217163000</code>)</td>
 </tr>
 <tr>
 <td data-label="항목">시험한 환경</td>
@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="항목">자동 시험</td>
-<td data-label="내용">저장소 루트 197개 · <code>codex/</code> 104개 · <code>agy/</code> 51개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
+<td data-label="내용">저장소 루트 197개 · <code>codex/</code> 104개 · <code>agy/</code> 54개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
 </tr>
 <tr>
 <td data-label="항목">저장소</td>
@@ -589,10 +589,35 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <tr>
 <td data-label="하려는 일">제거</td>
 <td data-label="명령"><code>claude plugin uninstall sodam-renderboss</code></td>
-<td data-label="비고"></td>
+<td data-label="비고">플러그인만 지웁니다. 등록한 마켓(출처)은 남습니다. 마켓 등록까지 지우려면 <code>claude plugin marketplace remove sodam-renderboss-marketplace</code> 를 따로 실행하세요.</td>
+</tr>
+<tr>
+<td data-label="하려는 일">설치 상태 확인</td>
+<td data-label="명령"><code>claude plugin list</code></td>
+<td data-label="비고"><code>Version:</code>(설치된 버전)과 <code>Status:</code>(켜짐 여부)가 나옵니다. 업데이트 전후로 한 번씩 보세요.</td>
 </tr>
 </tbody>
 </table>
+<h4 id="441-이전-버전으로-돌아가기">4.4.1 이전 버전으로 돌아가기</h4>
+<p>새 버전에 문제가 있을 때 바로 앞 릴리스로 되돌리는 방법입니다. 2026-12-17 Claude Code 2.1.348에서 <strong>격리된 임시 설정 폴더</strong>(<code>CLAUDE_CONFIG_DIR</code>)를 써서 최신 버전 설치 → v0.2.7로 되돌리기까지 실제로 실행해 확인했고, 실제로 쓰는 설정은 건드리지 않았습니다.</p>
+<ol type="1">
+<li><p>지금 버전을 적어 둡니다. <code>claude plugin list</code> 의 <code>Version:</code> 값입니다.</p></li>
+<li><p><a href="https://github.com/sodam-ai/SoDam-RenderBoss/releases">Releases 페이지</a>에서 돌아갈 버전(예: <code>v0.2.7</code>)의 소스 ZIP을 받아 풀거나, 저장소를 받아 둔 폴더에서 <code>git checkout v0.2.7</code> 로 그 버전을 꺼냅니다. <code>.claude-plugin</code> 폴더가 바로 들어 있는 폴더를 아래에서 <code>&lt;이전 버전 폴더&gt;</code> 라고 부릅니다.</p></li>
+<li><p>지금 설치와 마켓 등록을 지웁니다.</p>
+<pre class="powershell"><code>claude plugin uninstall sodam-renderboss
+claude plugin marketplace remove sodam-renderboss-marketplace</code></pre></li>
+<li><p>이전 버전 폴더를 마켓으로 등록하고 설치합니다.</p>
+<pre class="powershell"><code>claude plugin marketplace add &quot;&lt;이전 버전 폴더 경로&gt;&quot;
+claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre></li>
+<li><p><code>claude plugin list</code> 에서 <code>Version:</code> 이 돌아간 버전이고 <code>Status:</code> 가 enabled 인지 확인한 뒤 Claude Code를 다시 시작합니다.</p></li>
+</ol>
+<p>알아 둘 점:</p>
+<ul>
+<li>이 방법은 폴더를 <strong>그 자리에서 직접 읽습니다</strong>(<code>claude plugin list</code> 에 <code>Read from:</code> 으로 표시). 폴더를 지우거나 옮기면 플러그인을 찾지 못합니다. 이 상태에서 <code>claude plugin update</code> 를 실행하면 "nothing to update" 라고만 나오고 바뀌는 것이 없습니다.</li>
+<li>최신 버전으로 다시 올릴 때는 같은 순서로 <code>uninstall</code> → <code>marketplace remove</code> → <code>claude plugin marketplace add sodam-ai/SoDam-RenderBoss</code> → <code>install</code> 을 실행합니다.</li>
+<li><strong>확인하지 못한 것:</strong> GitHub 화면에서 받은 ZIP 파일 자체(시험은 같은 태그를 <code>git archive</code> 로 만든 ZIP으로 했고, GitHub ZIP의 바깥 폴더 한 겹 구조는 확인 못 함), 되돌릴 때 개별 설정값이 유지되는지, Claude판 안내 훅의 승인 동작.</li>
+<li>다른 두 판은 각 안내에 있습니다: Codex판은 <a href="codex/README.md">Codex판 안내</a>의 3-5, Antigravity판은 <a href="agy/README.md">Antigravity판 안내</a>의 "이전 버전으로 돌아가기"입니다.</li>
+</ul>
 <h2 id="5-빠른-시작">5. 빠른 시작</h2>
 <p><strong>[일반 사용자]</strong> Windows 11 기준입니다. 위에서부터 차례로 따라 하세요.</p>
 <p>미리 갖춰 둘 것 (자세한 설명은 <a href="#3-사전-준비물과-필요-프로그램">3장</a>):</p>
@@ -1240,10 +1265,10 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <p><strong>[개발자·관리자]</strong></p>
 <p>저장소 루트에서 시험용 가상환경을 활성화한 뒤 아래 명령을 실행하세요. PyYAML은 GitHub Actions 워크플로 검사에만 필요합니다.</p>
 <pre><code>python -m pip install -r requirements.txt -r requirements-test.txt
-python -m unittest discover -s tests
-ruff check scripts tests
+python -B -X utf8 -m unittest discover -s tests -t .
+python -m ruff check --no-cache scripts tests agy
 claude plugin validate .</code></pre>
-<p>다른 두 판은 시험이 따로 있습니다. <code>codex/</code> 와 <code>agy/</code> 폴더 안에서 같은 <code>python -m unittest discover -s tests</code> 를 실행하세요.</p>
+<p>다른 두 판은 시험이 따로 있습니다. 아래 명령은 자동 시험(CI, <code>.github/workflows/tests.yml</code>)이 쓰는 것과 같습니다. 각 폴더 안에서 실행하세요: <code>codex/</code> 에서는 <code>python -B -X utf8 -m unittest discover -s tests</code> 와 <code>python -m ruff check --no-cache scripts tests</code>, <code>agy/</code> 에서는 <code>python -B -X utf8 -m unittest discover -s tests</code>. 루트의 ruff 명령은 <code>agy/</code> 폴더도 함께 검사합니다. 운영체제별로 다른 부분과 macOS에서 확인할 항목은 <a href="docs/platform-notes.md"><code>docs/platform-notes.md</code></a>에 모아 두었습니다.</p>
 <table>
 <thead>
 <tr>
@@ -1254,7 +1279,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="항목">단위 시험</td>
-<td data-label="내용">저장소 루트 197개 · <code>codex/</code> 104개 · <code>agy/</code> 51개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
+<td data-label="내용">저장소 루트 197개 · <code>codex/</code> 104개 · <code>agy/</code> 54개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
+</tr>
+<tr>
+<td data-label="항목">시험 개수의 두 가지 기준</td>
+<td data-label="내용">위 개수(197 · 104 · 54)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
 </tr>
 <tr>
 <td data-label="항목">코드 검사</td>
@@ -1292,13 +1321,15 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.</p>
 <p>0.2.0부터 0.2.8까지의 변경 사항은 <a href="CHANGELOG.md">판별 변경 이력</a>에서 볼 수 있습니다.</p>
 <details>
-<summary><strong>Claude Code판 0.2.8 · Codex판 0.2.7 · Antigravity판 0.1.7</strong> (2026-12-17, 병합 뒤 v0.2.8 발행 예정) 설정·복구 안전성과 오류 안내 보강</summary>
+<summary><strong>Claude Code판 0.2.8 · Codex판 0.2.7 · Antigravity판 0.1.7</strong> (2026-12-17, Release v0.2.8) 설정·복구 안전성과 오류 안내 보강</summary>
 
 <ul>
 <li>Codex 설정 검사(<code>check_hook_trust.py</code>)에서 <code>hooks.state</code>가 표 형식이 아닐 때 <code>UNKNOWN</code>과 활성 홈 확인 안내를 반환하도록 고쳤습니다.</li>
 <li>Antigravity 설치기(<code>install.py</code>)의 복원 실패 안내에서 폴더 전체 삭제 지시를 백업·관리 파일 확인 안내로 바꾸고, 제거 도중 실패 시 이미 지운 개수와 복구 방법을 보여 줍니다.</li>
 <li>Antigravity판에서 미지원 비율(<code>21:9</code>, <code>4:5</code>, <code>5:4</code>)을 <code>--aspect-ratio</code>로 요청하면 가장 가까운 지원 비율(<code>16:9</code>, <code>3:4</code>, <code>4:3</code>)을 안내하며 거절합니다.</li>
 <li><code>render_guard.py</code>, <code>builtin_guard.py</code>, <code>comfy_connector.py</code>, <code>agy_ratio.py</code>의 오류 안내를 보강했습니다. Codex판은 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</li>
+<li>Antigravity판 <code>render_guard.py --list-formats</code> 가 지원하는 7개 비율만 보여 주고, 지원하지 않는 3개(<code>21:9</code>, <code>4:5</code>, <code>5:4</code>)는 가장 가까운 지원 비율과 함께 따로 표시합니다.</li>
+<li>문서: 세 판 모두 업데이트·제거·이전 버전으로 돌아가기 절차를 추가했고(격리 환경에서 확인), 플랫폼 메모 <a href="docs/platform-notes.md"><code>docs/platform-notes.md</code></a>를 새로 두었으며, 시험 실행 명령을 자동 시험(CI)과 맞췄습니다.</li>
 </ul>
 </details>
 

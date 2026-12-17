@@ -26,7 +26,7 @@ details { padding: .8rem 1rem; border: 1px solid #cbd5df; border-radius: 8px; } 
 <!-- BEGIN_MARKDOWN_RENDER -->
 <h1>SoDam RenderBoss Codex판</h1>
 <blockquote>
-<p>문서 기준: 2026-12-17 · 현재 Release: <code>v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)</code> (<code>0.2.6+codex.20261217020155</code>) / 이 변경의 예정판: <code>v0.2.8</code> (병합 뒤 발행 예정, 플러그인 버전 <code>0.2.7+codex.20261217163000</code>, 후보 Release 이름 <code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code>) · <code>sodam-ai/SoDam-RenderBoss</code>의 <code>codex/</code> 폴더</p>
+<p>문서 기준: 2026-12-17 · 현재 Release: <code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code> (플러그인 버전 <code>0.2.7+codex.20261217163000</code>) · <code>sodam-ai/SoDam-RenderBoss</code>의 <code>codex/</code> 폴더</p>
 </blockquote>
 <p>이 플러그인은 <strong>Codex의 내장 이미지 생성 도구</strong>로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. <strong>사용자 API 키와 Gemini는 필요하지 않습니다.</strong> 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.</p>
 <p><strong>저장소:</strong> 이 무키 버전의 배포 대상은 공개 저장소 <a href="https://github.com/sodam-ai/SoDam-RenderBoss"><code>sodam-ai/SoDam-RenderBoss</code></a>입니다. Codex판은 codex/ 폴더에 있습니다. 이전 원본 프로젝트 <a href="https://github.com/m174460635/architectural-render-guard">m174460635/architectural-render-guard</a>는 API 키가 필요한 다른 판입니다.</p>
@@ -118,7 +118,7 @@ git --version
 codex plugin add architectural-render-guard@architectural-render-guard
 codex plugin list
 </code></pre>
-<p>목록에서 <code>architectural-render-guard@architectural-render-guard</code>가 <code>installed, enabled</code>인지 확인하세요. 플러그인은 GitHub의 <code>codex/plugins/architectural-render-guard/</code>에서 설치됩니다. 이전 마켓플레이스를 등록했다면 <code>codex plugin marketplace remove architectural-render-guard</code>로 제거하고 위 명령으로 새 마켓플레이스를 등록한 뒤 훅을 한 번 다시 승인하세요. 설치 후 Codex에서 <strong>새 작업</strong>을 시작하세요. ZIP으로 받았거나 오프라인으로 전달받았다면 <code>python scripts/build_local_marketplace.py --out-dir &lt;새 폴더&gt;</code>로 로컬 패키지를 만든 뒤 출력된 폴더를 <code>codex plugin marketplace add &lt;출력 폴더&gt;</code>로 등록하고 <code>codex plugin add architectural-render-guard@architectural-render-guard-keyless-local</code>로 설치하세요.</p>
+<p>목록에서 <code>architectural-render-guard@architectural-render-guard</code>가 <code>installed, enabled</code>인지 확인하세요. 플러그인은 GitHub의 <code>codex/plugins/architectural-render-guard/</code>에서 설치됩니다. 이전 마켓플레이스를 등록했다면 <code>codex plugin marketplace remove architectural-render-guard</code>로 제거하고 위 명령으로 새 마켓플레이스를 등록한 뒤 훅을 한 번 다시 승인하세요. 설치 후 Codex에서 <strong>새 작업</strong>을 시작하세요. ZIP으로 받았거나 오프라인으로 전달받았다면 <code>python scripts/build_local_marketplace.py --out-dir "&lt;새 폴더&gt;"</code>로 로컬 패키지를 만든 뒤 출력된 폴더를 <code>codex plugin marketplace add "&lt;출력 폴더&gt;"</code>로 등록하고 <code>codex plugin add architectural-render-guard@architectural-render-guard-keyless-local</code>로 설치하세요.</p>
 <p><strong>안내 훅 신뢰 승인(0.2.2 이상).</strong> 이 플러그인은 건축 이미지 작업으로 보이는 요청에 한 줄 안내(스킬 파일 위치·사용자 확인 뒤 생성·원본 보존)를 더하는 <code>UserPromptSubmit</code> 훅을 포함합니다. 판별은 단어 기준이라 이미지와 무관한 건축 관련 질문에도 안내가 붙을 수 있고, 안내문에는 이미지 작업이 아니면 무시하라고 적혀 있습니다. 훅은 안내만 하며 차단·파일 쓰기·네트워크가 없습니다. Codex는 새 훅을 신뢰 승인 전에는 실행하지 않으므로, 설치·갱신 뒤 새 Codex 세션을 열면 나오는 <code>Hooks need review</code> 화면에서 <code>1. Review hooks</code>를 고르고, 출처가 <code>architectural-render-guard@architectural-render-guard</code>인 훅(명령이 <code>renderboss-hint-codex.mjs</code>를 읽음)을 확인한 뒤 <code>t</code>로 <strong>그 훅만</strong> 신뢰하세요(<code>2. Trust all and continue</code>는 검토 대기 중인 모든 훅을 한꺼번에 신뢰하므로 먼저 내용을 확인하세요). Codex 공식 문서는 같은 검토를 <code>/hooks</code>로도 할 수 있다고 안내합니다. 승인하지 않아도 플러그인과 스킬은 설치된 그대로 있지만 이 안내는 붙지 않습니다. Codex는 훅이 실행될 때마다 플러그인 폴더(<code>codex/plugins/architectural-render-guard/</code>) 전체의 지문을 승인 당시 값과 비교하므로, 훅 파일뿐 아니라 이 폴더 안의 어떤 파일이든 바뀌면 승인이 풀려 안내가 붙지 않습니다. 이 문서는 그 폴더 밖(codex/)에 있어 문서만 고쳐도 승인은 풀리지 않습니다. GitHub <code>main</code>이 갱신된 뒤 Codex가 설치본을 새로 받아 오는 경우도 같습니다(2026-12-08 이 PC에서 관찰). 그럴 때는 새 Codex 세션에서 같은 방법으로 다시 승인하세요. 신뢰 항목이 추가된 뒤 같은 요청에서 안내가 모델 입력에 도착하는 것까지 2026-12-08 Codex CLI 0.174.0에서 확인했습니다. 같은 날 Codex 데스크톱 앱(0.174.0-alpha.17)의 새 대화에서도 승인이 유효한 상태에서 같은 안내가 도착했습니다(앱에서의 첫 시험은 설치본이 바뀌어 승인이 이미 풀린 뒤라 도착하지 않았습니다).</p>
 <h3>3-3. 실제 이미지 작업에 필요한 Python·Pillow 준비</h3>
 <p>마켓플레이스로 설치한 플러그인을 <strong>Codex 대화에서 사용할 때도</strong> Python과 Pillow가 필요합니다. Python과 pip를 설치하고 아래 명령을 실행하세요. <code>requirements.txt</code> 명령과 뒤의 수동 점검 명령은 공개 저장소를 별도로 내려받아 그 <strong>codex/ 폴더</strong>에서 실행하는 방법입니다. 저장소를 따로 받지 않고 플러그인만 설치했다면 <code>python -m pip install &quot;Pillow&gt;=10,&lt;13&quot;</code>로 같은 의존성을 설치한 뒤 Codex에서 사용하세요.</p>
@@ -130,14 +130,83 @@ python scripts/render_guard.py --list-formats
 </code></pre>
 <p><code>--init</code>은 스킬 파일과 Pillow의 로컬 상태를 확인합니다. <strong>내장 이미지 도구 사용 가능 여부는 확인하지 않습니다.</strong> Codex의 새 작업에서 실제 이미지 생성 요청을 해야 그 부분을 확인할 수 있습니다. 인터넷 또는 계정 접근이 없는 상태에서 이 플러그인만으로 이미지를 만들 수는 없습니다.</p>
 <h3>3-4. 개발자가 테스트하고 공개 저장소에 반영하기</h3>
-<pre><code class="language-powershell">python -m unittest discover -s tests -v
-python -m ruff check scripts tests
+<pre><code class="language-powershell">python -B -X utf8 -m unittest discover -s tests
+python -m ruff check --no-cache scripts tests
 python -m compileall -q scripts tests
 python scripts/build_local_marketplace.py --out-dir outputs/release-check
 git status --short
 </code></pre>
 <p>Ruff는 개발자용 검사 도구입니다. 없으면 <code>python -m pip install ruff</code>로 설치하세요. 일반 사용자에게는 필요하지 않습니다. 테스트가 실패하면 배포하지 말고 원인을 고치세요. 빌드 폴더가 이미 있으면 다른 이름을 쓰세요. 개발자는 검수·커밋을 마친 <strong>현재 작업 브랜치</strong>만 원격에 push하고, 그 브랜치에서 <code>main</code>으로 향하는 PR을 열어 변경 파일과 테스트를 확인하세요. <strong><code>main</code>에 직접 push하거나 <code>scripts/publish.ps1</code>을 일반 사용자가 실행하지 마세요.</strong> 이 프로젝트에는 사용자 API 키 환경 변수가 필요하지 않습니다. 설치 시 로그인은 Codex가 처리합니다.</p>
-<p><code>codex plugin marketplace add</code>/<code>codex plugin add</code>는 이 PC의 CLI <code>0.156.1</code> 도움말과 설치 상태에서 확인한 명령입니다. 다른 버전에서는 <code>codex plugin --help</code>를 확인하세요. 이 문서의 설치 절차는 CLI를 사용합니다. 데스크톱 앱만으로 설치하는 별도 절차는 검증하지 않았습니다.</p>
+<p><code>codex plugin marketplace add</code>/<code>codex plugin add</code>는 이 PC의 CLI <code>0.156.1</code> 도움말과 설치 상태에서 확인한 명령입니다. 다른 버전에서는 <code>codex plugin --help</code>를 확인하세요. 이 문서의 설치 절차는 CLI를 사용합니다. 데스크톱 앱만으로 설치하는 별도 절차는 검증하지 않았습니다. 위 시험 명령은 자동 시험(CI)이 쓰는 것과 같습니다. 이 폴더(<code>codex/</code>) 안에서 실행하며, 운영체제별로 다른 부분과 macOS에서 확인할 항목은 <a href="../docs/platform-notes.md"><code>docs/platform-notes.md</code></a>에 있습니다.</p>
+<h3>3-5. 갱신·제거·이전 버전으로 돌아가기</h3>
+<p>아래 명령은 Codex CLI 0.177.4(2026-12-17)의 도움말(<code>codex plugin --help</code> 등, 읽기만 함)에서 이름과 인자를 확인했고, 설치·제거·돌아가기는 <strong>격리된 임시 설정 폴더</strong>(<code>CODEX_HOME</code>)에서 실제로 실행해 확인했습니다. 내가 실제로 쓰는 <code>~/.codex</code>는 건드리지 않았습니다. 확인하지 못한 부분은 &quot;확인 못 함&quot;으로 적었습니다.</p>
+<p><strong>먼저 구분하세요.</strong> <em>마켓플레이스</em>는 플러그인 목록을 가져오는 출처(등록한 곳)이고, <em>플러그인</em>은 그 출처에서 설치한 프로그램입니다. 둘은 따로 지웁니다.</p>
+<table>
+<thead>
+<tr>
+<th>하려는 일</th>
+<th>명령</th>
+<th>확인한 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>설치 상태 확인</td>
+<td><code>codex plugin list -m architectural-render-guard</code></td>
+<td><code>installed, enabled</code>와 버전(예: <code>0.2.7+codex.20261217163000</code>)이 나옵니다.</td>
+</tr>
+<tr>
+<td>등록된 마켓 보기</td>
+<td><code>codex plugin marketplace list</code></td>
+<td>등록 이름과 위치가 나옵니다.</td>
+</tr>
+<tr>
+<td>마켓 목록 새로 받기(갱신 1단계)</td>
+<td><code>codex plugin marketplace upgrade architectural-render-guard</code></td>
+<td><strong>Git으로 등록한 마켓에만</strong> 적용됩니다. 로컬 폴더로 등록한 마켓에는 &quot;not configured as a Git marketplace&quot; 오류가 납니다.</td>
+</tr>
+<tr>
+<td>플러그인 제거</td>
+<td><code>codex plugin remove architectural-render-guard@architectural-render-guard</code></td>
+<td>플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다.</td>
+</tr>
+<tr>
+<td>마켓 등록 제거</td>
+<td><code>codex plugin marketplace remove architectural-render-guard</code></td>
+<td>등록(출처)과 내려받은 마켓 폴더를 지웁니다. 설치한 플러그인은 위 명령으로 따로 지웁니다.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>갱신.</strong> 위의 <code>marketplace upgrade</code>로 목록을 새로 받은 뒤 <code>codex plugin list -m architectural-render-guard</code>로 새 버전이 보이는지 확인하세요. 이미 설치한 플러그인을 새 버전으로 바꾸는 별도 <code>update</code> 명령은 이 CLI 도움말에 없습니다. 같은 플러그인에 <code>codex plugin add</code>를 다시 실행하면 같은 이름으로 다시 설치됩니다(로컬 마켓으로 확인). 다만 GitHub에서 새 버전이 나온 뒤 <code>upgrade</code>와 <code>add</code>로 설치본이 실제로 새 버전으로 바뀌는지는 격리 시험에서 새 버전이 없어 <strong>확인하지 못했습니다</strong>. 갱신 뒤에는 3-2의 설명대로 안내 훅을 다시 승인해야 할 수 있습니다.</p>
+<p><strong>완전히 지우기.</strong> 플러그인 제거 → 마켓 등록 제거 순서로 실행하고(이 순서로 확인), <code>codex plugin list -m architectural-render-guard</code>로 목록을 다시 확인하세요.</p>
+<pre><code class="language-powershell">codex plugin remove architectural-render-guard@architectural-render-guard
+codex plugin marketplace remove architectural-render-guard
+</code></pre>
+<p><strong>이전 버전으로 돌아가기.</strong> GitHub 마켓의 플러그인 항목은 <code>main</code> 브랜치를 가리킵니다(<code>codex plugin list</code>의 SOURCE에 <code>ref main</code>으로 표시). 그래서 마켓을 등록할 때 <code>--ref</code>를 바꿔도 플러그인은 <code>main</code>의 최신 내용으로 설치됩니다. 이전 버전은 그 릴리스를 받아 <strong>로컬 패키지</strong>로 설치합니다.</p>
+<ol>
+<li>
+<p>지금 버전을 적어 둡니다: <code>codex plugin list -m architectural-render-guard</code>.</p>
+</li>
+<li>
+<p>위의 두 명령으로 지금 설치와 마켓 등록을 지웁니다.</p>
+</li>
+<li>
+<p><a href="https://github.com/sodam-ai/SoDam-RenderBoss/releases">Releases 페이지</a>에서 돌아갈 릴리스(예: <code>v0.2.6</code>)의 소스 ZIP을 받아 풀거나 <code>git checkout v0.2.6</code>로 꺼낸 뒤, 그 안의 <code>codex/</code> 폴더에서 로컬 패키지를 만듭니다.</p>
+<pre><code class="language-powershell">python scripts/build_local_marketplace.py --out-dir "&lt;새 폴더&gt;"
+</code></pre>
+</li>
+<li>
+<p>만든 폴더를 등록하고 설치합니다.</p>
+<pre><code class="language-powershell">codex plugin marketplace add "&lt;새 폴더&gt;"
+codex plugin add architectural-render-guard@architectural-render-guard-keyless-local
+</code></pre>
+</li>
+<li>
+<p><code>codex plugin list -m architectural-render-guard-keyless-local</code>에서 <code>installed, enabled</code>와 돌아간 버전(v0.2.6 릴리스는 <code>0.2.5+codex.20261215145206</code>)을 확인하고 Codex에서 <strong>새 작업</strong>을 시작하세요.</p>
+</li>
+</ol>
+<p><strong>훅 재승인.</strong> 3-2에서 설명했듯 Codex는 플러그인 폴더 전체의 지문이 승인할 때와 다르면 안내 훅을 실행하지 않습니다. 다른 버전으로 바꾸면 폴더 내용이 달라지고, 로컬 패키지는 마켓 이름이 <code>architectural-render-guard-keyless-local</code>로 달라 훅의 출처 표시도 <code>architectural-render-guard@architectural-render-guard-keyless-local</code>로 바뀝니다. 따라서 돌아간 뒤 새 Codex 세션에서 <strong>훅을 다시 승인해야 할 가능성이 큽니다</strong>. 승인 화면 자체는 격리 시험에서 열어 보지 못했으므로 <strong>확인 못 함</strong>입니다. 승인하지 않아도 플러그인과 스킬은 그대로 동작하고 안내 한 줄만 붙지 않습니다.</p>
+<p><strong>확인하지 못한 것:</strong> GitHub에서 받은 ZIP 파일 자체(시험은 같은 태그를 <code>git archive</code>로 만든 ZIP으로 함), 돌아간 뒤 실제 이미지 작업, Codex 데스크톱 앱에서의 같은 절차.</p>
 <p><a id="quick-start"></a></p>
 <h2>4. 빠른 시작: 처음 사용하는 사람</h2>
 <ol>
@@ -403,7 +472,7 @@ git status --short
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
-<p><strong>0.2.7 (2026-12-17, 병합 뒤 v0.2.8 발행 예정)</strong> <code>check_hook_trust.py</code>에서 <code>hooks.state</code>가 표 형식이 아닐 때 <code>UNKNOWN</code>과 활성 홈 확인 안내를 반환하도록 고쳤고, <code>render_guard.py</code>·<code>builtin_guard.py</code>의 출력 없음·미리보기 충돌 오류 안내를 보강했습니다. 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>
+<p><strong>0.2.7 (2026-12-17, Release v0.2.8)</strong> <code>check_hook_trust.py</code>에서 <code>hooks.state</code>가 표 형식이 아닐 때 <code>UNKNOWN</code>과 활성 홈 확인 안내를 반환하도록 고쳤고, <code>render_guard.py</code>·<code>builtin_guard.py</code>의 출력 없음·미리보기 충돌 오류 안내를 보강했습니다. 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>
 <p><strong>0.2.6 (2026-12-17)</strong> C2PA 출처 증명의 한계를 안내서에 추가했습니다. 실행 코드는 그대로입니다. 갱신 뒤 안내 훅 승인을 다시 요청받을 수 있습니다.</p>
 <p><strong>0.2.5 (2026-12-15)</strong> 저장 실패 뒤 이번 작업이 만든 파일만 정리합니다. 바뀐 파일과 파일 번호를 확인할 수 없는 파일은 남깁니다. 남은 파일을 확인하고 새 작업 이름이나 시도 번호로 다시 실행하세요. 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>
 <p><strong>0.2.4 (2026-12-14):</strong> 결과를 저장할 자리에 끊어진 바로가기(링크)가 있으면 따라 쓰지 않고 "이미 있음"으로 거절합니다(<code>--prepare</code>·<code>--finalize</code>·미리보기). 이 버전으로 갱신하면 안내 훅을 한 번 다시 승인해야 합니다.</p>
