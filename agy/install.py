@@ -425,15 +425,17 @@ def uninstall(project_dir: Path, dry_run: bool) -> None:
             f"같은 경로에 다시 설치한 뒤 `--uninstall`을 재시도하세요: {target_dir}"
         ) from exc
     root_cleanup_warning = ""
-    if target_dir.is_dir():
-        try:
+    try:
+        if target_dir.is_dir():
             target_dir.rmdir()
-        except OSError as exc:
-            root_cleanup_warning = (
-                f"- 주의: 빈 플러그인 폴더 정리는 건너뛰었습니다({exc}). "
-                f"관리 파일과 {MARKER_NAME}은 모두 제거되어 다시 실행할 필요는 없으며, "
-                f"원하면 빈 폴더만 직접 지워도 됩니다: {target_dir}"
-            )
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        root_cleanup_warning = (
+            f"- 주의: 빈 플러그인 폴더 정리는 건너뛰었습니다({exc}). "
+            f"관리 파일과 {MARKER_NAME}은 모두 제거되어 다시 실행할 필요는 없으며, "
+            f"원하면 빈 폴더만 직접 지워도 됩니다: {target_dir}"
+        )
     print(f"SoDam RenderBoss Antigravity 플러그인을 제거했습니다: {target_dir}")
     print("- `.agents/` 및 `.agents/plugins/` 폴더는 그대로 유지되었습니다.")
     if root_cleanup_warning:

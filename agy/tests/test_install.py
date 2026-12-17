@@ -655,7 +655,7 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(code2, 0, err2)
             self.assertFalse(target.exists())
 
-    def test_uninstall_post_marker_cleanup_error_does_not_fail_uninstall(self) -> None:
+    def _assert_post_marker_cleanup_error_nonfatal(self, method_name: str, err_msg: str) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
             target = project / ".agents" / "plugins" / "sodam-renderboss"
@@ -671,18 +671,18 @@ class InstallerTests(unittest.TestCase):
                     raise PermissionError("second cleanup must not run after marker unlink")
                 real_cleanup(td, remove_root=remove_root)
 
-            real_rmdir = Path.rmdir
+            real_method = getattr(Path, method_name)
 
-            def deny_root_rmdir(path_self: Path) -> None:
-                if path_self == target:
-                    raise PermissionError("root dir busy")
-                real_rmdir(path_self)
+            def deny_after_marker(path_self: Path, *args: object, **kwargs: object) -> object:
+                if path_self == target and not marker_path.exists():
+                    raise PermissionError(err_msg)
+                return real_method(path_self, *args, **kwargs)
 
             out_buf = io.StringIO()
             err_buf = io.StringIO()
             with (
                 mock.patch.object(install_mod, "_cleanup_empty_dirs", side_effect=spy_cleanup),
-                mock.patch.object(Path, "rmdir", autospec=True, side_effect=deny_root_rmdir),
+                mock.patch.object(Path, method_name, autospec=True, side_effect=deny_after_marker),
                 contextlib.redirect_stdout(out_buf),
                 contextlib.redirect_stderr(err_buf),
             ):
@@ -691,12 +691,19 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(code, 0, err_buf.getvalue())
             self.assertEqual(cleanup_calls, [False])
             self.assertFalse(marker_path.exists())
-            self.assertEqual([p for p in target.rglob("*") if p.is_file()], [])
+            self.assertEqual([f for f in target.rglob("*") if f.is_file()], [])
             stdout = out_buf.getvalue()
             self.assertIn("제거했습니다", stdout)
-            self.assertIn("root dir busy", stdout)
+            self.assertIn(err_msg, stdout)
             self.assertIn("다시 실행할 필요", stdout)
 
+    def test_uninstall_post_marker_cleanup_error_does_not_fail_uninstall(self) -> None:
+        for method_name, err_msg in [
+            ("rmdir", "root dir busy"),
+            ("is_dir", "root dir stat denied"),
+        ]:
+            with self.subTest(post_marker_error=method_name):
+                self._assert_post_marker_cleanup_error_nonfatal(method_name, err_msg)
 
 if __name__ == "__main__":
     unittest.main()
