@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.2.7` (Claude 0.2.7 · Codex `0.2.6+codex.20261217020155` · Antigravity 0.1.6, 2026-12-17) / Planned release `v0.2.8` (after merge: Claude Code 0.2.8 · Codex edition `0.2.7+codex.20261217163000` · Antigravity edition 0.1.7; planned Release title `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)`) |
+| Version | Current Release `v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)` (2026-12-17, Codex `0.2.6+codex.20261217020155`) / Planned release `v0.2.8` (after merge: Claude Code 0.2.8 · Codex edition `0.2.7+codex.20261217163000` · Antigravity edition 0.1.7; planned Release title `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 197 · `codex/` 104 · `agy/` 50. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 197 · `codex/` 104 · `agy/` 51. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -551,7 +551,7 @@ The other two editions have their own tests. Run the same `python -m unittest di
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 197 · `codex/` 104 · `agy/` 50. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Unit tests | Repository root 197 · `codex/` 104 · `agy/` 51. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |

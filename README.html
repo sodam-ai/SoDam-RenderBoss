@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="항목">버전</td>
-<td data-label="내용">현재 Release <code>v0.2.7</code> (Claude 0.2.7 · Codex <code>0.2.6+codex.20261217020155</code> · Antigravity 0.1.6, 2026-12-17) / 이 변경의 예정판 <code>v0.2.8</code> (병합 뒤 발행 예정: Claude Code판 0.2.8 · Codex판 <code>0.2.7+codex.20261217163000</code> · Antigravity판 0.1.7, 후보 Release 이름 <code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code>)</td>
+<td data-label="내용">현재 Release <code>v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)</code> (2026-12-17, Codex <code>0.2.6+codex.20261217020155</code>) / 이 변경의 예정판 <code>v0.2.8</code> (병합 뒤 발행 예정: Claude Code판 0.2.8 · Codex판 <code>0.2.7+codex.20261217163000</code> · Antigravity판 0.1.7, 후보 Release 이름 <code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code>)</td>
 </tr>
 <tr>
 <td data-label="항목">시험한 환경</td>
@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="항목">자동 시험</td>
-<td data-label="내용">저장소 루트 197개 · <code>codex/</code> 104개 · <code>agy/</code> 50개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
+<td data-label="내용">저장소 루트 197개 · <code>codex/</code> 104개 · <code>agy/</code> 51개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
 </tr>
 <tr>
 <td data-label="항목">저장소</td>
@@ -1254,7 +1254,7 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="항목">단위 시험</td>
-<td data-label="내용">저장소 루트 197개 · <code>codex/</code> 104개 · <code>agy/</code> 50개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
+<td data-label="내용">저장소 루트 197개 · <code>codex/</code> 104개 · <code>agy/</code> 51개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
 </tr>
 <tr>
 <td data-label="항목">코드 검사</td>
@@ -1293,6 +1293,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>0.2.0부터 0.2.8까지의 변경 사항은 <a href="CHANGELOG.md">판별 변경 이력</a>에서 볼 수 있습니다.</p>
 <details>
 <summary><strong>Claude Code판 0.2.8 · Codex판 0.2.7 · Antigravity판 0.1.7</strong> (2026-12-17, 병합 뒤 v0.2.8 발행 예정) 설정·복구 안전성과 오류 안내 보강</summary>
+
 <ul>
 <li>Codex 설정 검사(<code>check_hook_trust.py</code>)에서 <code>hooks.state</code>가 표 형식이 아닐 때 <code>UNKNOWN</code>과 활성 홈 확인 안내를 반환하도록 고쳤습니다.</li>
 <li>Antigravity 설치기(<code>install.py</code>)의 복원 실패 안내에서 폴더 전체 삭제 지시를 백업·관리 파일 확인 안내로 바꾸고, 제거 도중 실패 시 이미 지운 개수와 복구 방법을 보여 줍니다.</li>

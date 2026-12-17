@@ -655,5 +655,48 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(code2, 0, err2)
             self.assertFalse(target.exists())
 
+    def test_uninstall_post_marker_cleanup_error_does_not_fail_uninstall(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            target = project / ".agents" / "plugins" / "sodam-renderboss"
+            marker_path = target / ".renderboss-install.json"
+            self.assertEqual(run_installer("--project", str(project))[0], 0)
+
+            real_cleanup = install_mod._cleanup_empty_dirs
+            cleanup_calls: list[bool] = []
+
+            def spy_cleanup(td: Path, remove_root: bool) -> None:
+                cleanup_calls.append(remove_root)
+                if len(cleanup_calls) >= 2:
+                    raise PermissionError("second cleanup must not run after marker unlink")
+                real_cleanup(td, remove_root=remove_root)
+
+            real_rmdir = Path.rmdir
+
+            def deny_root_rmdir(path_self: Path) -> None:
+                if path_self == target:
+                    raise PermissionError("root dir busy")
+                real_rmdir(path_self)
+
+            out_buf = io.StringIO()
+            err_buf = io.StringIO()
+            with (
+                mock.patch.object(install_mod, "_cleanup_empty_dirs", side_effect=spy_cleanup),
+                mock.patch.object(Path, "rmdir", autospec=True, side_effect=deny_root_rmdir),
+                contextlib.redirect_stdout(out_buf),
+                contextlib.redirect_stderr(err_buf),
+            ):
+                code = install_mod.main(["--project", str(project), "--uninstall"])
+
+            self.assertEqual(code, 0, err_buf.getvalue())
+            self.assertEqual(cleanup_calls, [False])
+            self.assertFalse(marker_path.exists())
+            self.assertEqual([p for p in target.rglob("*") if p.is_file()], [])
+            stdout = out_buf.getvalue()
+            self.assertIn("제거했습니다", stdout)
+            self.assertIn("root dir busy", stdout)
+            self.assertIn("다시 실행할 필요", stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
