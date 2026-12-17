@@ -75,6 +75,20 @@ class SkillTests(unittest.TestCase):
         fields = frontmatter(SKILL)
         self.assertNotIn("ComfyUI(Qwen-Image)만", fields["description"])
 
+    def test_generators_file_uses_the_prompt_file_and_passes_references_in_order(self) -> None:
+        """With a job file the instruction is its prompt_file, not an older template; images go original first."""
+        body = GENERATORS.read_text(encoding="utf-8")
+        self.assertIn("`prompt_file` 내용을 **그대로**", body)
+        self.assertNotIn("아래 지시문 틀을 작업 폴더의 `prompt.txt`에 저장", body)
+        self.assertIn("지시문 틀 (작업 JSON 없이 손으로 쓸 때만)", body)
+        codex = next(line for line in body.splitlines() if line.startswith("codex exec"))
+        self.assertLess(codex.index("input.jpg"), codex.index("ref1.jpg"))
+        self.assertLess(codex.index("ref1.jpg"), codex.index("-o "))
+        agy_part = body.split("## B. Antigravity")[1].split("## C.")[0]
+        for phrase in ("ref1.jpg", "Image 1 = input.jpg", "원본 1번, 참조 2번~"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, agy_part)
+
     def test_generators_file_has_a_recipe_per_tool_and_the_safety_rules(self) -> None:
         self.assertTrue(GENERATORS.is_file())
         body = GENERATORS.read_text(encoding="utf-8")

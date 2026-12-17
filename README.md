@@ -85,7 +85,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 |---|---|
 | 버전 | 현재 Release `v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)` (2026-12-17, Codex `0.3.0+codex.20261217212210`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 211개 · `codex/` 118개 · `agy/` 68개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 212개 · `codex/` 118개 · `agy/` 68개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -312,7 +312,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 1. Claude가 `render_guard.py --prepare` 로 작업지시서(`…_job.json`, `…_prompt.txt`)를 만듭니다.
 2. Claude가 도구와 소요 시간·사용량을 말하고 **한 번 확인**합니다. 절차서는 동의 전에 그림 도구를 부르지 않도록 정해 두었습니다. 스크립트(`--prepare`, `--check`, `--finalize`)는 그림 도구를 직접 부르지 않아 동의 없이 해도 됩니다. Claude가 실제 대화에서 이 순서를 지키는지는 실제 세션으로 확인하지 못했습니다([`generators.md`](skills/renderboss/generators.md)).
 3. 고른 도구가 그림을 그립니다.
-   - Codex·Antigravity: [`generators.md`](skills/renderboss/generators.md)의 명령과 지시문 틀을 씁니다. 도구를 **새로 실행**하며, 이미 열려 있는 다른 대화창에는 보내지 않습니다.
+   - Codex·Antigravity: [`generators.md`](skills/renderboss/generators.md)의 명령과 공통 규칙을 쓰고, 지시문은 작업지시서의 `prompt_file` 내용을 그대로 씁니다(이미지는 원본 1번, 참조 2번~). 도구를 **새로 실행**하며, 이미 열려 있는 다른 대화창에는 보내지 않습니다.
    - ComfyUI: `comfy_connector.py --check` 로 연결을 확인합니다. 꺼져 있으면(연결 실패를 뜻하는 숫자 3으로 끝납니다) **자동으로 켜지 않고** 켜 달라고 안내합니다. 켜져 있고 동의했으면 `--run` 으로 올립니다(그래픽카드 메모리 약 22GB를 약 2분 씁니다). 기본 주소는 `http://127.0.0.1:8188` 입니다.
 4. Claude가 `render_guard.py --finalize` 로 결과를 검증합니다. 마스크가 있으면 마스크 밖을 원본 그대로 되돌리고, 실제 크기를 재고, 기록 파일을 만듭니다.
 5. `renderboss-reviewer` 가 원본과 결과를 눈으로 비교해 보고합니다. 검수 전에는 "건물 형태 보존"을 단정하지 않습니다.
@@ -582,8 +582,8 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 211개 · `codex/` 118개 · `agy/` 68개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
-| 시험 개수의 두 가지 기준 | 위 개수(211 · 118 · 68)는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
+| 단위 시험 | 저장소 루트 212개 · `codex/` 118개 · `agy/` 68개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 시험 개수의 두 가지 기준 | 위 개수(212 · 118 · 68)는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
 | 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |

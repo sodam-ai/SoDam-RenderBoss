@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 211 · <code>codex/</code> 118 · <code>agy/</code> 68. All passed on Windows with Python 3.14.7 on 2026-12-17, With no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 212 · <code>codex/</code> 118 · <code>agy/</code> 68. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -697,7 +697,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li>Claude names the tool, the time and the usage and asks you to confirm once. The procedure is set so that no drawing tool is called before you agree. The scripts (<code>--prepare</code>, <code>--check</code> and <code>--finalize</code>) never call a drawing tool themselves, so they may run without your agreement. Whether Claude keeps to this order in a real conversation was not confirmed in a real session (<a href="skills/renderboss/generators.md"><code>generators.md</code></a>).</li>
 <li>The tool you chose draws the picture.
 <ul>
-<li>Codex and Antigravity: the commands and instruction template in <a href="skills/renderboss/generators.md"><code>generators.md</code></a> are used. The tool is started <strong>as a new process</strong>; nothing is sent to chat windows that are already open.</li>
+<li>Codex and Antigravity: the commands and common rules in <a href="skills/renderboss/generators.md"><code>generators.md</code></a> are used, and the instruction is the job's <code>prompt_file</code> as is (images in order: original first, references 2+). The tool is started <strong>as a new process</strong>; nothing is sent to chat windows that are already open.</li>
 <li>ComfyUI: <code>comfy_connector.py --check</code> confirms the connection. If it is off (the command ends with the number 3, meaning "cannot connect") it <strong>is not started automatically</strong> and you are asked to start it. If it is on and you agreed, the job is submitted with <code>--run</code> (about 22 GB of graphics memory for about 2 minutes). The default address is <code>http://127.0.0.1:8188</code>.</li>
 </ul></li>
 <li>Claude verifies the result with <code>render_guard.py --finalize</code>. With a mask it restores the area outside the mask from the original, measures the real size and writes the record file.</li>
@@ -1283,11 +1283,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 211 · <code>codex/</code> 118 · <code>agy/</code> 68. All passed on Windows with Python 3.14.7 on 2026-12-17, None were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 212 · <code>codex/</code> 118 · <code>agy/</code> 68. All passed on Windows with Python 3.14.7 on 2026-12-17, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Two kinds of test counts</td>
-<td data-label="Details">The counts above (211 · 118 · 68) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
+<td data-label="Details">The counts above (212 · 118 · 68) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>

@@ -6,29 +6,29 @@ RenderBoss는 그림을 직접 그리지 않습니다. Claude Code는 **지시�
 - **시작 전에 사용자에게 한 번 확인합니다.** "어떤 도구로, 대략 몇 분, 모델 호출 1회(사용자 구독 사용량을 씁니다)"를 말하고 **동의한 뒤에만** 실행합니다. 사용자가 "지금 돌려 줘"처럼 실행을 이미 명확히 승인했다면 다시 묻지 않습니다. 무응답은 동의가 아닙니다.
 - 도구는 **새로 실행**합니다. 이미 열려 있는 다른 대화창(검증·조언 등 다른 역할의 창)에는 보내지 않습니다.
 - 각 도구가 공식으로 제공하는 명령줄만 그대로 씁니다. 그 도구의 이용 약관 밖에서 동작하는 비공식 변환 도구나 중개 프로그램은 쓰지 않습니다.
-- **작업 폴더는 새 빈 폴더**로 하고, 원본은 읽기 전용으로 둡니다. **원본은 그 폴더 안에 사본(`input.jpg` 등)으로 복사해 두고 도구에는 사본만 보여 줍니다.** 도구는 그 폴더 밖을 건드리지 않게 지시합니다.
-- **지시문은 파일로 넘깁니다.** 아래 지시문 틀을 작업 폴더의 `prompt.txt`에 저장하고, 명령에는 따옴표·특수문자가 없는 짧은 고정 문장(`Read prompt.txt in the current folder and follow it exactly.`)만 줍니다. 지시문 안의 따옴표나 셸 확장 문자 때문에 내용이 바뀌는 것을 막습니다. 경로는 항상 큰따옴표로 감싸 공백이 있어도 한 인자로 넘깁니다.
+- **작업 폴더는 새 빈 폴더**로 하고, 원본은 읽기 전용으로 둡니다. **원본은 그 폴더 안에 사본(`input.jpg` 등)으로 복사해 두고 도구에는 사본만 보여 줍니다.** 참조 이미지가 있으면 참조도 사본(`ref1.jpg`, `ref2.jpg` …)으로 두며, 번호는 `--image` 에 준 순서(원본 1번, 참조 2번~)와 같게 합니다. 도구는 그 폴더 밖을 건드리지 않게 지시합니다.
+- **지시문은 파일로 넘깁니다.** `--prepare` 가 만든 작업 JSON 의 `prompt_file` 내용을 **그대로** 작업 폴더의 `prompt.txt`에 저장하고(옛 지시문 틀로 바꿔 쓰지 않습니다. 틀은 JSON 없이 손으로 쓸 때만), 아래 "받을 파일" 문장과 이미지 순서 문장(`Image 1 = input.jpg, image 2 = ref1.jpg, …`)만 끝에 덧붙입니다. 명령에는 따옴표·특수문자가 없는 짧은 고정 문장(`Read prompt.txt in the current folder and follow it exactly.`)만 줍니다. 지시문 안의 따옴표나 셸 확장 문자 때문에 내용이 바뀌는 것을 막습니다. 경로는 항상 큰따옴표로 감싸 공백이 있어도 한 인자로 넘깁니다.
 - 도구마다 결과를 저장하는 위치가 다릅니다. 그래서 지시문에 **"만든 뒤 `<받을 파일 경로>`로 복사하고, 원래 저장된 경로와 최종 경로를 알려 달라"**를 항상 넣습니다.
 - 받은 그림은 `render_guard.py --finalize --job "<job.json>" --output "<받은 파일>"` 로 검증하고(경로는 큰따옴표로 감쌉니다), `renderboss-reviewer`로 분리 검수합니다. 만든 도구에게 검수를 맡기지 않습니다.
 - 실패(시간 초과, 파일 없음, 0바이트)는 숨기지 말고 그대로 알립니다.
 
-## 지시문 틀 (영어로 보내면 두 도구 모두 안정적으로 동작했습니다)
-**`--prepare` 로 만든 작업 JSON 이 있으면 이 틀을 쓰지 않고, JSON 의 `prompt_file` 내용을 그대로 `prompt.txt` 로 저장해 씁니다**(참조 이미지를 `--ref-role` 로 지정했다면 그 용도·"형태·카메라는 이미지 1" 문장이 이미 들어 있습니다). 이미지는 원본 1번, 참조 2번~ 순서로 줍니다. 아래 틀은 작업 JSON 없이 손으로 쓸 때의 예시이며 참조 이미지 문장을 포함하지 않습니다.
+## 지시문 틀 (작업 JSON 없이 손으로 쓸 때만)
+작업 JSON 이 있으면 이 절을 쓰지 않고 위 공통 규칙대로 `prompt_file` 을 씁니다. 아래는 JSON 없이 원본 한 장만 다룰 때의 예시이며 참조 이미지 문장을 포함하지 않습니다(영어로 보내면 두 도구 모두 안정적으로 동작했습니다).
 편집: `The photo <작업 폴더의 원본 사본 파일명, 예: input.jpg> in the current folder is an architectural exterior. EDIT it with your image generation/editing tool, using the photo as the reference image: change ONLY <바꿀 것>. Keep <locked-subject> exactly the same: same shape, roof lines, windows, railings, wall texture, perspective, camera framing and position; do not crop, reframe, add or remove anything else. Keep the same aspect ratio as the input. Then save the result as <받을 파일명>.png in the current folder and tell me (1) the original path where the tool saved it, (2) the final path, (3) whether the photo was used as a true edit reference. Do not touch any other folder and do not modify the input photo.`
 
 새 그림: `Use your image generation tool to create ONE image: <내용>, <비율> landscape. Then save it as <받을 파일명>.png in the current folder and tell me (1) the original path where the tool saved it, (2) the final path. Do not touch any other folder.`
 
 ## A. Codex (GPT)
 ```
-codex exec --skip-git-repo-check -s workspace-write -C "<작업폴더>" -i "<작업폴더>/input.jpg" -o "<작업폴더>/last-message.txt" "Read prompt.txt in the current folder and follow it exactly."
+codex exec --skip-git-repo-check -s workspace-write -C "<작업폴더>" -i "<작업폴더>/input.jpg" "<작업폴더>/ref1.jpg" -o "<작업폴더>/last-message.txt" "Read prompt.txt in the current folder and follow it exactly."
 ```
-- 내장 이미지 도구를 씁니다(API 키 불필요). `-i`로 원본 사본을 참조 이미지로 줍니다(새 그림이면 `-i` 생략). `codex exec --help`에서 이 옵션들이 있는 것은 확인했습니다. 지시문을 `prompt.txt`로 넘기는 방식 자체는 이 PC에서 아직 돌려 보지 않았습니다.
+- 내장 이미지 도구를 씁니다(API 키 불필요). `-i`로 원본 사본을 **먼저**, 참조 사본을 **그 뒤에** 줍니다(원본 1번, 참조 2번~. 참조가 없으면 원본만, 새 그림이면 `-i` 생략). `-i` 는 파일을 여러 개 받으므로(`codex exec --help`: `--image <FILE>...`) 뒤에 `-o` 같은 옵션을 먼저 두어 지시문 문장이 파일 이름으로 읽히지 않게 합니다. `codex exec --help`에서 이 옵션들이 있는 것은 확인했습니다. 지시문을 `prompt.txt`로 넘기는 방식 자체는 이 PC에서 아직 돌려 보지 않았습니다.
 - 측정: 새로 그리기 약 10분(1672×941, 16:9 정확), 원본 편집 약 9분(원본과 같은 531×376). 한 건에 토큰을 많이 씁니다(약 8만 5천). 사용자가 설정해 둔 Codex 훅·플러그인이 같이 돌면 더 느려지고 작업 폴더에 부수 파일이 생길 수 있습니다.
 - 편집 시험에서 도구가 건물까지 다시 그리자, 생성된 하늘만 원본에 합성해 건물을 보존했습니다. 이 동작을 믿지 말고 결과를 눈으로 확인합니다.
 - 결과 크기가 원본과 같으면 `--mask` 편집과 마스크 합성(`--finalize`)도 정렬이 맞아 그대로 쓸 수 있습니다. 크기가 달라도 비율이 허용 범위(3%) 안이면 `--finalize`가 결과를 원본 크기로 맞춘 뒤 합성합니다. Codex가 원본 크기를 유지한 것은 1회 관측입니다.
 
 ## B. Antigravity (Gemini)
-원본 사본(`input.jpg` 등)과 `prompt.txt`를 넣어 둔 **작업 폴더에서** 실행합니다. 이 도구는 작업 폴더 안의 파일을 참조 이미지로 씁니다. 편집이면 지시문(`prompt.txt`)에 "참조 사진은 같은 폴더의 `input.jpg`"라고 파일명을 적습니다.
+원본 사본(`input.jpg`), 참조 사본(`ref1.jpg`, `ref2.jpg` …), `prompt.txt`를 넣어 둔 **작업 폴더에서** 실행합니다. 이 도구는 작업 폴더 안의 파일을 이미지로 씁니다. 편집이면 `prompt.txt` 끝에 "Image 1 = input.jpg (the original), image 2 = ref1.jpg, image 3 = ref2.jpg" 처럼 파일 이름을 번호 순서(원본 1번, 참조 2번~, `--image` 순서)로 적습니다. 참조가 없으면 원본 한 줄만 적습니다.
 ```
 agy --sandbox --print-timeout 840s -p "Read prompt.txt in the current folder and follow it exactly."
 ```
