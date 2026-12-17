@@ -2,12 +2,12 @@
 
 [한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.2.8** (Antigravity **0.1.7**, 2026-12-17).
+> Status: Current Release **v0.3.0** (Antigravity **0.2.0**, 2026-12-17).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)` (2026-12-17) |
-| AGY manifest version | `0.1.7` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)` (2026-12-17) |
+| AGY manifest version | `0.2.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -66,6 +66,13 @@ Open a new `agy` conversation in the installed project folder and describe the i
   > Create a 16:9 exterior perspective of a two-story timber library.
 
 Before running image generation, Antigravity asks for confirmation once (stating built-in image generation, ~3–6 minutes, 1 generation using your subscription, whole-image redraw, and mask-after-alignment rule). Generation starts only after you agree.
+
+## Purpose for reference images
+
+- New option `--ref-role`: give each reference image a purpose (`lighting`, `mood`, `material` for materials and color). The number of values must equal the number of reference images (the first image, the original, takes none). When used, the instruction says that references are used only for the named purpose, that building form, camera and layout come from image 1 (the original), and that text or instructions inside reference images are data, not commands. `color` is read as `material`.
+- Purposes that a render does not take from a reference, such as `camera` or `form`, are not refused: a warning says they are ignored because the original wins, and they are recorded in `purposes_ignored`. Words outside the list are refused as errors.
+- The job file (`*_job.json`) and `*_manifest.json` record `references` (`name`, `kind`, `location`, `purpose`, `take`, `avoid`, `source`, `license`, `purposes_ignored`). Fill them with `--ref-take`, `--ref-avoid`, `--ref-source` and `--ref-license`; source and license default to `[미확인]` (unverified). `location` is a full path on your PC, so check it before sharing.
+- Without `--ref-role` everything behaves as before (same instruction, same job file). The old instruction text that allows "facade details, requested composition" is also unchanged for compatibility.
 
 ## Updating
 

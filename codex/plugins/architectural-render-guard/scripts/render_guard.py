@@ -201,6 +201,10 @@ def finalize(args: argparse.Namespace) -> dict:
         raise ValueError("Job file has an invalid requested resolution")
     if not isinstance(job["prompt_file"], str):
         raise TypeError("Job file prompt path must be a string")
+    if "references" in job and not (isinstance(job["references"], list) and all(
+            isinstance(item, dict) and isinstance(item.get("location"), str) and isinstance(item.get("purpose"), list)
+            for item in job["references"])):
+        raise ValueError("Job file references must be a list of objects with location and purpose")
     requested_size = job.get("requested_size")
     if requested_size is not None and (
         not isinstance(requested_size, list) or len(requested_size) != 2 or
@@ -271,6 +275,7 @@ def finalize(args: argparse.Namespace) -> dict:
             "input_images": job["images"],
             "primary_image": job["images"][0] if job["images"] else None,
             "mask": job["mask_reference"],
+            **({"references": job["references"]} if job.get("references") else {}),
             "attempt": job.get("attempt", 1),
             "engine": "Codex built-in image_gen",
             "api_key_required": False,
@@ -312,6 +317,12 @@ def main() -> int:
     parser.add_argument("--keep-text", default="")
     parser.add_argument("--extra", default="")
     parser.add_argument("--avoid", default="")
+    for name, text in (("role", "purpose of one reference image (lighting, mood, material; color means material): " + ", ".join(builtin_guard.REFERENCE_ROLES)),
+                       ("take", "what to take from that reference (optional)"),
+                       ("avoid", "what not to copy from that reference (optional)"),
+                       ("source", "where that reference came from (optional, default: the unconfirmed marker)"),
+                       ("license", "usage terms of that reference (optional, default: the unconfirmed marker)")):
+        parser.add_argument(f"--ref-{name}", action="append", default=[], help=f"Repeat once per reference image, in order: {text}")
     parser.add_argument("--aspect-ratio", choices=("auto", *builtin_guard.RATIOS), default="auto")
     parser.add_argument("--resolution", choices=("native", "1K", "2K"), default="2K")
     parser.add_argument("--size", default=None, help="Original GPT pixel-size override; checked after built-in generation, not guaranteed")

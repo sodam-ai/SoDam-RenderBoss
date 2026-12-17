@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex edition
 
-> Documentation date: 2026-12-17 · Current Release: `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)` (plugin version `0.2.7+codex.20261217163000`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-17 · Current Release: `v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)` (plugin version `0.3.0+codex.20261217212210`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -111,7 +111,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.2.7+codex.20261217163000`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.3.0+codex.20261217212210`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -200,6 +200,7 @@ Add `--mask 'images/mask.png'` if needed. It must be a **same-width, same-height
 | `--image PATH [PATH ...]` | One original plus optional references. Edits require `--locked-subject` and `--style` or `--prompt`. |
 | `--prompt`, `--style`, `--locked-subject` | Describe what to create, allowed style changes, and building parts to keep. |
 | `--edit-area`, `--keep-text`, `--extra`, `--avoid` | Edit area, exact text, other requirements, and unwanted changes. |
+| `--ref-role`, `--ref-take`, `--ref-avoid`, `--ref-source`, `--ref-license` | Repeat once per reference image. Purposes are `lighting`, `mood`, `material` (`color` is read as `material`); the rest are what to take, what to avoid, the source and the usage terms. The number of purposes must equal the number of references. |
 | `--mask PATH` | Same-size RGBA PNG mask for local partial edits. |
 | `--aspect-ratio` | Default `auto`; see `--list-formats`. New images default to `16:9`; edits record the nearest supported ratio as a label only; the instruction and the check use the original's own proportions. |
 | `--resolution` | Request `native`, `1K`, or `2K`. Default `2K`; actual size is not guaranteed. |
@@ -315,6 +316,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.3.0 (2026-12-17, Release v0.3.0)</strong> Added <code>--ref-role</code> to give each reference image a purpose (<code>lighting</code>, <code>mood</code>, <code>material</code>; <code>color</code> is read as <code>material</code>). A reference is then used only for that purpose, building form, camera and layout come from the original (image 1), and text or instructions inside reference images are treated as data. <code>camera</code> and <code>form</code> are ignored with a warning and recorded in <code>purposes_ignored</code>. The job file and manifest record <code>references</code> (source and license default to <code>[미확인]</code>). Without the option nothing changes. The plugin scripts changed, so approve the hint hook once more after updating.</p>
 <p><strong>0.2.7 (2026-12-17, Release v0.2.8)</strong> Fixed <code>check_hook_trust.py</code> to return <code>UNKNOWN</code> with active home guidance when <code>hooks.state</code> is not a table, and improved missing-output and preview-collision error hints in <code>render_guard.py</code> and <code>builtin_guard.py</code>. Reapprove the hint hook once after updating.</p>
 <p><strong>0.2.6 (2026-12-17)</strong> The guide now describes the C2PA provenance limit. No code changed. You may be asked to approve the hint hook again after updating.</p>
 <p><strong>0.2.5 (2026-12-15)</strong> After a failed save, cleanup keeps changed files and files whose identity it cannot verify. Inspect any remaining files and retry with a new prefix or attempt number. Reapprove the hint hook once after updating.</p>

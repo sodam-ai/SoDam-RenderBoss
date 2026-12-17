@@ -43,15 +43,17 @@ SAME = (
 # 2026-12-17: R-042 (G13) AGY builtin_guard.py now rejects 21:9, 4:5, 5:4 for --aspect-ratio and suggests the closest of the 7 AGY-supported ratios (16:9, 3:4, 4:3); moved from SAME to PINNED.
 # 2026-12-17: R-043 AGY render_guard.py --list-formats lists only the 7 AGY-supported ratios (plus the nearest supported ratio
 # for 21:9, 4:5, 5:4); moved from SAME to PINNED. The Claude and Codex render_guard.py files are unchanged.
+# 2026-12-17: R-044 all three editions got the same reviewed change in builtin_guard.py and render_guard.py (--ref-role and related
+# options, references[] in job.json and manifest); edition labels and defaults still differ, so only the pins moved.
 PINNED = {
-    "scripts/render_guard.py": "5499d087b602ddea7ff513a699b4b88a4a80dc98924159ccae89df7c3160b9e4",
-    "codex/scripts/render_guard.py": "ef44030bfa4606c445ab368853dead98ab640f3a31452d4d1bf1e40fb2c3672e",
-    "scripts/builtin_guard.py": "7965b79549358c6936b4ebc5644bb9863028aeb117417eaf94b4067d6d754c86",
-    "codex/scripts/builtin_guard.py": "20a4063fe41d7c47c0bd44a20033956c0586dec75ddc0f47c7ca5aefbb055fd9",
+    "scripts/render_guard.py": "ede62e3f2ed806e654a395a2dd9c3b983f14b95891ca9bdfbcfb46071da63d4b",
+    "codex/scripts/render_guard.py": "741eeaae49d68d131b20eba6e6c2bd10092b48558cf4a7e8ae35f03b5f9913dd",
+    "scripts/builtin_guard.py": "9f2e0db94e08d11b67e3ed55783c8191c37dbccbab904e633b7e7d34aeb274bc",
+    "codex/scripts/builtin_guard.py": "18916d8a933810f50c79f65858c155f83d23bb25dc424e415acf6943ede8968d",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "dcb2e1935af0ca1ff9a066e5c0eff51c777c73b88f37de90530f3f75ef0037ac",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "80ddacdbddc0cab8f70f7c2cf07b343b91a34986cca409fec5b67d9991f9c8c5",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "3c1a82c9c681f7041fe800739beb91384b0f27d3b23135da4003490fff75af46",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "552728cd32b06575e7ebd7028482f1fbc642e884af83d12e857f628ebf2b7591",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

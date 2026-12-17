@@ -243,8 +243,8 @@
 href="README.en.html">English HTML</a> · <a href="../README.en.md">Other
 Editions (Claude Code · Codex)</a></p>
 <blockquote>
-<p>Status: Current Release <strong>v0.2.8</strong> (Antigravity
-<strong>0.1.7</strong>, 2026-12-17).</p>
+<p>Status: Current Release <strong>v0.3.0</strong> (Antigravity
+<strong>0.2.0</strong>, 2026-12-17).</p>
 </blockquote>
 <table>
 <thead>
@@ -256,12 +256,12 @@ Editions (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>Current Release</td>
-<td><code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code>
+<td><code>v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)</code>
 (2026-12-17)</td>
 </tr>
 <tr>
 <td>AGY manifest version</td>
-<td><code>0.1.7</code>
+<td><code>0.2.0</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -357,6 +357,37 @@ sunset sky, using <code>photos/facade_mask.png</code> as the mask.</p>
 once (stating built-in image generation, ~3–6 minutes, 1 generation
 using your subscription, whole-image redraw, and mask-after-alignment
 rule). Generation starts only after you agree.</p>
+<h2 id="purpose-for-reference-images">Purpose for reference images</h2>
+<ul>
+<li>New option <code>--ref-role</code>: give each reference image a
+purpose (<code>lighting</code>, <code>mood</code>, <code>material</code>
+for materials and color). The number of values must equal the number of
+reference images (the first image, the original, takes none). When used,
+the instruction says that references are used only for the named
+purpose, that building form, camera and layout come from image 1 (the
+original), and that text or instructions inside reference images are
+data, not commands. <code>color</code> is read as
+<code>material</code>.</li>
+<li>Purposes that a render does not take from a reference, such as
+<code>camera</code> or <code>form</code>, are not refused: a warning
+says they are ignored because the original wins, and they are recorded
+in <code>purposes_ignored</code>. Words outside the list are refused as
+errors.</li>
+<li>The job file (<code>*_job.json</code>) and
+<code>*_manifest.json</code> record <code>references</code>
+(<code>name</code>, <code>kind</code>, <code>location</code>,
+<code>purpose</code>, <code>take</code>, <code>avoid</code>,
+<code>source</code>, <code>license</code>,
+<code>purposes_ignored</code>). Fill them with <code>--ref-take</code>,
+<code>--ref-avoid</code>, <code>--ref-source</code> and
+<code>--ref-license</code>; source and license default to
+<code>[미확인]</code> (unverified). <code>location</code> is a full path
+on your PC, so check it before sharing.</li>
+<li>Without <code>--ref-role</code> everything behaves as before (same
+instruction, same job file). The old instruction text that allows
+"facade details, requested composition" is also unchanged for
+compatibility.</li>
+</ul>
 <h2 id="updating">Updating</h2>
 <ol type="1">
 <li><p>Fetch the latest version of
