@@ -617,5 +617,43 @@ class InstallerTests(unittest.TestCase):
             ]
             self.assertEqual(len(remaining_files), total_managed - 2)
 
+    def test_uninstall_cache_cleanup_failure_keeps_marker_and_retry_succeeds(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            target = project / ".agents" / "plugins" / "sodam-renderboss"
+            marker_path = target / ".renderboss-install.json"
+            self.assertEqual(run_installer("--project", str(project))[0], 0)
+
+            cache_dir = target / "scripts" / "__pycache__"
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            cache_file = cache_dir / "dummy.cpython-314.pyc"
+            cache_file.write_bytes(b"pyc")
+
+            real_unlink = Path.unlink
+            blocked_once = False
+
+            def deny_cache_once(path_self: Path, *args: object, **kwargs: object) -> None:
+                nonlocal blocked_once
+                if path_self == cache_file and not blocked_once:
+                    blocked_once = True
+                    raise PermissionError("cache locked")
+                real_unlink(path_self, *args, **kwargs)
+
+            err_buf = io.StringIO()
+            with (
+                mock.patch.object(Path, "unlink", autospec=True, side_effect=deny_cache_once),
+                contextlib.redirect_stderr(err_buf),
+            ):
+                code1 = install_mod.main(["--project", str(project), "--uninstall"])
+            self.assertEqual(code1, 2)
+            self.assertIn("cache locked", err_buf.getvalue())
+            # Marker must still exist so retry (uninstall or reinstall) is not blocked.
+            self.assertTrue(marker_path.is_file())
+
+            # Retry --uninstall after lock clears -> succeeds cleanly.
+            code2, _, err2 = run_installer("--project", str(project), "--uninstall")
+            self.assertEqual(code2, 0, err2)
+            self.assertFalse(target.exists())
+
 if __name__ == "__main__":
     unittest.main()

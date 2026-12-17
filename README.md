@@ -4,7 +4,7 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: **0.2.8** (이 문서 기준일 2026-12-17). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.2.7** (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6, 2026-12-17) / 이 변경의 예정판 **v0.2.8** (병합 뒤 발행 예정: Claude 0.2.8 · Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7, 기준일 2026-12-17). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
@@ -83,9 +83,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | Claude Code판 0.2.8 (`.claude-plugin/plugin.json`) · Codex판 `0.2.7+codex.20261217163000` · Antigravity판 0.1.7 |
+| 버전 | 현재 Release `v0.2.7` (Claude 0.2.7 · Codex `0.2.6+codex.20261217020155` · Antigravity 0.1.6, 2026-12-17) / 이 변경의 예정판 `v0.2.8` (병합 뒤 발행 예정: Claude Code판 0.2.8 · Codex판 `0.2.7+codex.20261217163000` · Antigravity판 0.1.7, 후보 Release 이름 `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 196개 · `codex/` 104개 · `agy/` 47개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 197개 · `codex/` 104개 · `agy/` 50개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -551,7 +551,7 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 196개 · `codex/` 104개 · `agy/` 47개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 단위 시험 | 저장소 루트 197개 · `codex/` 104개 · `agy/` 50개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
 | 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
@@ -579,7 +579,7 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 0.2.0부터 0.2.8까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
 
 <details>
-<summary><strong>Claude Code판 0.2.8 · Codex판 0.2.7 · Antigravity판 0.1.7</strong> (2026-12-17) 설정·복구 안전성과 오류 안내 보강</summary>
+<summary><strong>Claude Code판 0.2.8 · Codex판 0.2.7 · Antigravity판 0.1.7</strong> (2026-12-17, 병합 뒤 v0.2.8 발행 예정) 설정·복구 안전성과 오류 안내 보강</summary>
 
 - Codex 설정 검사(`check_hook_trust.py`)에서 `hooks.state`가 표 형식이 아닐 때 `UNKNOWN`과 활성 홈 확인 안내를 반환하도록 고쳤습니다.
 - Antigravity 설치기(`install.py`)의 복원 실패 안내에서 폴더 전체 삭제 지시를 백업·관리 파일 확인 안내로 바꾸고, 제거 도중 실패 시 이미 지운 개수와 복구 방법을 보여 줍니다.

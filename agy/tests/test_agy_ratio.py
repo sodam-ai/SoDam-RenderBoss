@@ -576,5 +576,49 @@ class AgyRatioTests(unittest.TestCase):
             )
             self.assertEqual(ok_proc.returncode, 0, ok_proc.stdout + ok_proc.stderr)
 
+    def test_agy_auto_size_and_image_inference_stay_within_7_supported_ratios(self) -> None:
+        plugin_scripts = Path(__file__).resolve().parents[1] / "plugins" / "sodam-renderboss" / "scripts"
+        render_guard_script = plugin_scripts / "render_guard.py"
+        cases = (
+            ("1344x576", (1344, 576), "16:9"),
+            ("1024x1280", (1024, 1280), "3:4"),
+            ("1280x1024", (1280, 1024), "4:3"),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for label, (w, h), expected_ratio in cases:
+                with self.subTest(mode="size", size=label):
+                    proc = subprocess.run(
+                        [
+                            sys.executable, "-B", "-X", "utf8", str(render_guard_script),
+                            "--prepare", "--prompt", "modern pavilion",
+                            "--aspect-ratio", "auto", "--size", label,
+                            "--out-dir", str(root / "out_size"),
+                            "--prefix", f"sz_{label}",
+                        ],
+                        capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                    payload = json.loads(proc.stdout)
+                    self.assertEqual(payload["target_aspect_ratio"], expected_ratio)
+
+                with self.subTest(mode="image", size=label):
+                    img_path = root / f"img_{label}.png"
+                    Image.new("RGB", (w, h), (120, 130, 140)).save(img_path, "PNG")
+                    proc_img = subprocess.run(
+                        [
+                            sys.executable, "-B", "-X", "utf8", str(render_guard_script),
+                            "--prepare", "--image", str(img_path),
+                            "--locked-subject", "building", "--style", "daylight",
+                            "--aspect-ratio", "auto", "--no-preview",
+                            "--out-dir", str(root / "out_img"),
+                            "--prefix", f"im_{label}",
+                        ],
+                        capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(proc_img.returncode, 0, proc_img.stdout + proc_img.stderr)
+                    payload_img = json.loads(proc_img.stdout)
+                    self.assertEqual(payload_img["target_aspect_ratio"], expected_ratio)
+
 if __name__ == "__main__":
     unittest.main()

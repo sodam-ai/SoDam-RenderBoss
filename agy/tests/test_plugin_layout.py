@@ -84,5 +84,15 @@ class PluginLayoutTests(unittest.TestCase):
                 self.assertNotIn(b"\r\n", raw, "CRLF 대신 LF 줄바꿈을 사용해야 합니다.")
 
 
+    def test_agy_readme_html_files_exist_and_show_current_and_planned_versions(self) -> None:
+        for name in ("README.md", "README.en.md", "README.html", "README.en.html"):
+            path = AGY_ROOT / name
+            with self.subTest(file=name):
+                self.assertTrue(path.is_file(), f"AGY 문서가 없습니다: {name}")
+                text = path.read_text(encoding="utf-8")
+                self.assertIn("0.1.7", text)
+                self.assertIn("v0.2.7", text)
+                self.assertIn("v0.2.8", text)
+
 if __name__ == "__main__":
     unittest.main()

@@ -125,7 +125,7 @@ def dimensions(path: Path) -> tuple[int, int]:
 def nearest_ratio(width: int, height: int) -> str:
     if width <= 0 or height <= 0:
         raise ValueError("Image dimensions must be positive")
-    return min(RATIOS, key=lambda ratio: abs(math.log((width / height) / ratio_value(ratio))))
+    return min(AGY_SUPPORTED_RATIOS, key=lambda ratio: abs(math.log((width / height) / ratio_value(ratio))))
 
 
 def ratio_value(ratio: str) -> float:

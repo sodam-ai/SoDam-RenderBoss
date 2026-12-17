@@ -410,6 +410,8 @@ def uninstall(project_dir: Path, dry_run: bool) -> None:
             if path.exists() or path.is_symlink():
                 path.unlink()
                 removed_count += 1
+        current_label = str(target_dir)
+        _cleanup_empty_dirs(target_dir, remove_root=False)
         current_label = MARKER_NAME
         marker_path = target_dir / MARKER_NAME
         if marker_path.exists() or marker_path.is_symlink():

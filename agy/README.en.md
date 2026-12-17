@@ -1,6 +1,14 @@
 # SoDam RenderBoss (Antigravity Edition)
 
-[한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
+[한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
+
+> Status: Current Release **v0.2.7** (Antigravity 0.1.6, 2026-12-17) / Planned release for this change **v0.2.8** (to be published after merge: Antigravity **0.1.7**, as of 2026-12-17).
+
+| Item | Details |
+|---|---|
+| Current Release | `v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)` (2026-12-17) |
+| Planned release for this change | `v0.2.8` (to be published after merge) — Planned Release title: `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)` |
+| AGY manifest version | `0.1.7` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 

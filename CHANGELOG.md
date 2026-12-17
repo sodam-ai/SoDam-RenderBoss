@@ -4,9 +4,9 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
-## Claude Code 0.2.8 (2026-12-17)
+## Claude Code 0.2.8 (2026-12-17, 병합 뒤 v0.2.8 발행 예정)
 
-Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7
+Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7 · 현재 공개 Release: `v0.2.7` (2026-12-17) · 후보 Release 이름: `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)`
 
 - Codex 설정 검사(`check_hook_trust.py`)에서 `hooks.state`가 표 형식이 아닐 때 오류로 멈추지 않고 `UNKNOWN`과 활성 홈 확인 안내를 표시하도록 고쳤습니다.
 - Antigravity 설치기(`install.py`)의 복원 실패 안내에서 폴더 전체 삭제 지시를 백업·관리 파일 확인 안내로 바꾸고, 제거 도중 파일 삭제가 실패하면 이미 지운 파일 수와 복구·재시도 절차를 보여 줍니다.

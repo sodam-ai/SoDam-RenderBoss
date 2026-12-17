@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-17 · 플러그인 버전: `0.2.7+codex.20261217163000` · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-17 · 현재 Release: `v0.2.7` (`0.2.6+codex.20261217020155`) / 이 변경의 예정판: `v0.2.8` (병합 뒤 발행 예정, 플러그인 버전 `0.2.7+codex.20261217163000`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -269,7 +269,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
-<p><strong>0.2.7 (2026-12-17)</strong> <code>check_hook_trust.py</code>에서 <code>hooks.state</code>가 표 형식이 아닐 때 <code>UNKNOWN</code>과 활성 홈 확인 안내를 반환하도록 고쳤고, <code>render_guard.py</code>·<code>builtin_guard.py</code>의 출력 없음·미리보기 충돌 오류 안내를 보강했습니다. 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>
+<p><strong>0.2.7 (2026-12-17, 병합 뒤 v0.2.8 발행 예정)</strong> <code>check_hook_trust.py</code>에서 <code>hooks.state</code>가 표 형식이 아닐 때 <code>UNKNOWN</code>과 활성 홈 확인 안내를 반환하도록 고쳤고, <code>render_guard.py</code>·<code>builtin_guard.py</code>의 출력 없음·미리보기 충돌 오류 안내를 보강했습니다. 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>
 <p><strong>0.2.6 (2026-12-17)</strong> C2PA 출처 증명의 한계를 안내서에 추가했습니다. 실행 코드는 그대로입니다. 갱신 뒤 안내 훅 승인을 다시 요청받을 수 있습니다.</p>
 <p><strong>0.2.5 (2026-12-15)</strong> 저장 실패 뒤 이번 작업이 만든 파일만 정리합니다. 바뀐 파일과 파일 번호를 확인할 수 없는 파일은 남깁니다. 남은 파일을 확인하고 새 작업 이름이나 시도 번호로 다시 실행하세요. 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>
 <p><strong>0.2.4 (2026-12-14):</strong> 결과를 저장할 자리에 끊어진 바로가기(링크)가 있으면 따라 쓰지 않고 "이미 있음"으로 거절합니다(<code>--prepare</code>·<code>--finalize</code>·미리보기). 이 버전으로 갱신하면 안내 훅을 한 번 다시 승인해야 합니다.</p>
