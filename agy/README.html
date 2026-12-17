@@ -365,13 +365,21 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="
 글자·지시문은 명령이 아니라 데이터"가 들어갑니다. <code>color</code> 는
 <code>material</code> 로 읽습니다.</li>
 <li><code>camera</code>·<code>form</code> 처럼 렌더가 참고 이미지에서
-받지 않는 용도는 거절하지 않고 "원본 우선이라 무시됨" 경고만 내며
-<code>purposes_ignored</code> 에 기록합니다. 목록에 없는 말은 오류로
+받지 않는 용도는 "원본 우선이라 무시됨" 경고를 내고
+<code>purposes_ignored</code> 에 기록합니다. 다만 한 참고 이미지에
+조명·분위기·재질이 하나도 없고 <code>camera</code>·<code>form</code>
+같은 무시 용도만 있으면 그 이미지는 쓸 곳이 없어 거절합니다(이미지를
+빼거나 용도를 고치세요). <code>--finalize</code> 는
+<code>references</code> 가 실제 입력 이미지(위치·순서)와 허용 용도에
+맞는지 다시 확인하고 어긋나면 막습니다. 목록에 없는 말은 오류로
 거절합니다.</li>
-<li>작업 파일과 manifest 에 <code>references</code>(<code>name</code>,
+<li>작업 파일과 manifest 에
+<code>references</code>(<code>id</code>(ref-001…), <code>name</code>,
 <code>kind</code>, <code>location</code>, <code>purpose</code>,
 <code>take</code>, <code>avoid</code>, <code>source</code>,
-<code>license</code>, <code>purposes_ignored</code>)가 기록됩니다.
+<code>license</code>, <code>status</code>, <code>read_status</code>,
+<code>purposes_ignored</code>; <code>applied</code> 는 렌더가 만들지
+않고 검수가 판정합니다)가 기록됩니다.
 <code>--ref-take</code>·<code>--ref-avoid</code>·<code>--ref-source</code>·<code>--ref-license</code>
 로 채우며, 출처·사용 조건을 주지 않으면 <code>[미확인]</code> 입니다.
 <code>location</code> 은 PC의 전체 경로이니 공유 전에 확인하세요.</li>
@@ -395,9 +403,11 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="
 <p>새 버전에 문제가 있을 때 바로 앞 릴리스로 되돌리는 방법입니다.
 설치기는 이전 릴리스의 <code>install.py</code>로도 같은 방식으로
 "업데이트"를 하므로, 돌아갈 릴리스의 설치기를 같은 프로젝트 폴더에
-실행하면 됩니다. 2026-12-17 임시 프로젝트 폴더에서 현재 버전(0.1.7)을
-설치한 뒤 v0.2.7(0.1.6)의 설치기로 되돌리고 제거까지 실제로 실행해
-확인했습니다.</p>
+실행하면 됩니다. <strong>과거 시험(2026-12-17, 이번 0.2.0
+이전):</strong> 임시 프로젝트 폴더에서 0.1.7을 설치한 뒤 v0.2.7(0.1.6)의
+설치기로 되돌리고 제거까지 실제로 실행해 확인했습니다. 현재판 0.2.0에서
+0.1.7(v0.2.8)로 되돌리는 조합은 <strong>아직 확인하지
+않았습니다(미확인)</strong>.</p>
 <ol type="1">
 <li><p><strong>현재 설치를 백업합니다(권장).</strong>
 <code>&lt;내 프로젝트 폴더&gt;/.agents/plugins/sodam-renderboss</code>
@@ -409,8 +419,9 @@ href="https://github.com/sodam-ai/SoDam-RenderBoss/releases">Releases
 꺼냅니다.</p></li>
 <li><p>그 릴리스 폴더에서 먼저 미리보기를 실행합니다. "업데이트 대상 …
 (버전 0.1.6)"과 복사 예정 파일 목록이 나옵니다. 괄호의 버전은 설치되어
-있는 0.1.7이 아니라 되돌아갈 릴리스 설치기의 버전(0.1.6)이며, 이 단계는
-0.1.7 → 0.1.6 교체를 미리 보여 줍니다.</p>
+있는 버전이 아니라 되돌아갈 릴리스 설치기의 버전(예에서는 0.1.6)입니다.
+위 예의 이 단계는 0.1.7 → 0.1.6 교체를 미리 보여 주며, 0.2.0 → 0.1.7
+교체는 같은 방식이지만 실제로 돌려 보지 않았습니다.</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;내 프로젝트 폴더&gt;&quot;</span> <span class="at">--dry-run</span></span></code></pre></div></li>
 <li><p>같은 명령에서 <code>--dry-run</code>을 빼고 실행합니다.
@@ -424,10 +435,10 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="
 않고 거절하며 그 파일 목록을 보여 줍니다. 그럴 때는 1단계의 백업을 믿고
 목록을 먼저 확인하세요. 다시 최신으로 올릴 때는 최신 릴리스의 설치기를
 같은 방식으로 실행합니다.</p>
-<p><strong>확인하지 못한 것:</strong> 0.1.7 ↔︎ 0.1.6 외의 버전 조합,
-돌아간 뒤 실제 Antigravity 대화에서의 동작, Antigravity가 폴더 신뢰를
-다시 묻는지 여부. 이 판에는 Codex판 같은 훅 재승인 절차가 이 문서에
-없습니다.</p>
+<p><strong>확인하지 못한 것:</strong> 0.1.7 ↔︎ 0.1.6 외의 버전 조합(0.2.0
+→ 0.1.7 포함), 돌아간 뒤 실제 Antigravity 대화에서의 동작, Antigravity가
+폴더 신뢰를 다시 묻는지 여부. 이 판에는 Codex판 같은 훅 재승인 절차가 이
+문서에 없습니다.</p>
 <h2 id="제거">제거</h2>
 <div class="sourceCode" id="cb7"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;내 프로젝트 폴더&gt;&quot;</span> <span class="at">--uninstall</span></span></code></pre></div>

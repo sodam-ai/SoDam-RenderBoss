@@ -51,9 +51,13 @@ class ReferenceRoleTests(unittest.TestCase):
                             "--ref-take", "warm evening light", "--ref-take", "brick texture", "--ref-avoid", "x", "--ref-avoid", "its shape")
         self.assertEqual(done.returncode, 0, done.stderr)
         first, second = self.job()["references"]
-        self.assertEqual(first, {"name": "ref_a.png", "kind": "image", "location": str((self.root / "ref_a.png").resolve()),
+        self.assertEqual(first, {"id": "ref-001", "name": "ref_a.png", "kind": "image",
+                                 "location": str((self.root / "ref_a.png").resolve()),
                                  "purpose": ["lighting"], "take": "warm evening light", "avoid": "x",
-                                 "source": "[미확인]", "license": "[미확인]", "purposes_ignored": []})
+                                 "source": "[미확인]", "license": "[미확인]", "purposes_ignored": [],
+                                 "status": "active", "read_status": "read"})
+        self.assertEqual(second["id"], "ref-002")
+        self.assertNotIn("applied", first)
         self.assertEqual(second["purpose"], ["material", "mood"])
         text = self.prompt()
         self.assertNotIn(OLD_SENTENCE, text)
@@ -74,14 +78,21 @@ class ReferenceRoleTests(unittest.TestCase):
         self.assertEqual(self.job()["references"][0]["purpose"], ["material"])
 
     def test_camera_and_form_warn_and_are_recorded_as_ignored(self) -> None:
-        done = self.prepare(["source.png", "ref_a.png", "ref_b.png"], "--ref-role", "lighting,camera,form", "--ref-role", "camera")
+        done = self.prepare(["source.png", "ref_a.png", "ref_b.png"], "--ref-role", "lighting,camera,form", "--ref-role", "mood,camera")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("warning: reference image 2", done.stderr)
         self.assertIn("warning: reference image 3", done.stderr)
         first, second = self.job()["references"]
         self.assertEqual((first["purpose"], first["purposes_ignored"]), (["lighting"], ["camera", "form"]))
-        self.assertEqual((second["purpose"], second["purposes_ignored"]), ([], ["camera"]))
-        self.assertIn("image 3 = not used", self.prompt())
+        self.assertEqual((second["purpose"], second["purposes_ignored"]), (["mood"], ["camera"]))
+
+    def test_reference_with_only_ignored_purposes_is_refused(self) -> None:
+        for role in ("camera", "form", "camera,form"):
+            with self.subTest(role=role):
+                done = self.prepare(["source.png", "ref_a.png"], "--ref-role", role,
+                                    "--ref-take", "use the camera composition of the reference", prefix="o" + role[:3])
+                self.assertEqual(done.returncode, 2, done.stdout)
+                self.assertIn("no usable purpose", done.stderr)
 
     def test_wrong_counts_are_refused(self) -> None:
         cases = (
@@ -132,6 +143,41 @@ class ReferenceRoleTests(unittest.TestCase):
         self.assertEqual(done.returncode, 2, done.stdout)
         self.assertIn("references", done.stderr + done.stdout)
         self.assertFalse((self.root / "out" / "t_attempt1_manifest.json").exists())
+
+    def tamper(self, change, prefix: str = "t") -> subprocess.CompletedProcess:
+        self.assertEqual(self.prepare(["source.png", "ref_a.png", "ref_b.png"], "--ref-role", "mood", "--ref-role", "material",
+                                      prefix=prefix).returncode, 0)
+        path = self.root / "out" / f"{prefix}_attempt1_job.json"
+        job = self.job(prefix)
+        change(job)
+        path.write_text(json.dumps(job), encoding="utf-8")
+        return run("--finalize", "--job", str(path), "--output", str(self.root / "ref_b.png"), "--no-preview")
+
+    def test_finalize_refuses_references_that_do_not_match_the_inputs(self) -> None:
+        cases = {
+            "unknown purpose and number": lambda job: job["references"][0].update(purpose=["camera", 42]),
+            "purpose not in the allowed list": lambda job: job["references"][0].update(purpose=["camera"]),
+            "empty purpose": lambda job: job["references"][0].update(purpose=[]),
+            "other location": lambda job: job["references"][0].update(location=str(self.root / "ref_b.png")),
+            "order swapped": lambda job: job["references"].reverse(),
+            "missing record": lambda job: job["references"].pop(),
+            "text field type": lambda job: job["references"][1].update(take=5),
+            "bad ignored list": lambda job: job["references"][1].update(purposes_ignored=["mood"]),
+            "wrong id": lambda job: job["references"][1].update(id="ref-009"),
+            "status": lambda job: job["references"][1].update(status="excluded"),
+        }
+        for number, (name, change) in enumerate(cases.items()):
+            with self.subTest(case=name):
+                prefix = f"c{number}"
+                done = self.tamper(change, prefix)
+                self.assertEqual(done.returncode, 2, done.stdout)
+                self.assertFalse((self.root / "out" / f"{prefix}_attempt1_manifest.json").exists())
+
+    def test_finalize_accepts_the_untouched_references(self) -> None:
+        done = self.tamper(lambda job: None)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        manifest = json.loads((self.root / "out" / "t_attempt1_manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual([item["id"] for item in manifest["references"]], ["ref-001", "ref-002"])
 
 
 if __name__ == "__main__":

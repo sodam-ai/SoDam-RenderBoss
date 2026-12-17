@@ -201,10 +201,7 @@ def finalize(args: argparse.Namespace) -> dict:
         raise ValueError("Job file has an invalid requested resolution")
     if not isinstance(job["prompt_file"], str):
         raise TypeError("Job file prompt path must be a string")
-    if "references" in job and not (isinstance(job["references"], list) and all(
-            isinstance(item, dict) and isinstance(item.get("location"), str) and isinstance(item.get("purpose"), list)
-            for item in job["references"])):
-        raise ValueError("Job file references must be a list of objects with location and purpose")
+    builtin_guard.validate_references(job)
     requested_size = job.get("requested_size")
     if requested_size is not None and (
         not isinstance(requested_size, list) or len(requested_size) != 2 or

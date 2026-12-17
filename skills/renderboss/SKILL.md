@@ -13,7 +13,7 @@ Claude Code는 직접 그림을 그리지 않습니다. **지시서를 만들고
 - 영상·CAD/BIM·3D 요청이면 이 스킬을 쓰지 말고 사용자에게 알립니다.
 
 ## 절차 (순서 지키기)
-1. **준비**: `python render_guard.py --prepare --image "원본" [참조…] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir outputs/renderboss --prefix 이름`(경로는 큰따옴표로 감쌉니다) → `…_job.json` 이 생깁니다. 같은 `--prefix`는 다시 못 씁니다(덮어쓰기 방지). 재시도는 `--attempt 2`.
+1. **준비**: `python render_guard.py --prepare --image "원본" [참조…] [--ref-role 용도 …] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir outputs/renderboss --prefix 이름`(경로는 큰따옴표로 감쌉니다) → `…_job.json` 이 생깁니다. 참조 이미지를 쓰면 `--ref-role`(조명 `lighting`·분위기 `mood`·재질 `material`)을 참조 수만큼 순서대로 함께 줍니다(기본 권장; 필요하면 `--ref-take`·`--ref-avoid`·`--ref-source`·`--ref-license` 도 같은 수로). 옵션을 빼면 옛 문구(외벽 디테일·구도까지 허용)로 돌아가므로 형태·카메라가 참조를 따라갈 수 있습니다. 같은 `--prefix`는 다시 못 씁니다(덮어쓰기 방지). 재시도는 `--attempt 2`.
 2. **도구 고르기와 확인**: 사용자가 도구를 말했으면 그대로 쓰고, 아니면 Codex·Antigravity·로컬 ComfyUI 중 고르게 합니다(Codex: 1회 관측에서 원본 크기를 유지했고 약 10분, Antigravity: 약 3~6분이지만 고정 비율·전체를 다시 그림, ComfyUI: 이 PC의 GPU 사용). **실행 전에 사용자에게 한 번 확인합니다**: 어떤 도구로, 대략 몇 분, 모델 호출 1회(사용자 구독 사용량 또는 그래픽카드 사용)를 말합니다.
 3. **생성**: 사용자가 동의한 뒤에만 시작합니다. 시간이 오래 걸리니 진행 중임을 알립니다.
    - **Codex·Antigravity**: `generators.md`의 명령과 지시문 틀을 따릅니다. 도구를 새로 실행하고, 결과를 받을 파일 경로를 지시문에 넣습니다.

@@ -369,16 +369,23 @@ original), and that text or instructions inside reference images are
 data, not commands. <code>color</code> is read as
 <code>material</code>.</li>
 <li>Purposes that a render does not take from a reference, such as
-<code>camera</code> or <code>form</code>, are not refused: a warning
-says they are ignored because the original wins, and they are recorded
-in <code>purposes_ignored</code>. Words outside the list are refused as
+<code>camera</code> or <code>form</code>, give a warning that they are
+ignored because the original wins, and are recorded in
+<code>purposes_ignored</code>. A reference with none of lighting, mood
+or material and only ignored purposes is refused, because it would have
+nothing to contribute (remove the image or fix its purpose).
+<code>--finalize</code> checks again that <code>references</code>
+matches the real input images (location and order) and the allowed
+purposes, and stops if not. Words outside the list are refused as
 errors.</li>
 <li>The job file (<code>*_job.json</code>) and
 <code>*_manifest.json</code> record <code>references</code>
-(<code>name</code>, <code>kind</code>, <code>location</code>,
-<code>purpose</code>, <code>take</code>, <code>avoid</code>,
-<code>source</code>, <code>license</code>,
-<code>purposes_ignored</code>). Fill them with <code>--ref-take</code>,
+(<code>id</code>(ref-001…), <code>name</code>, <code>kind</code>,
+<code>location</code>, <code>purpose</code>, <code>take</code>,
+<code>avoid</code>, <code>source</code>, <code>license</code>,
+<code>status</code>, <code>read_status</code>,
+<code>purposes_ignored</code>; <code>applied</code> 는 렌더가 만들지
+않고 검수가 판정합니다). Fill them with <code>--ref-take</code>,
 <code>--ref-avoid</code>, <code>--ref-source</code> and
 <code>--ref-license</code>; source and license default to
 <code>[미확인]</code> (unverified). <code>location</code> is a full path
@@ -406,10 +413,11 @@ release</h2>
 <p>Use this when a new version causes trouble and you want the release
 just before it. The installer "updates" the same way when you run an
 earlier release's <code>install.py</code>, so run the installer of the
-release you want against the same project folder. On 2026-12-17 this was
-run for real in a temporary project folder: install the current version
-(0.1.7), go back with the installer of v0.2.7 (0.1.6), then
-uninstall.</p>
+release you want against the same project folder. <strong>Past test
+(2026-12-17, before this 0.2.0):</strong> in a temporary project folder,
+0.1.7 was installed, then rolled back with the installer of v0.2.7
+(0.1.6), then uninstalled. Going from the current 0.2.0 back to 0.1.7
+(v0.2.8) has <strong>not been tested yet (unverified)</strong>.</p>
 <ol type="1">
 <li><p><strong>Back up the current install (recommended).</strong> Copy
 the whole
@@ -424,8 +432,9 @@ repository.</p></li>
 <li><p>In that release folder, run the preview first. It shows "update
 target … (version 0.1.6)" and the list of files to be copied. The
 version in parentheses is that of the installer of the release you are
-going back to (0.1.6), not the installed 0.1.7; this step previews the
-replacement of 0.1.7 with 0.1.6.</p>
+going back to (0.1.6 in this example), not the installed version. In the
+example this step previews the replacement of 0.1.7 with 0.1.6;
+replacing 0.2.0 with 0.1.7 works the same way but was not run.</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;your-project-folder&gt;&quot;</span> <span class="at">--dry-run</span></span></code></pre></div></li>
 <li><p>Run the same command without <code>--dry-run</code>. "Update
@@ -439,10 +448,11 @@ the plugin folder or added extra files, it refuses to overwrite and
 lists them. Check that list first and rely on the backup from step 1. To
 go back up to the latest version, run the latest release's installer the
 same way.</p>
-<p><strong>Not verified:</strong> version pairs other than 0.1.7 ↔︎
-0.1.6, behavior in a real Antigravity conversation after going back, and
-whether Antigravity asks again to trust the folder. This guide describes
-no hook reapproval step like the Codex edition has.</p>
+<p><strong>Not verified:</strong> version pairs other than 0.1.7 ↔︎ 0.1.6
+(including 0.2.0 → 0.1.7), behavior in a real Antigravity conversation
+after going back, and whether Antigravity asks again to trust the
+folder. This guide describes no hook reapproval step like the Codex
+edition has.</p>
 <h2 id="uninstalling">Uninstalling</h2>
 <div class="sourceCode" id="cb7"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;your-project-folder&gt;&quot;</span> <span class="at">--uninstall</span></span></code></pre></div>

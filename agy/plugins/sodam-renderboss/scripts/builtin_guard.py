@@ -204,7 +204,14 @@ def build_references(args: argparse.Namespace) -> list[dict]:
                 raise ValueError(f"--ref-role must be one of {', '.join(REFERENCE_ROLES)} "
                                  f"(color is read as material; {', '.join(IGNORED_PURPOSES)} are ignored); got {word!r}")
 
+        if not purposes:
+            # Simplest safe choice: a reference with nothing usable would still be attached as an input image (and
+            # its take/avoid text would contradict "not used"), so refuse it instead of dropping it silently.
+            raise ValueError(f"reference image {index + 2} ({path.name}) has no usable purpose "
+                             f"({', '.join(REFERENCE_ROLES)}); {', '.join(ignored)} is decided by image 1. "
+                             "Remove that image or give it lighting, mood or material")
         records.append({
+            "id": f"ref-{index + 1:03d}",
             "name": path.name,
             "kind": "image",
             "location": str(path.resolve()),
@@ -214,8 +221,42 @@ def build_references(args: argparse.Namespace) -> list[dict]:
             "source": pick(extras, "source", UNCONFIRMED, index),
             "license": pick(extras, "license", UNCONFIRMED, index),
             "purposes_ignored": ignored,
+            "status": "active",
+            "read_status": "read",  # the file was opened and checked when the job was prepared
+            # no "applied" here: the render step never judges whether a reference was applied (the reviewer does)
         })
     return records
+
+
+def validate_references(job: dict) -> None:
+    """Refuse a job file whose references[] does not match its real input images (checked again at --finalize).
+
+    The render step writes id, status and read_status. It never writes `applied`: whether a reference was applied is
+    judged afterwards by the reviewer (or the turnkey review table), not by this script.
+    """
+    if "references" not in job:
+        return
+    records, images = job["references"], job["images"]
+    if not isinstance(records, list) or not all(isinstance(item, dict) for item in records):
+        raise ValueError("Job file references must be a list of objects")
+    if len(records) != len(images) - 1:
+        raise ValueError(f"Job file references ({len(records)}) must match the reference images ({max(len(images) - 1, 0)})")
+    for index, (item, path) in enumerate(zip(records, images[1:]), 1):
+        label = f"Job file reference {index}"
+        for field in ("id", "name", "kind", "location", "take", "avoid", "source", "license", "status", "read_status"):
+            if not isinstance(item.get(field), str):
+                raise TypeError(f"{label}: {field} must be a string")
+        if Path(item["location"]).resolve() != Path(path).resolve():
+            raise ValueError(f"{label}: location does not match the input image {path}")
+        if item["id"] != f"ref-{index:03d}":
+            raise ValueError(f"{label}: id must be ref-{index:03d}")
+        if item["kind"] != "image" or item["status"] != "active" or item["read_status"] not in ("read", "partial", "unreadable"):
+            raise ValueError(f"{label}: kind, status or read_status has an invalid value")
+        for field, allowed, required in (("purpose", REFERENCE_ROLES, True), ("purposes_ignored", IGNORED_PURPOSES, False)):
+            words = item.get(field)
+            if not (isinstance(words, list) and all(isinstance(word, str) and word in allowed for word in words)
+                    and (words or not required)):
+                raise ValueError(f"{label}: {field} must be a list of {', '.join(allowed)}")
 
 
 def reference_warnings(records: list[dict]) -> list[str]:
