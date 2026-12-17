@@ -4,6 +4,16 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.2.8 (2026-12-17)
+
+Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7
+
+- Fixed `check_hook_trust.py` so a non-table `hooks.state` entry returns `UNKNOWN` with active Codex home guidance instead of crashing with `AttributeError`.
+- Updated `agy/install.py` so a failed update rollback advises backing up and checking managed files instead of deleting the whole folder, and a midway uninstall failure reports how many managed files were removed and how to recover.
+- Updated the Antigravity edition `builtin_guard.py` so requesting unsupported `--aspect-ratio` values (`21:9`, `4:5`, `5:4`) is rejected with the 7 supported ratios and the closest supported match (`16:9`, `3:4`, `4:3`).
+- Added clearer next-step hints across `render_guard.py`, `builtin_guard.py`, `comfy_connector.py`, and `agy_ratio.py` for missing `--output` files, preview name collisions, HTTP/size errors, and `.pad.json` re-pairing.
+- Codex plugin scripts changed, so you need to approve the hint hook once more after updating.
+
 ## Claude Code 0.2.7 (2026-12-17)
 
 Codex `0.2.6+codex.20261217020155` · Antigravity 0.1.6

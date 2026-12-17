@@ -669,5 +669,49 @@ class CliTests(unittest.TestCase):
                 self.assertNotIn("Traceback", done.stderr)
 
 
+    def test_http_error_and_oversized_response_give_actionable_guidance(self) -> None:
+        import io as _io
+        import urllib.error as _urlerr
+        from unittest import mock as _mock
+
+        client = cc.ComfyClient("http://127.0.0.1:8188")
+        err = _urlerr.HTTPError(
+            "http://127.0.0.1:8188/prompt",
+            500,
+            "Internal Server Error",
+            hdrs={},
+            fp=_io.BytesIO(b'{"error": "bad workflow"}'),
+        )
+        with (
+            _mock.patch.object(client.opener, "open", side_effect=err),
+            self.assertRaises(cc.ConnectorError) as caught_http,
+        ):
+            client._call("POST", "/prompt", body=b"{}")
+        http_msg = str(caught_http.exception)
+        self.assertIn("HTTP 500", http_msg)
+        self.assertIn("request settings", http_msg)
+        self.assertIn("server logs", http_msg)
+        self.assertNotIn("Start ComfyUI", http_msg)
+
+        class _BigResponse:
+            def read(self, n: int = -1) -> bytes:
+                return b"x" * (n if n > 0 else 100)
+
+            def __enter__(self) -> object:
+                return self
+
+            def __exit__(self, *args: object) -> None:
+                return None
+
+        with (
+            _mock.patch.object(client.opener, "open", return_value=_BigResponse()),
+            self.assertRaises(cc.ConnectorError) as caught_big,
+        ):
+            client._call("GET", "/view", limit=16)
+        big_msg = str(caught_big.exception)
+        self.assertIn("16 bytes", big_msg)
+        self.assertIn("job size", big_msg)
+        self.assertIn("output", big_msg)
+
 if __name__ == "__main__":
     unittest.main()

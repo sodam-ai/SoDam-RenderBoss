@@ -321,7 +321,10 @@ def verify(args: argparse.Namespace) -> dict:
     if job["requested_resolution"] not in ("native", "1K", "2K"):
         raise ValueError("Job file has an invalid requested resolution")
     if not args.output.is_file():
-        raise ValueError(f"Output image does not exist: {args.output}")
+        raise ValueError(
+            f"Output image does not exist: {args.output}; "
+            "pass the actual saved image file with --output"
+        )
     width, height = dimensions(args.output)
     target = job["target_aspect_ratio"]
     ratio_ok = abs(math.log((width / height) / expected_ratio(job))) <= 0.03

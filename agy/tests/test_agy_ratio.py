@@ -485,5 +485,96 @@ class AgyRatioTests(unittest.TestCase):
                 self.assertEqual(result.failures, [])
 
 
+    def test_unpad_missing_corrupt_and_mismatched_pad_info_guides_re_pairing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result_path = root / "result.png"
+            out_path = root / "out.png"
+            make_building_image(300, 200).save(result_path, "PNG")
+
+            # (1) .pad.json 없음
+            code_miss, _, err_miss = run_ratio(
+                "unpad", "--result", str(result_path),
+                "--pad-info", str(root / "missing.pad.json"),
+                "--out", str(out_path),
+            )
+            self.assertEqual(code_miss, 2)
+            self.assertIn(".pad.json", err_miss)
+            self.assertIn("짝지어", err_miss)
+
+            # (2) 손상된 JSON / 잘못된 형식
+            for name, content in (
+                ("corrupt.pad.json", "{not json"),
+                ("array.pad.json", "[1, 2, 3]"),
+                ("badfields.pad.json", json.dumps({"padded": [300], "box": [0, 0, 1, 1], "original": [1, 1]})),
+            ):
+                with self.subTest(case=name):
+                    info_path = root / name
+                    info_path.write_text(content, encoding="utf-8")
+                    code_bad, _, err_bad = run_ratio(
+                        "unpad", "--result", str(result_path),
+                        "--pad-info", str(info_path),
+                        "--out", str(out_path),
+                    )
+                    self.assertEqual(code_bad, 2)
+                    self.assertIn(".pad.json", err_bad)
+                    self.assertIn("짝지어", err_bad)
+
+            # (3) 다른 작업의 .pad.json과 잘못된 짝
+            orig_other = root / "other.png"
+            padded_other = root / "other_pad.png"
+            make_building_image(200, 200).save(orig_other, "PNG")
+            self.assertEqual(run_ratio("pad", "--image", str(orig_other), "--out", str(padded_other))[0], 0)
+            code_pair, _, err_pair = run_ratio(
+                "unpad", "--result", str(result_path),
+                "--pad-info", str(padded_other.with_suffix(".pad.json")),
+                "--out", str(out_path),
+            )
+            self.assertEqual(code_pair, 3)
+            self.assertIn(".pad.json", err_pair)
+            self.assertIn("짝지어", err_pair)
+            self.assertFalse(out_path.exists())
+
+    def test_agy_prepare_rejects_unsupported_ratios_with_closest_supported_hint(self) -> None:
+        plugin_scripts = Path(__file__).resolve().parents[1] / "plugins" / "sodam-renderboss" / "scripts"
+        render_guard_script = plugin_scripts / "render_guard.py"
+        builtin_guard_script = plugin_scripts / "builtin_guard.py"
+        expected = (
+            ("21:9", "16:9"),
+            ("4:5", "3:4"),
+            ("5:4", "4:3"),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for script in (render_guard_script, builtin_guard_script):
+                for ratio, closest in expected:
+                    with self.subTest(script=script.name, ratio=ratio):
+                        proc = subprocess.run(
+                            [
+                                sys.executable, "-B", "-X", "utf8", str(script),
+                                "--prepare", "--prompt", "modern pavilion",
+                                "--aspect-ratio", ratio,
+                                "--out-dir", str(root / "out"),
+                                "--prefix", f"t_{script.stem}_{ratio.replace(':', 'x')}",
+                            ],
+                            capture_output=True, text=True, check=False,
+                        )
+                        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                        self.assertIn("7", proc.stderr)
+                        self.assertIn(closest, proc.stderr)
+
+            # Supported 7 ratios still succeed
+            ok_proc = subprocess.run(
+                [
+                    sys.executable, "-B", "-X", "utf8", str(render_guard_script),
+                    "--prepare", "--prompt", "modern pavilion",
+                    "--aspect-ratio", "9:16",
+                    "--out-dir", str(root / "out"),
+                    "--prefix", "t_ok_9x16",
+                ],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(ok_proc.returncode, 0, ok_proc.stdout + ok_proc.stderr)
+
 if __name__ == "__main__":
     unittest.main()

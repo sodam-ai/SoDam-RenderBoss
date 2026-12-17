@@ -803,5 +803,56 @@ class EnsurePillowTests(unittest.TestCase):
         pip.assert_not_called()
 
 
+
+class ErrorGuidanceTests(unittest.TestCase):
+    def test_missing_output_and_preview_collision_guidance(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            src = root / "input.png"
+            Image.new("RGB", (160, 90), (120, 140, 160)).save(src, "PNG")
+            prep = subprocess.run(
+                [sys.executable, "-B", "-X", "utf8", str(RENDER_GUARD),
+                 "--prepare", "--out-dir", str(root / "out"), "--prompt", "test render",
+                 "--locked-subject", "building", "--image", str(src), "--no-install"],
+                capture_output=True, text=True, check=True,
+            )
+            job_path = Path(json.loads(prep.stdout)["job_file"])
+            missing = root / "does_not_exist.png"
+
+            fin_missing = subprocess.run(
+                [sys.executable, "-B", "-X", "utf8", str(RENDER_GUARD),
+                 "--finalize", "--job", str(job_path), "--output", str(missing)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(fin_missing.returncode, 2)
+            fin_err_line = fin_missing.stderr.strip().splitlines()[-1]
+            self.assertIn("--output", fin_err_line)
+
+            ver_missing = subprocess.run(
+                [sys.executable, "-B", "-X", "utf8", str(BUILTIN_GUARD),
+                 "--verify", "--job", str(job_path), "--output", str(missing)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(ver_missing.returncode, 2)
+            ver_err_line = ver_missing.stderr.strip().splitlines()[-1]
+            self.assertIn("--output", ver_err_line)
+
+            generated = root / "raw.png"
+            Image.new("RGB", (160, 90), (100, 120, 140)).save(generated, "PNG")
+            dest = job_path.with_name(job_path.stem.removesuffix("_job") + "_gpt.png")
+            preview = dest.parent / "_previews" / f"{dest.stem}_preview.jpg"
+            preview.parent.mkdir(parents=True, exist_ok=True)
+            preview.write_bytes(b"existing")
+
+            fin_preview = subprocess.run(
+                [sys.executable, "-B", "-X", "utf8", str(RENDER_GUARD),
+                 "--finalize", "--job", str(job_path), "--output", str(generated)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(fin_preview.returncode, 2)
+            prev_err_line = fin_preview.stderr.strip().splitlines()[-1]
+            self.assertIn("--attempt", prev_err_line)
+            self.assertIn("output name", prev_err_line)
+
 if __name__ == "__main__":
     unittest.main()

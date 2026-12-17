@@ -212,7 +212,10 @@ def finalize(args: argparse.Namespace) -> dict:
             raise ValueError(f"Input image does not exist: {source}")
         builtin_guard.dimensions(source)
     if not args.output.is_file():
-        raise ValueError(f"Generated image output does not exist: {args.output}")
+        raise ValueError(
+            f"Generated image output does not exist: {args.output}; "
+            "pass the actual saved image file with --output"
+        )
     destination = args.job.with_name(args.job.stem.removesuffix("_job") + "_gpt.png")
     manifest_path = args.job.with_name(args.job.stem.removesuffix("_job") + "_manifest.json")
     if destination.exists() or manifest_path.exists():
@@ -220,7 +223,10 @@ def finalize(args: argparse.Namespace) -> dict:
     preview_target = (destination.parent / "_previews" /
                       f"{destination.stem}_preview.jpg")
     if not args.no_preview and preview_target.exists():
-        raise ValueError(f"Preview already exists: {preview_target}")
+        raise ValueError(
+            f"Preview already exists: {preview_target}; "
+            "use a new --attempt or choose a new output name"
+        )
     with Image.open(args.output) as file:
         generated = ImageOps.exif_transpose(file).convert("RGBA")
     raw_size = generated.size

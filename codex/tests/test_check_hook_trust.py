@@ -192,6 +192,25 @@ class MainTests(unittest.TestCase):
             self.assertEqual(before, sorted(str(item) for item in home.rglob("*")))
 
 
+    def test_non_table_hooks_or_state_reports_unknown_with_home_guidance(self) -> None:
+        cases = (
+            'hooks = "not-a-table"\n',
+            '[hooks]\nstate = "not-a-table"\n',
+            '[hooks]\nstate = ["a", "b"]\n',
+            '[hooks]\nstate = 123\n',
+        )
+        for toml_text in cases:
+            with self.subTest(toml_text=toml_text), tempfile.TemporaryDirectory() as folder:
+                home = Path(folder)
+                (home / "config.toml").write_text(toml_text, encoding="utf-8")
+                code, text = run_main(home)
+                self.assertEqual(code, 2, text)
+                self.assertIn("UNKNOWN", text)
+                self.assertIn("--codex-home", text)
+                self.assertNotIn("TRUSTED", text)
+                parsed = trust.tomllib.loads(toml_text)
+                self.assertEqual(trust.hook_entries(parsed, PLUGIN_ID), {})
+
 class OldPythonTests(unittest.TestCase):
     def test_without_tomllib_it_reports_unknown_and_never_trusted(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

@@ -104,7 +104,7 @@ class InstallerTests(unittest.TestCase):
 
             marker = json.loads(marker_path.read_text(encoding="utf-8"))
             self.assertEqual(marker["installer"], "sodam-renderboss-agy")
-            self.assertEqual(marker["version"], "0.1.6")
+            self.assertEqual(marker["version"], "0.1.7")
             self.assertIn("plugin.json", marker["files"])
             self.assertIn("assets/logo.svg", marker["files"])
             self.assertIn("scripts/agy_ratio.py", marker["files"])
@@ -551,6 +551,71 @@ class InstallerTests(unittest.TestCase):
                 self.assertEqual((bool(result.skipped), bool(result.errors)), (False, True))
                 self.assertEqual(result.failures, [])
 
+
+    def test_update_restore_failure_advises_backup_and_marker_not_blind_delete(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            self.assertEqual(run_installer("--project", str(project))[0], 0)
+
+            real_copy2 = shutil.copy2
+            calls = 0
+
+            def fail_on_third(src: Path, dst: Path, *args: object, **kwargs: object) -> object:
+                nonlocal calls
+                calls += 1
+                if calls == 3:
+                    raise OSError("copy blocked")
+                return real_copy2(src, dst, *args, **kwargs)
+
+            err_buf = io.StringIO()
+            with (
+                mock.patch.object(install_mod.shutil, "copy2", side_effect=fail_on_third),
+                mock.patch.object(Path, "write_bytes", side_effect=PermissionError("restore blocked")),
+                contextlib.redirect_stderr(err_buf),
+            ):
+                code = install_mod.main(["--project", str(project)])
+            stderr = err_buf.getvalue()
+            self.assertEqual(code, 2)
+            self.assertIn("백업", stderr)
+            self.assertIn(".renderboss-install.json", stderr)
+            self.assertNotIn("직접 삭제", stderr)
+
+    def test_uninstall_midway_failure_reports_removed_count_and_recovery_steps(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            target = project / ".agents" / "plugins" / "sodam-renderboss"
+            marker_path = target / ".renderboss-install.json"
+            self.assertEqual(run_installer("--project", str(project))[0], 0)
+            total_managed = len(json.loads(marker_path.read_text(encoding="utf-8"))["files"])
+            self.assertGreaterEqual(total_managed, 3)
+
+            real_unlink = Path.unlink
+            unlinked = 0
+
+            def fail_on_third_unlink(path_self: Path, *args: object, **kwargs: object) -> None:
+                nonlocal unlinked
+                if target in path_self.parents and path_self.name != ".renderboss-install.json":
+                    unlinked += 1
+                    if unlinked == 3:
+                        raise PermissionError("file locked during uninstall")
+                real_unlink(path_self, *args, **kwargs)
+
+            err_buf = io.StringIO()
+            with (
+                mock.patch.object(Path, "unlink", autospec=True, side_effect=fail_on_third_unlink),
+                contextlib.redirect_stderr(err_buf),
+            ):
+                code = install_mod.main(["--project", str(project), "--uninstall"])
+            stderr = err_buf.getvalue()
+            self.assertEqual(code, 2)
+            self.assertIn(f"2/{total_managed}", stderr)
+            self.assertIn("--uninstall", stderr)
+            self.assertIn(".renderboss-install.json", stderr)
+            self.assertTrue(marker_path.is_file())
+            remaining_files = [
+                p for p in target.rglob("*") if p.is_file() and p.name != ".renderboss-install.json"
+            ]
+            self.assertEqual(len(remaining_files), total_managed - 2)
 
 if __name__ == "__main__":
     unittest.main()

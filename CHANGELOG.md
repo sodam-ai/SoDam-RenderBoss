@@ -4,6 +4,16 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.2.8 (2026-12-17)
+
+Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7
+
+- Codex 설정 검사(`check_hook_trust.py`)에서 `hooks.state`가 표 형식이 아닐 때 오류로 멈추지 않고 `UNKNOWN`과 활성 홈 확인 안내를 표시하도록 고쳤습니다.
+- Antigravity 설치기(`install.py`)의 복원 실패 안내에서 폴더 전체 삭제 지시를 백업·관리 파일 확인 안내로 바꾸고, 제거 도중 파일 삭제가 실패하면 이미 지운 파일 수와 복구·재시도 절차를 보여 줍니다.
+- Antigravity판에서 지원하지 않는 3개 비율(`21:9`, `4:5`, `5:4`)을 `--aspect-ratio`로 요청하면 7개 지원 비율 안내와 가장 가까운 지원 비율(`16:9`, `3:4`, `4:3`)을 알려 주며 거절합니다.
+- 세 판의 최종 검사(`render_guard.py`, `builtin_guard.py`), ComfyUI 연결기(`comfy_connector.py`), Antigravity 비율 도구(`agy_ratio.py`)의 오류 메시지에 `--output` 지정, 새 시도 번호, 요청 설정·서버 기록 확인, `.pad.json` 재짝짓기 안내를 보강했습니다.
+- Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.
+
 ## Claude Code 0.2.7 (2026-12-17)
 
 Codex `0.2.6+codex.20261217020155` · Antigravity 0.1.6

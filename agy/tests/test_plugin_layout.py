@@ -16,7 +16,7 @@ class PluginLayoutTests(unittest.TestCase):
     def test_plugin_json_name_and_version(self) -> None:
         data = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(data["name"], "sodam-renderboss")
-        self.assertEqual(data["version"], "0.1.6")
+        self.assertEqual(data["version"], "0.1.7")
         self.assertEqual(data["license"], "Apache-2.0")
         self.assertEqual(data["logo"], "assets/logo.svg")
 
@@ -60,10 +60,10 @@ class PluginLayoutTests(unittest.TestCase):
         self.assertEqual(readmes, [], f"플러그인 폴더 안에 README가 있으면 안 됩니다: {readmes}")
 
     def test_shared_files_match_repository_originals(self) -> None:
+        # scripts/builtin_guard.py 는 AGY 전용 7개 비율 제한(G13)으로 의도적 차이가 있어 루트 test_edition_drift.py PINNED 로 관리합니다.
         pairs = (
             ("hooks/renderboss-hint-core.mjs", "codex/hooks/renderboss-hint-core.mjs"),
             ("scripts/render_guard.py", "scripts/render_guard.py"),
-            ("scripts/builtin_guard.py", "scripts/builtin_guard.py"),
             ("requirements.txt", "requirements.txt"),
             ("LICENSE", "LICENSE"),
             ("LICENSES/MIT-upstream.txt", "LICENSES/MIT-upstream.txt"),

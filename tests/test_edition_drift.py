@@ -27,7 +27,6 @@ SAME = (
     ("requirements.txt", "codex/requirements.txt", f"{CODEX_PLUGIN}/requirements.txt",
      f"{AGY_PLUGIN}/requirements.txt"),
     ("scripts/render_guard.py", f"{AGY_PLUGIN}/scripts/render_guard.py"),
-    ("scripts/builtin_guard.py", f"{AGY_PLUGIN}/scripts/builtin_guard.py"),
     ("codex/hooks/renderboss-hint-core.mjs", f"{AGY_PLUGIN}/hooks/renderboss-hint-core.mjs"),
 )
 
@@ -41,17 +40,21 @@ SAME = (
 # that is a link whose target is missing): only the pins moved.
 # The hint hooks differ in shape: Claude has one entry file, Codex splits a host-neutral core from its adapter.
 # 2026-12-15: both guards now verify file identity before cleanup. Edition labels and defaults still differ.
+# 2026-12-17: R-042 (G01) added recovery hints for missing --output images and preview filename collisions in both editions.
+# 2026-12-17: R-042 (G13) AGY builtin_guard.py now rejects 21:9, 4:5, 5:4 for --aspect-ratio and suggests the closest of the 7 AGY-supported ratios (16:9, 3:4, 4:3); moved from SAME to PINNED.
 PINNED = {
-    "scripts/render_guard.py": "c8124522f8b2be4a2ba2b8a32f85531cfc1286eba362fa1c751ae123c363f674",
-    "codex/scripts/render_guard.py": "9a27f058b3e9bdde0f8fcf723e86b57f06893f54cb135190bdbe89525dc910a4",
-    "scripts/builtin_guard.py": "644158c158857b4205580246a49ef8921fab7174a3e960c8dea36b30275623f8",
-    "codex/scripts/builtin_guard.py": "6e6e1689f8656fce8cd9a05d7dc075431bb0487e1077403ea6f161d8126dbebe",
+    "scripts/render_guard.py": "39a84a2b249583f477a11120f07d42a6c1d78668c7899fb02ea9748782031128",
+    "codex/scripts/render_guard.py": "405346bf204de864b256c73d79b0cae4a35700fc1c3cd69d1aad8a4c75eed75a",
+    "scripts/builtin_guard.py": "7965b79549358c6936b4ebc5644bb9863028aeb117417eaf94b4067d6d754c86",
+    "codex/scripts/builtin_guard.py": "20a4063fe41d7c47c0bd44a20033956c0586dec75ddc0f47c7ca5aefbb055fd9",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "a65d593132d1cea0902b8c65228dd6f2ff375269fe64df4cc779c334f1e5418d",
 }
 COUNTERPART = {
     "scripts/render_guard.py": "codex/scripts/render_guard.py",
     "scripts/builtin_guard.py": "codex/scripts/builtin_guard.py",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "scripts/builtin_guard.py",
     "hooks/renderboss-hint.mjs": "codex/hooks/renderboss-hint-core.mjs",
 }
 COUNTERPART.update({value: key for key, value in list(COUNTERPART.items())})

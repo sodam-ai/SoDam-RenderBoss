@@ -64,7 +64,12 @@ def plugin_content_hash(root: Path) -> str:
 
 def hook_entries(config: dict, plugin_id: str) -> dict[str, dict]:
     """Saved hook entries of ``plugin@marketplace``, keyed by the part after ``plugin@marketplace:``."""
-    state = config.get("hooks", {}).get("state", {})
+    hooks = config.get("hooks")
+    if not isinstance(hooks, dict):
+        return {}
+    state = hooks.get("state")
+    if not isinstance(state, dict):
+        return {}
     prefix = plugin_id + ":"
     return {key[len(prefix):]: value for key, value in state.items()
             if key.startswith(prefix) and isinstance(value, dict)}
@@ -72,11 +77,14 @@ def hook_entries(config: dict, plugin_id: str) -> dict[str, dict]:
 
 def switched_off(config: dict, plugin_id: str, entries: dict[str, dict]) -> list[str]:
     reasons = []
-    features = config.get("features", {})
-    for name in ("plugin_hooks", "hooks"):
-        if features.get(name) is False:
-            reasons.append(f"[features] {name} 가 꺼져 있습니다")
-    if config.get("plugins", {}).get(plugin_id, {}).get("enabled") is False:
+    features = config.get("features")
+    if isinstance(features, dict):
+        for name in ("plugin_hooks", "hooks"):
+            if features.get(name) is False:
+                reasons.append(f"[features] {name} 가 꺼져 있습니다")
+    plugins = config.get("plugins")
+    plugin_cfg = plugins.get(plugin_id) if isinstance(plugins, dict) else None
+    if isinstance(plugin_cfg, dict) and plugin_cfg.get("enabled") is False:
         reasons.append("플러그인이 꺼져 있습니다")
     reasons.extend(f"훅 {key} 가 꺼져 있습니다" for key, value in entries.items() if value.get("enabled") is False)
     return reasons
@@ -112,6 +120,14 @@ def main(argv: list[str] | None = None) -> int:
             config = tomllib.load(handle)
     except (OSError, tomllib.TOMLDecodeError) as error:
         print(f"UNKNOWN: 설정 파일을 읽지 못했습니다 ({error}). Codex 홈 폴더가 맞는지 확인하고 --codex-home <폴더> 로 지정하세요.")
+        return 2
+
+    hooks = config.get("hooks")
+    if (hooks is not None and not isinstance(hooks, dict)) or (
+        isinstance(hooks, dict) and "state" in hooks and not isinstance(hooks["state"], dict)
+    ):
+        print("UNKNOWN: 설정 파일의 hooks.state 구조가 표 형식이 아닙니다. "
+              "활성 Codex 홈이 맞는지 확인하고 --codex-home <폴더> 로 지정하세요.")
         return 2
 
     plugin_id = f"{args.plugin}@{args.marketplace}"
