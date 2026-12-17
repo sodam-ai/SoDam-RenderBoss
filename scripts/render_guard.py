@@ -148,7 +148,9 @@ def prepare(args: argparse.Namespace) -> dict:
             path = (args.out_dir / "_previews" /
                     f"{original_prefix}_attempt{args.attempt}_input{index}_preview.jpg")
             if os.path.lexists(path):
-                raise ValueError(f"Preview already exists: {path}")
+                raise ValueError(
+                    f"Preview already exists: {path}; use a new --attempt or --prefix"
+                )
     args.prefix = f"{original_prefix}_attempt{args.attempt}"
     try:
         result = builtin_guard.prepare(args)
@@ -212,15 +214,23 @@ def finalize(args: argparse.Namespace) -> dict:
             raise ValueError(f"Input image does not exist: {source}")
         builtin_guard.dimensions(source)
     if not args.output.is_file():
-        raise ValueError(f"Generated image output does not exist: {args.output}")
+        raise ValueError(
+            f"Generated image output does not exist: {args.output}; "
+            "pass the actual saved image file with --output"
+        )
     destination = args.job.with_name(args.job.stem.removesuffix("_job") + "_gpt.png")
     manifest_path = args.job.with_name(args.job.stem.removesuffix("_job") + "_manifest.json")
     if destination.exists() or manifest_path.exists():
-        raise ValueError("Output or manifest already exists; use a new --attempt")
+        raise ValueError(
+            "Output or manifest already exists; run --prepare with a new --attempt and pass the new --job"
+        )
     preview_target = (destination.parent / "_previews" /
                       f"{destination.stem}_preview.jpg")
     if not args.no_preview and preview_target.exists():
-        raise ValueError(f"Preview already exists: {preview_target}")
+        raise ValueError(
+            f"Preview already exists: {preview_target}; "
+            "run --prepare with a new --attempt (or --prefix) and pass the new --job"
+        )
     with Image.open(args.output) as file:
         generated = ImageOps.exif_transpose(file).convert("RGBA")
     raw_size = generated.size
@@ -348,7 +358,9 @@ def main() -> int:
                 preview_path = (args.out_dir / "_previews" /
                                 f"{args.prefix}_input{index}_preview.jpg")
                 if os.path.lexists(preview_path):
-                    raise ValueError(f"Preview already exists: {preview_path}")
+                    raise ValueError(
+                        f"Preview already exists: {preview_path}; choose a new --prefix or --out-dir"
+                    )
             source_size = builtin_guard.dimensions(args.image[0])
             ratio = (args.aspect_ratio if args.aspect_ratio != "auto" else
                      builtin_guard.nearest_ratio(*(size or source_size)))

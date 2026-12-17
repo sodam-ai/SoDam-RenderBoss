@@ -14,6 +14,12 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 RATIOS = ("1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9")
+AGY_SUPPORTED_RATIOS = ("1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9")
+AGY_UNSUPPORTED_NEAREST = {
+    "21:9": "16:9",
+    "4:5": "3:4",
+    "5:4": "4:3",
+}
 OUTPUT_DIMENSIONS = {
     "1K": {"1:1": (1024, 1024), "2:3": (848, 1264), "3:2": (1264, 848),
            "3:4": (896, 1200), "4:3": (1200, 896), "4:5": (928, 1152),
@@ -119,7 +125,7 @@ def dimensions(path: Path) -> tuple[int, int]:
 def nearest_ratio(width: int, height: int) -> str:
     if width <= 0 or height <= 0:
         raise ValueError("Image dimensions must be positive")
-    return min(RATIOS, key=lambda ratio: abs(math.log((width / height) / ratio_value(ratio))))
+    return min(AGY_SUPPORTED_RATIOS, key=lambda ratio: abs(math.log((width / height) / ratio_value(ratio))))
 
 
 def ratio_value(ratio: str) -> float:
@@ -263,6 +269,14 @@ def prepare(args: argparse.Namespace) -> dict:
     ratio_basis, source_size_in_job = "preset", None
     ratio = args.aspect_ratio
     if ratio != "auto":
+        if ratio in AGY_UNSUPPORTED_NEAREST:
+            closest = AGY_UNSUPPORTED_NEAREST[ratio]
+            supported = ", ".join(AGY_SUPPORTED_RATIOS)
+            raise ValueError(
+                f"Antigravity edition only supports 7 aspect ratios ({supported}); "
+                f"'{ratio}' is not supported. Closest supported ratio: {closest} "
+                f"(이 판은 7개 비율만 만들 수 있습니다. 가장 가까운 지원 비율은 {closest} 입니다)"
+            )
         if size and nearest_ratio(*size) != ratio:
             raise ValueError("--size and --aspect-ratio describe different output proportions")
         selection_reason = "explicit --aspect-ratio"
@@ -321,7 +335,10 @@ def verify(args: argparse.Namespace) -> dict:
     if job["requested_resolution"] not in ("native", "1K", "2K"):
         raise ValueError("Job file has an invalid requested resolution")
     if not args.output.is_file():
-        raise ValueError(f"Output image does not exist: {args.output}")
+        raise ValueError(
+            f"Output image does not exist: {args.output}; "
+            "pass the actual saved image file with --output"
+        )
     width, height = dimensions(args.output)
     target = job["target_aspect_ratio"]
     ratio_ok = abs(math.log((width / height) / expected_ratio(job))) <= 0.03

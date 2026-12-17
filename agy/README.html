@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>SoDam RenderBoss (Antigravity판)</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">SoDam RenderBoss (Antigravity판)</h1>
+</header>
+<h1 id="sodam-renderboss-antigravity판">SoDam RenderBoss
+(Antigravity판)</h1>
+<p><a href="README.en.md">English</a> · <a href="README.html">HTML
+문서</a> · <a href="README.en.html">English HTML</a> · <a
+href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
+<blockquote>
+<p>상태: 현재 Release <strong>v0.2.7</strong> (Antigravity 0.1.6,
+2026-12-17) / 이 변경의 예정판 <strong>v0.2.8</strong> (병합 뒤 발행
+예정: Antigravity <strong>0.1.7</strong>, 기준일 2026-12-17).</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>현재 Release</td>
+<td><code>v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)</code>
+(2026-12-17)</td>
+</tr>
+<tr>
+<td>이 변경의 예정판</td>
+<td><code>v0.2.8</code> (병합 뒤 발행 예정) — 후보 Release 이름:
+<code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code></td>
+</tr>
+<tr>
+<td>AGY 매니페스트 버전</td>
+<td><code>0.1.7</code>
+(<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나
+편집할 때, 작업지시서 준비(<code>render_guard.py</code>), 고정 비율
+패딩·원래 크기 복원·정렬 확인(<code>agy_ratio.py</code>), 결과 검증과
+결함 점검까지 순서대로 안내하는 <strong>Antigravity 작업공간
+플러그인</strong>입니다.</p>
+<h2 id="무엇을-하나요">무엇을 하나요</h2>
+<ul>
+<li><strong>자동 안내 훅(<code>PreInvocation</code>)</strong>: 건축
+이미지 생성·편집 요청을 입력하면 턴
+시작(<code>invocationNum === 0</code>)에 절차 안내 한 줄을 붙입니다.
+영상·CAD·BIM·3D 요청이나 일반 대화에서는 아무것도 추가하지
+않습니다.</li>
+<li><strong>고정 비율 패딩 및 복원(<code>agy_ratio.py</code>)</strong>:
+Antigravity 내장 이미지 생성은 7개 고정
+비율(<code>1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9</code>)만 지원합니다.
+원본 사진을 가장 가까운 지원 비율의 회색 캔버스에 패딩해 넘기고, 생성
+결과를 원래 크기·비율 영역만 잘라 되돌립니다.</li>
+<li><strong>정렬 확인 및 마스크 보호</strong>: 복원된 결과와 원본의
+이동량(<code>shift_px</code>) 및 보호 영역 차이를 측정합니다. 마스크를
+쓰는 작업은 정렬 확인을 통과한 뒤에만
+<code>render_guard.py --finalize</code>로 보호 영역을 원본 픽셀 그대로
+합성합니다.</li>
+<li><strong>결함 우선 검수</strong>: 원본과 결과를 나란히 비교해
+층수·창·출입구·지붕·외곽선·간판 글자·보호 영역의 통과/실패를 먼저
+점검합니다.</li>
+</ul>
+<h2 id="필요한-것">필요한 것</h2>
+<ul>
+<li><strong>Antigravity CLI (<code>agy</code>)</strong>:
+<code>1.5.28</code>과 <code>1.5.29</code>에서 시험했습니다.</li>
+<li><strong>Node.js</strong>: 자동 안내
+훅(<code>hooks/renderboss-hint-agy.mjs</code>) 실행에 필요하며
+<code>PATH</code>에 있어야 합니다.</li>
+<li><strong>Python 3.10 이상 및 Pillow
+(<code>Pillow&gt;=10,&lt;13</code>)</strong> (3.10·3.12·3.13·3.14에서
+시험, 2026-12-11): <code>render_guard.py</code>와
+<code>agy_ratio.py</code> 실행에 필요합니다. <code>numpy</code>는
+필요하지 않습니다.</li>
+</ul>
+<p>Pillow가 없다면 사용자가 직접 설치합니다.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install <span class="at">--user</span> <span class="st">&quot;Pillow&gt;=10,&lt;13&quot;</span></span></code></pre></div>
+<h2 id="설치">설치</h2>
+<ol type="1">
+<li><p>저장소를 내려받습니다(<code>git clone</code> 또는 GitHub 페이지의
+ZIP 다운로드).</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/sodam-ai/SoDam-RenderBoss.git</span></code></pre></div></li>
+<li><p>내려받은 폴더에서 작업공간 설치기를 실행해 원하는 프로젝트 폴더에
+설치합니다.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;내 프로젝트 폴더&gt;&quot;</span></span></code></pre></div>
+<p>실제로 파일을 바꾸기 전에 무엇이 복사되는지 미리 보려면
+<code>--dry-run</code>을 붙입니다.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;내 프로젝트 폴더&gt;&quot;</span> <span class="at">--dry-run</span></span></code></pre></div></li>
+<li><p>설치한 프로젝트 폴더에서 <strong>새 <code>agy</code>
+대화</strong>를 시작합니다.</p>
+<ul>
+<li>Antigravity가 해당 폴더를 신뢰할지 스스로 물어볼 수 있으며, 신뢰
+여부는 사용자가 직접 결정합니다.</li>
+<li>설치기는 프로젝트의 <code>.gitignore</code>를 수정하지 않습니다.
+플러그인을 git에 포함하지 않으려면 <code>.gitignore</code>에
+<code>.agents/plugins/sodam-renderboss/</code>를 직접 추가하세요.</li>
+</ul></li>
+</ol>
+<h2 id="사용-예">사용 예</h2>
+<p>설치한 프로젝트 폴더에서 새 <code>agy</code> 대화를 열고 자연어로
+이미지 경로와 요구 사항을 말하면 됩니다.</p>
+<ul>
+<li><strong>기존 건물 사진 편집</strong>:
+<blockquote>
+<p><code>photos/facade.jpg</code> 건물 외관 사진을 노을 지는 석양
+조명으로 바꿔줘. 층수, 창 위치, 출입구, 간판 글자는 그대로 유지해
+줘.</p>
+</blockquote></li>
+<li><strong>마스크를 함께 쓰는 편집</strong>:
+<blockquote>
+<p><code>photos/facade.jpg</code>의 하늘만 맑은 석양 하늘로 바꿔줘.
+마스크는 <code>photos/facade_mask.png</code>야.</p>
+</blockquote></li>
+<li><strong>새 이미지 생성</strong>:
+<blockquote>
+<p>목조 2층 도서관 외관 투시도를 16:9 비율로 새로 만들어줘.</p>
+</blockquote></li>
+</ul>
+<p>이미지를 생성하기 전에 Antigravity가 내장 이미지 생성 사용, 예상 소요
+시간(약 3~6분), 생성 1회(구독 사용량), 전체 재그리기 및 마스크 적용
+조건을 한 번 확인합니다. 동의한 뒤에만 생성을 시작합니다.</p>
+<h2 id="업데이트">업데이트</h2>
+<ol type="1">
+<li><p><code>https://github.com/sodam-ai/SoDam-RenderBoss</code>에서
+최신 버전을 받습니다(<code>git pull</code> 또는 새 ZIP
+다운로드).</p></li>
+<li><p>같은 프로젝트 폴더에 설치기를 다시 실행합니다.</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;내 프로젝트 폴더&gt;&quot;</span></span></code></pre></div></li>
+</ol>
+<p>설치기는 <code>.renderboss-install.json</code>의 해시를 확인하므로,
+사용자가 플러그인 폴더 안의 파일을 직접 수정했거나 새 파일을 추가한
+경우에는 덮어쓰지 않고 거절합니다.</p>
+<h2 id="제거">제거</h2>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;내 프로젝트 폴더&gt;&quot;</span> <span class="at">--uninstall</span></span></code></pre></div>
+<p>이 설치기가 만든 파일과 마커만 안전하게 삭제하며,
+<code>.agents/</code>와 <code>.agents/plugins/</code> 폴더는 그대로
+유지합니다. 삭제 전 확인은 <code>--uninstall --dry-run</code>으로 할 수
+있습니다.</p>
+<h2 id="왜-agy-plugin-install을-쓰지-않나요">왜
+<code>agy plugin install</code>을 쓰지 않나요</h2>
+<p><code>agy plugin install</code>은 **PC 전체(전역)**에 플러그인을
+등록하므로, 건축 작업과 무관한 다른 프로젝트의 Antigravity 창에도 훅과
+스킬이 함께 로드됩니다. 이 에디션은
+<code>&lt;내 프로젝트 폴더&gt;/.agents/plugins/sodam-renderboss/</code>에
+설치하는 작업공간 방식을 사용해, <strong>설치한 프로젝트 폴더에서 연
+대화에만</strong> 적용되도록 격리합니다.</p>
+<h2 id="알려진-한계">알려진 한계</h2>
+<ul>
+<li><strong>고정 비율 7종만 지원</strong>: Antigravity 내장 이미지
+생성은 <code>1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9</code>만 지원합니다. 새
+이미지는 이 7개 중 하나를 골라야 하고, 편집은 회색 여백으로 패딩한 뒤
+원래 영역만 잘라 복원합니다.</li>
+<li><strong>그림 전체 재그리기</strong>: 내장 이미지 생성은 항상 그림
+전체를 다시 그립니다. <code>pad → Antigravity 편집 → unpad</code> 시험
+1회에서는 복원 후 이동 <code>0 px</code>, 소요 시간
+<code>204초</code>(HTTP 503 재시도 1회 포함)로 측정되었으며, 일반적인
+생성·편집은 약 3~6분 걸립니다(버전·계정 상태에 따라 달라짐).</li>
+<li><strong>출력 해상도 미보장</strong>: 최종 해상도는 보장되지
+않습니다.</li>
+<li><strong>C2PA 출처 증명 소실</strong>: Antigravity 원본 JPG에 있던
+C2PA 출처 증명(누가, 무엇으로 만들었는지를 파일 안에 적는 기록)은 PNG
+저장·<code>--finalize</code> 뒤 사라집니다(2026-12-17 실제 호출 2회에서
+확인). 출처 증명이 필요하면 원본 JPG를 따로 보관하세요.</li>
+<li><strong>내부 폴더 저장</strong>: 전달한 원본 사진과 생성 결과는
+Antigravity 내부 폴더에 남을 수 있으므로 민감한 이미지는
+주의하세요.</li>
+<li><strong>로컬 경로</strong>가 명령 실행 결과에 표시될 수 있습니다.
+<code>*.pad.json</code>에는 이미지 크기와 잘라낼 영역이 기록됩니다.</li>
+<li><strong>시험 환경</strong>: Windows 환경의 Antigravity CLI
+<code>1.5.28</code>에서 측정·시험했습니다.
+<code>1.5.29</code>(2026-12-11)에서도 작업공간 설치 실환경 동작을
+확인했습니다(새 대화에서 건축 요청에 안내 훅 도달, 일반 요청에는 미추가,
+설치·업데이트·제거 모두 정상 완료).</li>
+</ul>
+<h2 id="개인정보와-외부-전송">개인정보와 외부 전송</h2>
+<p><strong>AI 초안, 법률 자문 전입니다.</strong></p>
+<p><a href="../docs/transfer-and-delivery.md">전송별 고지와 납품
+확인표</a>에서 전송 내역, 원격 사본 관리, 권리 확인 항목과 이용 전·납품
+시 AI 표시 문안을 확인하세요.</p>
+<ul>
+<li><strong>전송 전</strong>에 고객이 외부 처리를 허용했는지 확인하세요.
+외부 서비스에 생성이나 검수를 맡기면 제출한 사진·지시문·결과물이 해당
+서비스로 전송됩니다. <a
+href="https://antigravity.google/terms/">Antigravity</a>의 약관과 계정별
+보관·학습 이용·삭제 설정을 확인하세요. 반출이 금지된 자료는 대화창에도
+올리지 마세요. 불필요한 얼굴·주소·차량 번호판·도면 표제란을 가리고 사진
+위치 정보도 지우세요.</li>
+<li><strong>공유 전</strong>에 결과 폴더를 확인하세요. 작업
+기록(<code>*_job.json</code>, <code>*_manifest.json</code>)에 PC의 전체
+경로가 들어갈 수 있습니다. 사진에 저장된 정보도 확인한 뒤 필요한 파일만
+공유하세요. PC에서 지워도 서버 사본이나 백업은 남을 수 있습니다.</li>
+<li><strong>납품 전</strong>에 원본 사진과 설계도를 해당 용도로 사용할
+권리와 사진 속 인물의 초상 이용 동의를 확인하세요.</li>
+</ul>
+<h2 id="문제-해결">문제 해결</h2>
+<ul>
+<li>Node.js가 없으면 훅 오류(종료 코드 1)가 표시될 수 있습니다. 자동
+안내만 빠지고 작업은 계속됩니다.</li>
+<li><strong>안내 훅이 동작하지 않을 때</strong>:
+<ol type="1">
+<li>설치 뒤 그 프로젝트 폴더에서 <strong>새 대화</strong>를 시작했는지
+확인하세요(기존 대화에는 반영되지 않습니다).</li>
+<li>터미널에서 <code>node --version</code>이 정상 출력되는지
+확인하세요(Node.js가 <code>PATH</code>에 있어야 합니다).</li>
+<li>플러그인 구조를 읽기 전용으로 검사할 수 있습니다.
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">agy</span> plugin validate <span class="st">&quot;&lt;내 프로젝트 폴더&gt;/.agents/plugins/sodam-renderboss&quot;</span> <span class="at">--strict</span> <span class="at">--json</span></span></code></pre></div></li>
+</ol></li>
+<li><strong><code>Pillow</code>가 없다는 오류가 날 때</strong>:
+<ul>
+<li><code>python -m pip install --user "Pillow&gt;=10,&lt;13"</code> 로
+설치한 뒤
+<code>python "&lt;플러그인 폴더&gt;/scripts/render_guard.py" --init --no-install</code>
+로 확인하세요.</li>
+</ul></li>
+<li><strong><code>unpad</code>가 종료코드 3으로 거절할 때</strong>:
+<ul>
+<li>이미지 도구가 요청한 비율을 유지하지 않아 잘라내면 건물이 왜곡되는
+상황입니다. 다시 생성(<code>--attempt 2</code>)하세요.</li>
+</ul></li>
+<li><strong><code>check</code>가 종료코드 4(정렬 실패)를 반환할
+때</strong>:
+<ul>
+<li>마스크 편집에서는 바로 <code>--finalize</code> 하지 말고, 다시
+생성(<code>--attempt 2</code>)하거나 마스크 없는 새 작업으로 진행할지
+결정하세요.</li>
+</ul></li>
+</ul>
+<h2 id="라이선스">라이선스</h2>
+<p>새로 작성한 기여분은 <strong>Apache License 2.0</strong>(<a
+href="plugins/sodam-renderboss/LICENSE">LICENSE</a>)을 따르며, 업스트림
+<code>architectural-render-guard</code>의 <strong>MIT License</strong>
+고지(<a
+href="plugins/sodam-renderboss/LICENSES/MIT-upstream.txt">LICENSES/MIT-upstream.txt</a>)를
+유지합니다. 자세한 계보와 고지는 <a
+href="plugins/sodam-renderboss/NOTICE">NOTICE</a>를 확인하세요.</p>
+<p>다른 에디션(Claude Code판 · Codex판) 안내는 <a
+href="../README.md">저장소 루트 README</a>를 참고하세요.</p>
+</body>
+</html>

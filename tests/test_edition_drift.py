@@ -27,7 +27,6 @@ SAME = (
     ("requirements.txt", "codex/requirements.txt", f"{CODEX_PLUGIN}/requirements.txt",
      f"{AGY_PLUGIN}/requirements.txt"),
     ("scripts/render_guard.py", f"{AGY_PLUGIN}/scripts/render_guard.py"),
-    ("scripts/builtin_guard.py", f"{AGY_PLUGIN}/scripts/builtin_guard.py"),
     ("codex/hooks/renderboss-hint-core.mjs", f"{AGY_PLUGIN}/hooks/renderboss-hint-core.mjs"),
 )
 
@@ -41,20 +40,35 @@ SAME = (
 # that is a link whose target is missing): only the pins moved.
 # The hint hooks differ in shape: Claude has one entry file, Codex splits a host-neutral core from its adapter.
 # 2026-12-15: both guards now verify file identity before cleanup. Edition labels and defaults still differ.
+# 2026-12-17: R-042 (G01) added recovery hints for missing --output images and preview filename collisions in both editions.
+# 2026-12-17: R-042 (G13) AGY builtin_guard.py now rejects 21:9, 4:5, 5:4 for --aspect-ratio and suggests the closest of the 7 AGY-supported ratios (16:9, 3:4, 4:3); moved from SAME to PINNED.
 PINNED = {
-    "scripts/render_guard.py": "c8124522f8b2be4a2ba2b8a32f85531cfc1286eba362fa1c751ae123c363f674",
-    "codex/scripts/render_guard.py": "9a27f058b3e9bdde0f8fcf723e86b57f06893f54cb135190bdbe89525dc910a4",
-    "scripts/builtin_guard.py": "644158c158857b4205580246a49ef8921fab7174a3e960c8dea36b30275623f8",
-    "codex/scripts/builtin_guard.py": "6e6e1689f8656fce8cd9a05d7dc075431bb0487e1077403ea6f161d8126dbebe",
+    "scripts/render_guard.py": "5499d087b602ddea7ff513a699b4b88a4a80dc98924159ccae89df7c3160b9e4",
+    "codex/scripts/render_guard.py": "ef44030bfa4606c445ab368853dead98ab640f3a31452d4d1bf1e40fb2c3672e",
+    "scripts/builtin_guard.py": "7965b79549358c6936b4ebc5644bb9863028aeb117417eaf94b4067d6d754c86",
+    "codex/scripts/builtin_guard.py": "20a4063fe41d7c47c0bd44a20033956c0586dec75ddc0f47c7ca5aefbb055fd9",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "dcb2e1935af0ca1ff9a066e5c0eff51c777c73b88f37de90530f3f75ef0037ac",
 }
-COUNTERPART = {
-    "scripts/render_guard.py": "codex/scripts/render_guard.py",
-    "scripts/builtin_guard.py": "codex/scripts/builtin_guard.py",
-    "hooks/renderboss-hint.mjs": "codex/hooks/renderboss-hint-core.mjs",
+COUNTERPART: dict[str, tuple[str, ...]] = {
+    "scripts/render_guard.py": ("codex/scripts/render_guard.py",),
+    "codex/scripts/render_guard.py": ("scripts/render_guard.py",),
+    "scripts/builtin_guard.py": (
+        "codex/scripts/builtin_guard.py",
+        "agy/plugins/sodam-renderboss/scripts/builtin_guard.py",
+    ),
+    "codex/scripts/builtin_guard.py": (
+        "scripts/builtin_guard.py",
+        "agy/plugins/sodam-renderboss/scripts/builtin_guard.py",
+    ),
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": (
+        "scripts/builtin_guard.py",
+        "codex/scripts/builtin_guard.py",
+    ),
+    "hooks/renderboss-hint.mjs": ("codex/hooks/renderboss-hint-core.mjs",),
+    "codex/hooks/renderboss-hint-core.mjs": ("hooks/renderboss-hint.mjs",),
 }
-COUNTERPART.update({value: key for key, value in list(COUNTERPART.items())})
 
 
 def fingerprint(relative: str) -> str:
@@ -75,7 +89,7 @@ class EditionDriftTests(unittest.TestCase):
             with self.subTest(file=relative):
                 self.assertEqual(
                     fingerprint(relative), pin,
-                    f"{relative} changed. Check whether {COUNTERPART[relative]} needs the same change, "
+                    f"{relative} changed. Check whether {', '.join(COUNTERPART[relative])} needs the same change, "
                     "then update its pin in tests/test_edition_drift.py.",
                 )
 
@@ -97,6 +111,12 @@ class EditionDriftTests(unittest.TestCase):
         self.assertFalse((ROOT / "codex" / ".agents" / "plugins" / "marketplace.json").exists(),
                          "a second Codex marketplace file inside codex/ would point Codex at the old place")
 
+
+    def test_root_builtin_guard_counterparts_include_both_codex_and_agy(self) -> None:
+        targets = COUNTERPART["scripts/builtin_guard.py"]
+        self.assertIsInstance(targets, tuple)
+        self.assertIn("codex/scripts/builtin_guard.py", targets)
+        self.assertIn("agy/plugins/sodam-renderboss/scripts/builtin_guard.py", targets)
 
 if __name__ == "__main__":
     unittest.main()

@@ -250,25 +250,28 @@ def pad_image(image_path: Path, out_path: Path) -> dict[str, Any]:
     return {**info, "out": str(out_path.resolve())}
 
 
+PAD_PAIR_HINT = "같은 편집 작업에서 pad가 생성한 .pad.json과 편집 결과를 다시 짝지어 실행하세요."
+
+
 def _validate_int_list(value: Any, length: int, name: str) -> list[int]:
     """JSON 필드가 지정된 길이의 정수 목록인지 검사합니다."""
     if not isinstance(value, list) or len(value) != length:
-        raise UsageError(f"패딩 정보의 {name} 항목 형식이 올바르지 않습니다.")
+        raise UsageError(f"패딩 정보의 {name} 항목 형식이 올바르지 않습니다. {PAD_PAIR_HINT}")
     if any(isinstance(item, bool) or not isinstance(item, int) for item in value):
-        raise UsageError(f"패딩 정보의 {name} 항목은 정수여야 합니다.")
+        raise UsageError(f"패딩 정보의 {name} 항목은 정수여야 합니다. {PAD_PAIR_HINT}")
     return value
 
 
 def _load_pad_info(info_path: Path) -> tuple[tuple[int, int], tuple[int, int, int, int], tuple[int, int]]:
     """pad가 만든 .pad.json 파일을 읽고 형식을 검증합니다."""
     if not info_path.is_file():
-        raise UsageError(f"패딩 정보 파일을 찾을 수 없습니다: {info_path}")
+        raise UsageError(f"패딩 정보 파일을 찾을 수 없습니다: {info_path}. {PAD_PAIR_HINT}")
     try:
         data = json.loads(info_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise UsageError(f"패딩 정보 JSON을 읽을 수 없습니다({info_path}): {exc}") from exc
+        raise UsageError(f"패딩 정보 JSON을 읽을 수 없습니다({info_path}): {exc}. {PAD_PAIR_HINT}") from exc
     if not isinstance(data, dict):
-        raise UsageError("패딩 정보 파일은 JSON 객체여야 합니다.")
+        raise UsageError(f"패딩 정보 파일은 JSON 객체여야 합니다. {PAD_PAIR_HINT}")
 
     padded = _validate_int_list(data.get("padded"), 2, "padded")
     box = _validate_int_list(data.get("box"), 4, "box")
@@ -277,11 +280,11 @@ def _load_pad_info(info_path: Path) -> tuple[tuple[int, int], tuple[int, int, in
     left, top, right, bottom = box
     ow, oh = original
     if pw <= 0 or ph <= 0 or ow <= 0 or oh <= 0:
-        raise UsageError("패딩 정보의 크기 값은 양수여야 합니다.")
+        raise UsageError(f"패딩 정보의 크기 값은 양수여야 합니다. {PAD_PAIR_HINT}")
     if not (0 <= left < right <= pw and 0 <= top < bottom <= ph):
-        raise UsageError("패딩 정보의 box 범위가 padded 크기를 벗어납니다.")
+        raise UsageError(f"패딩 정보의 box 범위가 padded 크기를 벗어납니다. {PAD_PAIR_HINT}")
     if (right - left, bottom - top) != (ow, oh):
-        raise UsageError("패딩 정보의 box 크기와 original 크기가 일치하지 않습니다.")
+        raise UsageError(f"패딩 정보의 box 크기와 original 크기가 일치하지 않습니다. {PAD_PAIR_HINT}")
     return (pw, ph), (left, top, right, bottom), (ow, oh)
 
 
@@ -302,7 +305,7 @@ def unpad_image(result_path: Path, pad_info_path: Path, out_path: Path) -> dict[
         raise RatioMismatchError(
             "이미지 도구가 요청한 비율을 유지하지 않았습니다"
             f"(결과 비율 {res_ratio:.4f}, 패딩 비율 {padded_ratio:.4f}). "
-            "원래 영역으로 잘라내면 건물이 왜곡되므로 저장하지 않았습니다."
+            f"원래 영역으로 잘라내면 건물이 왜곡되므로 저장하지 않았습니다. {PAD_PAIR_HINT}"
         )
 
     if generated.size != padded_size:

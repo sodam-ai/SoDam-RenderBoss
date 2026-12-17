@@ -181,11 +181,17 @@ class ComfyClient:
                 detail = exc.read(2000).decode("utf-8", "replace") if exc.fp else ""
             finally:
                 exc.close()
-            raise ConnectorError(f"ComfyUI answered HTTP {exc.code} for {path}: {self._summarise(detail)}") from exc
+            raise ConnectorError(
+                f"ComfyUI answered HTTP {exc.code} for {path}: {self._summarise(detail)} "
+                "(check your request settings or the ComfyUI server logs)"
+            ) from exc
         except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as exc:
             raise ComfyOffline(f"{START_HINT} ({type(exc).__name__})") from exc
         if len(data) > limit:
-            raise ConnectorError(f"ComfyUI answer for {path} is larger than the allowed {limit} bytes")
+            raise ConnectorError(
+                f"ComfyUI answer for {path} is larger than the allowed {limit} bytes "
+                "(reduce the job size or inspect the current ComfyUI output directly)"
+            )
         return data
 
     @staticmethod

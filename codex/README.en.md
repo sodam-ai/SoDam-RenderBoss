@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex edition
 
-> Documentation date: 2026-12-17 · Plugin version: `0.2.6+codex.20261217020155` · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-17 · Current Release: `v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)` (`0.2.6+codex.20261217020155`) / Planned release for this change: `v0.2.8` (to be published after merge, plugin version `0.2.7+codex.20261217163000`, planned Release title `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -269,6 +269,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.2.7 (2026-12-17, planned v0.2.8 release after merge)</strong> Fixed <code>check_hook_trust.py</code> to return <code>UNKNOWN</code> with active home guidance when <code>hooks.state</code> is not a table, and improved missing-output and preview-collision error hints in <code>render_guard.py</code> and <code>builtin_guard.py</code>. Reapprove the hint hook once after updating.</p>
 <p><strong>0.2.6 (2026-12-17)</strong> The guide now describes the C2PA provenance limit. No code changed. You may be asked to approve the hint hook again after updating.</p>
 <p><strong>0.2.5 (2026-12-15)</strong> After a failed save, cleanup keeps changed files and files whose identity it cannot verify. Inspect any remaining files and retry with a new prefix or attempt number. Reapprove the hint hook once after updating.</p>
 <p><strong>0.2.4 (2026-12-14):</strong> A broken shortcut (link) where a result would be saved is now refused as "already exists" instead of being followed (<code>--prepare</code>, <code>--finalize</code>, previews). After updating to this version, approve the hint hook once more.</p>
