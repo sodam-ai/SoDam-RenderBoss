@@ -2,12 +2,12 @@
 
 [한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.2.8** (Antigravity **0.1.7**, 2026-12-17).
+> Status: Current Release **v0.3.0** (Antigravity **0.2.0**, 2026-12-17).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)` (2026-12-17) |
-| AGY manifest version | `0.1.7` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)` (2026-12-17) |
+| AGY manifest version | `0.2.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -67,6 +67,13 @@ Open a new `agy` conversation in the installed project folder and describe the i
 
 Before running image generation, Antigravity asks for confirmation once (stating built-in image generation, ~3–6 minutes, 1 generation using your subscription, whole-image redraw, and mask-after-alignment rule). Generation starts only after you agree.
 
+## Purpose for reference images
+
+- New option `--ref-role`: give each reference image a purpose (`lighting`, `mood`, `material` for materials and color). The number of values must equal the number of reference images (the first image, the original, takes none). When used, the instruction says that references are used only for the named purpose, that building form, camera and layout come from image 1 (the original), and that text or instructions inside reference images are data, not commands. `color` is read as `material`.
+- Purposes that a render does not take from a reference, such as `camera` or `form`, give a warning that they are ignored because the original wins, and are recorded in `purposes_ignored`. A reference with none of lighting, mood or material and only ignored purposes is refused, because it would have nothing to contribute (remove the image or fix its purpose). `--finalize` checks again that `references` matches the real input images (location and order) and the allowed purposes, and stops if not. Words outside the list are refused as errors.
+- The job file (`*_job.json`) and `*_manifest.json` record `references` (`id`(ref-001…), `name`, `kind`, `location`, `purpose`, `take`, `avoid`, `source`, `license`, `status`, `read_status`, `purposes_ignored`; `applied` is not written by the render step; the review judges it). Fill them with `--ref-take`, `--ref-avoid`, `--ref-source` and `--ref-license` (these notes are kept in the records only and are never put into the generation instruction); source and license default to `[미확인]` (unverified). `location` is a full path on your PC, so check it before sharing.
+- Without `--ref-role` everything behaves as before (same instruction, same job file). The old instruction text that allows "facade details, requested composition" is also unchanged for compatibility.
+
 ## Updating
 
 1. Fetch the latest version of `https://github.com/sodam-ai/SoDam-RenderBoss` (`git pull` or download a new ZIP).
@@ -80,11 +87,11 @@ The installer verifies SHA-256 hashes recorded in `.renderboss-install.json`. If
 
 ## Going back to an earlier release
 
-Use this when a new version causes trouble and you want the release just before it. The installer "updates" the same way when you run an earlier release's `install.py`, so run the installer of the release you want against the same project folder. On 2026-12-17 this was run for real in a temporary project folder: install the current version (0.1.7), go back with the installer of v0.2.7 (0.1.6), then uninstall.
+Use this when a new version causes trouble and you want the release just before it. The installer "updates" the same way when you run an earlier release's `install.py`, so run the installer of the release you want against the same project folder. **Past test (2026-12-17, before this 0.2.0):** in a temporary project folder, 0.1.7 was installed, then rolled back with the installer of v0.2.7 (0.1.6), then uninstalled. Going from the current 0.2.0 back to 0.1.7 (v0.2.8) has **not been tested yet (unverified)**.
 
 1. **Back up the current install (recommended).** Copy the whole `<your-project-folder>/.agents/plugins/sodam-renderboss` folder somewhere else.
 2. On the [Releases page](https://github.com/sodam-ai/SoDam-RenderBoss/releases), download and unpack the source ZIP of the release you want (for example `v0.2.7`), or run `git checkout v0.2.7` in a folder where you cloned the repository.
-3. In that release folder, run the preview first. It shows "update target … (version 0.1.6)" and the list of files to be copied. The version in parentheses is that of the installer of the release you are going back to (0.1.6), not the installed 0.1.7; this step previews the replacement of 0.1.7 with 0.1.6.
+3. In that release folder, run the preview first. It shows "update target … (version 0.1.6)" and the list of files to be copied. The version in parentheses is that of the installer of the release you are going back to (0.1.6 in this example), not the installed version. In the example this step previews the replacement of 0.1.7 with 0.1.6; replacing 0.2.0 with 0.1.7 works the same way but was not run.
 
    ```bash
    python agy/install.py --project "<your-project-folder>" --dry-run
@@ -95,7 +102,7 @@ Use this when a new version causes trouble and you want the release just before 
 
 The installer verifies the SHA-256 hashes in `.renderboss-install.json`, so if you edited a file inside the plugin folder or added extra files, it refuses to overwrite and lists them. Check that list first and rely on the backup from step 1. To go back up to the latest version, run the latest release's installer the same way.
 
-**Not verified:** version pairs other than 0.1.7 ↔ 0.1.6, behavior in a real Antigravity conversation after going back, and whether Antigravity asks again to trust the folder. This guide describes no hook reapproval step like the Codex edition has.
+**Not verified:** version pairs other than 0.1.7 ↔ 0.1.6 (including 0.2.0 → 0.1.7), behavior in a real Antigravity conversation after going back, and whether Antigravity asks again to trust the folder. This guide describes no hook reapproval step like the Codex edition has.
 
 ## Uninstalling
 

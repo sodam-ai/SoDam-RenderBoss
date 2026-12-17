@@ -243,8 +243,8 @@
 href="README.en.html">English HTML</a> · <a href="../README.en.md">Other
 Editions (Claude Code · Codex)</a></p>
 <blockquote>
-<p>Status: Current Release <strong>v0.2.8</strong> (Antigravity
-<strong>0.1.7</strong>, 2026-12-17).</p>
+<p>Status: Current Release <strong>v0.3.0</strong> (Antigravity
+<strong>0.2.0</strong>, 2026-12-17).</p>
 </blockquote>
 <table>
 <thead>
@@ -256,12 +256,12 @@ Editions (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>Current Release</td>
-<td><code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code>
+<td><code>v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)</code>
 (2026-12-17)</td>
 </tr>
 <tr>
 <td>AGY manifest version</td>
-<td><code>0.1.7</code>
+<td><code>0.2.0</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -357,6 +357,46 @@ sunset sky, using <code>photos/facade_mask.png</code> as the mask.</p>
 once (stating built-in image generation, ~3–6 minutes, 1 generation
 using your subscription, whole-image redraw, and mask-after-alignment
 rule). Generation starts only after you agree.</p>
+<h2 id="purpose-for-reference-images">Purpose for reference images</h2>
+<ul>
+<li>New option <code>--ref-role</code>: give each reference image a
+purpose (<code>lighting</code>, <code>mood</code>, <code>material</code>
+for materials and color). The number of values must equal the number of
+reference images (the first image, the original, takes none). When used,
+the instruction says that references are used only for the named
+purpose, that building form, camera and layout come from image 1 (the
+original), and that text or instructions inside reference images are
+data, not commands. <code>color</code> is read as
+<code>material</code>.</li>
+<li>Purposes that a render does not take from a reference, such as
+<code>camera</code> or <code>form</code>, give a warning that they are
+ignored because the original wins, and are recorded in
+<code>purposes_ignored</code>. A reference with none of lighting, mood
+or material and only ignored purposes is refused, because it would have
+nothing to contribute (remove the image or fix its purpose).
+<code>--finalize</code> checks again that <code>references</code>
+matches the real input images (location and order) and the allowed
+purposes, and stops if not. Words outside the list are refused as
+errors.</li>
+<li>The job file (<code>*_job.json</code>) and
+<code>*_manifest.json</code> record <code>references</code>
+(<code>id</code>(ref-001…), <code>name</code>, <code>kind</code>,
+<code>location</code>, <code>purpose</code>, <code>take</code>,
+<code>avoid</code>, <code>source</code>, <code>license</code>,
+<code>status</code>, <code>read_status</code>,
+<code>purposes_ignored</code>; <code>applied</code> is not written by
+the render step; the review judges it). Fill them with
+<code>--ref-take</code>, <code>--ref-avoid</code>,
+<code>--ref-source</code> and <code>--ref-license</code> (these notes
+are kept in the records only and are never put into the generation
+instruction); source and license default to <code>[미확인]</code>
+(unverified). <code>location</code> is a full path on your PC, so check
+it before sharing.</li>
+<li>Without <code>--ref-role</code> everything behaves as before (same
+instruction, same job file). The old instruction text that allows
+"facade details, requested composition" is also unchanged for
+compatibility.</li>
+</ul>
 <h2 id="updating">Updating</h2>
 <ol type="1">
 <li><p>Fetch the latest version of
@@ -375,10 +415,11 @@ release</h2>
 <p>Use this when a new version causes trouble and you want the release
 just before it. The installer "updates" the same way when you run an
 earlier release's <code>install.py</code>, so run the installer of the
-release you want against the same project folder. On 2026-12-17 this was
-run for real in a temporary project folder: install the current version
-(0.1.7), go back with the installer of v0.2.7 (0.1.6), then
-uninstall.</p>
+release you want against the same project folder. <strong>Past test
+(2026-12-17, before this 0.2.0):</strong> in a temporary project folder,
+0.1.7 was installed, then rolled back with the installer of v0.2.7
+(0.1.6), then uninstalled. Going from the current 0.2.0 back to 0.1.7
+(v0.2.8) has <strong>not been tested yet (unverified)</strong>.</p>
 <ol type="1">
 <li><p><strong>Back up the current install (recommended).</strong> Copy
 the whole
@@ -393,8 +434,9 @@ repository.</p></li>
 <li><p>In that release folder, run the preview first. It shows "update
 target … (version 0.1.6)" and the list of files to be copied. The
 version in parentheses is that of the installer of the release you are
-going back to (0.1.6), not the installed 0.1.7; this step previews the
-replacement of 0.1.7 with 0.1.6.</p>
+going back to (0.1.6 in this example), not the installed version. In the
+example this step previews the replacement of 0.1.7 with 0.1.6;
+replacing 0.2.0 with 0.1.7 works the same way but was not run.</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;your-project-folder&gt;&quot;</span> <span class="at">--dry-run</span></span></code></pre></div></li>
 <li><p>Run the same command without <code>--dry-run</code>. "Update
@@ -408,10 +450,11 @@ the plugin folder or added extra files, it refuses to overwrite and
 lists them. Check that list first and rely on the backup from step 1. To
 go back up to the latest version, run the latest release's installer the
 same way.</p>
-<p><strong>Not verified:</strong> version pairs other than 0.1.7 ↔︎
-0.1.6, behavior in a real Antigravity conversation after going back, and
-whether Antigravity asks again to trust the folder. This guide describes
-no hook reapproval step like the Codex edition has.</p>
+<p><strong>Not verified:</strong> version pairs other than 0.1.7 ↔︎ 0.1.6
+(including 0.2.0 → 0.1.7), behavior in a real Antigravity conversation
+after going back, and whether Antigravity asks again to trust the
+folder. This guide describes no hook reapproval step like the Codex
+edition has.</p>
 <h2 id="uninstalling">Uninstalling</h2>
 <div class="sourceCode" id="cb7"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;your-project-folder&gt;&quot;</span> <span class="at">--uninstall</span></span></code></pre></div>

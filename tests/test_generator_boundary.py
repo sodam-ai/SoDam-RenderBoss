@@ -86,8 +86,10 @@ class RecipeTests(unittest.TestCase):
         for option, expected in (("-C", workdir), ("-i", workdir + "/input.jpg"), ("-o", workdir + "/last-message.txt")):
             with self.subTest(option=option):
                 self.assertEqual(tokens[tokens.index(option) + 1], expected)
+        # the reference copy follows the original (image 1, then references 2+) and is one argument too
+        self.assertEqual(tokens[tokens.index("-i") + 2], workdir + "/ref1.jpg")
         self.assertEqual(tokens[-1], SENTENCE)
-        self.assertEqual(len(tokens), 12)
+        self.assertEqual(len(tokens), 13)
 
     def test_the_instruction_never_travels_on_the_command_line(self) -> None:
         """Quotes or shell characters in the user's wording cannot change the command: only a fixed sentence is sent."""

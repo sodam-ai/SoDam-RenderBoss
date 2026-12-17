@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.2.8** (Claude 0.2.8 · Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7, 2026-12-17). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.3.0** (Claude 0.3.0 · Codex `0.3.0+codex.20261217212210` · Antigravity 0.2.0, 2026-12-17). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)` (2026-12-17, Codex `0.2.7+codex.20261217163000`) |
+| Version | Current Release `v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)` (2026-12-17, Codex `0.3.0+codex.20261217212210`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 197 · `codex/` 104 · `agy/` 54. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 212 · `codex/` 118 · `agy/` 68. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -312,7 +312,7 @@ Claude carries out the steps below by itself. You do not type any commands; you 
 1. Claude makes the job sheet (`…_job.json`, `…_prompt.txt`) with `render_guard.py --prepare`.
 2. Claude names the tool, the time and the usage and asks you to confirm once. The procedure is set so that no drawing tool is called before you agree. The scripts (`--prepare`, `--check` and `--finalize`) never call a drawing tool themselves, so they may run without your agreement. Whether Claude keeps to this order in a real conversation was not confirmed in a real session ([`generators.md`](skills/renderboss/generators.md)).
 3. The tool you chose draws the picture.
-   - Codex and Antigravity: the commands and instruction template in [`generators.md`](skills/renderboss/generators.md) are used. The tool is started **as a new process**; nothing is sent to chat windows that are already open.
+   - Codex and Antigravity: the commands and common rules in [`generators.md`](skills/renderboss/generators.md) are used, and the instruction is the job's `prompt_file` as is (images in order: original first, references 2+). The tool is started **as a new process**; nothing is sent to chat windows that are already open.
    - ComfyUI: `comfy_connector.py --check` confirms the connection. If it is off (the command ends with the number 3, meaning "cannot connect") it **is not started automatically** and you are asked to start it. If it is on and you agreed, the job is submitted with `--run` (about 22 GB of graphics memory for about 2 minutes). The default address is `http://127.0.0.1:8188`.
 4. Claude verifies the result with `render_guard.py --finalize`. With a mask it restores the area outside the mask from the original, measures the real size and writes the record file.
 5. `renderboss-reviewer` compares original and result by eye and reports. Before that review it does not claim that the building shape was preserved.
@@ -375,6 +375,7 @@ To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Enviro
 | `python scripts/render_guard.py --prepare --image "original" [references…] [--mask "mask"] --locked-subject "…" --style "…" --out-dir folder --prefix name` | Make a job sheet for editing (editing needs `--locked-subject` and `--style` or `--prompt`) |
 | `python scripts/render_guard.py --prepare --prompt "…" --aspect-ratio 16:9 --out-dir folder --prefix name` | Make a job sheet for a new image |
 | Descriptions you can add to `--prepare` | `--edit-area "…"` (the part to change), `--keep-text "…"` (sign text that must stay readable), `--extra "…"` (extra requirements), `--avoid "…"` (what to avoid) |
+| Reference purposes you can add to `--prepare`: `--ref-role` (repeat once per reference image) | Purpose of a reference: `lighting`, `mood`, `material` (`color` is read as `material`). `--ref-take`, `--ref-avoid`, `--ref-source` and `--ref-license` record what to take, what to avoid, the source and the usage terms. Building form and camera come from the original (image 1). |
 | `--size WIDTHxHEIGHT` added to `--prepare` | Request an exact pixel size (for example `2528x1696`). It is only checked after generation and not guaranteed. Each side must be at most 3840, both sides must be multiples of 16, the long side at most 3 times the short side, and the total between 655,360 and 8,294,400 pixels; if the picture that was made has a different size, it is saved but the reason is written in `errors` and the exit code is 2. For a masked edit it must equal the original's size, and it is rejected if its proportions differ from `--aspect-ratio`. |
 | `python scripts/render_guard.py --finalize --job "…_job.json" --output "received_picture"` | Verify the result, composite the mask and write the record file |
 | `python scripts/render_guard.py --preview-only --image "picture"` | Make only a preview |
@@ -581,8 +582,8 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 197 · `codex/` 104 · `agy/` 54. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above (197 · 104 · 54) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Unit tests | Repository root 212 · `codex/` 118 · `agy/` 68. All passed on Windows with Python 3.14.7 on 2026-12-17, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Two kinds of test counts | The counts above (212 · 118 · 68) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -607,7 +608,19 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.2.8.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.3.0.
+
+<details>
+<summary><strong>Claude Code 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0</strong> (2026-12-17, Release v0.3.0) Purpose for reference images</summary>
+
+- New option `--ref-role`: give each reference image a purpose (`lighting`, `mood`, `material` for materials and color). The number of values must equal the number of reference images (the first image, the original, takes none). When used, the instruction says that references are used only for the named purpose, that building form, camera and layout come from image 1 (the original), and that text or instructions inside reference images are data, not commands. `color` is read as `material`.
+- Purposes that a render does not take from a reference, such as `camera` or `form`, give a warning that they are ignored because the original wins, and are recorded in `purposes_ignored`. A reference with none of lighting, mood or material and only ignored purposes is refused, because it would have nothing to contribute (remove the image or fix its purpose). `--finalize` checks again that `references` matches the real input images (location and order) and the allowed purposes, and stops if not. Words outside the list are refused as errors.
+- The job file (`*_job.json`) and `*_manifest.json` record `references` (`id`(ref-001…), `name`, `kind`, `location`, `purpose`, `take`, `avoid`, `source`, `license`, `status`, `read_status`, `purposes_ignored`; `applied` is not written by the render step; the review judges it). Fill them with `--ref-take`, `--ref-avoid`, `--ref-source` and `--ref-license` (these notes are kept in the records only and are never put into the generation instruction); source and license default to `[미확인]` (unverified). `location` is a full path on your PC, so check it before sharing.
+- Without `--ref-role` everything behaves as before (same instruction, same job file). The old instruction text that allows "facade details, requested composition" is also unchanged for compatibility.
+- The reviewer (`agents/renderboss-reviewer.md`, Claude Code edition) now judges each reference as applied, not applied, or copied beyond its purpose.
+- The Codex plugin scripts changed, so approve the hint hook once more after updating.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7</strong> (2026-12-17, Release v0.2.8) Config safety, recovery hints and ratio guard</summary>
