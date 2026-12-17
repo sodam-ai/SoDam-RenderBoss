@@ -2,12 +2,11 @@
 
 [한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.2.7** (Antigravity 0.1.6, 2026-12-17) / Planned release for this change **v0.2.8** (to be published after merge: Antigravity **0.1.7**, as of 2026-12-17).
+> Status: Current Release **v0.2.8** (Antigravity **0.1.7**, 2026-12-17).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)` (2026-12-17) |
-| Planned release for this change | `v0.2.8` (to be published after merge) — Planned Release title: `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)` |
+| Current Release | `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)` (2026-12-17) |
 | AGY manifest version | `0.1.7` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
@@ -79,6 +78,25 @@ Before running image generation, Antigravity asks for confirmation once (stating
 
 The installer verifies SHA-256 hashes recorded in `.renderboss-install.json`. If you edited any managed file or added extra files inside the plugin folder, it refuses to overwrite or delete your changes and lists them.
 
+## Going back to an earlier release
+
+Use this when a new version causes trouble and you want the release just before it. The installer "updates" the same way when you run an earlier release's `install.py`, so run the installer of the release you want against the same project folder. On 2026-12-17 this was run for real in a temporary project folder: install the current version (0.1.7), go back with the installer of v0.2.7 (0.1.6), then uninstall.
+
+1. **Back up the current install (recommended).** Copy the whole `<your-project-folder>/.agents/plugins/sodam-renderboss` folder somewhere else.
+2. On the [Releases page](https://github.com/sodam-ai/SoDam-RenderBoss/releases), download and unpack the source ZIP of the release you want (for example `v0.2.7`), or run `git checkout v0.2.7` in a folder where you cloned the repository.
+3. In that release folder, run the preview first. It shows "update target … (version 0.1.7)" and the list of files to be copied.
+
+   ```bash
+   python agy/install.py --project "<your-project-folder>" --dry-run
+   ```
+
+4. Run the same command without `--dry-run`. "Update completed (version 0.1.6 …)" means you went back.
+5. It applies from the **next** `agy` conversation started in that folder.
+
+The installer verifies the SHA-256 hashes in `.renderboss-install.json`, so if you edited a file inside the plugin folder or added extra files, it refuses to overwrite and lists them. Check that list first and rely on the backup from step 1. To go back up to the latest version, run the latest release's installer the same way.
+
+**Not verified:** version pairs other than 0.1.7 ↔ 0.1.6, behavior in a real Antigravity conversation after going back, and whether Antigravity asks again to trust the folder. This guide describes no hook reapproval step like the Codex edition has.
+
 ## Uninstalling
 
 ```bash
@@ -87,13 +105,23 @@ python agy/install.py --project "<your-project-folder>" --uninstall
 
 This removes only files managed by the installer and the marker file, leaving `.agents/` and `.agents/plugins/` intact. Add `--dry-run` to preview what would be removed.
 
+## Running the tests (developers)
+
+These are the same commands the automated checks (CI) use. After getting the repository, run this inside the `agy/` folder. The test commands for the root and `codex/` are in the testing chapter of the [root guide](../README.en.md).
+
+```bash
+python -B -X utf8 -m unittest discover -s tests
+```
+
+The code check is `python -m ruff check --no-cache scripts tests agy` from the repository root. What differs by operating system is in [`docs/platform-notes.en.md`](../docs/platform-notes.en.md).
+
 ## Why Not `agy plugin install`?
 
 `agy plugin install` registers a plugin **PC-wide (globally)**, so Antigravity windows opened in unrelated projects would also load its hook and skill. Installing into `<your-project-folder>/.agents/plugins/sodam-renderboss/` scopes the plugin strictly to conversations started in that project folder.
 
 ## Known Limitations
 
-- **7 fixed aspect ratios only**: Antigravity's built-in image generator supports only `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`. New images must choose one of those 7; edits pad onto gray borders and crop back.
+- **7 fixed aspect ratios only**: Antigravity's built-in image generator supports only `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`. New images must choose one of those 7; edits pad onto gray borders and crop back. `render_guard.py --list-formats` also shows only those 7 and lists the unsupported `21:9`, `4:5` and `5:4` separately with the closest supported ratio (`16:9`, `3:4`, `4:3`).
 - **Whole-image redraw**: The built-in tool redraws the entire image. In one measured `pad → AGY edit → unpad` test run, post-crop shift was `0 px` and total runtime was `204 s` (including one HTTP 503 retry); typical runs take about 3–6 minutes depending on tool version and account state.
 - **Resolution not guaranteed**: Output pixel resolution is not guaranteed.
 - **C2PA provenance is lost**: the C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). Keep the original JPG separately if you need it.

@@ -243,10 +243,8 @@
 href="README.en.html">English HTML</a> · <a href="../README.en.md">Other
 Editions (Claude Code · Codex)</a></p>
 <blockquote>
-<p>Status: Current Release <strong>v0.2.7</strong> (Antigravity 0.1.6,
-2026-12-17) / Planned release for this change <strong>v0.2.8</strong>
-(to be published after merge: Antigravity <strong>0.1.7</strong>, as of
-2026-12-17).</p>
+<p>Status: Current Release <strong>v0.2.8</strong> (Antigravity
+<strong>0.1.7</strong>, 2026-12-17).</p>
 </blockquote>
 <table>
 <thead>
@@ -258,14 +256,8 @@ Editions (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>Current Release</td>
-<td><code>v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)</code>
+<td><code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code>
 (2026-12-17)</td>
-</tr>
-<tr>
-<td>Planned release for this change</td>
-<td><code>v0.2.8</code> (to be published after merge) — Planned Release
-title:
-<code>v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)</code></td>
 </tr>
 <tr>
 <td>AGY manifest version</td>
@@ -378,12 +370,63 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="
 <code>.renderboss-install.json</code>. If you edited any managed file or
 added extra files inside the plugin folder, it refuses to overwrite or
 delete your changes and lists them.</p>
-<h2 id="uninstalling">Uninstalling</h2>
+<h2 id="going-back-to-an-earlier-release">Going back to an earlier
+release</h2>
+<p>Use this when a new version causes trouble and you want the release
+just before it. The installer "updates" the same way when you run an
+earlier release's <code>install.py</code>, so run the installer of the
+release you want against the same project folder. On 2026-12-17 this was
+run for real in a temporary project folder: install the current version
+(0.1.7), go back with the installer of v0.2.7 (0.1.6), then
+uninstall.</p>
+<ol type="1">
+<li><p><strong>Back up the current install (recommended).</strong> Copy
+the whole
+<code>&lt;your-project-folder&gt;/.agents/plugins/sodam-renderboss</code>
+folder somewhere else.</p></li>
+<li><p>On the <a
+href="https://github.com/sodam-ai/SoDam-RenderBoss/releases">Releases
+page</a>, download and unpack the source ZIP of the release you want
+(for example <code>v0.2.7</code>), or run
+<code>git checkout v0.2.7</code> in a folder where you cloned the
+repository.</p></li>
+<li><p>In that release folder, run the preview first. It shows "update
+target … (version 0.1.7)" and the list of files to be copied.</p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;your-project-folder&gt;&quot;</span> <span class="at">--uninstall</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;your-project-folder&gt;&quot;</span> <span class="at">--dry-run</span></span></code></pre></div></li>
+<li><p>Run the same command without <code>--dry-run</code>. "Update
+completed (version 0.1.6 …)" means you went back.</p></li>
+<li><p>It applies from the <strong>next</strong> <code>agy</code>
+conversation started in that folder.</p></li>
+</ol>
+<p>The installer verifies the SHA-256 hashes in
+<code>.renderboss-install.json</code>, so if you edited a file inside
+the plugin folder or added extra files, it refuses to overwrite and
+lists them. Check that list first and rely on the backup from step 1. To
+go back up to the latest version, run the latest release's installer the
+same way.</p>
+<p><strong>Not verified:</strong> version pairs other than 0.1.7 ↔︎
+0.1.6, behavior in a real Antigravity conversation after going back, and
+whether Antigravity asks again to trust the folder. This guide describes
+no hook reapproval step like the Codex edition has.</p>
+<h2 id="uninstalling">Uninstalling</h2>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;your-project-folder&gt;&quot;</span> <span class="at">--uninstall</span></span></code></pre></div>
 <p>This removes only files managed by the installer and the marker file,
 leaving <code>.agents/</code> and <code>.agents/plugins/</code> intact.
 Add <code>--dry-run</code> to preview what would be removed.</p>
+<h2 id="running-the-tests-developers">Running the tests
+(developers)</h2>
+<p>These are the same commands the automated checks (CI) use. After
+getting the repository, run this inside the <code>agy/</code> folder.
+The test commands for the root and <code>codex/</code> are in the
+testing chapter of the <a href="../README.en.md">root guide</a>.</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-B</span> <span class="at">-X</span> utf8 <span class="at">-m</span> unittest discover <span class="at">-s</span> tests</span></code></pre></div>
+<p>The code check is
+<code>python -m ruff check --no-cache scripts tests agy</code> from the
+repository root. What differs by operating system is in <a
+href="../docs/platform-notes.en.md"><code>docs/platform-notes.en.md</code></a>.</p>
 <h2 id="why-not-agy-plugin-install">Why Not
 <code>agy plugin install</code>?</h2>
 <p><code>agy plugin install</code> registers a plugin <strong>PC-wide
@@ -397,7 +440,11 @@ folder.</p>
 <li><strong>7 fixed aspect ratios only</strong>: Antigravity's built-in
 image generator supports only
 <code>1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9</code>. New images must choose
-one of those 7; edits pad onto gray borders and crop back.</li>
+one of those 7; edits pad onto gray borders and crop back.
+<code>render_guard.py --list-formats</code> also shows only those 7 and
+lists the unsupported <code>21:9</code>, <code>4:5</code> and
+<code>5:4</code> separately with the closest supported ratio
+(<code>16:9</code>, <code>3:4</code>, <code>4:3</code>).</li>
 <li><strong>Whole-image redraw</strong>: The built-in tool redraws the
 entire image. In one measured <code>pad → AGY edit → unpad</code> test
 run, post-crop shift was <code>0 px</code> and total runtime was
@@ -457,8 +504,8 @@ conversation in that project folder after installing.</li>
 <li>Verify <code>node --version</code> works in your terminal
 (<code>node</code> must be on <code>PATH</code>).</li>
 <li>Validate the plugin folder (read-only):
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">agy</span> plugin validate <span class="st">&quot;&lt;your-project-folder&gt;/.agents/plugins/sodam-renderboss&quot;</span> <span class="at">--strict</span> <span class="at">--json</span></span></code></pre></div></li>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">agy</span> plugin validate <span class="st">&quot;&lt;your-project-folder&gt;/.agents/plugins/sodam-renderboss&quot;</span> <span class="at">--strict</span> <span class="at">--json</span></span></code></pre></div></li>
 </ol></li>
 <li><strong>Pillow missing error</strong>:
 <ul>

@@ -60,10 +60,10 @@ class PluginLayoutTests(unittest.TestCase):
         self.assertEqual(readmes, [], f"플러그인 폴더 안에 README가 있으면 안 됩니다: {readmes}")
 
     def test_shared_files_match_repository_originals(self) -> None:
-        # scripts/builtin_guard.py 는 AGY 전용 7개 비율 제한(G13)으로 의도적 차이가 있어 루트 test_edition_drift.py PINNED 로 관리합니다.
+        # scripts/builtin_guard.py(G13)와 scripts/render_guard.py(R-043 --list-formats 7개 표시)는 AGY 전용 7개 비율 제한으로
+        # 의도적 차이가 있어 루트 test_edition_drift.py PINNED 로 관리합니다.
         pairs = (
             ("hooks/renderboss-hint-core.mjs", "codex/hooks/renderboss-hint-core.mjs"),
-            ("scripts/render_guard.py", "scripts/render_guard.py"),
             ("requirements.txt", "requirements.txt"),
             ("LICENSE", "LICENSE"),
             ("LICENSES/MIT-upstream.txt", "LICENSES/MIT-upstream.txt"),
@@ -84,15 +84,20 @@ class PluginLayoutTests(unittest.TestCase):
                 self.assertNotIn(b"\r\n", raw, "CRLF 대신 LF 줄바꿈을 사용해야 합니다.")
 
 
-    def test_agy_readme_html_files_exist_and_show_current_and_planned_versions(self) -> None:
+    def test_agy_readme_html_files_exist_and_show_current_release(self) -> None:
+        manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
+        title = "v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)"
         for name in ("README.md", "README.en.md", "README.html", "README.en.html"):
             path = AGY_ROOT / name
             with self.subTest(file=name):
                 self.assertTrue(path.is_file(), f"AGY 문서가 없습니다: {name}")
                 text = path.read_text(encoding="utf-8")
-                self.assertIn("0.1.7", text)
-                self.assertIn("v0.2.7", text)
-                self.assertIn("v0.2.8", text)
+                self.assertEqual(manifest["version"], "0.1.7")
+                self.assertIn(manifest["version"], text)
+                self.assertIn(title, text)
+                # 규칙 16: 병합 뒤 발행하는 Release 는 "현재 Release" 로 적고, 예정·후보 표기는 남기지 않습니다.
+                for stale in ("예정판", "발행 예정", "후보 Release", "Planned release", "to be published", "Planned Release"):
+                    self.assertNotIn(stale, text)
 
 if __name__ == "__main__":
     unittest.main()

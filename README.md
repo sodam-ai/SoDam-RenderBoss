@@ -4,7 +4,7 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: 현재 Release **v0.2.7** (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6, 2026-12-17) / 이 변경의 예정판 **v0.2.8** (병합 뒤 발행 예정: Claude 0.2.8 · Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7, 기준일 2026-12-17). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.2.8** (Claude 0.2.8 · Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7, 2026-12-17). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
@@ -83,9 +83,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)` (2026-12-17, Codex `0.2.6+codex.20261217020155`) / 이 변경의 예정판 `v0.2.8` (병합 뒤 발행 예정: Claude Code판 0.2.8 · Codex판 `0.2.7+codex.20261217163000` · Antigravity판 0.1.7, 후보 Release 이름 `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)`) |
+| 버전 | 현재 Release `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)` (2026-12-17, Codex `0.2.7+codex.20261217163000`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 197개 · `codex/` 104개 · `agy/` 51개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 197개 · `codex/` 104개 · `agy/` 54개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -207,7 +207,37 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 | 업데이트 | `claude plugin update sodam-renderboss` | 적용하려면 Claude Code를 다시 시작합니다. 새 버전이 나와야(버전 번호가 올라가야) 업데이트가 적용됩니다. 이미 최신이면 "already at the latest version"이라고 나옵니다. |
 | 잠시 끄기 | `claude plugin disable sodam-renderboss` | 안내 훅도 함께 꺼집니다. |
 | 다시 켜기 | `claude plugin enable sodam-renderboss` | |
-| 제거 | `claude plugin uninstall sodam-renderboss` | |
+| 제거 | `claude plugin uninstall sodam-renderboss` | 플러그인만 지웁니다. 등록한 마켓(출처)은 남습니다. 마켓 등록까지 지우려면 `claude plugin marketplace remove sodam-renderboss-marketplace` 를 따로 실행하세요. |
+| 설치 상태 확인 | `claude plugin list` | `Version:`(설치된 버전)과 `Status:`(켜짐 여부)가 나옵니다. 업데이트 전후로 한 번씩 보세요. |
+
+#### 4.4.1 이전 버전으로 돌아가기
+
+새 버전에 문제가 있을 때 바로 앞 릴리스로 되돌리는 방법입니다. 2026-12-17 Claude Code 2.1.348에서 **격리된 임시 설정 폴더**(`CLAUDE_CONFIG_DIR`)를 써서 최신 버전 설치 → v0.2.7로 되돌리기까지 실제로 실행해 확인했고, 실제로 쓰는 설정은 건드리지 않았습니다.
+
+1. 지금 버전을 적어 둡니다. `claude plugin list` 의 `Version:` 값입니다.
+2. [Releases 페이지](https://github.com/sodam-ai/SoDam-RenderBoss/releases)에서 돌아갈 버전(예: `v0.2.7`)의 소스 ZIP을 받아 풀거나, 저장소를 받아 둔 폴더에서 `git checkout v0.2.7` 로 그 버전을 꺼냅니다. `.claude-plugin` 폴더가 바로 들어 있는 폴더를 아래에서 `<이전 버전 폴더>` 라고 부릅니다.
+3. 지금 설치와 마켓 등록을 지웁니다.
+
+   ```powershell
+   claude plugin uninstall sodam-renderboss
+   claude plugin marketplace remove sodam-renderboss-marketplace
+   ```
+
+4. 이전 버전 폴더를 마켓으로 등록하고 설치합니다.
+
+   ```powershell
+   claude plugin marketplace add "<이전 버전 폴더 경로>"
+   claude plugin install sodam-renderboss@sodam-renderboss-marketplace
+   ```
+
+5. `claude plugin list` 에서 `Version:` 이 돌아간 버전이고 `Status:` 가 enabled 인지 확인한 뒤 Claude Code를 다시 시작합니다.
+
+알아 둘 점:
+
+- 이 방법은 폴더를 **그 자리에서 직접 읽습니다**(`claude plugin list` 에 `Read from:` 으로 표시). 폴더를 지우거나 옮기면 플러그인을 찾지 못합니다. 이 상태에서 `claude plugin update` 를 실행하면 "nothing to update" 라고만 나오고 바뀌는 것이 없습니다.
+- 최신 버전으로 다시 올릴 때는 같은 순서로 `uninstall` → `marketplace remove` → `claude plugin marketplace add sodam-ai/SoDam-RenderBoss` → `install` 을 실행합니다.
+- **확인하지 못한 것:** GitHub 화면에서 받은 ZIP 파일 자체(시험은 같은 태그를 `git archive` 로 만든 ZIP으로 했고, GitHub ZIP의 바깥 폴더 한 겹 구조는 확인 못 함), 되돌릴 때 개별 설정값이 유지되는지, Claude판 안내 훅의 승인 동작.
+- 다른 두 판은 각 안내에 있습니다: Codex판은 [Codex판 안내](codex/README.md)의 3-5, Antigravity판은 [Antigravity판 안내](agy/README.md)의 "이전 버전으로 돌아가기"입니다.
 
 ## 5. 빠른 시작
 
@@ -542,16 +572,17 @@ Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `ho
 
 ```
 python -m pip install -r requirements.txt -r requirements-test.txt
-python -m unittest discover -s tests
-ruff check scripts tests
+python -B -X utf8 -m unittest discover -s tests -t .
+python -m ruff check --no-cache scripts tests agy
 claude plugin validate .
 ```
 
-다른 두 판은 시험이 따로 있습니다. `codex/` 와 `agy/` 폴더 안에서 같은 `python -m unittest discover -s tests` 를 실행하세요.
+다른 두 판은 시험이 따로 있습니다. 아래 명령은 자동 시험(CI, `.github/workflows/tests.yml`)이 쓰는 것과 같습니다. 각 폴더 안에서 실행하세요: `codex/` 에서는 `python -B -X utf8 -m unittest discover -s tests` 와 `python -m ruff check --no-cache scripts tests`, `agy/` 에서는 `python -B -X utf8 -m unittest discover -s tests`. 루트의 ruff 명령은 `agy/` 폴더도 함께 검사합니다. 운영체제별로 다른 부분과 macOS에서 확인할 항목은 [`docs/platform-notes.md`](docs/platform-notes.md)에 모아 두었습니다.
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 197개 · `codex/` 104개 · `agy/` 51개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 단위 시험 | 저장소 루트 197개 · `codex/` 104개 · `agy/` 54개가 2026-12-17 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 건너뛴 시험은 없습니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 시험 개수의 두 가지 기준 | 위 개수(197 · 104 · 54)는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
 | 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
@@ -579,12 +610,14 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 0.2.0부터 0.2.8까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
 
 <details>
-<summary><strong>Claude Code판 0.2.8 · Codex판 0.2.7 · Antigravity판 0.1.7</strong> (2026-12-17, 병합 뒤 v0.2.8 발행 예정) 설정·복구 안전성과 오류 안내 보강</summary>
+<summary><strong>Claude Code판 0.2.8 · Codex판 0.2.7 · Antigravity판 0.1.7</strong> (2026-12-17, Release v0.2.8) 설정·복구 안전성과 오류 안내 보강</summary>
 
 - Codex 설정 검사(`check_hook_trust.py`)에서 `hooks.state`가 표 형식이 아닐 때 `UNKNOWN`과 활성 홈 확인 안내를 반환하도록 고쳤습니다.
 - Antigravity 설치기(`install.py`)의 복원 실패 안내에서 폴더 전체 삭제 지시를 백업·관리 파일 확인 안내로 바꾸고, 제거 도중 실패 시 이미 지운 개수와 복구 방법을 보여 줍니다.
 - Antigravity판에서 미지원 비율(`21:9`, `4:5`, `5:4`)을 `--aspect-ratio`로 요청하면 가장 가까운 지원 비율(`16:9`, `3:4`, `4:3`)을 안내하며 거절합니다.
 - `render_guard.py`, `builtin_guard.py`, `comfy_connector.py`, `agy_ratio.py`의 오류 안내를 보강했습니다. Codex판은 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.
+- Antigravity판 `render_guard.py --list-formats` 가 지원하는 7개 비율만 보여 주고, 지원하지 않는 3개(`21:9`, `4:5`, `5:4`)는 가장 가까운 지원 비율과 함께 따로 표시합니다.
+- 문서: 세 판 모두 업데이트·제거·이전 버전으로 돌아가기 절차를 추가했고(격리 환경에서 확인), 플랫폼 메모 [`docs/platform-notes.md`](docs/platform-notes.md)를 새로 두었으며, 시험 실행 명령을 자동 시험(CI)과 맞췄습니다.
 
 </details>
 

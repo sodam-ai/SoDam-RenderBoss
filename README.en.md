@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.2.7** (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6, 2026-12-17) / Planned release for this change **v0.2.8** (to be published after merge: Claude 0.2.8 · Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7, as of 2026-12-17). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.2.8** (Claude 0.2.8 · Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7, 2026-12-17). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.2.7 — C2PA 출처 증명 소실 안내 (Claude 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6)` (2026-12-17, Codex `0.2.6+codex.20261217020155`) / Planned release `v0.2.8` (after merge: Claude Code 0.2.8 · Codex edition `0.2.7+codex.20261217163000` · Antigravity edition 0.1.7; planned Release title `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)`) |
+| Version | Current Release `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)` (2026-12-17, Codex `0.2.7+codex.20261217163000`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 197 · `codex/` 104 · `agy/` 51. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 197 · `codex/` 104 · `agy/` 54. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -207,7 +207,37 @@ Type these commands in the terminal (PowerShell) and press Enter.
 | Update | `claude plugin update sodam-renderboss` | Restart Claude Code to apply it. An update is applied only when a new version exists (the version number goes up). If you already have the latest it says "already at the latest version". |
 | Turn off for now | `claude plugin disable sodam-renderboss` | The hint hook is turned off too. |
 | Turn on again | `claude plugin enable sodam-renderboss` | |
-| Remove | `claude plugin uninstall sodam-renderboss` | |
+| Remove | `claude plugin uninstall sodam-renderboss` | Removes the plugin only. The marketplace you registered stays. To remove the marketplace entry too, run `claude plugin marketplace remove sodam-renderboss-marketplace` separately. |
+| Check what is installed | `claude plugin list` | Shows `Version:` (installed version) and `Status:` (on or off). Look once before and once after an update. |
+
+#### 4.4.1 Going back to an earlier release
+
+Use this when a new version causes trouble and you want the release just before it. On 2026-12-17 with Claude Code 2.1.348 this was run for real in an **isolated temporary config folder** (`CLAUDE_CONFIG_DIR`): install the latest version, then go back to v0.2.7. The settings actually in use were not touched.
+
+1. Write down the current version: the `Version:` value of `claude plugin list`.
+2. On the [Releases page](https://github.com/sodam-ai/SoDam-RenderBoss/releases), download and unpack the source ZIP of the version you want (for example `v0.2.7`), or run `git checkout v0.2.7` in a folder where you cloned the repository. The folder that directly contains `.claude-plugin` is called `<earlier-version-folder>` below.
+3. Remove the current install and the marketplace entry.
+
+   ```powershell
+   claude plugin uninstall sodam-renderboss
+   claude plugin marketplace remove sodam-renderboss-marketplace
+   ```
+
+4. Register the earlier-version folder as a marketplace and install from it.
+
+   ```powershell
+   claude plugin marketplace add "<path to the earlier-version folder>"
+   claude plugin install sodam-renderboss@sodam-renderboss-marketplace
+   ```
+
+5. Check in `claude plugin list` that `Version:` is the release you went back to and `Status:` is enabled, then restart Claude Code.
+
+Good to know:
+
+- This method **reads the folder in place** (shown as `Read from:` in `claude plugin list`). If you delete or move the folder, the plugin is not found. `claude plugin update` in this state only says "nothing to update".
+- To go back up to the latest version, run `uninstall` → `marketplace remove` → `claude plugin marketplace add sodam-ai/SoDam-RenderBoss` → `install` in the same order.
+- **Not verified:** the ZIP file downloaded from the GitHub page itself (the test used a ZIP made from the same tag with `git archive`; the extra outer folder of a GitHub ZIP was not checked), whether individual settings survive going back, and how the Claude edition's hint hook approval behaves.
+- The other two editions are described in their own guides: for Codex see 3-5 of the [Codex guide](codex/README.en.md), for Antigravity see "Going back to an earlier release" in the [Antigravity guide](agy/README.en.md).
 
 ## 5. Quick start
 
@@ -542,16 +572,17 @@ Activate a test virtual environment at the repository root, then run the command
 
 ```
 python -m pip install -r requirements.txt -r requirements-test.txt
-python -m unittest discover -s tests
-ruff check scripts tests
+python -B -X utf8 -m unittest discover -s tests -t .
+python -m ruff check --no-cache scripts tests agy
 claude plugin validate .
 ```
 
-The other two editions have their own tests. Run the same `python -m unittest discover -s tests` inside `codex/` and inside `agy/`.
+The other two editions have their own tests. The commands below are the same ones the automated checks (CI, `.github/workflows/tests.yml`) use. Run them inside each folder: in `codex/`, `python -B -X utf8 -m unittest discover -s tests` and `python -m ruff check --no-cache scripts tests`; in `agy/`, `python -B -X utf8 -m unittest discover -s tests`. The ruff command at the root also checks the `agy/` folder. What differs by operating system, and what to check on macOS, is collected in [`docs/platform-notes.en.md`](docs/platform-notes.en.md).
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 197 · `codex/` 104 · `agy/` 51. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Unit tests | Repository root 197 · `codex/` 104 · `agy/` 54. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Two kinds of test counts | The counts above (197 · 104 · 54) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -579,12 +610,14 @@ Taken from the Git history (merge commits and individual commit titles). A chang
 See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.2.8.
 
 <details>
-<summary><strong>Claude Code 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7</strong> (2026-12-17, planned v0.2.8 release after merge) Config safety, recovery hints and ratio guard</summary>
+<summary><strong>Claude Code 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7</strong> (2026-12-17, Release v0.2.8) Config safety, recovery hints and ratio guard</summary>
 
 - Fixed `check_hook_trust.py` so a non-table `hooks.state` returns `UNKNOWN` with active Codex home guidance instead of raising `AttributeError`.
 - Updated `agy/install.py` rollback and uninstall error messages to advise backing up and checking managed files and to report how many files were removed before a midway failure.
 - Rejected unsupported `--aspect-ratio` values (`21:9`, `4:5`, `5:4`) in the Antigravity edition with the closest supported ratio (`16:9`, `3:4`, `4:3`).
 - Improved next-step error hints in `render_guard.py`, `builtin_guard.py`, `comfy_connector.py`, and `agy_ratio.py`. Reapprove the Codex hint hook once after updating.
+- The Antigravity edition's `render_guard.py --list-formats` now lists only the 7 supported ratios and shows the 3 unsupported ones (`21:9`, `4:5`, `5:4`) separately with their closest supported ratio.
+- Documentation: all three editions now describe updating, removing and going back to an earlier release (verified in isolated environments), a platform note [`docs/platform-notes.en.md`](docs/platform-notes.en.md) was added, and the test commands now match the automated checks (CI).
 
 </details>
 
