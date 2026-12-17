@@ -384,12 +384,14 @@ errors.</li>
 <code>location</code>, <code>purpose</code>, <code>take</code>,
 <code>avoid</code>, <code>source</code>, <code>license</code>,
 <code>status</code>, <code>read_status</code>,
-<code>purposes_ignored</code>; <code>applied</code> 는 렌더가 만들지
-않고 검수가 판정합니다). Fill them with <code>--ref-take</code>,
-<code>--ref-avoid</code>, <code>--ref-source</code> and
-<code>--ref-license</code>; source and license default to
-<code>[미확인]</code> (unverified). <code>location</code> is a full path
-on your PC, so check it before sharing.</li>
+<code>purposes_ignored</code>; <code>applied</code> is not written by
+the render step; the review judges it). Fill them with
+<code>--ref-take</code>, <code>--ref-avoid</code>,
+<code>--ref-source</code> and <code>--ref-license</code> (these notes
+are kept in the records only and are never put into the generation
+instruction); source and license default to <code>[미확인]</code>
+(unverified). <code>location</code> is a full path on your PC, so check
+it before sharing.</li>
 <li>Without <code>--ref-role</code> everything behaves as before (same
 instruction, same job file). The old instruction text that allows
 "facade details, requested composition" is also unchanged for

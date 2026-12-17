@@ -16,7 +16,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
 1. **준비**:
    `python "<render_guard.py>" --prepare --image "원본" [참조…] [--ref-role 용도 …] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir outputs/renderboss --prefix 이름`
    (새 이미지는 `python "<render_guard.py>" --prepare --prompt "…" --aspect-ratio 16:9 --out-dir outputs/renderboss --prefix 이름`, 경로는 항상 큰따옴표로 감쌉니다) → `outputs/renderboss/<prefix>_attempt1_job.json` 이 생깁니다. 같은 `--prefix` 와 `--attempt` 는 다시 쓸 수 없습니다(덮어쓰기 방지). 재시도는 `--attempt 2` 를 씁니다.
-   참조 이미지를 쓰면 `--ref-role`(조명 `lighting`·분위기 `mood`·재질 `material`)을 참조 수만큼 순서대로 함께 줍니다(기본 권장; 필요하면 `--ref-take`·`--ref-avoid`·`--ref-source`·`--ref-license` 도 같은 수로). 옵션을 빼면 옛 문구(외벽 디테일·구도까지 허용)로 돌아가므로 형태·카메라가 참조를 따라갈 수 있습니다.
+   참조 이미지를 쓰면 `--ref-role`(조명 `lighting`·분위기 `mood`·재질 `material`)을 참조 수만큼 순서대로 함께 줍니다(기본 권장; 필요하면 `--ref-take`·`--ref-avoid`·`--ref-source`·`--ref-license` 도 같은 수로. 이 메모들은 기록(job·manifest)용이라 생성 지시문에는 들어가지 않습니다). 옵션을 빼면 옛 문구(외벽 디테일·구도까지 허용)로 돌아가므로 형태·카메라가 참조를 따라갈 수 있습니다.
 2. **비율 맞추기**:
    - **편집일 때**: `python "<agy_ratio.py>" pad --image "원본" --out "outputs/renderboss/<prefix>_agy_input.png"` 를 실행해 지원 비율 캔버스와 `outputs/renderboss/<prefix>_agy_input.pad.json` 을 만들고, 출력 JSON의 `ratio_name` 을 기록합니다.
    - **새 이미지일 때**: 7개 지원 비율(`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`)만 사용합니다. 사용자가 다른 비율(예: `21:9`, `4:5`)을 요청하면 지원하지 않음을 알리고 가장 가까운 지원 비율을 사용자가 고르게 합니다.
@@ -29,7 +29,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
 4. **생성**:
    Antigravity 내장 이미지 생성을 호출합니다.
    - 편집이면 `outputs/renderboss/<prefix>_agy_input.png` 를 **1번 이미지(원본)**로, 참조 이미지는 `--image` 에 준 순서대로 **2번 이후**에 첨부합니다(순서가 바뀌면 `--ref-role` 용도가 엇갈립니다).
-   - 지시문은 `<prefix>_attempt1_prompt` 파일 내용을 그대로 쓰고(`--ref-role` 을 주었다면 "Reference roles"·"image 1 only" 문장이 들어 있습니다), 아래 조건을 덧붙입니다.
+   - 지시문은 작업 JSON(`…_job.json`)의 `prompt_file`(재시도면 그 시도의 `prompt_file`) 내용을 **그대로** 쓰고(`--ref-role` 을 주었다면 "Reference roles"·"image 1 only" 문장이 들어 있습니다), 아래 조건을 덧붙입니다. 옛 지시문 틀로 바꿔 쓰지 않습니다.
    - 지시문에 반드시 다음 조건을 넣습니다: 같은 구도(same framing), 비율 `<ratio_name>`, 확대·자르기·이동 금지(no zoom, no crop, no shift), 회색 여백 유지(keep the gray borders).
    - 결과는 새 PNG 파일 `outputs/renderboss/<prefix>_agy_raw.png` 로 저장합니다.
 5. **원래 크기로 복원 (편집일 때)**:

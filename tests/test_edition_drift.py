@@ -48,11 +48,11 @@ SAME = (
 PINNED = {
     "scripts/render_guard.py": "329f2eb740e0890d3c71433600d1a831bd7627e6fae3d107b4fd4c3e56359919",
     "codex/scripts/render_guard.py": "2845d52cc829dfab68df8de7101a8b3b3a964eeab27f6c88a5f985677960f0bf",
-    "scripts/builtin_guard.py": "52879f67f3ea3142e79ebd8ff15707b58adefd661e70e4ac16e7a74ce9d81faa",
-    "codex/scripts/builtin_guard.py": "f8383289cb5ef46ae159313600b3b25dee435f4ea0ba18c592684969f1730e7f",
+    "scripts/builtin_guard.py": "8cf83947c3eff183ffa53df34056adf19e3de1db3952a676a74b2e259b2d102c",
+    "codex/scripts/builtin_guard.py": "ace0d932b40530ab043fb9ecfdb00f43aebf9565d6b1379d5375ed50e1176718",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "4284c32d264e361d37e14442364f2d1e977dbe43ba0526f4e5750cc8d836e824",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "13e5b857d30074dedb83b557a6e788de393bcb3a372e90f35ca4cad79a9ace18",
     "agy/plugins/sodam-renderboss/scripts/render_guard.py": "94844cfb449c0b6b39fa6a2f50cea7287b675c1aab38dceb1db98810ec0fea99",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {

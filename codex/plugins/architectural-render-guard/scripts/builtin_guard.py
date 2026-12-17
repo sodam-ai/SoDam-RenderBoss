@@ -274,10 +274,9 @@ def reference_lines(args: argparse.Namespace) -> list[str]:
         return []
     items = []
     for index, item in enumerate(records, 2):
-        text = f"image {index} = " + (", ".join(item["purpose"]) if item["purpose"] else "not used (take nothing from it)")
-        details = [part for part in (f"take: {item['take']}" if item["take"] else "",
-                                     f"avoid: {item['avoid']}" if item["avoid"] else "") if part]
-        items.append(text + (f" ({'; '.join(details)})" if details else ""))
+        # Only the fixed purpose words go into the instruction. The free notes (take, avoid) stay in the job file and
+        # manifest: a note such as "use the reference's camera" must never reach the generator and fight image 1.
+        items.append(f"image {index} = " + ", ".join(item["purpose"]))
     used = {role for item in records for role in item["purpose"]}
     meanings = "; ".join(f"{role} = {meaning}" for role, meaning in REFERENCE_ROLES.items() if role in used)
     return [

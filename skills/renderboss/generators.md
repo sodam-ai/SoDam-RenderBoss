@@ -13,6 +13,7 @@ RenderBoss는 그림을 직접 그리지 않습니다. Claude Code는 **지시�
 - 실패(시간 초과, 파일 없음, 0바이트)는 숨기지 말고 그대로 알립니다.
 
 ## 지시문 틀 (영어로 보내면 두 도구 모두 안정적으로 동작했습니다)
+**`--prepare` 로 만든 작업 JSON 이 있으면 이 틀을 쓰지 않고, JSON 의 `prompt_file` 내용을 그대로 `prompt.txt` 로 저장해 씁니다**(참조 이미지를 `--ref-role` 로 지정했다면 그 용도·"형태·카메라는 이미지 1" 문장이 이미 들어 있습니다). 이미지는 원본 1번, 참조 2번~ 순서로 줍니다. 아래 틀은 작업 JSON 없이 손으로 쓸 때의 예시이며 참조 이미지 문장을 포함하지 않습니다.
 편집: `The photo <작업 폴더의 원본 사본 파일명, 예: input.jpg> in the current folder is an architectural exterior. EDIT it with your image generation/editing tool, using the photo as the reference image: change ONLY <바꿀 것>. Keep <locked-subject> exactly the same: same shape, roof lines, windows, railings, wall texture, perspective, camera framing and position; do not crop, reframe, add or remove anything else. Keep the same aspect ratio as the input. Then save the result as <받을 파일명>.png in the current folder and tell me (1) the original path where the tool saved it, (2) the final path, (3) whether the photo was used as a true edit reference. Do not touch any other folder and do not modify the input photo.`
 
 새 그림: `Use your image generation tool to create ONE image: <내용>, <비율> landscape. Then save it as <받을 파일명>.png in the current folder and tell me (1) the original path where the tool saved it, (2) the final path. Do not touch any other folder.`

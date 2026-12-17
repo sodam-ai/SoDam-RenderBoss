@@ -71,7 +71,7 @@ class SkillTests(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertIn(word, body)
         # the step that tells the reader to run a tool by the recipe file must come after the confirmation
-        self.assertLess(body.index("사용자에게 한 번 확인"), body.index("`generators.md`의 명령과 지시문 틀을 따릅니다"))
+        self.assertLess(body.index("사용자에게 한 번 확인"), body.index("`generators.md`의 **명령과 공통 규칙**만 따르고"))
         fields = frontmatter(SKILL)
         self.assertNotIn("ComfyUI(Qwen-Image)만", fields["description"])
 
