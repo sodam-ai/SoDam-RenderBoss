@@ -84,7 +84,7 @@ python -m pip install --user "Pillow>=10,<13"
 
 1. **현재 설치를 백업합니다(권장).** `<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss` 폴더를 통째로 다른 곳에 복사해 두세요.
 2. [Releases 페이지](https://github.com/sodam-ai/SoDam-RenderBoss/releases)에서 돌아갈 릴리스(예: `v0.2.7`)의 소스 ZIP을 받아 풀거나, 저장소를 받아 둔 폴더에서 `git checkout v0.2.7`로 꺼냅니다.
-3. 그 릴리스 폴더에서 먼저 미리보기를 실행합니다. "업데이트 대상 … (버전 0.1.7)"과 복사 예정 파일 목록이 나옵니다.
+3. 그 릴리스 폴더에서 먼저 미리보기를 실행합니다. "업데이트 대상 … (버전 0.1.6)"과 복사 예정 파일 목록이 나옵니다. 괄호의 버전은 설치되어 있는 0.1.7이 아니라 되돌아갈 릴리스 설치기의 버전(0.1.6)이며, 이 단계는 0.1.7 → 0.1.6 교체를 미리 보여 줍니다.
 
    ```bash
    python agy/install.py --project "<내 프로젝트 폴더>" --dry-run

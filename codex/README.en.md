@@ -71,7 +71,7 @@ codex plugin add architectural-render-guard@architectural-render-guard
 codex plugin list
 ```
 
-Confirm that `architectural-render-guard@architectural-render-guard` is `installed, enabled`. The plugin is installed from GitHub's `codex/plugins/architectural-render-guard/` directory. If you registered the old marketplace, run `codex plugin marketplace remove architectural-render-guard`, add the new marketplace with the command above, and approve the hook once again. Open a **new Codex task** afterward. For a ZIP or offline transfer, build a local package with `python scripts/build_local_marketplace.py --out-dir <new folder>`, register the resulting folder with `codex plugin marketplace add <output folder>`, and install with `codex plugin add architectural-render-guard@architectural-render-guard-keyless-local`.
+Confirm that `architectural-render-guard@architectural-render-guard` is `installed, enabled`. The plugin is installed from GitHub's `codex/plugins/architectural-render-guard/` directory. If you registered the old marketplace, run `codex plugin marketplace remove architectural-render-guard`, add the new marketplace with the command above, and approve the hook once again. Open a **new Codex task** afterward. For a ZIP or offline transfer, build a local package with `python scripts/build_local_marketplace.py --out-dir "<new folder>"`, register the resulting folder with `codex plugin marketplace add "<output folder>"`, and install with `codex plugin add architectural-render-guard@architectural-render-guard-keyless-local`.
 
 **Trust approval for the guidance hook (0.2.2 or later).** This plugin includes a `UserPromptSubmit` hook that adds one line of guidance to requests that look like architectural-image work (where the skill file is, confirm with the user before generating, never overwrite the original). Detection is word-based, so an unrelated architecture question can also get the line; the line itself says to ignore it when the work is not about images. The hook only adds guidance: no blocking, no file writes, no network. Codex does not run a new hook until you trust it, so after installing or updating, open a new Codex session, choose `1. Review hooks` on the `Hooks need review` screen, check that the hook's source is `architectural-render-guard@architectural-render-guard` (its command loads `renderboss-hint-codex.mjs`), and press `t` to trust **only that hook** (`2. Trust all and continue` trusts every hook waiting for review at once, so check first). The official Codex documentation says the same review is available through `/hooks`. Without approval the plugin and skill stay installed, but the guidance line is not added. Every time the hook runs, Codex compares a fingerprint of the whole plugin folder (`codex/plugins/architectural-render-guard/`) with the approved one, so a change to any file in this folder, not only the hook files, withdraws the approval and the guidance line stops being added. This document lives outside that folder, so editing the documentation alone does not withdraw the approval. The same happens when Codex fetches a fresh installed copy after GitHub `main` is updated (observed on this PC on 2026-12-08). If that happens, approve again in a new Codex session the same way. After the trust entry was added, the same request delivered the guidance to the model; this was verified on 2026-12-08 with Codex CLI 0.174.0. In a new chat of the Codex desktop app (0.174.0-alpha.17) the same day, the guidance also arrived while the approval was valid (the app's first test ran after the installed copy had changed and the approval had already been withdrawn, so it did not arrive).
 
@@ -133,13 +133,13 @@ codex plugin marketplace remove architectural-render-guard
 3. On the [Releases page](https://github.com/sodam-ai/SoDam-RenderBoss/releases), download and unpack the source ZIP of the release you want (for example `v0.2.6`), or run `git checkout v0.2.6`, then build a local package from its `codex/` folder.
 
    ```powershell
-   python scripts/build_local_marketplace.py --out-dir <new folder>
+   python scripts/build_local_marketplace.py --out-dir "<new folder>"
    ```
 
 4. Register the folder you built and install from it.
 
    ```powershell
-   codex plugin marketplace add <new folder>
+   codex plugin marketplace add "<new folder>"
    codex plugin add architectural-render-guard@architectural-render-guard-keyless-local
    ```
 

@@ -84,7 +84,7 @@ Use this when a new version causes trouble and you want the release just before 
 
 1. **Back up the current install (recommended).** Copy the whole `<your-project-folder>/.agents/plugins/sodam-renderboss` folder somewhere else.
 2. On the [Releases page](https://github.com/sodam-ai/SoDam-RenderBoss/releases), download and unpack the source ZIP of the release you want (for example `v0.2.7`), or run `git checkout v0.2.7` in a folder where you cloned the repository.
-3. In that release folder, run the preview first. It shows "update target … (version 0.1.7)" and the list of files to be copied.
+3. In that release folder, run the preview first. It shows "update target … (version 0.1.6)" and the list of files to be copied. The version in parentheses is that of the installer of the release you are going back to (0.1.6), not the installed 0.1.7; this step previews the replacement of 0.1.7 with 0.1.6.
 
    ```bash
    python agy/install.py --project "<your-project-folder>" --dry-run

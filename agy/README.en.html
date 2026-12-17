@@ -391,7 +391,10 @@ page</a>, download and unpack the source ZIP of the release you want
 <code>git checkout v0.2.7</code> in a folder where you cloned the
 repository.</p></li>
 <li><p>In that release folder, run the preview first. It shows "update
-target … (version 0.1.7)" and the list of files to be copied.</p>
+target … (version 0.1.6)" and the list of files to be copied. The
+version in parentheses is that of the installer of the release you are
+going back to (0.1.6), not the installed 0.1.7; this step previews the
+replacement of 0.1.7 with 0.1.6.</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;your-project-folder&gt;&quot;</span> <span class="at">--dry-run</span></span></code></pre></div></li>
 <li><p>Run the same command without <code>--dry-run</code>. "Update
