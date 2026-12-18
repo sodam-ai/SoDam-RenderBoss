@@ -106,57 +106,25 @@ def summary_exit(prog: str = "render_guard.py") -> None:
 
 
 ARGUMENT_ERROR_FIXED = "the command line is not valid (the values typed are not repeated here); run with --help to see the options"
-VALUE_MASK = "<value>"
-_QUOTED = re.compile(r"""('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")""")
-
-
-def scrub_arguments(message: str, tokens: list[str], keep: set[str]) -> str | None:
-    """The argparse message with everything the user typed replaced by `<value>`, or None when that cannot be made
-    sure. Kept as they are: the parser's own option names and choices (`keep`). Every token of the command line is
-    masked (`--limit=X` becomes `--limit=<value>`, the part after `=` is masked wherever it shows up), and so is every
-    quoted piece that is not one of `keep` (argparse repeats a rejected value in quotes). Safety first: if a typed
-    piece of 3 or more characters is still there afterwards, None is returned and the caller says a fixed sentence."""
-    safe: dict[str, str] = {}
-    pieces: set[str] = set()
-    for token in tokens:
-        if token in keep or not token:
-            continue
-        name, equals, value = token.partition("=")
-        safe[token] = f"{name}={VALUE_MASK}" if equals and name in keep else VALUE_MASK
-        if equals and value:
-            pieces.add(value)
-        for spelling in (token.replace("/", "\\"), token.replace("\\", "/"), os.path.normpath(token), os.path.abspath(token)):
-            safe.setdefault(spelling, VALUE_MASK)  # the same path spelled the way a later message may print it
-    outside_order = sorted([*safe, *pieces], key=len, reverse=True)
-    parts = _QUOTED.split(message)
-    for index, part in enumerate(parts):
-        if index % 2:  # a quoted piece: argparse repeats a rejected value this way
-            parts[index] = part if part[1:-1] in keep else f"'{VALUE_MASK}'"
-            continue
-        for typed in outside_order:
-            replacement = safe.get(typed, VALUE_MASK)
-            parts[index] = part = re.sub(r"(?<![\w<-])" + re.escape(typed) + r"(?![\w>-])", lambda _m, r=replacement: r, part)
-    result = "".join(parts)
-    stripped = result.replace(VALUE_MASK, "")
-    if any(len(typed) >= 3 and typed in stripped for typed in outside_order):
-        return None
-    return result
+PROGRAM_NAME = "render_guard.py"
 
 
 class SafeParser(argparse.ArgumentParser):
-    """No argument error of this program repeats what the user typed. In --summarize-sends mode (a convenience that
-    gives the most exact sentence) one fixed sentence is printed; in every other case the message that argparse made is
-    passed through scrub_arguments, which masks every typed value, or replaced by one fixed sentence."""
+    """An argument error of this program never repeats anything the user typed, in any mode. The text that argparse
+    made is thrown away (it echoes tokens, values, quoted pieces, choices and prefixes in too many shapes to clean
+    afterwards); what is printed comes from this code only: one fixed sentence and the option names the parser knows.
+    Exit code 2. In --summarize-sends mode the fixed sentence is the more exact one of summary_exit.
+    `refuse(text)` is for text this code wrote itself (a fixed sentence, or the cause of a failed run)."""
 
     def error(self, message: str):
         if summary_mode(sys.argv):
-            summary_exit(self.prog)
-        keep = {"-h"}
-        for action in self._actions:
-            keep.update(action.option_strings)
-            keep.update(str(choice) for choice in (action.choices or ()))
-        safe = scrub_arguments(message, sys.argv[1:], keep)
-        super().error(ARGUMENT_ERROR_FIXED if safe is None else safe)
+            summary_exit(PROGRAM_NAME)
+        names = " ".join(sorted(self._option_string_actions))
+        print(f"{PROGRAM_NAME}: error: {ARGUMENT_ERROR_FIXED}\n{PROGRAM_NAME}: options: {names}", file=sys.stderr)
+        raise SystemExit(2)
+
+    def refuse(self, message: str):
+        super().error(message)
 
 
 def folder_argument(value: str) -> Path:
@@ -374,8 +342,7 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     if refused is not None:
         if summary_mode(argv):
             summary_exit()
-        shown = refused if refused in ("--init", "--no-install", "--summarize-sends", "--limit", *CLOSED_SET_HELP) else VALUE_MASK
-        print(f"error: argument {shown}: not allowed here (--init takes only --no-install)", file=sys.stderr)
+        print(f"error: {ARGUMENT_ERROR_FIXED}", file=sys.stderr)
         raise SystemExit(2)
     if "--init" not in argv or "--no-install" in argv or any(token in CLOSED_SET_HELP for token in argv):
         raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
@@ -808,12 +775,10 @@ def main() -> int:
     parser.add_argument("--no-install", action="store_true")
     refused = closed_set_refused(sys.argv)
     if refused is not None:
-        if summary_mode(sys.argv):
-            parser.error("")  # SummaryParser: the allowed shape only, never the rejected value
-        parser.error(f"argument {refused}: not allowed here (--init takes only --no-install; --summarize-sends takes only --limit and --no-install)")
+        parser.error("")  # the text is thrown away: a fixed sentence (summary mode: its own)
     args = parser.parse_args()
     if args.limit is not None and args.summarize_sends is None:
-        parser.error("--limit is only for --summarize-sends")
+        parser.refuse("--limit is only for --summarize-sends")
     try:
         if args.summarize_sends is not None:
             result = run_summary(parser, args)
@@ -877,7 +842,7 @@ def main() -> int:
             result = finalize(args)
     except (ValueError, OSError, TypeError, json.JSONDecodeError,
             Image.DecompressionBombError) as exc:
-        parser.error(str(exc))
+        parser.refuse(str(exc))  # the cause of a failed run of another mode: run output, not an argument error
     builtin_guard.emit_json(result)
     return 0 if (not result.get("errors") and result.get("aspect_ratio_pass", True) and
                  result.get("requested_size_pass") is not False and

@@ -862,13 +862,11 @@ class SendSummaryR052Tests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("needs an existing folder", text)
 
-    def test_other_actions_keep_the_cause_of_their_system_error_but_not_the_quoted_value(self) -> None:
+    def test_other_actions_keep_their_system_error_text(self) -> None:
         with mock.patch.object(render_guard, "finalize", side_effect=OSError(5, "Access is denied", self.MARK)):
             code, text = self.run_main("--finalize", "--job", "j", "--output", "o")
         self.assertEqual(code, 2)
-        self.assertIn("Access is denied", text)
-        self.assertIn("[Errno 5]", text)
-        self.assertNotIn(self.MARK, text)
+        self.assertIn(self.MARK, text)  # the cause of a failed run of another mode is run output, not an argument error
 
     def test_a_hard_link_to_a_file_outside_is_counted_as_inside(self) -> None:
         outside = self.base / "outside_manifest.json"
@@ -1124,10 +1122,11 @@ class SendSummaryR052Rework2Tests(unittest.TestCase):
             self.assertNotIn("exc.args", source, function.__name__)
 
 
-class SendSummaryR052Rework3Tests(unittest.TestCase):
-    """R-052 rework 3: no argument error of render_guard repeats what was typed, in EVERY mode. The guarantee is the
-    parser itself (SafeParser / scrub_arguments), not a guess whether the command line is a summary attempt, so
-    these tests build their command lines without asking summary_mode()."""
+class SendSummaryR052Rework4Tests(unittest.TestCase):
+    """R-052 rework 4: an argument error of render_guard prints only code-written words (one fixed sentence and the
+    option names the parser knows), in EVERY mode. The check goes in the allow-list direction: every word of the
+    output must come from a fixed set, so no way of echoing a typed value (quotes, prefixes, choices, `=`) can pass.
+    The command lines are built without asking summary_mode()."""
 
     MARK = "r052d_sentinel_zk4"
     NAMES = ("summarize-sends", "limit", "init", "list-formats", "prepare", "finalize", "preview-only", "image", "job", "output",
@@ -1144,6 +1143,17 @@ class SendSummaryR052Rework3Tests(unittest.TestCase):
         (self.root / "a_manifest.json").write_text(manifest(2), encoding="utf-8")
         self.path = str(self.root)
 
+    @classmethod
+    def allowed_words(cls) -> set[str]:
+        """Fixed words (the sentences of the code) and the option names, the latter read from --help, not from the error."""
+        help_text = run("--help").stdout
+        names = set(re.findall(r"-{1,2}[A-Za-z][A-Za-z-]*", help_text))
+        sentences = (render_guard.ARGUMENT_ERROR_FIXED, render_guard.SUMMARY_SYNTAX, "render_guard.py: error: options:",
+                     "error: --limit is only for --summarize-sends")
+        import inspect
+        refusals = re.findall(r'SummaryRefusal\("([^"]+)"', inspect.getsource(render_guard))  # the summary mode's own fixed sentences
+        return names | {word for sentence in (*sentences, *refusals) for word in sentence.split()}
+
     def spellings(self, name: str) -> list[str]:
         full = "--" + name
         found = {full[:end] for end in range(1, len(full) + 1)}          # every prefix, one letter included
@@ -1158,9 +1168,23 @@ class SendSummaryR052Rework3Tests(unittest.TestCase):
             for spelled in self.spellings(name):
                 lines += [[spelled + "=" + path], [spelled, path], [path, spelled], [spelled + "=" + path, "--list-formats"],
                           ["--", spelled, path], [spelled, "--", path], [spelled + " " + path], [path, path, spelled + "=" + path]]
-                lines += [[other, spelled + "=" + path] for other in self.OTHERS[:3]]
+                lines += [[other, spelled + "=" + path] for other in self.OTHERS[:2]]  # never --prepare: with `--prompt=PATH` it is a valid run and writes a job file
         lines += [[token, path] for token in self.OTHERS] + [[path, token, path] for token in self.OTHERS]
         lines += [[a, path, b, path] for a in self.OTHERS for b in self.OTHERS if a != b]
+        lines += self.boundary_lines()
+        return lines
+
+    def boundary_lines(self) -> list[list[str]]:
+        """The two edges the verifier found: a path glued to a wrong option inside quotes, and a value given to a
+        real option (`--attempt 16:9`, `--attempt auto`) that equals a choice or an option name."""
+        path, lines = self.path, []
+        for quote in ("'", '"'):
+            for bad in ("--bogus", "--s", "--summarize-sends", "-x", "--attempt"):
+                lines += [[bad + quote + path + quote], [quote + path + quote + bad], [bad + quote + path], [path + quote + bad + quote],
+                          [bad, quote + path + quote], [bad + "=" + quote + path + quote], [bad + quote, path, quote]]
+        for value in ("16:9", "auto", "1:1", "native", "--init", "--list-formats", "bogus" + self.MARK, path):
+            for option in ("--attempt", "--aspect-ratio", "--resolution", "--limit", "--preview-max-edge", "--job"):
+                lines += [[option, value, "--list-formats"], [option + "=" + value, "--list-formats"], ["--list-formats", option, value]]
         return lines
 
     def in_process(self, args: list[str]) -> str:
@@ -1172,38 +1196,88 @@ class SendSummaryR052Rework3Tests(unittest.TestCase):
                 pass
         return out.getvalue() + err.getvalue()
 
+    def assert_only_code_words(self, text: str, args: list[str]) -> None:
+        shown = [a.replace(self.path, "<p>") for a in args]
+        self.assertNotIn(self.MARK, text, shown)
+        self.assertNotIn("Traceback", text, shown)
+        extra = {word for word in text.split() if word not in self.allowed}
+        self.assertFalse(extra, (shown, sorted(extra)[:5]))
+
     def test_the_variants_are_not_filtered_by_summary_mode_and_include_ones_it_misses(self) -> None:
         lines = self.command_lines()
         self.assertGreater(len(lines), 5000)
         missed = [item for item in lines if not render_guard.summary_mode(item)]
         self.assertGreater(len(missed), 3000)  # most of the lines are NOT recognized as summary attempts
 
-    def test_no_command_line_prints_the_sentinel_in_process(self) -> None:
+    def test_no_command_line_prints_a_typed_word_in_process(self) -> None:
+        self.allowed = self.allowed_words()
+        checked = 0
         for args in self.command_lines():
             text = self.in_process(args)
-            self.assertNotIn(self.MARK, text, [a.replace(self.path, "<p>") for a in args])
-            self.assertNotIn("Traceback", text)
+            if "error:" in text:  # a refusal; a line that runs well prints a result, which is not an argument error
+                self.assert_only_code_words(text, args)
+                checked += 1
+        self.assertGreater(checked, 4000)
 
-    def test_no_command_line_prints_the_sentinel_in_the_real_command(self) -> None:
+    def test_no_command_line_prints_a_typed_word_in_the_real_command(self) -> None:
         import random
+        self.allowed = self.allowed_words()
         lines = self.command_lines()
-        chooser = random.Random(54)
-        sample = chooser.sample(lines, 120)
-        for must in ([render_guard_name + "=" + self.path] for render_guard_name in ("--s", "--S", "\u2010\u2010summarize-sends", "-s", "\u2212\u2212summarize-sends")):
-            sample.append(must)
+        sample = random.Random(54).sample(lines, 120) + self.boundary_lines()[::3]
+        for name in ("--s", "--S", "\u2010\u2010summarize-sends", "-s", "\u2212\u2212summarize-sends"):
+            sample.append([name + "=" + self.path])
         for args in sample:
             result = run(*args)
-            self.assertNotIn(self.MARK, result.stdout + result.stderr, [a.replace(self.path, "<p>") for a in args])
-            self.assertNotIn("Traceback", result.stderr)
+            if result.returncode == 2 and "error:" in result.stderr:
+                self.assert_only_code_words(result.stdout + result.stderr, args)
+            else:
+                self.assertNotIn(self.MARK, result.stdout + result.stderr, [a.replace(self.path, "<p>") for a in args])
 
-    def test_the_reported_variants_are_refused_without_the_value(self) -> None:
-        for token in ("--s", "--SUMMARIZE-SENDS", "\u2010\u2010summarize-sends", "--summarize\u2010sends"):
-            result = run(token + "=" + self.path)
-            self.assertEqual(result.returncode, 2, token)
-            self.assertNotIn(self.MARK, result.stdout + result.stderr, token)
-            self.assertNotIn(self.path, result.stdout + result.stderr, token)
+    def test_a_path_glued_to_a_wrong_option_inside_quotes_leaves_no_piece(self) -> None:
+        self.allowed = self.allowed_words()
+        for quote in ("'", '"'):
+            for args in ([f"--bogus{quote}{self.path}{quote}"], [f"{quote}{self.path}{quote}--bogus"], [f"--bogus{quote}{self.path}"],
+                         [f"--s{quote}{self.path}{quote}"]):
+                result = run(*args)
+                self.assertEqual(result.returncode, 2, args)
+                self.assertNotIn(self.MARK, result.stdout + result.stderr, args)
+                for piece in (self.root.name, self.base.name, str(self.base)):
+                    self.assertNotIn(piece, result.stdout + result.stderr, args)
+                self.assert_only_code_words(result.stdout + result.stderr, args)
 
-    def test_the_missing_pillow_check_masks_every_variant(self) -> None:
+    def test_a_value_equal_to_a_choice_or_an_option_name_is_not_echoed(self) -> None:
+        self.allowed = self.allowed_words()
+        for value in ("16:9", "auto", "native", "--init", "bogus" + self.MARK):
+            for args in (["--attempt", value, "--list-formats"], ["--attempt=" + value, "--list-formats"],
+                         ["--aspect-ratio", value + "zz", "--list-formats"], ["--resolution=" + value + "zz", "--list-formats"]):
+                result = run(*args)
+                self.assertEqual(result.returncode, 2, args)
+                self.assertNotIn(self.MARK, result.stdout + result.stderr, args)
+                first = result.stderr.splitlines()[0]
+                self.assertEqual(first, "render_guard.py: error: " + render_guard.ARGUMENT_ERROR_FIXED, args)
+
+    def test_the_error_is_the_fixed_sentence_and_the_option_names_only(self) -> None:
+        result = run("--attempt", "16:9", "--list-formats")
+        self.assertEqual(result.returncode, 2)
+        lines = result.stderr.strip().splitlines()
+        self.assertEqual(len(lines), 2, result.stderr)
+        self.assertEqual(lines[0], "render_guard.py: error: " + render_guard.ARGUMENT_ERROR_FIXED)
+        names = lines[1].removeprefix("render_guard.py: options: ").split()
+        self.assertIn("--attempt", names)
+        self.assertIn("--summarize-sends", names)
+        self.assertEqual(names, sorted(names))
+        self.assertEqual(run("--list-formats", "--limit", "5").returncode, 2)
+        self.assertIn("--limit is only for --summarize-sends", run("--list-formats", "--limit", "5").stderr)
+
+    def test_the_cleaning_code_is_gone_and_the_parser_throws_the_text_away(self) -> None:
+        for name in ("scrub_arguments", "VALUE_MASK", "_QUOTED"):
+            self.assertFalse(hasattr(render_guard, name), name)
+        import inspect
+        body = inspect.getsource(render_guard.SafeParser.error).split("\n", 1)[1]
+        self.assertNotIn("message", body)  # the argparse text is never used
+
+    def test_the_missing_pillow_check_prints_no_typed_word(self) -> None:
+        self.allowed = self.allowed_words()
         for args in self.command_lines()[::7]:
             err = io.StringIO()
             with contextlib.redirect_stderr(err), mock.patch.object(subprocess, "check_call", side_effect=subprocess.CalledProcessError(1, "pip")):
@@ -1211,33 +1285,12 @@ class SendSummaryR052Rework3Tests(unittest.TestCase):
                     render_guard.ensure_pillow([str(SCRIPT), *args], module=MISSING)
                     text = ""
                 except SystemExit as exit_:
-                    text = str(exit_.code)
-            self.assertNotIn(self.MARK, err.getvalue() + text, args)
+                    text = str(exit_.code) if exit_.code not in (None, 2) else ""
+            combined = err.getvalue() + text
+            self.assertNotIn(self.MARK, combined, args)
+            if "error:" in err.getvalue():
+                self.assert_only_code_words(err.getvalue(), args)
 
-    def test_option_names_and_choices_stay_visible_so_the_message_still_helps(self) -> None:
-        result = run("--list-formats", "--limit", "5")
-        self.assertIn("--limit is only for --summarize-sends", result.stderr)
-        result = run("--aspect-ratio", "bogus" + self.MARK, "--list-formats")
-        self.assertEqual(result.returncode, 2)
-        self.assertNotIn(self.MARK, result.stderr)
-        self.assertIn("--aspect-ratio", result.stderr)
-        last_line = result.stderr.strip().splitlines()[-1]  # the quoting of the choices differs between Python versions
-        self.assertRegex(last_line, r"choose from .*16:9")
-        self.assertIn("<value>", result.stderr)
-        result = run("--attempt=" + self.MARK + "x", "--list-formats")
-        self.assertNotIn(self.MARK, result.stderr)
-        self.assertIn("--attempt", result.stderr)
-
-    def test_scrub_arguments_masks_tokens_equals_values_quotes_and_falls_back_when_unsure(self) -> None:
-        keep = {"--limit", "--init", "auto", "-h"}
-        scrub = render_guard.scrub_arguments
-        self.assertEqual(scrub("unrecognized arguments: C:\\x\\y --init", ["C:\\x\\y", "--init"], keep), "unrecognized arguments: <value> --init")
-        self.assertEqual(scrub("argument --limit: invalid value: 'C:\\\\x'", ["--limit=C:\\x"], keep), "argument --limit: invalid value: '<value>'")
-        self.assertEqual(scrub("ambiguous option: --su=/p/q could match --a, --b", ["--su=/p/q"], keep), "ambiguous option: <value> could match --a, --b")
-        self.assertEqual(scrub("invalid choice: 'zz' (choose from 'auto')", [], keep), "invalid choice: '<value>' (choose from 'auto')")
-        self.assertEqual(scrub('odd "quoted \\"x" end', [], keep), "odd '<value>' end")
-        self.assertEqual(scrub("--limit=abc is odd", ["--limit=abc"], keep), "--limit=<value> is odd")
-        self.assertIsNone(scrub("glued<value>-secretpath here", ["secretpath"], keep))
 
 
 if __name__ == "__main__":
