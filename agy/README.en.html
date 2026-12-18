@@ -440,11 +440,13 @@ with the picture after and tells you whether the building shape (its
 lines) seems to have changed. The result is only a "shape change
 suspected" mark, not a verdict, and it does not replace looking at the
 picture yourself. It does not create or edit pictures, and no command
-writes any file. It only reads the pictures and sends them to no
-image-generation service or anywhere else. The answer is one JSON line
-on the screen; to keep it, use your shell, for example
-<code>&gt; check.json</code>. The developer states that only ideas from
-other tools were used as a reference and no code was copied.</p>
+writes any file (not even Python's compiled cache,
+<code>__pycache__</code>). It sends nothing to an image-generation
+service or to any other place; the pictures are only read (a network
+share can be the work folder, and reading is all that happens there).
+The answer is one JSON line on the screen; save its text by hand if you
+need it. The developer states that only ideas from other tools were used
+as a reference and no code was copied.</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;plugin folder&gt;/scripts/retouch_check.py&quot;</span> <span class="fu">compare</span> <span class="op">--</span>original before<span class="op">.</span><span class="fu">png</span> <span class="op">--</span>result after<span class="op">.</span><span class="fu">png</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;plugin folder&gt;/scripts/retouch_check.py&quot;</span> preflight <span class="op">--</span>requests requests<span class="op">.</span><span class="fu">json</span></span>
@@ -457,8 +459,8 @@ class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-
 nothing. The only common option is <code>--root</code> (default
 <code>.</code>): any folder, a network folder included but not a link;
 every other path below it must be a short relative path. No command
-writes a file, so to keep the answer use your shell, for example
-<code>&gt; check.json</code>.</li>
+writes a file, so save the text on the screen by hand if you need
+it.</li>
 <li>Batch requests accept only the 7 ratios this edition supports
 (<code>1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9</code>). Any other ratio such
 as <code>4:5</code> makes the request list refused (exit 2).</li>

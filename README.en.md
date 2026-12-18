@@ -85,7 +85,7 @@ Think of a building site:
 |---|---|
 | Version | Current Release `v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)` (2026-12-18, Codex `0.5.0+codex.20261218232231`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 387 · `codex/` 292 · `agy/` 185. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 390 · `codex/` 295 · `agy/` 188. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -410,7 +410,7 @@ To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Enviro
 
 ### 8.5 retouch_check.py (retouch check)
 
-This tool compares the picture before retouching with the picture after and tells you whether **the building shape (its lines) seems to have changed**. The result is only a "shape change suspected" mark, not a verdict, and it does not replace looking at the picture yourself. It does not create or edit pictures, and no command writes any file. It only reads the pictures and sends them to no image-generation service or anywhere else. The answer is one JSON line on the screen; to keep it, use your shell, for example `> check.json`. The developer states that only ideas from other tools were used as a reference and no code was copied.
+This tool compares the picture before retouching with the picture after and tells you whether **the building shape (its lines) seems to have changed**. The result is only a "shape change suspected" mark, not a verdict, and it does not replace looking at the picture yourself. It does not create or edit pictures, and no command writes any file (not even Python's compiled cache, `__pycache__`). It sends nothing to an image-generation service or to any other place; the pictures are only read (a network share can be the work folder, and reading is all that happens there). The answer is one JSON line on the screen; save its text by hand if you need it. The developer states that only ideas from other tools were used as a reference and no code was copied.
 
 | Command | What it does |
 |---|---|
@@ -418,7 +418,7 @@ This tool compares the picture before retouching with the picture after and tell
 | `python scripts/retouch_check.py preflight --requests requests.json` | Only checks that a batch of requests (up to 50) is all ready |
 | `python scripts/retouch_check.py run --requests requests.json` | Re-checks all requests before each step, only checks and records. If any batch rule is broken it stops before that step is recorded. It creates no pictures or folders |
 
-The only common option is `--root` (the work folder, default `.`). It can be any folder (a network folder is fine, but not a link); every other path below it must be a short relative path (no drive letter, no server name, no `..`). No option writes a file; to keep the answer, use your shell, for example `> check.json`.
+The only common option is `--root` (the work folder, default `.`). It can be any folder (a network folder is fine, but not a link); every other path below it must be a short relative path (no drive letter, no server name, no `..`). No option writes a file; save the text on the screen by hand if you need it.
 
 | Exit code | Meaning |
 |---|---|
@@ -608,8 +608,8 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 387 · `codex/` 292 · `agy/` 185. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above (387 · 292 · 185) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Unit tests | Repository root 390 · `codex/` 295 · `agy/` 188. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Two kinds of test counts | The counts above (390 · 295 · 188) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -640,7 +640,7 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.5.0
 <summary><strong>Claude Code 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0</strong> (2026-12-18, Release v0.5.0) Retouch check tool added</summary>
 
 - Added the new tool `scripts/retouch_check.py`. It compares the picture before and after retouching and marks "suspected" when the building shape (its lines) seems to have changed. The result is only a suspicion mark, not a verdict ([8.5](#85-retouch_checkpy-retouch-check)).
-- It does not create or edit pictures, and no command writes any file. It only reads the pictures and sends them to no image-generation service or anywhere else. The answer is one JSON line on the screen; to keep it, use your shell, for example `> check.json`. The developer states that only ideas from other tools were used as a reference and no code was copied.
+- It does not create or edit pictures, and no command writes any file (not even Python's compiled cache, `__pycache__`). It sends nothing to an image-generation service or to any other place; the pictures are only read (a network share can be the work folder, and reading is all that happens there). The answer is one JSON line on the screen; save its text by hand if you need it. The developer states that only ideas from other tools were used as a reference and no code was copied.
 - It can miss changes (small or medium objects, pictures with no lines). A very strong light gradient and strong JPEG re-saving can come out as "suspected". For a picture with no lines the verdict can still be "not found", but the notes carry `no_edges_to_judge` (no outlines, not enough to judge by), so do not read it as "no problem".
 - All three editions use the same file. The Antigravity edition allows 7 ratios and moves to 0.4.0.
 - See the [CHANGELOG](CHANGELOG.en.md) for details (how it decides, real run results, batch check, picture limits).

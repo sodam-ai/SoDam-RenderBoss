@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 387 · <code>codex/</code> 292 · <code>agy/</code> 185. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 390 · <code>codex/</code> 295 · <code>agy/</code> 188. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -950,7 +950,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tbody>
 </table>
 <h3 id="85-retouch_checkpy-retouch-check">8.5 retouch_check.py (retouch check)</h3>
-<p>This tool compares the picture before retouching with the picture after and tells you whether <strong>the building shape (its lines) seems to have changed</strong>. The result is only a "shape change suspected" mark, not a verdict, and it does not replace looking at the picture yourself. It does not create or edit pictures, and no command writes any file. It only reads the pictures and sends them to no image-generation service or anywhere else. The answer is one JSON line on the screen; to keep it, use your shell, for example <code>&gt; check.json</code>. The developer states that only ideas from other tools were used as a reference and no code was copied.</p>
+<p>This tool compares the picture before retouching with the picture after and tells you whether <strong>the building shape (its lines) seems to have changed</strong>. The result is only a "shape change suspected" mark, not a verdict, and it does not replace looking at the picture yourself. It does not create or edit pictures, and no command writes any file (not even Python's compiled cache, <code>__pycache__</code>). It sends nothing to an image-generation service or to any other place; the pictures are only read (a network share can be the work folder, and reading is all that happens there). The answer is one JSON line on the screen; save its text by hand if you need it. The developer states that only ideas from other tools were used as a reference and no code was copied.</p>
 <table>
 <thead>
 <tr>
@@ -973,7 +973,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 </tbody>
 </table>
-<p>The only common option is <code>--root</code> (the work folder, default <code>.</code>). It can be any folder (a network folder is fine, but not a link); every other path below it must be a short relative path (no drive letter, no server name, no <code>..</code>). No option writes a file; to keep the answer, use your shell, for example <code>&gt; check.json</code>.</p>
+<p>The only common option is <code>--root</code> (the work folder, default <code>.</code>). It can be any folder (a network folder is fine, but not a link); every other path below it must be a short relative path (no drive letter, no server name, no <code>..</code>). No option writes a file; save the text on the screen by hand if you need it.</p>
 <table>
 <thead>
 <tr>
@@ -1345,11 +1345,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 387 · <code>codex/</code> 292 · <code>agy/</code> 185. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 390 · <code>codex/</code> 295 · <code>agy/</code> 188. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Two kinds of test counts</td>
-<td data-label="Details">The counts above (387 · 292 · 185) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
+<td data-label="Details">The counts above (390 · 295 · 188) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
@@ -1391,7 +1391,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 
 <ul>
 <li>Added the new tool <code>scripts/retouch_check.py</code>. It compares the picture before and after retouching and marks "suspected" when the building shape (its lines) seems to have changed. The result is only a suspicion mark, not a verdict (<a href="#85-retouch_checkpy-retouch-check">8.5</a>).</li>
-<li>It does not create or edit pictures, and no command writes any file. It only reads the pictures and sends them to no image-generation service or anywhere else. The answer is one JSON line on the screen; to keep it, use your shell, for example <code>&gt; check.json</code>. The developer states that only ideas from other tools were used as a reference and no code was copied.</li>
+<li>It does not create or edit pictures, and no command writes any file (not even Python's compiled cache, <code>__pycache__</code>). It sends nothing to an image-generation service or to any other place; the pictures are only read (a network share can be the work folder, and reading is all that happens there). The answer is one JSON line on the screen; save its text by hand if you need it. The developer states that only ideas from other tools were used as a reference and no code was copied.</li>
 <li>It can miss changes (small or medium objects, pictures with no lines). A very strong light gradient and strong JPEG re-saving can come out as "suspected". For a picture with no lines the verdict can still be "not found", but the notes carry <code>no_edges_to_judge</code> (no outlines, not enough to judge by), so do not read it as "no problem".</li>
 <li>All three editions use the same file. The Antigravity edition allows 7 ratios and moves to 0.4.0.</li>
 <li>See the <a href="CHANGELOG.en.md">CHANGELOG</a> for details (how it decides, real run results, batch check, picture limits).</li>
