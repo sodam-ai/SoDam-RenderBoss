@@ -2,12 +2,13 @@
 
 [English](README.en.md) · [HTML 문서](README.html) · [English HTML](README.en.html) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
-> 상태: 현재 Release **v0.6.0** (Antigravity **0.5.0**, 2026-12-19).
+> 상태: 현재 Release **v0.6.1** (Antigravity **0.5.1**, 2026-12-19).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19) |
-| AGY 매니페스트 버전 | `0.5.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19) |
+| 이전 Release | `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19) |
+| AGY 매니페스트 버전 | `0.5.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 작업공간 플러그인**입니다.
 
@@ -107,7 +108,7 @@ python "<플러그인 폴더>/scripts/render_gate.py" review --record records.js
 ```
 
 - `check` 는 요청 파일(`{"version": 1, "items": [{"id", "original", "result"(선택), "derived"(선택)}]}`, 항목 1~50개, `id` 는 검사에만 쓰고 결과에 다시 찍지 않으며 결과의 항목은 요청 목록 순번 1부터)의 항목마다 원본·결과 크기, 배율, 반복무늬·빈 면 점수, 만든 그림(`thumbnail`·`before_after`·`vertical_crop`, 항목당 최대 8개)의 실제 크기를 JSON 으로 냅니다. 표시는 `enlarged`(사진 방향 EXIF 대로 돌린 뒤 기본 1.25배를 **넘으면**, 정확히 1.25배는 표시 안 함, `--enlarge-limit` 1000~10000 숫자만), `aspect_changed`(모양 차이 2% 초과, 이때 배율은 계산 안 함), `result_is_original`(결과가 원본과 같은 내용), `…_grid_repeat`(반복무늬 500 이상, 8~64 픽셀 간격만 봄), `…_mostly_empty`(빈 면 700 이상; 힌트는 기준값 이상에서, 확대 표시만 한도를 넘을 때 뜸), `derived_mismatch`·`derived_missing`(만든 그림이 적은 크기와 다름·없음)입니다. 선언한 만든 그림이 없으면 읽지 못한 그림으로도 세어 종료 1 입니다. 사람이 찍혔는지는 판단하지 않고 `person` 은 언제나 `unknown` 입니다.
-- `review` 는 사람이나 다른 AI 가 본 결과를 **적어 둔 것을 규칙에 맞게 정리해 번호를 붙여 되돌려 줄 뿐**입니다(`item` 은 1~50의 정수로 `check` 결과의 항목 번호와 같은 번호, `--template N` 은 1~N번 빈 양식, 상태 `review_requested`·`review_recorded`·`human_confirmed`, 모델은 `claude codex antigravity gemini gpt other`, 판정은 `pass fail needs_eyes`, 한 번에 150줄까지). 기록은 입력한 값일 뿐이라 누가 봤는지 도구는 알 수 없고, 아무것도 저장하지 않으며, 어떤 판정도 아무것도 막지 않습니다.
+- `review` 는 사람이나 다른 AI 가 본 결과를 **적어 둔 것을 규칙에 맞게 정리해 번호를 붙여 되돌려 줄 뿐**입니다(`item` 은 1~50의 정수로 `check` 결과의 항목 번호와 같은 번호, `--template N` 은 1~N번 빈 양식, 상태 `review_requested`·`review_recorded`·`human_confirmed`, 모델은 `claude codex antigravity gemini gpt other`, 판정은 `pass fail needs_eyes`, 한 번에 150줄까지). 모든 기록에 `item`·`state`·`model`·`verdict` 네 칸이 모두 있어야 하며, `review_requested` 도 `model`·`verdict` 를 `null` 로 써야 합니다(칸이 빠지면 거부). `review` 의 오류 문장은 모두 `review:` 로 시작합니다. 기록은 입력한 값일 뿐이라 누가 봤는지 도구는 알 수 없고, 아무것도 저장하지 않으며, 어떤 판정도 아무것도 막지 않습니다.
 - 종료 코드: 0 모든 그림을 읽고 끝남(소견만 있으면 0), 1 어떤 그림을 못 읽음(없음·그림 아님·알파 없는 16비트 회색(`depth`)·CMYK(`color`) 거부·선언한 만든 그림이 없음 등, 그 항목만 문제로 적고 나머지는 계속 확인), 2 요청 거부나 실패(고정 문장 한 줄). 공통 옵션은 `--root`(작업 폴더, 기본 `.`, 그 아래 경로는 짧은 상대 경로)입니다. 공유(UNC)·원격 폴더 읽기는 운영체제가 처리하며 이 PC에서 미확인.
 - 한도: 요청 파일·출력 각 256 KiB, 파일 400개(요청 파일 포함), 그림 한 장 32 MiB, 한 명령 합계 512 MiB, 1200만 화소, 한 변 8~8192 픽셀, PNG·JPEG·WEBP 8비트 한 장짜리(16비트 PNG 중 알파 없는 회색(PNG 유형 0)만 거부하고, RGB·회색+알파·RGBA(유형 2·4·6)는 8비트로 낮춰 받는다. 알파 없는 16비트 회색과 정수·실수 그림은 `depth`, CMYK·YCbCr·LAB·HSV 는 `color` 로 거부).
 - 점수는 **참고용**이고 통과해도 안전하다는 뜻이 아닙니다. 빈 면 700 은 "눈으로 보세요" 힌트입니다(하얀 빈 그림도 약 886 이 나옵니다). Windows 밖에서 폴더를 지키는 방식(신원만 확인, 이동은 못 막음)은 실행해 확인하지 못했습니다(미확인). 눈으로 확인하세요.

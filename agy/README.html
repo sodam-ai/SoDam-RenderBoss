@@ -243,8 +243,7 @@
 문서</a> · <a href="README.en.html">English HTML</a> · <a
 href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
 <blockquote>
-<p>상태: 현재 Release <strong>v0.6.0</strong> (Antigravity
-<strong>0.5.0</strong>, 2026-12-19).</p>
+<p>상태: 현재 Release <strong>v0.6.1</strong> (Antigravity <strong>0.5.1</strong>, 2026-12-19).</p>
 </blockquote>
 <table>
 <thead>
@@ -256,12 +255,17 @@ href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>현재 Release</td>
+<td><code>v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)</code>
+(2026-12-19)</td>
+</tr>
+<tr>
+<td>이전 Release</td>
 <td><code>v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)</code>
 (2026-12-19)</td>
 </tr>
 <tr>
 <td>AGY 매니페스트 버전</td>
-<td><code>0.5.0</code>
+<td><code>0.5.1</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -496,8 +500,7 @@ class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-
 양식, 상태
 <code>review_requested</code>·<code>review_recorded</code>·<code>human_confirmed</code>,
 모델은 <code>claude codex antigravity gemini gpt other</code>, 판정은
-<code>pass fail needs_eyes</code>, 한 번에 150줄까지). 기록은 입력한
-값일 뿐이라 누가 봤는지 도구는 알 수 없고, 아무것도 저장하지 않으며,
+<code>pass fail needs_eyes</code>, 한 번에 150줄까지). 모든 기록에 <code>item</code>·<code>state</code>·<code>model</code>·<code>verdict</code> 네 칸이 모두 있어야 하며, <code>review_requested</code> 도 <code>model</code>·<code>verdict</code> 를 <code>null</code> 로 써야 합니다(칸이 빠지면 거부). <code>review</code> 의 오류 문장은 모두 <code>review:</code> 로 시작합니다. 기록은 입력한 값일 뿐이라 누가 봤는지 도구는 알 수 없고, 아무것도 저장하지 않으며,
 어떤 판정도 아무것도 막지 않습니다.</li>
 <li>종료 코드: 0 모든 그림을 읽고 끝남(소견만 있으면 0), 1 어떤 그림을
 못 읽음(없음·그림 아님·알파 없는 16비트

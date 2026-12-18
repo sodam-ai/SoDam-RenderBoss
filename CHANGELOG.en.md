@@ -4,6 +4,15 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.6.1 (2026-12-19, Release v0.6.1)
+
+Codex `0.6.1+codex.20261219054817` · Antigravity 0.5.1 · Current Release: `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19)
+
+- **One more note (Codex development tool).** When `check_hook_trust.py` (a Codex development tool in `codex/scripts/`) reports `WITHDRAWN`, it now prints one more note. The verdict is based on the folder fingerprint only; the Codex screen (`/hooks`) judges a hook by its definition hash (`trusted_hash`), and this tool cannot know how Codex computes it, so it does not compare it. If the hook definition did not change, the screen can still show Trusted, so confirm with `/hooks` in a new session. The verdict and the exit codes (TRUSTED 0 · WITHDRAWN 1) are unchanged, and nothing is added on `TRUSTED`. The tool cannot tell "same hook definition, different folder fingerprint" from "hook definition changed". It is a development tool of the repository, not a file of the installed plugin.
+- **Review error wording.** The error wording of `render_gate.py review` is tidied. Every `review` error starts with `review:`, so it cannot be mistaken for a `check` error, and a review record list that breaks the rules is refused with one fixed sentence (version 1 with a list of records; every record needs the four fields `item`, `state`, `model` and `verdict`, also `review_requested`, where `model` and `verdict` must be `null`; `--template` takes 1 to 50). Before, the same sentence as for the request list of `check` was printed. A record with a missing field is refused as before (exit 2) and the typed value is not repeated. `--help` carries the same explanation. What is checked and judged is unchanged.
+- **Updating.** The plugin script of the Codex edition (`render_gate.py`) changed, so the guidance hook must be approved once again after the update. No feature was added.
+- **Versions.** Claude 0.6.1, Codex `0.6.1+codex.20261219054817`, Antigravity 0.5.1. No new feature.
+
 ## Claude Code 0.6.0 (2026-12-19, Release v0.6.0)
 
 Codex `0.6.0+codex.20261218180438` · Antigravity 0.5.0 · Current Release: `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19)

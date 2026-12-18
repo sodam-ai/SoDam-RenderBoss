@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.6.0** (Claude 0.6.0 · Codex `0.6.0+codex.20261218180438` · Antigravity 0.5.0, 2026-12-19). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.6.1** (Claude 0.6.1 · Codex `0.6.1+codex.20261219054817` · Antigravity 0.5.1, 2026-12-19). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19, Codex `0.6.0+codex.20261218180438`) |
+| Version | Current Release `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19, Codex `0.6.1+codex.20261219054817`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 461 · `codex/` 367 · `agy/` 259. All passed on Windows with Python 3.14.7 on 2026-12-19, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 462 · `codex/` 369 · `agy/` 260. All passed on Windows with Python 3.14.7 on 2026-12-19, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -197,7 +197,7 @@ Then close any Claude Code that is open and **open it again** (a new session; se
 
 **[Developer / admin]** Ordinary users can skip this. **How to check the other two editions** (both only read; nothing is changed).
 
-- **Codex edition:** run `codex plugin list` in a terminal and check that `architectural-render-guard@architectural-render-guard` shows `installed, enabled`. To see whether the approval of the guidance hook is still valid, run `python codex/scripts/check_hook_trust.py` (Python 3.11 or newer) in the folder where you downloaded the repository. `TRUSTED` (exit code 0) means it is valid; `WITHDRAWN` (exit code 1) means the approval has probably been withdrawn. If Codex changes its fingerprint rule in the future, WITHDRAWN can appear even though the hook still works, so first check in a new Codex session whether the guidance is really added, and approve the hook again only if it is not. If the settings folder Codex uses differs from the default (the `CODEX_HOME` environment variable, otherwise `~/.codex`), add `--codex-home <that folder>`. How to approve the hook again is in section 3-2 of the [Codex edition guide](codex/README.md).
+- **Codex edition:** run `codex plugin list` in a terminal and check that `architectural-render-guard@architectural-render-guard` shows `installed, enabled`. To see whether the approval of the guidance hook is still valid, run `python codex/scripts/check_hook_trust.py` (Python 3.11 or newer) in the folder where you downloaded the repository. `TRUSTED` (exit code 0) means it is valid; `WITHDRAWN` (exit code 1) means the approval has probably been withdrawn. If Codex changes its fingerprint rule in the future, WITHDRAWN can appear even though the hook still works, so first check in a new Codex session whether the guidance is really added, and approve the hook again only if it is not. This verdict is based on the folder fingerprint only. The Codex screen (`/hooks`) judges a hook by its definition hash (`trusted_hash`), and this tool cannot know how Codex computes that hash, so it does not compare it: if the hook definition did not change, the screen can still show Trusted although the tool says `WITHDRAWN`. The tool cannot tell the two cases apart, so confirm with `/hooks` in a new session (on `WITHDRAWN` the same note is printed once). If the settings folder Codex uses differs from the default (the `CODEX_HOME` environment variable, otherwise `~/.codex`), add `--codex-home <that folder>`. How to approve the hook again is in section 3-2 of the [Codex edition guide](codex/README.md).
 - **Antigravity edition:** run `agy plugin validate "<your project folder>/.agents/plugins/sodam-renderboss" --strict`. If it passes (exit code 0), the bundle structure is fine. Versions before 0.1.3 may report a missing logo even when validation passes. Version 0.1.3 introduced the logo. If the notice appears on 0.1.3 or later, check the installed version and `assets/logo.svg`. Whether the guidance hook is really added can only be seen by opening a new `agy` conversation in that project folder and asking for a building-image job ([Antigravity edition guide](agy/README.en.md)).
 
 ### 4.4 Update, turn off, remove
@@ -471,7 +471,7 @@ Scores and marks (findings) alone do not change the exit code. An item with any 
 | 1 | Some picture could not be read (missing, not a picture, refused such as 16-bit grey without alpha (`depth`) or CMYK (`color`), path rule broken, a declared derived picture is missing, etc.). Only that item is marked as a problem; the others are still checked. `derived_missing` is both a finding and a problem, so it gives 1 |
 | 2 | The request was refused or failed (one fixed sentence; the typed values are not repeated), for example a wrong request file or a limit exceeded |
 
-`review` only **tidies up what someone typed** according to the rules. One record has four fields: `item` (the item number, an integer 1 to 50; use the same number as in the `check` result), `state`, `model` (who) and `verdict`.
+`review` only **tidies up what someone typed** according to the rules. One record has four fields: `item` (the item number, an integer 1 to 50; use the same number as in the `check` result), `state`, `model` (who) and `verdict`. Every record needs all four fields `item`, `state`, `model` and `verdict`; `review_requested` too, where `model` and `verdict` must be written as `null` (a missing field is refused). Every error of `review` starts with `review:`.
 
 | State | `model` | `verdict` |
 |---|---|---|
@@ -672,8 +672,8 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 461 · `codex/` 367 · `agy/` 259. All passed on Windows with Python 3.14.7 on 2026-12-19, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above (461 · 367 · 259) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Unit tests | Repository root 462 · `codex/` 369 · `agy/` 260. All passed on Windows with Python 3.14.7 on 2026-12-19, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Two kinds of test counts | The counts above (462 · 369 · 260) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -698,7 +698,17 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.6.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.6.1.
+
+<details>
+<summary><strong>Claude Code 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1</strong> (2026-12-19, Release v0.6.1) Hook-approval note and review error wording</summary>
+
+- When `check_hook_trust.py` (a Codex development tool in `codex/scripts/`) reports `WITHDRAWN`, it now prints one more note. The verdict is based on the folder fingerprint only; the Codex screen (`/hooks`) judges a hook by its definition hash (`trusted_hash`), and this tool cannot know how Codex computes it, so it does not compare it. If the hook definition did not change, the screen can still show Trusted, so confirm with `/hooks` in a new session. The verdict and the exit codes (TRUSTED 0 · WITHDRAWN 1) are unchanged, and nothing is added on `TRUSTED`. The tool cannot tell "same hook definition, different folder fingerprint" from "hook definition changed". It is a development tool of the repository, not a file of the installed plugin.
+- The error wording of `render_gate.py review` is tidied. Every `review` error starts with `review:`, so it cannot be mistaken for a `check` error, and a review record list that breaks the rules is refused with one fixed sentence (version 1 with a list of records; every record needs the four fields `item`, `state`, `model` and `verdict`, also `review_requested`, where `model` and `verdict` must be `null`; `--template` takes 1 to 50). Before, the same sentence as for the request list of `check` was printed. A record with a missing field is refused as before (exit 2) and the typed value is not repeated. `--help` carries the same explanation. What is checked and judged is unchanged.
+- The plugin script of the Codex edition (`render_gate.py`) changed, so the guidance hook must be approved once again after the update. No feature was added.
+- All three editions moved to a new version (Claude 0.6.1, Codex `0.6.1+codex.20261219054817`, Antigravity 0.5.1). See the [CHANGELOG](CHANGELOG.en.md) for details.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0</strong> (2026-12-19, Release v0.6.0) Render check tool added</summary>

@@ -4,7 +4,7 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: 현재 Release **v0.6.0** (Claude 0.6.0 · Codex `0.6.0+codex.20261218180438` · Antigravity 0.5.0, 2026-12-19). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.6.1** (Claude 0.6.1 · Codex `0.6.1+codex.20261219054817` · Antigravity 0.5.1, 2026-12-19). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
@@ -83,9 +83,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19, Codex `0.6.0+codex.20261218180438`) |
+| 버전 | 현재 Release `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19, Codex `0.6.1+codex.20261219054817`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 461개 · `codex/` 367개 · `agy/` 259개가 2026-12-19 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 462개 · `codex/` 369개 · `agy/` 260개가 2026-12-19 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -197,7 +197,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 **[개발자·관리자]** 일반 사용자는 건너뛰어도 됩니다. **다른 두 판은 이렇게 확인합니다**(둘 다 읽기만 하고 아무것도 바꾸지 않습니다).
 
-- **Codex판:** 터미널에서 `codex plugin list` 를 실행해 `architectural-render-guard@architectural-render-guard` 가 `installed, enabled` 인지 봅니다. 안내 훅의 승인이 아직 유효한지는 저장소를 받아 둔 폴더에서 `python codex/scripts/check_hook_trust.py` (Python 3.11 이상)로 확인합니다. `TRUSTED`(종료 코드 0)면 유효하고, `WITHDRAWN`(종료 코드 1)이면 승인이 풀렸을 가능성이 큽니다. 다만 앞으로 Codex가 지문 계산 규칙을 바꾸면 훅이 잘 도는데도 WITHDRAWN이 나올 수 있으니, 새 Codex 세션에서 안내가 실제로 붙는지 먼저 보고 붙지 않을 때 훅을 다시 승인하세요. Codex가 쓰는 설정 폴더가 기본(`CODEX_HOME` 환경변수, 없으면 `~/.codex`)과 다르면 `--codex-home <그 폴더>` 를 붙입니다. 훅을 다시 승인하는 방법은 [Codex판 안내](codex/README.md)의 3-2에 있습니다.
+- **Codex판:** 터미널에서 `codex plugin list` 를 실행해 `architectural-render-guard@architectural-render-guard` 가 `installed, enabled` 인지 봅니다. 안내 훅의 승인이 아직 유효한지는 저장소를 받아 둔 폴더에서 `python codex/scripts/check_hook_trust.py` (Python 3.11 이상)로 확인합니다. `TRUSTED`(종료 코드 0)면 유효하고, `WITHDRAWN`(종료 코드 1)이면 승인이 풀렸을 가능성이 큽니다. 다만 앞으로 Codex가 지문 계산 규칙을 바꾸면 훅이 잘 도는데도 WITHDRAWN이 나올 수 있으니, 새 Codex 세션에서 안내가 실제로 붙는지 먼저 보고 붙지 않을 때 훅을 다시 승인하세요. 이 판정은 폴더 지문만 기준입니다. Codex 화면(`/hooks`)은 훅 정의 해시(`trusted_hash`)로 판단하는데 이 도구는 그 계산법을 알 수 없어 비교하지 않으므로, 훅 정의가 안 바뀌었다면 `WITHDRAWN` 이어도 화면에는 Trusted 로 보일 수 있습니다. 이 도구는 두 경우를 구분하지 못하니 새 세션에서 `/hooks` 로 확인하세요(`WITHDRAWN` 일 때 같은 안내가 화면에도 한 번 나옵니다). Codex가 쓰는 설정 폴더가 기본(`CODEX_HOME` 환경변수, 없으면 `~/.codex`)과 다르면 `--codex-home <그 폴더>` 를 붙입니다. 훅을 다시 승인하는 방법은 [Codex판 안내](codex/README.md)의 3-2에 있습니다.
 - **Antigravity판:** `agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict` 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 0.1.3 이전 버전은 검사에 통과해도 로고 없음 안내가 나올 수 있습니다. 0.1.3부터 로고가 포함되므로 같은 안내가 나오면 설치 버전과 `assets/logo.svg`를 확인하세요. 안내 훅이 실제로 붙는지는 그 프로젝트 폴더에서 새 `agy` 대화를 열어 건축 이미지 요청을 해 봐야 알 수 있습니다([Antigravity판 안내](agy/README.md)).
 
 ### 4.4 업데이트, 끄기, 제거
@@ -471,7 +471,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 | 1 | 어떤 그림을 못 읽음(없음·그림 아님·알파 없는 16비트 회색(`depth`)·CMYK(`color`) 같은 거부·경로 규칙 위반·선언한 만든 그림이 없음 등). 그 항목만 문제로 적고 나머지는 계속 확인. `derived_missing` 은 소견이면서 문제라 1 입니다 |
 | 2 | 요청이 거부되거나 실패(고정 문장 한 줄, 입력한 값은 되풀이하지 않음). 요청 파일이 틀렸거나 한도를 넘었을 때 |
 
-`review` 는 사람이나 다른 AI 가 본 결과를 **적어 둔 것을 규칙에 맞게 정리**할 뿐입니다. 기록 한 줄은 `item`(항목 번호: 1~50의 정수, `check` 결과의 항목 번호와 같은 번호를 쓰세요)·`state`(상태)·`model`(누가)·`verdict`(판정) 네 칸입니다.
+`review` 는 사람이나 다른 AI 가 본 결과를 **적어 둔 것을 규칙에 맞게 정리**할 뿐입니다. 기록 한 줄은 `item`(항목 번호: 1~50의 정수, `check` 결과의 항목 번호와 같은 번호를 쓰세요)·`state`(상태)·`model`(누가)·`verdict`(판정) 네 칸입니다. 모든 기록에 `item`·`state`·`model`·`verdict` 네 칸이 모두 있어야 하며, `review_requested` 도 `model`·`verdict` 를 `null` 로 써야 합니다(칸이 빠지면 거부). `review` 의 오류 문장은 모두 `review:` 로 시작합니다.
 
 | 상태 | `model` | `verdict` |
 |---|---|---|
@@ -672,8 +672,8 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 461개 · `codex/` 367개 · `agy/` 259개가 2026-12-19 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
-| 시험 개수의 두 가지 기준 | 위 개수(461 · 367 · 259)는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
+| 단위 시험 | 저장소 루트 462개 · `codex/` 369개 · `agy/` 260개가 2026-12-19 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 시험 개수의 두 가지 기준 | 위 개수(462 · 369 · 260)는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
 | 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
@@ -698,7 +698,17 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.6.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.6.1까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.6.1 · Codex판 0.6.1 · Antigravity판 0.5.1</strong> (2026-12-19, Release v0.6.1) 훅 승인 안내·검토 기록 오류 문구 정비</summary>
+
+- `check_hook_trust.py`(Codex 개발 도구, `codex/scripts/`)가 `WITHDRAWN` 을 낼 때 안내를 한 번 더 붙입니다. 이 판정은 폴더 지문만 기준이고, Codex 화면(`/hooks`)은 훅 정의 해시(`trusted_hash`)로 판단하는데 이 도구는 그 계산법을 알 수 없어 비교하지 않으므로, 훅 정의가 안 바뀌었다면 화면에는 Trusted 로 보일 수 있고, 새 세션에서 `/hooks` 로 확인하라는 내용입니다. 판정값과 종료 코드(TRUSTED 0 · WITHDRAWN 1)는 그대로이고 `TRUSTED` 일 때는 안내가 붙지 않습니다. 이 도구는 "훅 정의는 같은데 폴더 지문만 다른 경우"와 "훅 정의가 달라진 경우"를 구분하지 못합니다. 설치되는 플러그인 파일이 아닌 저장소의 개발 도구입니다.
+- `render_gate.py review` 의 오류 문구를 정비했습니다. `review` 의 오류는 모두 `review:` 로 시작해 `check` 의 오류와 헷갈리지 않고, 검토 기록 목록이 규칙에 맞지 않으면 고정된 한 문장으로 거부합니다(버전 1과 기록 목록, 모든 기록에 `item`·`state`·`model`·`verdict` 네 칸이 필요하고 `review_requested` 도 `model`·`verdict` 를 `null` 로 써야 함, `--template` 은 1~50). 전에는 `check` 와 같은 "요청 목록" 문장이 나왔습니다. 칸이 빠진 기록은 이전처럼 거부하며(종료 2) 입력한 값은 되풀이하지 않습니다. `--help` 에 같은 설명을 더했습니다. 점검·판정 동작은 그대로입니다.
+- Codex판 플러그인 스크립트(`render_gate.py`)가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다. 기능은 더하지 않았습니다.
+- 세 판 모두 버전이 올랐습니다(Claude 0.6.1, Codex `0.6.1+codex.20261219054817`, Antigravity 0.5.1). 자세한 내용은 [CHANGELOG](CHANGELOG.md)에 있습니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.6.0 · Codex판 0.6.0 · Antigravity판 0.5.0</strong> (2026-12-19, Release v0.6.0) 렌더 확인 도구 추가</summary>

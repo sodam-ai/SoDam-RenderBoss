@@ -4,6 +4,15 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.6.1 (2026-12-19, Release v0.6.1)
+
+Codex `0.6.1+codex.20261219054817` · Antigravity 0.5.1 · 현재 Release: `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19)
+
+- **안내 한 줄 추가(Codex 개발 도구).** `check_hook_trust.py`(Codex 개발 도구, `codex/scripts/`)가 `WITHDRAWN` 을 낼 때 안내를 한 번 더 붙입니다. 이 판정은 폴더 지문만 기준이고, Codex 화면(`/hooks`)은 훅 정의 해시(`trusted_hash`)로 판단하는데 이 도구는 그 계산법을 알 수 없어 비교하지 않으므로, 훅 정의가 안 바뀌었다면 화면에는 Trusted 로 보일 수 있고, 새 세션에서 `/hooks` 로 확인하라는 내용입니다. 판정값과 종료 코드(TRUSTED 0 · WITHDRAWN 1)는 그대로이고 `TRUSTED` 일 때는 안내가 붙지 않습니다. 이 도구는 "훅 정의는 같은데 폴더 지문만 다른 경우"와 "훅 정의가 달라진 경우"를 구분하지 못합니다. 설치되는 플러그인 파일이 아닌 저장소의 개발 도구입니다.
+- **검토 기록 오류 문구 정비.** `render_gate.py review` 의 오류 문구를 정비했습니다. `review` 의 오류는 모두 `review:` 로 시작해 `check` 의 오류와 헷갈리지 않고, 검토 기록 목록이 규칙에 맞지 않으면 고정된 한 문장으로 거부합니다(버전 1과 기록 목록, 모든 기록에 `item`·`state`·`model`·`verdict` 네 칸이 필요하고 `review_requested` 도 `model`·`verdict` 를 `null` 로 써야 함, `--template` 은 1~50). 전에는 `check` 와 같은 "요청 목록" 문장이 나왔습니다. 칸이 빠진 기록은 이전처럼 거부하며(종료 2) 입력한 값은 되풀이하지 않습니다. `--help` 에 같은 설명을 더했습니다. 점검·판정 동작은 그대로입니다.
+- **갱신 안내.** Codex판 플러그인 스크립트(`render_gate.py`)가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다. 기능은 더하지 않았습니다.
+- **버전.** Claude 0.6.1, Codex `0.6.1+codex.20261219054817`, Antigravity 0.5.1 으로 올렸습니다. 새 기능은 없습니다.
+
 ## Claude Code 0.6.0 (2026-12-19, Release v0.6.0)
 
 Codex `0.6.0+codex.20261218180438` · Antigravity 0.5.0 · 현재 Release: `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19)
