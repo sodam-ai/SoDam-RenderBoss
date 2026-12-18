@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-18 · 현재 Release: `v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)` (플러그인 버전 `0.4.3+codex.20261218153959`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-18 · 현재 Release: `v0.4.4 — 외부 전송 합산 오류 문구에서 입력 경로 제거 (Claude 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2)` (플러그인 버전 `0.4.4+codex.20261218170210`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.4.3+codex.20261218153959`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.4.4+codex.20261218170210`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -317,6 +317,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.4.4 (2026-12-18, Release v0.4.4)</strong> --summarize-sends 가 시작 폴더의 신원을 읽지 못해 종료 2 로 끝날 때, 오류 문구에 입력한 경로를 그대로 보여 주지 않습니다. 원인과 다음 행동(폴더가 있는지·열 수 있는지 확인하고 다시 시도)만 말합니다. 다른 시스템 오류도 오류 종류 이름만 보여 줍니다(--summarize-sends 한정, 다른 동작의 오류 문구는 그대로). 안내: 하드링크는 링크로 보지 않으므로, 폴더 안에 놓인 하드링크 파일은 폴더 밖 파일과 같은 파일이어도 범위 안으로 세어집니다. 심볼릭 링크와 정션은 그대로 따라가지 않습니다. 옵션 문법 오류(경로를 옵션 앞에 둠, --limit 에 경로를 줌 등)도 허용되는 형태만 알려 주고 입력한 값은 보여 주지 않으며, 도구가 직접 쓴 고정 문구만 그대로 보이고 그 밖의 오류는 오류 종류 이름만 보입니다. 범위는 한 줄로 정합니다: render_guard 의 인자 오류는 입력값을 되풀이하지 않고(고정 안내 문구와 옵션 이름만 출력), 합산 모드는 추가로 예외 원문도 없습니다. 다른 모드의 인자 오류 문구도 같은 고정 안내로 바뀝니다. 실행 중 결과 출력(정리 경고, 결과 JSON, pip 실패 문구)은 이번 범위 밖입니다. 명령줄에 --summarize-sends 또는 그 앞부분(--su 이상)이 있으면 모든 거절이 같은 고정 문구 하나로 나가고, 약어는 거절만 합니다. unreadable[].reason 은 닫힌 코드(too_large, not_regular, changed, outside, unconfirmed_location, unconfirmed_file, not_json, not_object, depth, unreadable, listing, link, other)만 씁니다.</p>
 <p><strong>0.4.3 (2026-12-18, Release v0.4.3)</strong> <code>--summarize-sends &lt;폴더&gt; [--limit N]</code> 을 더했습니다. 읽기 전용으로 폴더 아래 <code>*manifest*.json</code> 의 외부 전송 계획 합계, "unknown" 개수, manifest 개수, 읽지 못한 파일을 JSON 으로 출력하고, 아무것도 전송·생성·실행하지 않습니다. 옵션 조합은 닫힌 목록이며 <code>--init</code> 은 <code>--no-install</code> 외 옵션과 함께 쓰면 설치 전에 종료 2입니다. 안내 훅 파일은 바뀌지 않았습니다.</p>
 <p><strong>0.4.1 (2026-12-18, Release v0.4.1)</strong> <code>--generated-size</code> 로 알려 준 생성 크기가 원본 크기와 같으면 비교본을 만들지 않고 <code>source_comparison.compare_note</code> 에 "알려 준 값일 뿐 확인하지 않았다, 확인하려면 <code>--generated-image</code>" 를 남깁니다(패딩·복원을 거쳤어도 크기가 우연히 같을 수 있음). 시험 코드의 닫지 않은 파일 핸들도 정리했습니다. 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인하세요.</p>
 <p><strong>0.4.0 (2026-12-18, Release v0.4.0)</strong> 작업 기록(<code>*_manifest.json</code>)에 <code>engine</code>(<code>--engine</code>으로 준 도구 이름, 기본값 <code>Codex built-in image_gen</code>)·<code>prompt</code>(지시문 파일 경로와 준비 파일의 SHA-256, 실제 전달 내용의 증거는 아님)·<code>external_sends</code>(준비 때의 <strong>계획</strong> 값 <code>planned</code>: 원본 1 + 참조 + 마스크, 실제 <code>actual</code> 은 항상 <code>unknown</code>)를 더했습니다. 생성기가 낸 크기(<code>generated_size</code>)가 원본과 다르면 <code>source_comparison</code>(최종 저장 크기 <code>final_size</code> 와 구분)을 적고 복원 전 결과(복원했다면 <code>--generated-image</code> 로 생성기 PNG 를 함께 줌)를 원본 크기에 비율을 유지해 맞춘 비교본 <code>&lt;이름&gt;_compare.png</code>를 만듭니다(늘리지 않고 원본은 덮어쓰지 않음, 같은 크기면 만들지 않음). 원본을 고치는 지시문에는 실사화 표준 문구(중립광·원본 광원 방향 유지, 배경·스카이라인·물가·가짜 반사 추가 금지, 형태·비율·카메라 고정)가 기본으로 들어가고, 선택 옵션 <code>--landmarks 파일</code>(<code>이름: x=12.5%, y=40%</code>, 원본 기준 %, 64KB 이하)로 랜드마크 위치를 고정할 수 있습니다. 옵션을 주지 않으면 기존 키와 동작은 그대로입니다. 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>

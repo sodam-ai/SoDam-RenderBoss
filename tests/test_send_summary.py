@@ -292,7 +292,7 @@ class SendSummaryRework1Tests(unittest.TestCase):
     def test_a_file_that_really_lives_outside_the_folder_is_not_read(self) -> None:
         with self.assertRaises(ValueError) as caught:
             render_guard._read_manifest(str(self.outside / "secret_manifest.json"), os.stat(self.root))
-        self.assertEqual(str(caught.exception), "resolves outside the folder")
+        self.assertEqual(str(caught.exception), "outside")
 
     def test_a_file_swapped_between_the_check_and_the_open_is_refused(self) -> None:
         other = self.outside / "secret_manifest.json"
@@ -304,7 +304,7 @@ class SendSummaryRework1Tests(unittest.TestCase):
         with mock.patch.object(render_guard.os, "open", side_effect=swapping_open):
             result = render_guard.summarize_sends(self.root)
         self.assertEqual(result["planned_total"], 0)
-        self.assertEqual([item["reason"] for item in result["unreadable"]], ["changed while it was being opened"])
+        self.assertEqual([item["reason"] for item in result["unreadable"]], ["changed"])
 
     def test_reading_is_capped_on_the_open_file_not_by_the_size_seen_before(self) -> None:
         grown = self.root / "grown_manifest.json"
@@ -312,7 +312,7 @@ class SendSummaryRework1Tests(unittest.TestCase):
         with mock.patch.object(render_guard, "SUMMARY_MAX_BYTES", 10):
             result = render_guard.summarize_sends(self.root)
         self.assertIn("grown_manifest.json", [item["file"] for item in result["unreadable"]])
-        self.assertTrue(any("larger than 10 bytes" in item["reason"] for item in result["unreadable"]))
+        self.assertTrue(any(item["reason"] == "too_large" for item in result["unreadable"]))
         sizes: list[int] = []
         real_fdopen = os.fdopen
 
@@ -492,7 +492,7 @@ class SendSummaryRework2Tests(unittest.TestCase):
             result = render_guard.summarize_sends(self.root)
         self.assertEqual(result["planned_total"], 0)
         self.assertEqual(result["manifest_count"], 0)
-        self.assertEqual([item["reason"] for item in result["unreadable"]], ["cannot confirm where the file is"])
+        self.assertEqual([item["reason"] for item in result["unreadable"]], ["unconfirmed_location"])
         self.assertIs(result["complete"], False)
 
     PLANNED_SHAPES: ClassVar[dict[str, tuple]] = {
@@ -587,17 +587,17 @@ class SendSummaryRework3Tests(unittest.TestCase):
     def test_a_folder_with_the_same_name_somewhere_else_is_outside(self) -> None:
         self.make("Root/x_manifest.json", 1)
         elsewhere = self.make("Other/Root/x_manifest.json", 2)
-        self.assertEqual(self.inside(elsewhere, self.base / "Root"), "resolves outside the folder")
+        self.assertEqual(self.inside(elsewhere, self.base / "Root"), "outside")
         sibling = self.make("Root2/x_manifest.json", 3)
-        self.assertEqual(self.inside(sibling, self.base / "Root"), "resolves outside the folder")
+        self.assertEqual(self.inside(sibling, self.base / "Root"), "outside")
         upper = self.make("ROOT_x/x_manifest.json", 4)
-        self.assertEqual(self.inside(upper, self.base / "Root"), "resolves outside the folder")
+        self.assertEqual(self.inside(upper, self.base / "Root"), "outside")
 
     def test_the_wrong_spelling_of_the_location_cannot_make_an_outside_file_inside(self) -> None:
         outside = self.make("Other/x_manifest.json", 2)
         self.make("Root/x_manifest.json", 1)
         spelled = str(self.base / "Root" / "x_manifest.json")  # the handle really belongs to the OTHER file
-        self.assertEqual(self.inside(outside, self.base / "Root", location=spelled), "changed while it was being opened")
+        self.assertEqual(self.inside(outside, self.base / "Root", location=spelled), "changed")
 
     def test_a_folder_the_system_cannot_tell_apart_is_refused(self) -> None:
         file = self.make("Root/x_manifest.json", 1)
@@ -606,7 +606,7 @@ class SendSummaryRework3Tests(unittest.TestCase):
         self.addCleanup(os.close, descriptor)
         with mock.patch.object(render_guard, "_handle_location", return_value=str(file)), self.assertRaises(ValueError) as caught:
             render_guard._require_inside(descriptor, os.fstat(descriptor), zero)
-        self.assertEqual(str(caught.exception), "cannot confirm which file this is")
+        self.assertEqual(str(caught.exception), "unconfirmed_file")
         self.assertFalse(render_guard._same_file(zero, os.stat(self.base)))
 
     def test_every_spelling_of_the_root_with_every_file_location_gives_the_same_answer(self) -> None:
@@ -627,7 +627,7 @@ class SendSummaryRework3Tests(unittest.TestCase):
                         if kind == "inside":
                             self.assertIsNone(reason)
                         else:
-                            self.assertEqual(reason, "resolves outside the folder")
+                            self.assertEqual(reason, "outside")
                         checked += 1
         self.assertGreaterEqual(checked, 12)
 
@@ -647,7 +647,7 @@ class SendSummaryRework3Tests(unittest.TestCase):
         (parent / "root" / "b_manifest.json").write_text(manifest(10), encoding="utf-8")
         self.assertEqual(render_guard.summarize_sends(parent / "Root")["planned_total"], 1)
         self.assertEqual(render_guard.summarize_sends(parent / "root")["planned_total"], 10)
-        self.assertEqual(self.inside(parent / "root" / "b_manifest.json", parent / "Root"), "resolves outside the folder")
+        self.assertEqual(self.inside(parent / "root" / "b_manifest.json", parent / "Root"), "outside")
         self.assertIsNone(self.inside(parent / "root" / "b_manifest.json", parent / "root"))
 
     def test_a_junction_or_link_pointing_outside_adds_nothing_in_any_root_spelling(self) -> None:
@@ -724,7 +724,7 @@ class SendSummaryRework4Tests(unittest.TestCase):
                     raise _failure
                 return real_stat(path, *args, **kwargs)
             with self.subTest(failure=type(failure).__name__), mock.patch.object(render_guard.os, "stat", side_effect=failing):
-                self.assertEqual(self.check(other, str(other)), "resolves outside the folder")
+                self.assertEqual(self.check(other, str(other)), "outside")
 
     def test_a_file_that_cannot_be_statted_by_its_location_is_a_read_failure_not_a_crash(self) -> None:
         real_stat = os.stat
@@ -734,7 +734,7 @@ class SendSummaryRework4Tests(unittest.TestCase):
                     raise _failure
                 return real_stat(path, *args, **kwargs)
             with self.subTest(failure=type(failure).__name__), mock.patch.object(render_guard.os, "stat", side_effect=failing):
-                self.assertEqual(self.check(self.file, str(self.file)), "cannot confirm where the file is")
+                self.assertEqual(self.check(self.file, str(self.file)), "unconfirmed_location")
 
     def test_one_unreachable_parent_does_not_stop_the_whole_summary(self) -> None:
         second = self.root / "sub"
@@ -767,7 +767,7 @@ class SendSummaryRework4Tests(unittest.TestCase):
         for location in locations:
             with self.subTest(location=location):
                 reason = self.check(self.other / "b_manifest.json", location)
-                self.assertIn(reason, ("resolves outside the folder", "cannot confirm where the file is", "changed while it was being opened"))
+                self.assertIn(reason, ("outside", "unconfirmed_location", "changed"))
 
     def test_every_extended_prefix_spelling_of_the_real_file_is_inside_or_cleanly_refused(self) -> None:
         if os.name != "nt":
@@ -778,7 +778,7 @@ class SendSummaryRework4Tests(unittest.TestCase):
         for text in spellings:
             with self.subTest(location=text):
                 reason = self.check(self.file, text)
-                self.assertIn(reason, (None, "cannot confirm where the file is"), reason)
+                self.assertIn(reason, (None, "unconfirmed_location"), reason)
         self.assertIsNone(self.check(self.file, "\\\\?\\" + str(self.file)))
 
     def test_the_summary_with_an_unreachable_share_root_does_not_raise(self) -> None:
@@ -793,6 +793,504 @@ class SendSummaryRework4Tests(unittest.TestCase):
                     continue  # the share cannot be opened on this machine: a clean refusal
                 self.assertEqual(result["planned_total"], 1, result["unreadable"])
                 self.assertEqual(result["unreadable"], [])
+
+
+class SendSummaryR052Tests(unittest.TestCase):
+    """R-052: the exit-2 text of --summarize-sends never repeats the typed path; it names the cause and the next step."""
+
+    MARK = "r052_typed_path_marker"
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(self._folder.name)
+        self.root = self.base / self.MARK
+        self.root.mkdir()
+        (self.root / "a_manifest.json").write_text(manifest(2), encoding="utf-8")
+
+    def run_main(self, *args: str) -> tuple[int, str]:
+        err = io.StringIO()
+        with mock.patch.object(sys, "argv", [str(SCRIPT), *args]), contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            try:
+                code = render_guard.main()
+            except SystemExit as exit_:
+                code = exit_.code
+        return code, err.getvalue()
+
+    def test_a_missing_folder_or_a_file_never_shows_the_typed_path(self) -> None:
+        file = self.base / (self.MARK + ".txt")
+        file.write_text("x", encoding="utf-8")
+        for target in (self.base / (self.MARK + "_missing"), file):
+            with self.subTest(target=target.name):
+                result = run("--summarize-sends", str(target))
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn(self.MARK, result.stderr + result.stdout)
+                self.assertIn("existing folder", result.stderr)
+
+    def test_a_start_folder_whose_identity_cannot_be_read_gives_cause_and_next_step_without_the_path(self) -> None:
+        real_stat = os.stat
+        resolved = os.path.realpath(self.root)
+
+        def stat(path, *args, **kwargs):
+            if os.fspath(path) == resolved:
+                raise OSError(5, "Access is denied", resolved)
+            return real_stat(path, *args, **kwargs)
+
+        with mock.patch.object(os, "stat", stat):
+            code, text = self.run_main("--summarize-sends", str(self.root))
+        self.assertEqual(code, 2)
+        self.assertNotIn(self.MARK, text)
+        self.assertNotIn(resolved, text)
+        self.assertIn("cannot read the identity of the folder", text)
+        self.assertIn("try again", text)
+
+    def test_any_other_system_error_while_summing_is_named_by_type_only(self) -> None:
+        for error in (PermissionError(13, "denied", str(self.root)), FileNotFoundError(2, "gone", str(self.root)), OSError(161, "bad path", str(self.root))):
+            with self.subTest(error=type(error).__name__), mock.patch.object(render_guard, "summarize_sends", side_effect=error):
+                code, text = self.run_main("--summarize-sends", str(self.root))
+                self.assertEqual(code, 2)
+                self.assertNotIn(self.MARK, text)
+                self.assertNotIn(str(self.root), text)
+                self.assertIn(type(error).__name__, text)
+                self.assertIn("try again", text)
+
+    def test_a_good_folder_still_succeeds_and_the_tools_own_refusals_keep_their_text(self) -> None:
+        code, text = self.run_main("--summarize-sends", str(self.root), "--limit", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(text, "")
+        code, text = self.run_main("--summarize-sends", str(self.base / (self.MARK + "_gone")))
+        self.assertEqual(code, 2)
+        self.assertIn("needs an existing folder", text)
+
+    def test_other_actions_keep_their_system_error_text(self) -> None:
+        with mock.patch.object(render_guard, "finalize", side_effect=OSError(5, "Access is denied", self.MARK)):
+            code, text = self.run_main("--finalize", "--job", "j", "--output", "o")
+        self.assertEqual(code, 2)
+        self.assertIn(self.MARK, text)  # the cause of a failed run of another mode is run output, not an argument error
+
+    def test_a_hard_link_to_a_file_outside_is_counted_as_inside(self) -> None:
+        outside = self.base / "outside_manifest.json"
+        outside.write_text(manifest(7), encoding="utf-8")
+        try:
+            os.link(outside, self.root / "linked_manifest.json")
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"hard links cannot be made here ({type(exc).__name__})")
+        result = render_guard.summarize_sends(self.root)
+        self.assertEqual(result["planned_total"], 9)
+        self.assertEqual(result["unreadable"], [])
+
+
+class SendSummaryR052Rework1Tests(unittest.TestCase):
+    """R-052 rework 1: in --summarize-sends mode nothing typed is printed (syntax errors included), and only the
+    dedicated SummaryRefusal class may have its own text printed; every other exception is named by type only."""
+
+    MARK = "r052b_typed_path_marker"
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(self._folder.name)
+        self.root = self.base / self.MARK
+        self.root.mkdir()
+        (self.root / "a_manifest.json").write_text(manifest(2), encoding="utf-8")
+        self.typed = str(self.root)
+
+    def run_main(self, *args: str) -> tuple[int, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "argv", [str(SCRIPT), *args]), contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            try:
+                code = render_guard.main()
+            except SystemExit as exit_:
+                code = exit_.code
+        return code, out.getvalue() + err.getvalue()
+
+    def syntax_errors(self) -> list[tuple[str, ...]]:
+        mark, root = self.MARK, self.typed
+        return [
+            (root, "--summarize-sends", root),                      # a path in front of the option
+            (mark, "--summarize-sends", root),
+            ("--summarize-sends", "--limit", root),                 # --limit given a path
+            ("--summarize-sends", root, "--limit", root),
+            ("--limit", root, "--summarize-sends", root),
+            ("--summarize-sends", root, "--limit=" + root),
+            ("--summarize-sends=" + root, root),                    # a second path
+            ("--summarize-sends", root, "--" + mark),               # an unknown option that holds the path text
+            ("--summarize-sends", root, "--init", mark),
+            ("--summarize-sends", root, "--finalize", "--job", root),
+            ("--summarize-sends", root, "--limit", "abc" + mark),
+            ("--summarize-sends", root, "--limit", "0"),
+            ("--summarize-sends", root, "--limi", mark),            # an abbreviation is not accepted
+            ("--summarize-sends", "--limit", "5", mark),
+            ("--summarize-sends",),                                 # no folder at all
+            ("--summarize-sends", "  "),
+        ]
+
+    def test_no_syntax_error_prints_what_was_typed_in_process(self) -> None:
+        for args in self.syntax_errors():
+            with self.subTest(args=[a.replace(self.typed, "<path>") for a in args]):
+                code, text = self.run_main(*args)
+                self.assertEqual(code, 2)
+                self.assertNotIn(self.MARK, text)
+                self.assertNotIn(self.typed, text)
+                self.assertTrue("--summarize-sends takes only" in text or "--limit must be 1 or more" in text, text)
+
+    def test_no_syntax_error_prints_what_was_typed_in_the_real_command(self) -> None:
+        for args in self.syntax_errors():
+            with self.subTest(args=[a.replace(self.typed, "<path>") for a in args]):
+                result = run(*args)
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn(self.MARK, result.stdout + result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_the_missing_pillow_check_does_not_print_the_typed_value_either(self) -> None:
+        for args in ((self.typed, "--summarize-sends", self.typed), ("--summarize-sends", "--limit", self.typed), ("--summarize-sends", self.typed, self.MARK)):
+            with self.subTest(args=len(args)):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as raised:
+                    render_guard.ensure_pillow([str(SCRIPT), *args], module=MISSING)
+                self.assertEqual(raised.exception.code, 2)
+                self.assertNotIn(self.MARK, err.getvalue())
+                self.assertIn("--summarize-sends takes only", err.getvalue())
+
+    def test_a_plain_value_error_that_holds_the_path_is_named_by_type_only(self) -> None:
+        for error in (ValueError("bad value " + self.typed), ValueError(), RecursionError(self.typed), MemoryError(self.typed),
+                      KeyError(self.typed), UnicodeError(self.typed), OSError(5, "denied", self.typed)):
+            with self.subTest(error=type(error).__name__), mock.patch.object(render_guard, "summarize_sends", side_effect=error):
+                code, text = self.run_main("--summarize-sends", self.typed)
+                self.assertEqual(code, 2)
+                self.assertNotIn(self.MARK, text)
+                self.assertIn(f"failed ({type(error).__name__})", text)
+                self.assertNotIn("Traceback", text)
+
+    def test_only_the_dedicated_class_may_have_its_text_printed(self) -> None:
+        with mock.patch.object(render_guard, "summarize_sends", side_effect=render_guard.SummaryRefusal("fixed sentence for the user")):
+            code, text = self.run_main("--summarize-sends", self.typed)
+        self.assertEqual(code, 2)
+        self.assertIn("fixed sentence for the user", text)
+        self.assertTrue(issubclass(render_guard.SummaryRefusal, ValueError))
+        self.assertIs(type(render_guard.SummaryRefusal("x")).__mro__[1], ValueError)
+
+    def test_every_refusal_of_summarize_sends_itself_uses_the_dedicated_class(self) -> None:
+        import inspect
+        source = inspect.getsource(render_guard.summarize_sends)
+        self.assertNotIn("raise ValueError(", source)
+        self.assertGreaterEqual(source.count("raise SummaryRefusal("), 5)
+        for args in (("--summarize-sends", str(self.base / (self.MARK + "_gone"))), ("--summarize-sends", str(self.root / "a_manifest.json"))):
+            code, text = self.run_main(*args)
+            self.assertEqual(code, 2)
+            self.assertNotIn(self.MARK, text)
+            self.assertIn("needs an existing folder", text)
+
+    def test_other_modes_keep_their_argparse_text(self) -> None:
+        code, text = self.run_main("--init", self.MARK)
+        self.assertEqual(code, 2)
+        self.assertNotIn("takes only: --summarize-sends FOLDER", text)
+        code, text = self.run_main("--list-formats", "--limit", "5")
+        self.assertEqual(code, 2)
+        self.assertIn("--limit is only for --summarize-sends", text)
+
+
+class SendSummaryR052Rework2Tests(unittest.TestCase):
+    """R-052 rework 2, the invariant: the output (stdout + stderr) of --summarize-sends mode, abbreviations included,
+    holds no typed path and no exception text. Checked over many argument orders, in process and as the real command,
+    with Pillow missing, and with exceptions injected at the file-reading positions."""
+
+    MARK = "r052c_sentinel_xq7"
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(self._folder.name)
+        self.root = self.base / self.MARK
+        self.root.mkdir()
+        (self.root / "a_manifest.json").write_text(manifest(2), encoding="utf-8")
+        self.path = str(self.root)
+
+    def tokens(self) -> list[str]:
+        p = self.path
+        return ["--summarize-sends", "--summarize-send", "--su", "--summ", "--summarize-sends=" + p, "--summarize-send=" + p,
+                "--sum=" + p, "--limit", "--limit=" + p, "--lim", "--lim=" + p, "--init", "--list-formats", "--prepare", "--finalize",
+                "--preview-only", "--no-install", "--image", "--job", "--output", "--prompt", p, p + "/sub", "--" + self.MARK, "7"]
+
+    def argument_lists(self) -> list[list[str]]:
+        import itertools
+        import random
+        pool = self.tokens()
+        lists = [list(item) for size in (1, 2) for item in itertools.product(pool, repeat=size)]
+        chooser = random.Random(52)
+        lists += [[chooser.choice(pool) for _ in range(chooser.randint(3, 5))] for _ in range(1500)]
+        return lists
+
+    def in_process(self, args: list[str]) -> tuple[object, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "argv", [str(SCRIPT), *args]), contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            try:
+                code = render_guard.main()
+            except SystemExit as exit_:
+                code = exit_.code
+        return code, out.getvalue() + err.getvalue()
+
+    def test_summary_mode_includes_every_prefix_and_equals_form(self) -> None:
+        for token in ("--su", "--sum", "--summarize", "--summarize-send", "--summarize-sends", "--su=" + self.path, "--summarize-send=" + self.path):
+            self.assertTrue(render_guard.summary_mode(["x", token]), token)
+        for token in ("--s", "--size", "--style", "--source", "--init", "--limit", "--summarise-sends", "--summarize-sendsx", self.path):
+            self.assertFalse(render_guard.summary_mode(["x", token]), token)
+
+    def test_no_argument_order_prints_the_sentinel_in_process(self) -> None:
+        lists = self.argument_lists()
+        self.assertGreater(len(lists), 500)
+        refused = 0
+        for args in lists:
+            code, text = self.in_process(args)
+            self.assertNotIn(self.MARK, text, [a.replace(self.path, "<p>") for a in args])
+            self.assertNotIn("Traceback", text)
+            refused += code == 2
+        self.assertGreater(refused, 300)
+
+    def test_a_mistyped_or_abbreviated_option_is_refused_with_the_one_fixed_sentence(self) -> None:
+        for args in (["--summarize-send=" + self.path, "--list-formats"], ["--su", self.path, "--init"], ["--sum=" + self.path],
+                     ["--summarize-sends", self.path, "--summ=" + self.path], ["--summarize", self.path]):
+            code, text = self.in_process(args)
+            self.assertEqual(code, 2, args)
+            self.assertIn(render_guard.SUMMARY_SYNTAX, text)
+            self.assertNotIn(self.MARK, text)
+
+    def test_no_argument_order_prints_the_sentinel_when_pillow_is_missing(self) -> None:
+        import itertools
+        pool = [token for token in self.tokens() if token not in ("--prepare", "--finalize", "--preview-only", "--image", "--job", "--output", "--prompt")]
+        for size in (1, 2, 3):
+            for args in itertools.product(pool, repeat=size):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err), mock.patch.object(subprocess, "check_call", side_effect=subprocess.CalledProcessError(1, "pip")):
+                    try:
+                        render_guard.ensure_pillow([str(SCRIPT), *args], module=MISSING)
+                        text = ""
+                    except SystemExit as exit_:
+                        text = str(exit_.code)
+                self.assertNotIn(self.MARK, err.getvalue() + text, args)
+
+    def test_no_argument_order_prints_the_sentinel_in_the_real_command(self) -> None:
+        import random
+        chooser = random.Random(53)
+        pool = self.tokens()
+        lists = [[chooser.choice(pool) for _ in range(chooser.randint(1, 4))] for _ in range(150)]
+        lists += [["--summarize-send=" + self.path, "--list-formats"], ["--su", self.path, "--init"], [self.path, "--summarize-sends", self.path]]
+        for args in lists:
+            result = run(*args)
+            self.assertNotIn(self.MARK, result.stdout + result.stderr, [a.replace(self.path, "<p>") for a in args])
+            self.assertNotIn("Traceback", result.stderr)
+
+    def test_a_reason_is_always_a_closed_code_whatever_the_exception_says(self) -> None:
+        errors = [ValueError(self.path), OSError(5, self.path, self.path), UnicodeError(self.path), RecursionError(self.path), MemoryError(self.path),
+                  KeyError(self.path), FileNotFoundError(2, "gone", self.path), render_guard.SummaryRefusal(self.path), RuntimeError(self.path),
+                  type("Odd", (ValueError,), {})(self.path), render_guard.ManifestProblem("outside")]
+        for error in errors:
+            with self.subTest(read=type(error).__name__), mock.patch.object(render_guard, "_read_manifest", side_effect=error):
+                result = render_guard.summarize_sends(self.root)
+                self.assertEqual(len(result["unreadable"]), 1)
+                self.assertIn(result["unreadable"][0]["reason"], render_guard.REASON_CODES)
+                self.assertNotIn(self.MARK, json.dumps(result))
+        for error in errors:
+            with self.subTest(parse=type(error).__name__), mock.patch.object(json, "loads", side_effect=error):
+                result = render_guard.summarize_sends(self.root)
+                self.assertEqual(len(result["unreadable"]), 1)
+                self.assertIn(result["unreadable"][0]["reason"], render_guard.REASON_CODES)
+                self.assertNotIn(self.MARK, json.dumps(result))
+
+    def test_the_command_output_for_unreadable_files_holds_codes_only(self) -> None:
+        (self.root / "bad_manifest.json").write_bytes(b"\xff\xfe{ not json")
+        (self.root / "list_manifest.json").write_text("[1]", encoding="utf-8")
+        (self.root / "deep_manifest.json").write_text("[" * 100000, encoding="utf-8")
+        (self.root / "huge_manifest.json").write_text('{"x": ' + "9" * 5000 + "}", encoding="utf-8")
+        result = run("--summarize-sends", self.path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertNotIn(self.MARK, result.stdout + result.stderr)
+        reasons = {item["file"]: item["reason"] for item in data["unreadable"]}
+        self.assertEqual(reasons["list_manifest.json"], "not_object")
+        self.assertEqual(reasons["bad_manifest.json"], "not_json")
+        self.assertIn(reasons["deep_manifest.json"], ("depth", "not_json"))
+        self.assertIn(reasons["huge_manifest.json"], ("not_json", "depth"))
+        self.assertTrue(set(reasons.values()) <= set(render_guard.REASON_CODES))
+
+    def test_the_source_never_turns_an_exception_into_summary_text(self) -> None:
+        import inspect
+        for function in (render_guard.summarize_sends, render_guard.reason_of, render_guard.run_summary):
+            source = inspect.getsource(function)
+            self.assertNotIn("str(exc)", source, function.__name__)
+            self.assertNotIn("repr(exc)", source, function.__name__)
+            self.assertNotIn("exc.args", source, function.__name__)
+
+
+class SendSummaryR052Rework4Tests(unittest.TestCase):
+    """R-052 rework 4: an argument error of render_guard prints only code-written words (one fixed sentence and the
+    option names the parser knows), in EVERY mode. The check goes in the allow-list direction: every word of the
+    output must come from a fixed set, so no way of echoing a typed value (quotes, prefixes, choices, `=`) can pass.
+    The command lines are built without asking summary_mode()."""
+
+    MARK = "r052d_sentinel_zk4"
+    NAMES = ("summarize-sends", "limit", "init", "list-formats", "prepare", "finalize", "preview-only", "image", "job", "output",
+             "prompt", "no-install", "size", "aspect-ratio", "resolution", "attempt", "out-dir", "mask")
+    OTHERS = ("--init", "--list-formats", "--prepare", "--finalize", "--preview-only", "--no-install")
+    HYPHENS = ("\u2010", "\u2011", "\u2012", "\u2013", "\u2014", "\u2015", "\u2212", "\ufe63", "\uff0d")
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(self._folder.name)
+        self.root = self.base / self.MARK
+        self.root.mkdir()
+        (self.root / "a_manifest.json").write_text(manifest(2), encoding="utf-8")
+        self.path = str(self.root)
+
+    @classmethod
+    def allowed_words(cls) -> set[str]:
+        """Fixed words (the sentences of the code) and the option names, the latter read from --help, not from the error."""
+        help_text = run("--help").stdout
+        names = set(re.findall(r"-{1,2}[A-Za-z][A-Za-z-]*", help_text))
+        sentences = (render_guard.ARGUMENT_ERROR_FIXED, render_guard.SUMMARY_SYNTAX, "render_guard.py: error: options:",
+                     "error: --limit is only for --summarize-sends")
+        import inspect
+        refusals = re.findall(r'SummaryRefusal\("([^"]+)"', inspect.getsource(render_guard))  # the summary mode's own fixed sentences
+        return names | {word for sentence in (*sentences, *refusals) for word in sentence.split()}
+
+    def spellings(self, name: str) -> list[str]:
+        full = "--" + name
+        found = {full[:end] for end in range(1, len(full) + 1)}          # every prefix, one letter included
+        found |= {full.upper(), full.title(), "-" + name, "-" + name[0], "-" + name[0].upper(), "---" + name, name, "--" + name + "x", "--" + name[:-1]}
+        for hyphen in self.HYPHENS:
+            found |= {hyphen * 2 + name, hyphen + "-" + name, "-" + hyphen + name, "--" + name.replace("-", hyphen), hyphen + name}
+        return sorted(found)
+
+    def command_lines(self) -> list[list[str]]:
+        path, lines = self.path, []
+        for name in self.NAMES:
+            for spelled in self.spellings(name):
+                lines += [[spelled + "=" + path], [spelled, path], [path, spelled], [spelled + "=" + path, "--list-formats"],
+                          ["--", spelled, path], [spelled, "--", path], [spelled + " " + path], [path, path, spelled + "=" + path]]
+                lines += [[other, spelled + "=" + path] for other in self.OTHERS[:2]]  # never --prepare: with `--prompt=PATH` it is a valid run and writes a job file
+        lines += [[token, path] for token in self.OTHERS] + [[path, token, path] for token in self.OTHERS]
+        lines += [[a, path, b, path] for a in self.OTHERS for b in self.OTHERS if a != b]
+        lines += self.boundary_lines()
+        return lines
+
+    def boundary_lines(self) -> list[list[str]]:
+        """The two edges the verifier found: a path glued to a wrong option inside quotes, and a value given to a
+        real option (`--attempt 16:9`, `--attempt auto`) that equals a choice or an option name."""
+        path, lines = self.path, []
+        for quote in ("'", '"'):
+            for bad in ("--bogus", "--s", "--summarize-sends", "-x", "--attempt"):
+                lines += [[bad + quote + path + quote], [quote + path + quote + bad], [bad + quote + path], [path + quote + bad + quote],
+                          [bad, quote + path + quote], [bad + "=" + quote + path + quote], [bad + quote, path, quote]]
+        for value in ("16:9", "auto", "1:1", "native", "--init", "--list-formats", "bogus" + self.MARK, path):
+            for option in ("--attempt", "--aspect-ratio", "--resolution", "--limit", "--preview-max-edge", "--job"):
+                lines += [[option, value, "--list-formats"], [option + "=" + value, "--list-formats"], ["--list-formats", option, value]]
+        return lines
+
+    def in_process(self, args: list[str]) -> str:
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "argv", [str(SCRIPT), *args]), contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            try:
+                render_guard.main()
+            except SystemExit:
+                pass
+        return out.getvalue() + err.getvalue()
+
+    def assert_only_code_words(self, text: str, args: list[str]) -> None:
+        shown = [a.replace(self.path, "<p>") for a in args]
+        self.assertNotIn(self.MARK, text, shown)
+        self.assertNotIn("Traceback", text, shown)
+        extra = {word for word in text.split() if word not in self.allowed}
+        self.assertFalse(extra, (shown, sorted(extra)[:5]))
+
+    def test_the_variants_are_not_filtered_by_summary_mode_and_include_ones_it_misses(self) -> None:
+        lines = self.command_lines()
+        self.assertGreater(len(lines), 5000)
+        missed = [item for item in lines if not render_guard.summary_mode(item)]
+        self.assertGreater(len(missed), 3000)  # most of the lines are NOT recognized as summary attempts
+
+    def test_no_command_line_prints_a_typed_word_in_process(self) -> None:
+        self.allowed = self.allowed_words()
+        checked = 0
+        for args in self.command_lines():
+            text = self.in_process(args)
+            if "error:" in text:  # a refusal; a line that runs well prints a result, which is not an argument error
+                self.assert_only_code_words(text, args)
+                checked += 1
+        self.assertGreater(checked, 4000)
+
+    def test_no_command_line_prints_a_typed_word_in_the_real_command(self) -> None:
+        import random
+        self.allowed = self.allowed_words()
+        lines = self.command_lines()
+        sample = random.Random(54).sample(lines, 120) + self.boundary_lines()[::3]
+        for name in ("--s", "--S", "\u2010\u2010summarize-sends", "-s", "\u2212\u2212summarize-sends"):
+            sample.append([name + "=" + self.path])
+        for args in sample:
+            result = run(*args)
+            if result.returncode == 2 and "error:" in result.stderr:
+                self.assert_only_code_words(result.stdout + result.stderr, args)
+            else:
+                self.assertNotIn(self.MARK, result.stdout + result.stderr, [a.replace(self.path, "<p>") for a in args])
+
+    def test_a_path_glued_to_a_wrong_option_inside_quotes_leaves_no_piece(self) -> None:
+        self.allowed = self.allowed_words()
+        for quote in ("'", '"'):
+            for args in ([f"--bogus{quote}{self.path}{quote}"], [f"{quote}{self.path}{quote}--bogus"], [f"--bogus{quote}{self.path}"],
+                         [f"--s{quote}{self.path}{quote}"]):
+                result = run(*args)
+                self.assertEqual(result.returncode, 2, args)
+                self.assertNotIn(self.MARK, result.stdout + result.stderr, args)
+                for piece in (self.root.name, self.base.name, str(self.base)):
+                    self.assertNotIn(piece, result.stdout + result.stderr, args)
+                self.assert_only_code_words(result.stdout + result.stderr, args)
+
+    def test_a_value_equal_to_a_choice_or_an_option_name_is_not_echoed(self) -> None:
+        self.allowed = self.allowed_words()
+        for value in ("16:9", "auto", "native", "--init", "bogus" + self.MARK):
+            for args in (["--attempt", value, "--list-formats"], ["--attempt=" + value, "--list-formats"],
+                         ["--aspect-ratio", value + "zz", "--list-formats"], ["--resolution=" + value + "zz", "--list-formats"]):
+                result = run(*args)
+                self.assertEqual(result.returncode, 2, args)
+                self.assertNotIn(self.MARK, result.stdout + result.stderr, args)
+                first = result.stderr.splitlines()[0]
+                self.assertEqual(first, "render_guard.py: error: " + render_guard.ARGUMENT_ERROR_FIXED, args)
+
+    def test_the_error_is_the_fixed_sentence_and_the_option_names_only(self) -> None:
+        result = run("--attempt", "16:9", "--list-formats")
+        self.assertEqual(result.returncode, 2)
+        lines = result.stderr.strip().splitlines()
+        self.assertEqual(len(lines), 2, result.stderr)
+        self.assertEqual(lines[0], "render_guard.py: error: " + render_guard.ARGUMENT_ERROR_FIXED)
+        names = lines[1].removeprefix("render_guard.py: options: ").split()
+        self.assertIn("--attempt", names)
+        self.assertIn("--summarize-sends", names)
+        self.assertEqual(names, sorted(names))
+        self.assertEqual(run("--list-formats", "--limit", "5").returncode, 2)
+        self.assertIn("--limit is only for --summarize-sends", run("--list-formats", "--limit", "5").stderr)
+
+    def test_the_cleaning_code_is_gone_and_the_parser_throws_the_text_away(self) -> None:
+        for name in ("scrub_arguments", "VALUE_MASK", "_QUOTED"):
+            self.assertFalse(hasattr(render_guard, name), name)
+        import inspect
+        body = inspect.getsource(render_guard.SafeParser.error).split("\n", 1)[1]
+        self.assertNotIn("message", body)  # the argparse text is never used
+
+    def test_the_missing_pillow_check_prints_no_typed_word(self) -> None:
+        self.allowed = self.allowed_words()
+        for args in self.command_lines()[::7]:
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), mock.patch.object(subprocess, "check_call", side_effect=subprocess.CalledProcessError(1, "pip")):
+                try:
+                    render_guard.ensure_pillow([str(SCRIPT), *args], module=MISSING)
+                    text = ""
+                except SystemExit as exit_:
+                    text = str(exit_.code) if exit_.code not in (None, 2) else ""
+            combined = err.getvalue() + text
+            self.assertNotIn(self.MARK, combined, args)
+            if "error:" in err.getvalue():
+                self.assert_only_code_words(err.getvalue(), args)
+
 
 
 if __name__ == "__main__":

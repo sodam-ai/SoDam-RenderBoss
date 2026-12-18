@@ -63,9 +63,14 @@ SAME = (
 # 2026-12-18: R-051 rework 2: Claude and Codex render_guard.py only, the same change (one normalize_path and one containment comparison for the root and the open file, an unknown file location is a read failure, planned counts above 1,000,000 are unknown); the Antigravity render_guard.py is unchanged.
 # 2026-12-18: R-051 rework 3: Claude and Codex render_guard.py only, the same change (path-text comparison and normalize_path removed: an open file is inside the folder when the folder is among its parents by file identity; --limit digits are counted on the text); the Antigravity render_guard.py is unchanged.
 # 2026-12-18: R-051 rework 4: Claude and Codex render_guard.py only, the same change (climbing the parents uses a stat that answers None on OSError/ValueError, so a parent above an extended UNC share on Python 3.10 means folder not reached); the Antigravity render_guard.py is unchanged.
+# 2026-12-18: R-052: Claude and Codex render_guard.py only, the same change (the exit-2 text of --summarize-sends no longer repeats the typed path: an unreadable start-folder identity and other system errors are named by cause and error type); the Antigravity render_guard.py is unchanged.
+# 2026-12-18: R-052 rework 1: Claude and Codex render_guard.py only, the same change (a dedicated SummaryRefusal class for fixed sentences, every other exception named by type only, a SummaryParser that never echoes typed values; first R-052 note: the exit-2 text of --summarize-sends no longer repeats the typed path: an unreadable start-folder identity and other system errors are named by cause and error type); the Antigravity render_guard.py is unchanged.
+# 2026-12-18: R-052 rework 2: Claude and Codex render_guard.py only, the same change (one exit for every refusal when the command line contains --summarize-sends or any prefix of it; unreadable[].reason is a closed code, never exception text); the Antigravity render_guard.py is unchanged.
+# 2026-12-18: R-052 rework 3: Claude and Codex render_guard.py only, the same change (SafeParser scrubs every typed value from argparse errors in all modes via scrub_arguments; summary_mode is only a convenience for a fixed sentence); the Antigravity render_guard.py is unchanged.
+# 2026-12-18: R-052 rework 4: Claude and Codex render_guard.py only, the same change (SafeParser.error throws the argparse text away and prints one fixed sentence plus the parser's own option names in every mode; the cleaning code scrub_arguments is deleted); the Antigravity render_guard.py is unchanged.
 PINNED = {
-    "scripts/render_guard.py": "dcb05e52ab7ad67db9ad0329ac80e46c7cdcabd54dd6a60a9b6605fafc1f0dd0",
-    "codex/scripts/render_guard.py": "59d76ae38413da32380e1de4787272826246ed592fa068e5233d9b846c30fdd5",
+    "scripts/render_guard.py": "fc4b3256416184c6f427694eb755a72812873a8dbe0789340f786a460c522fd0",
+    "codex/scripts/render_guard.py": "183b54d377b0e9976a2fb47faf40d0f01c3d2473a84e3ce79decd6411569d13f",
     "scripts/builtin_guard.py": "c8126cbb6f6cb52d48cded8dc8bed0e7ee1a4571aa90527acf25c6c840edbdb5",
     "codex/scripts/builtin_guard.py": "1d5bdddf3f38d162b4d6e12a077ae09406ef9e386c369b83de9e4976b0d4b50e",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
