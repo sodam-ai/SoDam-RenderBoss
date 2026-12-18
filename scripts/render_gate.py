@@ -6,6 +6,12 @@
           record the size of the result picture, say how much larger than the original it is (and flag it above a
           limit), and look at the real files of the derived pictures (thumbnail, before/after, vertical crop).
 
+review   Print a frame for the "other eyes" review records (--template), or check a record list you typed
+          (--record) and print it back with a tool-assigned number per record. Nothing is stored anywhere.
+
+The empty-area hint counts 8x8 cells without any edge detail, and the edge filter also sees the picture border, so
+even a completely blank picture shows about 886 per mille, never 1000; the level 700 is a hint level for that.
+
 Everything is a HINT for a person, never a verdict and never a block. "run": "ok" and exit code 0 only say that the
 program ran and could read every file; they are not a quality judgement. The quality hints are the "findings" of
 each item. The person field is always "unknown": this program has no person detector.
@@ -63,6 +69,10 @@ NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
 BAD_PART = re.compile(r'[\x00-\x1f<>:"|?*]')
 RESERVED = frozenset({"con", "prn", "aux", "nul", *(f"com{n}" for n in range(1, 10)), *(f"lpt{n}" for n in range(1, 10))})
 KINDS = ("thumbnail", "before_after", "vertical_crop")
+STATES = ("review_requested", "review_recorded", "human_confirmed")  # three different things, never merged
+VERDICTS = ("pass", "fail", "needs_eyes")
+MODELS = ("claude", "codex", "antigravity", "gemini", "gpt", "other")  # fixed list: nothing typed is kept
+MAX_REVIEWS = 150
 
 ANALYSIS_EDGE = 512  # the longest side of the picture the two hints are computed on (a box-filtered reduction)
 EMPTY_CELL = 8  # side of a cell, in analysed pixels
@@ -71,7 +81,7 @@ GRID_MIN_SIDE = 140  # the analysed picture must be at least this wide and high 
 GRID_PERIODS = (8, 64)  # the repeat lengths looked at, in analysed pixels
 GRID_TEXTURE = 300  # mean difference x100 below which a shift tells nothing (the picture is too flat)
 GRID_LIMIT = 500  # per mille: at or above this the grid hint is raised
-EMPTY_LIMIT = 700  # per mille of empty cells: at or above this the empty-area hint is raised
+EMPTY_LIMIT = 700  # a hint level, not a measurement of "empty": see the note in the help text; per mille of empty cells: at or above this the empty-area hint is raised
 DEFAULT_ENLARGE_LIMIT = 1250  # x1000: a result more than 1.25 times the original is flagged as enlarged
 ASPECT_TOLERANCE_PERCENT = 2
 
@@ -775,6 +785,9 @@ def check_item(guard: Guard, counter: Counter, item: dict, limit: int) -> dict:
             problems.append(f"derived_{derived['code']}")
     record["findings"] = sorted(set(findings))
     record["problems"] = problems
+    record["needs_other_eyes"] = bool(findings or problems)
+    record["review"] = {"state": "review_requested" if record["needs_other_eyes"] else None, "model": None,
+                        "verdict": None}
     return record
 
 
@@ -783,12 +796,93 @@ def check(guard: Guard, items: list[dict], limit: int) -> tuple[dict, int]:
     records = [check_item(guard, counter, item, limit) for item in items]
     problems = sum(len(record["problems"]) for record in records)
     report = {"tool": "render_gate", "schema": SCHEMA, "command": "check", "run": "ok", "items": records,
-              "findings_total": sum(len(record["findings"]) for record in records), "problems_total": problems,
+              "findings_total": sum(len(record["findings"]) for record in records),
+              "needs_other_eyes": any(record["needs_other_eyes"] for record in records), "problems_total": problems,
               "limits": {"grid_limit_permille": GRID_LIMIT, "empty_limit_permille": EMPTY_LIMIT,
                          "enlarge_limit_x1000": limit, "analysis_edge": ANALYSIS_EDGE, "files": MAX_FILES},
               "notice": "hints only, never a verdict or a block; a person is never detected (always unknown); an "
                         "enlarged result is only flagged"}
     return report, 1 if problems else 0
+
+
+# ------------------------------------------------------------------------------------------- the review records
+
+def parse_reviews(data: bytes) -> list[dict]:
+    """The review record list you typed: one fixed schema, the same strict JSON as the request list. State rules:
+    review_requested has no model and no verdict yet; review_recorded has a model of the fixed list AND a verdict;
+    human_confirmed has a verdict and no model (a person is not a model). Anything else is the same refusal."""
+    def pairs(items):
+        keys = [key for key, _ in items]
+        if len(set(keys)) != len(keys):
+            raise Refusal("requests")
+        return dict(items)
+
+    def refuse_value(_text):
+        raise Refusal("requests")
+
+    def small_int(text):
+        if len(text) > 6:
+            raise Refusal("requests")
+        return int(text)
+
+    try:
+        document = json.loads(data.decode("utf-8"), object_pairs_hook=pairs, parse_constant=refuse_value,
+                              parse_float=refuse_value, parse_int=small_int)
+    except Refusal:
+        raise
+    except (ValueError, RecursionError):
+        raise Refusal("requests") from None
+    if not isinstance(document, dict) or set(document) != {"version", "reviews"}:
+        raise Refusal("requests")
+    if type(document["version"]) is not int or document["version"] != SCHEMA:
+        raise Refusal("requests")
+    reviews = document["reviews"]
+    if not isinstance(reviews, list) or not 1 <= len(reviews) <= MAX_REVIEWS:
+        raise Refusal("requests")
+    seen = set()
+    for record in reviews:
+        if not isinstance(record, dict) or set(record) != {"item", "state", "model", "verdict"}:
+            raise Refusal("requests")
+        item, state, model, verdict = record["item"], record["state"], record["model"], record["verdict"]
+        if not isinstance(item, str) or not NAME.fullmatch(item) or state not in STATES:
+            raise Refusal("requests")
+        if model is not None and (not isinstance(model, str) or model not in MODELS):
+            raise Refusal("requests")
+        if verdict is not None and (not isinstance(verdict, str) or verdict not in VERDICTS):
+            raise Refusal("requests")
+        if state == "review_requested" and (model is not None or verdict is not None):
+            raise Refusal("requests")
+        if state == "review_recorded" and (model is None or verdict is None):
+            raise Refusal("requests")
+        if state == "human_confirmed" and (model is not None or verdict is None):
+            raise Refusal("requests")
+        key = (item, state, model)
+        if key in seen:
+            raise Refusal("requests")
+        seen.add(key)
+    return reviews
+
+
+def numbered(records: list[dict]) -> list[dict]:
+    """The numbers (review_id) are given HERE, in order, from 1: a number typed in the input is not accepted."""
+    return [{"review_id": number, "item": record["item"], "state": record["state"], "model": record["model"],
+             "verdict": record["verdict"]} for number, record in enumerate(records, 1)]
+
+
+REVIEW_NOTICE = ("a record is only what was typed: the tool cannot know who looked or whether they did; "
+                 "nothing is stored; a verdict never blocks anything")
+
+
+def review_report(records: list[dict], digest: str | None) -> dict:
+    return {"tool": "render_gate", "schema": SCHEMA, "command": "review", "run": "ok", "reviews": numbered(records),
+            "input_sha256": digest, "models": list(MODELS), "verdicts": list(VERDICTS), "notice": REVIEW_NOTICE}
+
+
+def template_records(text: str) -> list[dict]:
+    names = text.split(",")
+    if not 1 <= len(names) <= MAX_ITEMS or len(set(names)) != len(names) or not all(NAME.fullmatch(n) for n in names):
+        raise Refusal("requests")
+    return [{"item": name, "state": "review_requested", "model": None, "verdict": None} for name in names]
 
 
 # ----------------------------------------------------------------------------------------------- command line
@@ -808,6 +902,13 @@ requests.json (version 1; every key but "result" and "derived" is required; at m
   {"version": 1, "items": [{"id": "view-a", "original": "in/a.png", "result": "out/a.png",
      "derived": [{"kind": "thumbnail", "path": "out/a-thumb.png", "size": [320, 180]}]}]}
 kinds: thumbnail, before_after, vertical_crop.
+
+review records (version 1): {"version": 1, "reviews": [{"item": "view-a", "state": "review_recorded",
+  "model": "codex", "verdict": "needs_eyes"}]}
+states: review_requested (no model, no verdict), review_recorded (a model of the fixed list and a verdict),
+human_confirmed (a verdict, no model). verdicts: pass, fail, needs_eyes. The record numbers are given by the tool.
+The empty-area hint: cells without edge detail; the picture border counts as detail, so a blank picture shows about
+886 per mille (not 1000) and 700 is only a hint level.
 """
 
 
@@ -822,19 +923,39 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--enlarge-limit", type=limit_argument, default=DEFAULT_ENLARGE_LIMIT,
                      help="x1000, 1000..10000: a result larger than this times the original is flagged "
                           "(default 1250 = 1.25 times)")
+    review = commands.add_parser("review", help="a frame for, or a check of, the other-eyes review records",
+                                 allow_abbrev=False)
+    review.add_argument("--root", default=".", help="the work folder (used only with --record)")
+    which = review.add_mutually_exclusive_group(required=True)
+    which.add_argument("--record", help="the record list you typed (relative path to a .json file): checked and "
+                       "printed back with a number per record; nothing is stored")
+    which.add_argument("--template", help="item ids separated by commas: prints an empty frame, state "
+                       "review_requested, to fill in")
     return parser
 
 
-def execute(args: argparse.Namespace) -> int:
-    with Guard() as guard:
-        guard.open_root(args.root)
-        data, _ = read_inside(guard, args.requests, MAX_REQUEST_BYTES)
-        report, code = check(guard, parse_requests(data), args.enlarge_limit)
+def emit(report: dict) -> int:
     text = json.dumps(report, sort_keys=True)
     if len(text) > MAX_OUTPUT_BYTES:
         raise Refusal("output_too_large")
     sys.stdout.write(text + "\n")
     sys.stdout.flush()
+    return 0
+
+
+def execute(args: argparse.Namespace) -> int:
+    if args.command == "review":
+        if args.template is not None:
+            return emit(review_report(template_records(args.template), None))
+        with Guard() as guard:
+            guard.open_root(args.root)
+            data, _ = read_inside(guard, args.record, MAX_REQUEST_BYTES)
+        return emit(review_report(parse_reviews(data), hashlib.sha256(data).hexdigest()))
+    with Guard() as guard:
+        guard.open_root(args.root)
+        data, _ = read_inside(guard, args.requests, MAX_REQUEST_BYTES)
+        report, code = check(guard, parse_requests(data), args.enlarge_limit)
+    emit(report)
     return code
 
 

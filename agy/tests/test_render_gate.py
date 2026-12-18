@@ -710,6 +710,155 @@ class WritesNothingTests(Base):
         self.assert_fixed_refusal(done, "root")
 
 
+class ReviewTests(Base):
+    """Stage 3: the 'other eyes' flag on `check`, and the review record frame / checker of `review`."""
+
+    def records(self, reviews: list[dict] | str, name: str = "reviews.json") -> str:
+        text = reviews if isinstance(reviews, str) else json.dumps({"version": 1, "reviews": reviews})
+        (self.root / name).write_text(text, encoding="utf-8")
+        return name
+
+    def review(self, reviews: list[dict] | str) -> subprocess.CompletedProcess:
+        return self.run_cli("review", "--root", str(self.root), "--record", self.records(reviews))
+
+    def good(self, **change) -> dict:
+        record = {"item": "view-a", "state": "review_recorded", "model": "codex", "verdict": "needs_eyes"}
+        record.update(change)
+        return record
+
+    def test_the_flag_is_raised_by_findings_and_problems_only(self) -> None:
+        self.save("plain.png", noise((320, 240)))
+        self.save("blank.png", Image.new("RGB", (320, 240), (240, 240, 240)))
+        answer = self.answer([{"id": "a", "original": "plain.png"}, {"id": "b", "original": "blank.png"},
+                              {"id": "c", "original": "gone.png"}])
+        first, second, third = answer["items"]
+        self.assertEqual((first["needs_other_eyes"], first["review"]),
+                         (False, {"state": None, "model": None, "verdict": None}))
+        self.assertEqual((second["needs_other_eyes"], second["review"]["state"]), (True, "review_requested"))
+        self.assertTrue(third["needs_other_eyes"])  # a picture that could not be read also needs a look
+        self.assertTrue(answer["needs_other_eyes"])
+        self.assertFalse(self.answer([{"id": "a", "original": "plain.png"}])["needs_other_eyes"])
+
+    def test_the_check_never_fills_in_a_model_or_a_verdict(self) -> None:
+        self.save("blank.png", Image.new("RGB", (320, 240), (240, 240, 240)))
+        review = self.answer([{"id": "b", "original": "blank.png"}])["items"][0]["review"]
+        self.assertEqual((review["model"], review["verdict"]), (None, None))
+
+    def test_the_template_is_an_empty_frame_with_numbers_from_the_tool(self) -> None:
+        done = self.run_cli("review", "--template", "view-a,view-b")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        answer = json.loads(done.stdout)
+        self.assertEqual(answer["reviews"], [
+            {"review_id": 1, "item": "view-a", "state": "review_requested", "model": None, "verdict": None},
+            {"review_id": 2, "item": "view-b", "state": "review_requested", "model": None, "verdict": None}])
+        self.assertIsNone(answer["input_sha256"])
+        for bad in ("", "a,a", "A", "a,,b", "../x", ",".join(f"i{n}" for n in range(51))):
+            with self.subTest(template=bad[:20]):
+                self.assertEqual(self.run_cli("review", "--template", bad).returncode, 2)
+
+    def test_a_good_record_list_is_numbered_by_the_tool_and_hashed(self) -> None:
+        reviews = [self.good(), {"item": "view-a", "state": "human_confirmed", "model": None, "verdict": "pass"},
+                   {"item": "view-b", "state": "review_requested", "model": None, "verdict": None}]
+        name = self.records(reviews)
+        done = self.run_cli("review", "--root", str(self.root), "--record", name)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        answer = json.loads(done.stdout)
+        self.assertEqual([record["review_id"] for record in answer["reviews"]], [1, 2, 3])
+        self.assertEqual([record["state"] for record in answer["reviews"]],
+                         ["review_recorded", "human_confirmed", "review_requested"])
+        import hashlib
+        self.assertEqual(answer["input_sha256"], hashlib.sha256((self.root / name).read_bytes()).hexdigest())
+        self.assertIn("only what was typed", answer["notice"])
+        self.assertEqual(answer["models"], list(mod.MODELS))
+
+    def test_a_review_id_in_the_input_is_never_accepted(self) -> None:
+        self.assert_fixed_refusal(self.review([{**self.good(), "review_id": 7}]), "requests")
+
+    def test_the_three_states_have_their_own_rules(self) -> None:
+        bad = [self.good(state="review_requested"),  # requested has no model and no verdict yet
+               {"item": "a", "state": "review_requested", "model": "codex", "verdict": None},
+               {"item": "a", "state": "review_requested", "model": None, "verdict": "pass"},
+               self.good(verdict=None), self.good(model=None),  # recorded needs both
+               {"item": "a", "state": "human_confirmed", "model": "codex", "verdict": "pass"},  # a person is no model
+               {"item": "a", "state": "human_confirmed", "model": None, "verdict": None},
+               self.good(state="done"), self.good(state=None), self.good(state=True)]
+        for record in bad:
+            with self.subTest(record=record):
+                self.assert_fixed_refusal(self.review([record]), "requests")
+
+    def test_model_and_verdict_come_from_fixed_lists(self) -> None:
+        for model in ("CODEX", "codex ", "gpt-5", "", 1, True, ["codex"], SECRET):
+            with self.subTest(model=model):
+                self.assert_fixed_refusal(self.review([self.good(model=model)]), "requests")
+        for verdict in ("PASS", "ok", "maybe", "", 0, False, ["pass"], SECRET):
+            with self.subTest(verdict=verdict):
+                self.assert_fixed_refusal(self.review([self.good(verdict=verdict)]), "requests")
+        for model in mod.MODELS:
+            self.assertEqual(self.review([self.good(model=model)]).returncode, 0)
+        for verdict in mod.VERDICTS:
+            self.assertEqual(self.review([self.good(verdict=verdict)]).returncode, 0)
+
+    def test_the_record_file_is_strict_json_with_closed_keys_and_limits(self) -> None:
+        good = '{"version": 1, "reviews": [{"item": "a", "state": "review_requested", "model": null, "verdict": null}]}'
+        self.assertEqual(self.review(good).returncode, 0)
+        bad = [good.replace('"version": 1', '"version": 2'), good.replace('"version": 1', '"version": true'),
+               good.replace('"version": 1', '"version": NaN'), good.replace('"version": 1', '"version": 1.0'),
+               good.replace('"version": 1,', '"version": 1, "version": 1,'),
+               good.replace('"item": "a",', '"item": "a", "item": "b",'),
+               good.replace('"verdict": null', '"verdict": null, "extra": 1'),
+               good.replace('"verdict": null', '"x": null'), good[:-1], good + " x", "[]", "", "{",
+               '{"version": 1, "reviews": []}', good.replace('"item": "a"', '"item": "A b"'),
+               good.replace('"item": "a"', '"item": ' + str(5)),
+               '{"version": 1, "reviews": ' + "[" * 3000 + "]" * 3000 + "}",
+               '{"version": 1, "reviews": [' + ", ".join(
+                   f'{{"item": "i{n}", "state": "review_requested", "model": null, "verdict": null}}'
+                   for n in range(mod.MAX_REVIEWS + 1)) + "]}"]
+        for text in bad:
+            with self.subTest(text=text[:70]):
+                self.assert_fixed_refusal(self.review(text), "requests")
+        (self.root / "big.json").write_text(" " * (mod.MAX_REQUEST_BYTES + 1), encoding="utf-8")
+        self.assert_fixed_refusal(self.run_cli("review", "--root", str(self.root), "--record", "big.json"))
+
+    def test_the_same_record_twice_is_refused_but_other_models_are_fine(self) -> None:
+        self.assert_fixed_refusal(self.review([self.good(), self.good()]), "requests")
+        self.assertEqual(self.review([self.good(), self.good(model="gpt")]).returncode, 0)
+        self.assertEqual(self.review([self.good(), self.good(verdict="pass", state="human_confirmed", model=None)]
+                                     ).returncode, 0)
+
+    def test_the_record_file_is_read_inside_the_root_and_nothing_typed_comes_back(self) -> None:
+        for bad in ("../r.json", "C:/r.json", "//server/share/r.json", "missing.json"):
+            with self.subTest(path=bad):
+                done = self.run_cli("review", "--root", str(self.root), "--record", bad)
+                self.assertEqual((done.returncode, done.stdout), (2, ""))
+        done = self.review([self.good(item=SECRET.lower(), model=SECRET)])
+        self.assertNotIn(SECRET, done.stdout + done.stderr)
+        done = self.review([self.good(item=SECRET.lower())])
+        self.assertIn(SECRET.lower(), done.stdout)  # the item id is the one typed value that is printed back
+        self.assertNotIn(str(self.parent), done.stdout + done.stderr)
+        self.assert_fixed_refusal(self.run_cli("review", "--root", str(self.root / SECRET), "--record", "r.json"),
+                                  "root")
+
+    def test_the_review_command_writes_nothing(self) -> None:
+        name = self.records([self.good()])
+        before = snapshot(self.parent)
+        self.assertEqual(self.run_cli("review", "--root", str(self.root), "--record", name).returncode, 0)
+        self.assertEqual(self.run_cli("review", "--template", "a").returncode, 0)
+        self.assertEqual(snapshot(self.parent), before)
+
+    def test_the_help_says_what_the_empty_hint_really_means(self) -> None:
+        text = self.run_cli("--help").stdout
+        self.assertIn("886", text)
+        self.assertIn("not 1000", text)
+        self.assertIn("700", text)
+        self.assertIn("human_confirmed", text)
+        blank = Image.new("RGB", (320, 240), (240, 240, 240))
+        self.save("blank.png", blank)
+        # the stated value is the real one: a completely blank picture is NOT 1000 per mille because of the border
+        value = self.answer([{"id": "a", "original": "blank.png"}])["items"][0]["original"]["empty_permille"]
+        self.assertTrue(850 <= value <= 920, value)
+        self.assertGreaterEqual(value, mod.EMPTY_LIMIT)
+
+
 def copied_sources(path: Path) -> dict[str, str]:
     source = path.read_text(encoding="utf-8")
     found = {}

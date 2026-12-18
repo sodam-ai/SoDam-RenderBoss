@@ -2,12 +2,12 @@
 
 [한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.5.0** (Antigravity **0.4.0**, 2026-12-18).
+> Status: Current Release **v0.6.0** (Antigravity **0.5.0**, 2026-12-18).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)` (2026-12-18) |
-| AGY manifest version | `0.4.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-18) |
+| AGY manifest version | `0.5.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 

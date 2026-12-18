@@ -340,7 +340,9 @@ class PackageContentTests(unittest.TestCase):
         total = sum(path.stat().st_size for path in self.files if path.is_file())
         # Size budget, not a safety check. 2026-12-18 R-056: raised from 2 MiB to 2.5 MiB because retouch_check.py
         # (33 KB) must exist once per edition (4 copies) plus its test (38 KB, 3 copies): +254 KB on 2,075,125 bytes.
-        self.assertLess(total, int(2.5 * 1024 * 1024))
+        # 2026-12-19 R-057: raised from 2.5 MiB to 3 MiB because render_gate.py (about 47 KB) must exist once per
+        # edition (4 copies) plus its test (about 49 KB, 3 copies): +375 KB on 2,462,000 bytes (measured 2,837,856).
+        self.assertLess(total, 3 * 1024 * 1024)
 
 
 if __name__ == "__main__":
