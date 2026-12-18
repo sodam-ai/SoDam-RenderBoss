@@ -372,7 +372,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 |---|---|
 | `python scripts/render_guard.py --init` | 점검(Pillow 확인, 없으면 설치). `--no-install` 로 설치 방지 |
 | `python scripts/render_guard.py --list-formats` | 지원 비율·해상도와 기본값 출력 |
-| `python scripts/render_guard.py --summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 읽기만 합니다. 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력합니다. 폴더 링크·접근 거부 등으로 일부만 집계됐으면 `complete` 가 false 입니다. `--limit N`(기본 1000)을 넘으면 경고 필드만 더하고 종료 코드는 0입니다. planned 는 0 이상 1,000,000 이하 정수만 합산하고, 그 밖의 값은 "unknown"으로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않습니다. `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2입니다. |
+| `python scripts/render_guard.py --summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 읽기만 합니다. 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력합니다. 찾은 manifest 가 `--limit N`(기본 1000)보다 많으면 **처음 N개만 읽고**, 경고를 더하며, `complete` 는 false 입니다(종료 코드는 0). 폴더 링크·접근 거부 등으로 일부만 집계됐을 때도 `complete` 는 false 입니다. planned 는 0 이상 1,000,000 이하 정수만 합산하고, 그 밖의 값은 "unknown"으로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않습니다. `--limit`·`--no-install`·`-h`/`--help` 외 옵션과 함께 쓰면 종료 2입니다. |
 | `python scripts/render_guard.py --prepare --image "원본" [참조…] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir 폴더 --prefix 이름` | 편집용 작업지시서 만들기(편집은 `--locked-subject` 와 `--style` 또는 `--prompt` 필요) |
 | `python scripts/render_guard.py --prepare --prompt "…" --aspect-ratio 16:9 --out-dir 폴더 --prefix 이름` | 새 이미지용 작업지시서 만들기 |
 | `--prepare` 에 덧붙일 수 있는 설명 | `--edit-area "…"`(고칠 부분), `--keep-text "…"`(그대로 보여야 하는 간판 글자), `--extra "…"`(추가 요구), `--avoid "…"`(피할 것) |
@@ -625,8 +625,8 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 <details>
 <summary><strong>Claude Code판 0.4.3 · Codex판 0.4.3 · Antigravity판 0.3.2</strong> (2026-12-18, Release v0.4.3) 외부 전송 수 합산 도구</summary>
 
-- `render_guard.py --summarize-sends <폴더> [--limit N]` 을 더했습니다(Claude·Codex판). 폴더 아래 `*manifest*.json` 을 읽기만 해서 외부 전송 계획 합계, "unknown" 개수, manifest 개수, 읽지 못한 파일을 JSON 으로 보여 줍니다. 아무것도 전송·생성·실행하지 않습니다.
-- 옵션 조합을 정해 두었습니다. `--summarize-sends` 는 `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2이고, `--init` 은 `--no-install` 외 옵션과 함께 쓰면 설치 전에 종료 2입니다. 줄임말 옵션은 받지 않습니다.
+- `render_guard.py --summarize-sends <폴더> [--limit N]` 을 더했습니다(Claude·Codex판). 폴더 아래 `*manifest*.json` 을 읽기만 해서 외부 전송 계획 합계, "unknown" 개수, manifest 개수, 읽지 못한 파일을 JSON 으로 보여 줍니다. manifest 가 `--limit N`(기본 1000)보다 많으면 처음 N개만 읽고 경고를 더하며 `complete` 가 false 입니다(종료 코드 0). 아무것도 전송·생성·실행하지 않습니다.
+- 옵션 조합을 정해 두었습니다. `--summarize-sends` 는 `--limit`·`--no-install`·`-h`/`--help` 외 옵션과 함께 쓰면 종료 2이고, `--init` 은 `--no-install`·`-h`/`--help` 외 옵션과 함께 쓰면 설치 전에 종료 2입니다. 줄임말 옵션은 받지 않습니다.
 - 문서에 "플러그인을 갱신한 뒤에는 새 세션(Claude 데스크톱은 새 대화)을 시작해야 새 버전이 적용됩니다" 안내를 더했습니다.
 - Antigravity판은 코드가 바뀌지 않아 0.3.2 그대로입니다. Codex판은 `render_guard.py` 만 바뀌었습니다.
 
@@ -654,10 +654,10 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 <details>
 <summary><strong>Claude Code판 0.4.0 · Codex판 0.4.0 · Antigravity판 0.3.0</strong> (2026-12-18, Release v0.4.0) 작업 기록 확장과 실사화 표준 지시문</summary>
 
-- 작업 기록(`*_manifest.json`)에 키 3개를 더했습니다(기존 키는 그대로). `engine` 은 실제로 그림을 그린 도구 이름(`--engine "도구 이름"`, 모르면 `unknown`), `prompt` 는 지시문 파일의 경로와 SHA-256, `external_sends` 는 준비 때 센 외부 전송 **계획**입니다. 실제 전송은 이 도구가 볼 수 없어 `actual` 이 항상 `unknown` 입니다.
-- 세 판의 `--finalize` 가 `source_comparison`(원본·생성기 출력·최종 저장 크기, 비율 차이)을 기록합니다. 결과 크기가 원본과 다르면 `<이름>_compare.png` 비교본을 자동으로 만들며, 위쪽에 "COMPARE ONLY" 글자를 넣어 진짜 결과로 오해하지 않게 했습니다. 원본은 덮어쓰지 않고, 크기가 같으면 비교본을 만들지 않습니다.
+- 작업 기록(`*_manifest.json`)에 키 3개를 더했습니다(기존 키는 그대로). `engine` 은 실제로 그림을 그린 도구 이름입니다(`--engine "도구 이름"`으로 주고, 안 주면 작업 파일의 값을 씁니다. 그래도 모르면 `unknown`이며, Codex판만 기본값 `Codex built-in image_gen` 을 적습니다). `prompt` 는 지시문 파일의 경로와 SHA-256 입니다. 이 값은 **준비해 둔 파일**의 해시일 뿐 생성 도구가 실제로 받은 내용의 증거가 아니며, 작업 폴더 안의 64KB 이하 일반 파일만 읽고 그 밖이면 해시 없이 메모(`note`)만 남깁니다. `external_sends` 는 준비 때 센 외부 전송 **계획**입니다. 실제 전송은 이 도구가 볼 수 없어 `actual` 이 항상 `unknown` 입니다.
+- 세 판의 `--finalize` 가 `source_comparison`(원본·생성기 출력·최종 저장 크기, 비율 차이)을 기록합니다. 비교본 `<이름>_compare.png` 는 **생성기가 낸 크기를 확인할 수 있고 그 그림이 있을 때만**, 그 크기가 원본과 다르면 자동으로 만들어집니다. 복원이나 마스크 합성을 거친 파일만 있으면 만들 수 없으니, 생성기가 낸 그림 그대로의 PNG 를 `--generated-image` 로 주세요. 크기를 모르거나 그림이 없으면 비교본 없이 이유를 `compare_note` 에 남깁니다. 비교본 위쪽에는 "COMPARE ONLY" 글자가 들어가 진짜 결과로 오해하지 않게 합니다. 원본은 덮어쓰지 않고, 크기가 같으면 비교본을 만들지 않습니다.
 - 원본을 고치는 지시문에 실사화 표준 문구가 기본으로 들어갑니다: 중립광, 원본에 없는 반사 추가 금지, 건물 형태·비율·층수·창·카메라 고정(요청에 적은 변경은 예외). 새 이미지 만들기 지시문에는 들어가지 않습니다.
-- 선택 옵션 `--landmarks 파일` 을 더했습니다. 한 줄에 `이름: x=12.5%, y=40%` 를 적으면 지시문에 "이 위치를 그대로 두라"는 줄로 들어갑니다. 주지 않으면 이전과 같습니다.
+- 선택 옵션 `--landmarks 파일` 을 더했습니다. **원본 이미지(`--image`)가 있을 때만** 쓸 수 있습니다. 한 줄에 `이름: x=12.5%, y=40%`(원본 화면의 가로·세로 %)를 적으면 지시문에 "이 위치를 그대로 두라"는 줄로 들어갑니다. Antigravity판에서는 패딩(여백 덧대기)이 필요 없는, 지원 비율의 원본에만 쓰세요. 주지 않으면 이전과 같습니다. 자세한 규칙은 [CHANGELOG](CHANGELOG.md)에 있습니다.
 - Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.
 - 키별 세부 규칙은 [CHANGELOG](CHANGELOG.md)에 있습니다.
 
