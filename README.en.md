@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.4.4** (Claude 0.4.4 · Codex `0.4.4+codex.20261218170210` · Antigravity 0.3.2, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.5.0** (Claude 0.5.0 · Codex `0.5.0+codex.20261218232231` · Antigravity 0.4.0, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.4.4 — 외부 전송 합산 오류 문구에서 입력 경로 제거 (Claude 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2)` (2026-12-18, Codex `0.4.4+codex.20261218170210`) |
+| Version | Current Release `v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)` (2026-12-18, Codex `0.5.0+codex.20261218232231`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 312 · `codex/` 217 · `agy/` 110. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 390 · `codex/` 296 · `agy/` 188. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -99,6 +99,7 @@ Think of a building site:
 | Original protection | With a mask, **everything outside the mask is restored from the original pixels** (transparent = editable, opaque = keep). |
 | Result checks | Measures the real size and proportions of the result (within 3 % of the original's proportions) and writes a record file. |
 | Independent review | A read-only reviewer (`renderboss-reviewer`), separate from the generator, compares original and result by eye. |
+| Retouch check | Compares the picture before and after retouching and marks "suspected" when the building shape (its lines) seems to have changed ([8.5](#85-retouch_checkpy-retouch-check)). It is a mark, not a verdict, and it can miss changes. |
 | Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
 
 ### Who draws the picture?
@@ -407,6 +408,29 @@ To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Enviro
 | `claude plugin validate .` | Check the plugin bundle (manifests, skills, agents) (in the repository folder) |
 | `claude plugin update` / `disable` / `enable` / `uninstall` `sodam-renderboss` | See [4.4](#44-update-turn-off-remove) |
 
+### 8.5 retouch_check.py (retouch check)
+
+This tool compares the picture before retouching with the picture after and tells you whether **the building shape (its lines) seems to have changed**. The result is only a "shape change suspected" mark, not a verdict, and it does not replace looking at the picture yourself. It does not create or edit pictures, and no command writes any file (not even Python's compiled cache, `__pycache__`). It sends nothing to an image-generation service or to any other place; the pictures are only read (a network share can be the work folder, and reading is all that happens there). The answer is one JSON line on the screen; save its text by hand if you need it. The developer states that only ideas from other tools were used as a reference and no code was copied.
+
+| Command | What it does |
+|---|---|
+| `python scripts/retouch_check.py compare --original before.png --result after.png [--edge-limit 0..1000] [--area-limit 0..1000]` | Compares two pictures and prints "not found" or "suspected" as one JSON line. Limits are plain numbers in per mille; the defaults are 150 (15%) for lines and 100 (10%) for area |
+| `python scripts/retouch_check.py preflight --requests requests.json` | Only checks that a batch of requests (up to 50) is all ready |
+| `python scripts/retouch_check.py run --requests requests.json` | Re-checks all requests before each step, only checks and records. If any batch rule is broken it stops before that step is recorded. It creates no pictures or folders |
+
+The only common option is `--root` (the work folder, default `.`). It can be any folder (a network folder is fine, but not a link); every other path below it must be a short relative path (no drive letter, no server name, no `..`). No option writes a file; save the text on the screen by hand if you need it.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Normal (not found, or ready / check finished) |
+| 1 | Suspected, not ready, or a step stopped |
+| 2 | Input refused or failed (one fixed sentence; the values you typed are not repeated) |
+| 3 | Not compared (the two pictures differ in size or ratio) |
+
+When the two pictures have no lines at all (for example all white vs all black), the verdict is "not found" (exit 0) but the notes carry `no_edges_to_judge` (no outlines, not enough to judge by). Read it as "nothing to judge by", not as "no problem", and look at the pictures yourself.
+
+How it decides, the real run results, known misses and the picture limits are in the [CHANGELOG 0.5.0](CHANGELOG.en.md).
+
 ## 9. How it works and workflow
 
 ```
@@ -460,7 +484,7 @@ SoDam-RenderBoss/
   agents/            renderboss-reviewer.md            read-only reviewer
   hooks/             hooks.json, renderboss-hint.mjs   hint-line hook (Node.js)
   skills/renderboss/ SKILL.md, generators.md           procedure, per-tool commands and instruction templates
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI job templates
   tests/             unit tests (unittest)
   docs/              HANDOVER-archviz-router.md, readme-html/ (templates that build the HTML documents)
@@ -526,6 +550,7 @@ Please read these.
 - Job files and image paths are assumed to be **ones you made yourself on this PC**. The size of a job file is not limited before it is read, so a huge file can use a lot of memory, and a path on a network share (`\\server\...`) can make this PC connect to that server. Check job files someone else sent you, and network-share paths, before opening them.
 - **Very large photos:** finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on the development PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected (the command's usage lines, then one error line), and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings). Pictures above about 89 million pixels (89,478,485) may show a `DecompressionBombWarning` but still go through (confirmed by making a preview of 13,000×13,000).
 - **Test environment** We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.
+- **The retouch check tool (`retouch_check.py`) only marks suspicion.** On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
 ### Measured results (one development PC, 2026-11-20, ComfyUI)
@@ -583,8 +608,8 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 312 · `codex/` 217 · `agy/` 110. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above (312 · 217 · 110) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Unit tests | Repository root 390 · `codex/` 296 · `agy/` 188. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Two kinds of test counts | The counts above (390 · 296 · 188) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -609,7 +634,18 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.4.4.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.5.0.
+
+<details>
+<summary><strong>Claude Code 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0</strong> (2026-12-18, Release v0.5.0) Retouch check tool added</summary>
+
+- Added the new tool `scripts/retouch_check.py`. It compares the picture before and after retouching and marks "suspected" when the building shape (its lines) seems to have changed. The result is only a suspicion mark, not a verdict ([8.5](#85-retouch_checkpy-retouch-check)).
+- It does not create or edit pictures, and no command writes any file (not even Python's compiled cache, `__pycache__`). It sends nothing to an image-generation service or to any other place; the pictures are only read (a network share can be the work folder, and reading is all that happens there). The answer is one JSON line on the screen; save its text by hand if you need it. The developer states that only ideas from other tools were used as a reference and no code was copied.
+- It can miss changes (small or medium objects, pictures with no lines). A very strong light gradient and strong JPEG re-saving can come out as "suspected". For a picture with no lines the verdict can still be "not found", but the notes carry `no_edges_to_judge` (no outlines, not enough to judge by), so do not read it as "no problem".
+- All three editions use the same file. The Antigravity edition allows 7 ratios and moves to 0.4.0.
+- See the [CHANGELOG](CHANGELOG.en.md) for details (how it decides, real run results, batch check, picture limits).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2</strong> (2026-12-18, Release v0.4.4) Send summary error text without the typed path</summary>

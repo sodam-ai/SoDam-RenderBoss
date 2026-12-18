@@ -124,10 +124,14 @@ class InstallerTests(unittest.TestCase):
 
             marker = json.loads(marker_path.read_text(encoding="utf-8"))
             self.assertEqual(marker["installer"], "sodam-renderboss-agy")
-            self.assertEqual(marker["version"], "0.3.2")
+            self.assertEqual(marker["version"], "0.4.0")
             self.assertIn("plugin.json", marker["files"])
             self.assertIn("assets/logo.svg", marker["files"])
             self.assertIn("scripts/agy_ratio.py", marker["files"])
+            self.assertIn("scripts/retouch_check.py", marker["files"])  # R-056: the retouch tool is installed too
+            helped = subprocess.run([sys.executable, "-X", "utf8", "scripts/retouch_check.py", "-h"], text=True,
+                                    encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
+            self.assertEqual(helped.returncode, 0, helped.stderr)
             self.assertFalse(any("__pycache__" in k or k.endswith(".pyc") for k in marker["files"]))
 
             # 두 번째 실행 -> 안전 업데이트

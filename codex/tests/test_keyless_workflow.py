@@ -292,6 +292,20 @@ class KeylessWorkflowTests(unittest.TestCase):
             with self.subTest(relative=relative):
                 self.assertEqual((repo / relative).read_bytes(), (plugin / relative).read_bytes())
 
+    def test_every_script_of_the_plugin_is_in_the_package_list(self) -> None:
+        """A new script must not be forgotten by the packager: the scripts of the committed plugin folder, the
+        scripts of codex/scripts that are not developer tools, and the scripts in FILES are the same set."""
+        repo = Path(__file__).resolve().parents[1]
+        plugin = repo / "plugins/architectural-render-guard"
+        listed = sorted(Path(name).name for name in build_local_marketplace.FILES
+                        if name.startswith("scripts/") and name.endswith(".py"))
+        shipped = sorted(path.name for path in (plugin / "scripts").iterdir() if path.suffix == ".py")
+        developer_tools = {"build_local_marketplace.py", "check_hook_trust.py"}  # not part of the installed plugin
+        own = sorted(path.name for path in (repo / "scripts").glob("*.py") if path.name not in developer_tools)
+        self.assertEqual(listed, shipped)
+        self.assertEqual(listed, own)
+        self.assertIn("retouch_check.py", listed)
+
     def test_plugin_folder_ships_no_readme_copies(self) -> None:
         # Codex hashes the whole installed plugin folder and compares it with the approved hook hash on every run,
         # so a documentation edit inside that folder would silently withdraw the hook approval.
@@ -309,6 +323,13 @@ class KeylessWorkflowTests(unittest.TestCase):
             self.assertEqual(marketplace["plugins"][0]["source"]["source"], "local")
             plugin = Path(result["plugin_root"])
             self.assertTrue((plugin / "scripts/render_guard.py").is_file())
+            self.assertTrue((plugin / "scripts/retouch_check.py").is_file())
+            # R-056: the way the docs call it, from the folder that Codex installs (no -B on purpose)
+            helped = subprocess.run([sys.executable, "-X", "utf8", "scripts/retouch_check.py", "-h"], text=True,
+                                    encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
+            self.assertEqual(helped.returncode, 0, helped.stderr)
+            self.assertIn("compare", helped.stdout)
+            self.assertEqual(list(plugin.rglob("__pycache__")), [])
             self.assertFalse((plugin / "outputs").exists())
             with self.assertRaisesRegex(ValueError, "already exists"):
                 build_local_marketplace.build(repo, destination)

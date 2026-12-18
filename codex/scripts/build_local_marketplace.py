@@ -16,6 +16,7 @@ FILES = (
     "hooks/renderboss-hint-core.mjs",
     "scripts/builtin_guard.py",
     "scripts/render_guard.py",
+    "scripts/retouch_check.py",
     "requirements.txt",
     "LICENSE",
     "LICENSES/MIT-upstream.txt",
