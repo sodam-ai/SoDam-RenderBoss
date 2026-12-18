@@ -2,11 +2,11 @@
 
 [한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.6.0** (Antigravity **0.5.0**, 2026-12-18).
+> Status: Current Release **v0.6.0** (Antigravity **0.5.0**, 2026-12-19).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-18) |
+| Current Release | `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19) |
 | AGY manifest version | `0.5.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
@@ -95,6 +95,22 @@ python "<plugin folder>/scripts/retouch_check.py" run --requests requests.json
 - Batch requests accept only the 7 ratios this edition supports (`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`). Any other ratio such as `4:5` makes the request list refused (exit 2).
 - Exit codes: 0 normal (not found, or ready / check finished), 1 suspected, not ready or a step stopped, 2 input refused or failed, 3 not compared (the two pictures differ in size or ratio).
 - It can miss changes (small or medium objects, pictures with no lines). A very strong light gradient and strong JPEG re-saving can come out as "suspected". For a picture with no lines the verdict can still be "not found", but the notes carry `no_edges_to_judge` (no outlines, not enough to judge by), so do not read it as "no problem". How it decides, the real run results and the picture limits are in the 0.5.0 entry of `CHANGELOG.en.md` at the repository root.
+
+## Render check tool
+
+A **reference tool that tells you where to look by eye** once a picture is made. It records the size of the original and the result and marks whether the picture was enlarged a lot, whether its shape changed, whether the same pattern repeats and whether much of it is empty. It only marks; it never judges and it blocks nothing. It does not create or edit pictures, no command writes any file (not even `__pycache__`), nothing is sent anywhere, and it only reads pictures (a network share is read-only).
+
+```powershell
+python "<plugin folder>/scripts/render_gate.py" check --requests requests.json
+python "<plugin folder>/scripts/render_gate.py" review --template view-a,view-b
+python "<plugin folder>/scripts/render_gate.py" review --record records.json
+```
+
+- For each item of the request file (`{"version": 1, "items": [{"id", "original", "result" (optional), "derived" (optional)}]}`, 1 to 50 items), `check` prints the size of the original and the result, the scale, the repeat-pattern and empty-area scores, and the real size of the derived pictures (`thumbnail`, `before_after`, `vertical_crop`, up to 8 per item) as JSON. The marks are `enlarged` (after turning each picture the way its photo orientation EXIF says, when it is **above** 1.25× by default; exactly 1.25× is not marked; `--enlarge-limit` takes digits only, 1000 to 10000), `aspect_changed` (shapes differ by more than 2%; the scale is then not calculated), `result_is_original` (the result has the same content as the original), `…_grid_repeat` (repeat score 500 or more; only repeats 8 to 64 pixels apart are seen), `…_mostly_empty` (empty-area score above 700), and `derived_mismatch` / `derived_missing` (a derived picture differs from its declared size, or is missing). Whether a person appears is not judged; `person` is always `unknown`.
+- `review` only **tidies up what someone typed** according to the rules, numbers it and prints it back (states `review_requested`, `review_recorded`, `human_confirmed`; models `claude codex antigravity gemini gpt other`; verdicts `pass fail needs_eyes`; up to 150 records). A record is only what was typed, so the tool cannot know who looked; it stores nothing and no verdict blocks anything.
+- Exit codes: 0 all pictures were read (findings still give 0), 1 some picture could not be read (only that item is marked as a problem; the others are still checked), 2 the request was refused or failed (one fixed sentence). The only common option is `--root` (the work folder, default `.`; paths below it must be short relative paths).
+- Limits: the request file and the output 256 KiB each, 400 files (the request file included), 32 MiB per picture, 512 MiB per command, 12 million pixels, each side 8 to 8192 pixels, single-frame 8-bit PNG, JPEG or WEBP.
+- The scores are **for reference only**, and passing does not mean safe. The empty-area level 700 is a "please look" hint (even a completely white picture scores about 886). Check by eye.
 
 ## The user approves once
 

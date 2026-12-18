@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.5.0** (Claude 0.5.0 · Codex `0.5.0+codex.20261218232231` · Antigravity 0.4.0, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.6.0** (Claude 0.6.0 · Codex `0.6.0+codex.20261218180438` · Antigravity 0.5.0, 2026-12-19). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)` (2026-12-18, Codex `0.5.0+codex.20261218232231`) |
+| Version | Current Release `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19, Codex `0.6.0+codex.20261218180438`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 390 · `codex/` 296 · `agy/` 188. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 454 · `codex/` 360 · `agy/` 252. All passed on Windows with Python 3.14.7 on 2026-12-19, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -100,6 +100,7 @@ Think of a building site:
 | Result checks | Measures the real size and proportions of the result (within 3 % of the original's proportions) and writes a record file. |
 | Independent review | A read-only reviewer (`renderboss-reviewer`), separate from the generator, compares original and result by eye. |
 | Retouch check | Compares the picture before and after retouching and marks "suspected" when the building shape (its lines) seems to have changed ([8.5](#85-retouch_checkpy-retouch-check)). It is a mark, not a verdict, and it can miss changes. |
+| Render check | Marks the size, enlargement, shape change, repeat pattern and empty area of a made picture, and tidies the review records another pair of eyes should add ([8.6](#86-render_gatepy-render-check)). A reference mark: it neither blocks nor judges. |
 | Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
 
 ### Who draws the picture?
@@ -431,6 +432,66 @@ When the two pictures have no lines at all (for example all white vs all black),
 
 How it decides, the real run results, known misses and the picture limits are in the [CHANGELOG 0.5.0](CHANGELOG.en.md).
 
+### 8.6 render_gate.py (render check)
+
+A **reference tool that tells you where to look by eye** after a picture is made. It records the size of the original and the result, and marks whether the picture was enlarged a lot, whether its shape changed, whether the same pattern repeats, and whether much of it is empty. It only marks; it never judges and it blocks nothing. It does not create or edit pictures, no command writes any file (not even Python's compiled cache, `__pycache__`), and nothing is sent anywhere. It only reads pictures (a network share can be the work folder, and there it is read-only). The result is printed on screen as JSON; save the screen yourself if you need it.
+
+| Command | What it does |
+|---|---|
+| `python scripts/render_gate.py check --requests requests.json [--enlarge-limit 1000..10000]` | For each item prints the size of the original and the result, the enlargement scale, the repeat-pattern and empty-area scores, and the real size of the derived pictures (thumbnails etc.). `--enlarge-limit` is digits only, in thousandths, default 1250 (1.25×) |
+| `python scripts/render_gate.py review --template item1,item2` | Prints a blank record form in the "review requested" state for each item (up to 50) |
+| `python scripts/render_gate.py review --record records.json` | Checks that the review records you typed follow the rules, numbers them, and prints them back |
+
+`--root` (the work folder, default `.`) can be any folder (a network folder works, a link does not); every other path below it must be a short relative path (no drive letter, server name or `..`). The request file looks like this (`version` is 1, 1 to 50 items, `id` uses lowercase letters, digits, `-` and `_` up to 32 characters, `result` and `derived` are optional):
+
+```json
+{"version": 1, "items": [
+  {"id": "view-a", "original": "before/a.png", "result": "after/a.png",
+   "derived": [{"kind": "thumbnail", "path": "after/a_thumb.png", "size": [320, 180]}]}
+]}
+```
+
+What `check` shows for each item:
+
+| What it looks at | Mark | Rule |
+|---|---|---|
+| The result is the same file | `result_is_original` | The original and the result have exactly the same content |
+| Enlarged a lot | `enlarged` | Sizes are compared after turning each picture the way its photo orientation (EXIF) says; marked when the scale is **above** 1.25× by default (exactly 1.25× is not marked). Shrinking is not marked |
+| Width-to-height shape changed | `aspect_changed` | The shapes differ by more than 2%. The scale is then not calculated |
+| The same pattern repeats | `…_grid_repeat` | Repeat-pattern score 500 (in thousandths) or more. Only repeats 8 to 64 pixels apart are seen |
+| Much of it is empty | `…_mostly_empty` | Empty-area score above 700 |
+| A derived picture differs from its declared size | `derived_mismatch` · `derived_missing` | `thumbnail`, `before_after` (side-by-side) and `vertical_crop` are opened as real files and their size is checked: matches `ok`, differs `mismatch`, file not found `missing`, cannot be read `unchecked` (up to 8 per item) |
+| Whether a person is in it | `person` | Not judged; always `unknown` |
+
+An item with any finding or problem gets `needs_other_eyes` and the `review_requested` state.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | All pictures were read. Findings such as `enlarged` still give 0 |
+| 1 | Some picture could not be read (missing, not a picture, path rule broken, etc.). Only that item is marked as a problem; the others are still checked |
+| 2 | The request was refused or failed (one fixed sentence; the typed values are not repeated), for example a wrong request file or a limit exceeded |
+
+`review` only **tidies up what someone typed** according to the rules. One record has four fields: `item`, `state`, `model` (who) and `verdict`.
+
+| State | `model` | `verdict` |
+|---|---|---|
+| `review_requested` | empty | empty |
+| `review_recorded` | one of `claude` `codex` `antigravity` `gemini` `gpt` `other` | one of `pass` `fail` `needs_eyes` |
+| `human_confirmed` | empty | one of `pass` `fail` `needs_eyes` |
+
+Up to 150 records per run; the same item, state and model cannot be written twice. The tool numbers the records (`review_id`) from 1 and refuses numbers you type. **A record is only what was typed.** The tool cannot know who looked, or whether anyone did; it stores nothing, and no verdict blocks anything.
+
+Limits: the request file and the output are 256 KiB each, up to 400 files per run counting the request file, 32 MiB per picture, 512 MiB per command in total, 12 million pixels, each side 8 to 8192 pixels, and only single-frame 8-bit PNG, JPEG and WEBP pictures are read (CMYK and similar are refused). A path is at most 240 characters.
+
+**Limits you should know**
+
+- The scores are **for reference only**. A score or mark never blocks the work (exit 0), and no mark does not mean the picture is safe. Even when it passes, check by eye.
+- The empty-area level 700 is only a "please look" hint. Even a completely white picture scores about 886 (914 in the test run for this document) because the border counts as detail, and a simple scene can go above 700.
+- The repeat pattern is seen only for 8 to 64 pixel periods (tiles 100 pixels apart are not found). If the reduced picture is smaller than 140 pixels on a side, or too flat, the repeat score is not calculated.
+- Whether a person appears is not judged (`person` is always `unknown`).
+
+Values from a real run on test pictures (the same in every edition): a 640×360 picture made 800×450 is exactly 1.25× and is not marked, 806×453 is `enlarged`, a 652×360 result is accepted as the same shape, 653×360 is `aspect_changed`, and a 16-pixel tile pattern scores 1000 and gets `grid_repeat`. How it decides and the test results are in the [CHANGELOG 0.6.0](CHANGELOG.en.md).
+
 ## 9. How it works and workflow
 
 ```
@@ -484,7 +545,7 @@ SoDam-RenderBoss/
   agents/            renderboss-reviewer.md            read-only reviewer
   hooks/             hooks.json, renderboss-hint.mjs   hint-line hook (Node.js)
   skills/renderboss/ SKILL.md, generators.md           procedure, per-tool commands and instruction templates
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI job templates
   tests/             unit tests (unittest)
   docs/              HANDOVER-archviz-router.md, readme-html/ (templates that build the HTML documents)
@@ -551,6 +612,7 @@ Please read these.
 - **Very large photos:** finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on the development PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected (the command's usage lines, then one error line), and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings). Pictures above about 89 million pixels (89,478,485) may show a `DecompressionBombWarning` but still go through (confirmed by making a preview of 13,000×13,000).
 - **Test environment** We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.
 - **The retouch check tool (`retouch_check.py`) only marks suspicion.** On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".
+- **The render check tool (`render_gate.py`) is only a reference mark.** A score or mark never blocks the work (exit 0), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (`unknown`), and a review record is only what was typed: the tool cannot know who looked. Even when it passes, check by eye.
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
 ### Measured results (one development PC, 2026-11-20, ComfyUI)
@@ -608,8 +670,8 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 390 · `codex/` 296 · `agy/` 188. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above (390 · 296 · 188) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Unit tests | Repository root 454 · `codex/` 360 · `agy/` 252. All passed on Windows with Python 3.14.7 on 2026-12-19, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Two kinds of test counts | The counts above (454 · 360 · 252) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -634,7 +696,18 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.5.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.6.0.
+
+<details>
+<summary><strong>Claude Code 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0</strong> (2026-12-19, Release v0.6.0) Render check tool added</summary>
+
+- Added the new tool `scripts/render_gate.py`. It records the size of the original and the result, marks a large enlargement (`enlarged`), a shape change (`aspect_changed`), a repeat pattern and a mostly empty picture as a reference, and checks the real size of derived pictures (thumbnail, before/after, vertical crop) ([8.6](#86-render_gatepy-render-check)).
+- The `review` command tidies the review records that a person or another AI typed (requested, recorded, human confirmed), numbers them and shows them. A record is only what was typed; nothing is stored and nothing is blocked.
+- The scores are for reference, so a mark never blocks the work (exit 0), and passing does not mean safe. It does not create or edit pictures, writes no file, sends nothing, and only reads pictures. Whether a person appears is not judged (`unknown`).
+- All three editions use the same file. The Antigravity edition moves to 0.5.0.
+- See the [CHANGELOG](CHANGELOG.en.md) for details (the marks' rules, real run results, limits).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0</strong> (2026-12-18, Release v0.5.0) Retouch check tool added</summary>

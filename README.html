@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.en.html">English</a> · <a href="README.html">HTML 문서</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.</strong> 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.</p>
 <blockquote>
-<p>상태: 현재 Release <strong>v0.5.0</strong> (Claude 0.5.0 · Codex <code>0.5.0+codex.20261218232231</code> · Antigravity 0.4.0, 2026-12-18). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 <strong>공개(PUBLIC)</strong> 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.</p>
+<p>상태: 현재 Release <strong>v0.6.0</strong> (Claude 0.6.0 · Codex <code>0.6.0+codex.20261218180438</code> · Antigravity 0.5.0, 2026-12-19). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 <strong>공개(PUBLIC)</strong> 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.</p>
 </blockquote>
 <p><strong>세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.</strong></p>
 <table>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="항목">버전</td>
-<td data-label="내용">현재 Release <code>v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)</code> (2026-12-18, Codex <code>0.5.0+codex.20261218232231</code>)</td>
+<td data-label="내용">현재 Release <code>v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)</code> (2026-12-19, Codex <code>0.6.0+codex.20261218180438</code>)</td>
 </tr>
 <tr>
 <td data-label="항목">시험한 환경</td>
@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="항목">자동 시험</td>
-<td data-label="내용">저장소 루트 390개 · <code>codex/</code> 296개 · <code>agy/</code> 188개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
+<td data-label="내용">저장소 루트 454개 · <code>codex/</code> 360개 · <code>agy/</code> 252개가 2026-12-19 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
 </tr>
 <tr>
 <td data-label="항목">저장소</td>
@@ -329,6 +329,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tr>
 <td data-label="하는 일">보정 확인</td>
 <td data-label="설명">보정 전후 그림을 견주어 건물 모양(선)이 바뀐 것 같으면 "의심"으로 표시합니다(<a href="#85-retouch_checkpy-보정-확인">8.5</a>). 판정이 아니라 표시이며 놓치는 경우가 있습니다.</td>
+</tr>
+<tr>
+<td data-label="하는 일">렌더 확인</td>
+<td data-label="설명">만든 그림의 크기·늘어난 정도·모양 변화·반복무늬·빈 면을 표시하고, 다른 눈이 볼 검토 기록을 정리합니다(<a href="#86-render_gatepy-렌더-확인">8.6</a>). 참고용 표시이며 막지도 판정하지도 않습니다.</td>
 </tr>
 <tr>
 <td data-label="하는 일">자동 안내</td>
@@ -1002,6 +1006,142 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </table>
 <p>두 그림에 선이 하나도 없으면(예: 전체 흰색 ↔︎ 전체 검정) 판정은 "못 찾음"(종료 0)이지만 노트에 <code>no_edges_to_judge</code>(윤곽 없음, 판정 근거 부족)가 붙습니다. '문제 없음'이 아니라 '판단할 근거가 없음'으로 읽고 눈으로 확인하세요.</p>
 <p>판단 방법, 실제 실행 결과, 놓치는 경우, 읽는 그림의 한도는 <a href="CHANGELOG.md">CHANGELOG 0.5.0</a>에 있습니다.</p>
+<h3 id="86-render_gatepy-렌더-확인">8.6 render_gate.py (렌더 확인)</h3>
+<p>그림을 만든 뒤 <strong>눈으로 어디를 봐야 할지 알려 주는 참고 도구</strong>입니다. 원본과 결과 그림의 크기를 기록하고, 크게 늘어났는지·가로세로 모양이 달라졌는지·같은 무늬가 반복되는지·빈 면이 많은지를 표시합니다. 표시일 뿐 판정이 아니고, 어떤 것도 막지 않습니다. 그림을 만들거나 고치지 않고, 어떤 명령도 파일을 쓰지 않으며(파이썬이 남기는 컴파일 캐시 <code>__pycache__</code> 도 만들지 않습니다), 어디로도 보내지 않습니다. 그림은 읽기만 합니다(네트워크 공유 폴더를 작업 폴더로 쓸 수 있고, 거기서는 읽기만 합니다). 결과는 화면에 JSON 으로 나오며, 필요하면 화면 내용을 직접 저장하세요.</p>
+<table>
+<thead>
+<tr>
+<th>명령</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="명령"><code>python scripts/render_gate.py check --requests 요청.json [--enlarge-limit 1000~10000]</code></td>
+<td data-label="하는 일">항목마다 원본·결과 그림의 크기, 늘어난 배율, 반복무늬·빈 면 점수, 만든 그림(썸네일 등)의 실제 크기를 출력. <code>--enlarge-limit</code> 는 숫자만 쓰는 천분율이고 기본은 1250(1.25배)</td>
+</tr>
+<tr>
+<td data-label="명령"><code>python scripts/render_gate.py review --template 항목1,항목2</code></td>
+<td data-label="하는 일">항목마다 "검토 요청" 상태의 빈 기록 양식을 출력(최대 50개)</td>
+</tr>
+<tr>
+<td data-label="명령"><code>python scripts/render_gate.py review --record 기록.json</code></td>
+<td data-label="하는 일">직접 적은 검토 기록이 규칙에 맞는지 확인하고, 번호를 붙여 그대로 되돌려 출력</td>
+</tr>
+</tbody>
+</table>
+<p><code>--root</code>(작업 폴더, 기본 <code>.</code>)로 아무 폴더나 줄 수 있고(네트워크 폴더도 되지만 링크는 안 됨), 그 아래의 다른 경로는 짧은 상대 경로여야 합니다(드라이브 문자·서버 이름·<code>..</code> 없음). 요청 파일은 이런 모양입니다(<code>version</code> 은 1, 항목은 1~50개, <code>id</code> 는 소문자·숫자·<code>-</code>·<code>_</code> 만 32자까지, <code>result</code> 와 <code>derived</code> 는 없어도 됩니다).</p>
+<pre class="json"><code>{&quot;version&quot;: 1, &quot;items&quot;: [
+  {&quot;id&quot;: &quot;view-a&quot;, &quot;original&quot;: &quot;전/a.png&quot;, &quot;result&quot;: &quot;후/a.png&quot;,
+   &quot;derived&quot;: [{&quot;kind&quot;: &quot;thumbnail&quot;, &quot;path&quot;: &quot;후/a_thumb.png&quot;, &quot;size&quot;: [320, 180]}]}
+]}</code></pre>
+<p><code>check</code> 가 항목마다 보여 주는 것:</p>
+<table>
+<thead>
+<tr>
+<th>보는 것</th>
+<th>표시</th>
+<th>기준</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="보는 것">같은 파일을 결과로 냄</td>
+<td data-label="표시"><code>result_is_original</code></td>
+<td data-label="기준">원본과 결과의 내용이 완전히 같음</td>
+</tr>
+<tr>
+<td data-label="보는 것">많이 늘어남</td>
+<td data-label="표시"><code>enlarged</code></td>
+<td data-label="기준">사진에 찍힌 방향(EXIF)대로 돌린 뒤 크기를 견줘, 기본 1.25배를 <strong>넘으면</strong> 표시(정확히 1.25배는 표시 안 함). 줄어든 것은 표시 안 함</td>
+</tr>
+<tr>
+<td data-label="보는 것">가로세로 모양이 달라짐</td>
+<td data-label="표시"><code>aspect_changed</code></td>
+<td data-label="기준">모양 차이가 2%를 넘음. 이때는 배율을 계산하지 않음</td>
+</tr>
+<tr>
+<td data-label="보는 것">같은 무늬가 반복됨</td>
+<td data-label="표시"><code>…_grid_repeat</code></td>
+<td data-label="기준">반복무늬 점수 500(천분율) 이상. 8~64 픽셀 간격의 반복만 봄</td>
+</tr>
+<tr>
+<td data-label="보는 것">빈 면이 많음</td>
+<td data-label="표시"><code>…_mostly_empty</code></td>
+<td data-label="기준">빈 면 점수 700 초과</td>
+</tr>
+<tr>
+<td data-label="보는 것">만든 그림이 적은 크기와 다름</td>
+<td data-label="표시"><code>derived_mismatch</code> · <code>derived_missing</code></td>
+<td data-label="기준"><code>thumbnail</code>(썸네일)·<code>before_after</code>(전후 비교)·<code>vertical_crop</code>(세로 자르기)를 실제 파일로 열어 크기를 확인: 맞음 <code>ok</code>, 다름 <code>mismatch</code>, 파일 없음 <code>missing</code>, 못 읽음 <code>unchecked</code>(항목당 최대 8개)</td>
+</tr>
+<tr>
+<td data-label="보는 것">사람이 찍혔는지</td>
+<td data-label="표시"><code>person</code></td>
+<td data-label="기준">판단하지 않고 언제나 <code>unknown</code></td>
+</tr>
+</tbody>
+</table>
+<p>소견이나 문제가 하나라도 있는 항목은 <code>needs_other_eyes</code>(다른 눈이 볼 것)와 <code>review_requested</code>(검토 요청) 상태가 됩니다.</p>
+<table>
+<thead>
+<tr>
+<th>종료 코드</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="종료 코드">0</td>
+<td data-label="뜻">모든 그림을 읽고 끝남. 소견(<code>enlarged</code> 등)이 있어도 0 입니다</td>
+</tr>
+<tr>
+<td data-label="종료 코드">1</td>
+<td data-label="뜻">어떤 그림을 못 읽음(없음·그림 아님·경로 규칙 위반 등). 그 항목만 문제로 적고 나머지는 계속 확인</td>
+</tr>
+<tr>
+<td data-label="종료 코드">2</td>
+<td data-label="뜻">요청이 거부되거나 실패(고정 문장 한 줄, 입력한 값은 되풀이하지 않음). 요청 파일이 틀렸거나 한도를 넘었을 때</td>
+</tr>
+</tbody>
+</table>
+<p><code>review</code> 는 사람이나 다른 AI 가 본 결과를 <strong>적어 둔 것을 규칙에 맞게 정리</strong>할 뿐입니다. 기록 한 줄은 <code>item</code>(항목)·<code>state</code>(상태)·<code>model</code>(누가)·<code>verdict</code>(판정) 네 칸입니다.</p>
+<table>
+<thead>
+<tr>
+<th>상태</th>
+<th><code>model</code></th>
+<th><code>verdict</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="상태"><code>review_requested</code>(검토 요청)</td>
+<td data-label="model">비움</td>
+<td data-label="verdict">비움</td>
+</tr>
+<tr>
+<td data-label="상태"><code>review_recorded</code>(검토 기록됨)</td>
+<td data-label="model"><code>claude</code> <code>codex</code> <code>antigravity</code> <code>gemini</code> <code>gpt</code> <code>other</code> 중 하나</td>
+<td data-label="verdict"><code>pass</code> <code>fail</code> <code>needs_eyes</code> 중 하나</td>
+</tr>
+<tr>
+<td data-label="상태"><code>human_confirmed</code>(사람 확인)</td>
+<td data-label="model">비움</td>
+<td data-label="verdict"><code>pass</code> <code>fail</code> <code>needs_eyes</code> 중 하나</td>
+</tr>
+</tbody>
+</table>
+<p>기록은 한 번에 150줄까지이고, 같은 항목·상태·모델을 두 번 적을 수 없습니다. 기록 번호(<code>review_id</code>)는 도구가 1부터 붙이며 직접 적으면 거부됩니다. <strong>기록은 입력한 값일 뿐입니다.</strong> 누가 실제로 봤는지, 봤는지 안 봤는지 도구는 알 수 없고, 아무것도 저장하지 않으며, 어떤 판정도 아무것도 막지 않습니다.</p>
+<p>한도: 요청 파일과 출력은 각각 256 KiB, 한 번에 읽는 파일은 요청 파일을 포함해 400개, 그림 한 장 32 MiB, 한 명령 합계 512 MiB, 1200만 화소, 한 변 8~8192 픽셀, PNG·JPEG·WEBP 한 장짜리 8비트 그림만 읽습니다(CMYK 등은 거부). 경로는 240자 이하입니다.</p>
+<p><strong>꼭 알아 둘 한계</strong></p>
+<ul>
+<li>점수는 <strong>참고용</strong>입니다. 점수나 표시가 있어도 작업을 막지 않고(종료 0), 점수가 없다고 안전하다는 뜻도 아닙니다. 통과해도 눈으로 확인하세요.</li>
+<li>빈 면 700 은 "눈으로 보세요" 수준의 힌트입니다. 아무것도 없는 하얀 그림도 가장자리를 무늬로 세는 효과 때문에 약 886(이 문서 작성 때 시험에서는 914)이 나오고, 단순한 장면은 700 을 넘기도 합니다.</li>
+<li>반복무늬는 8~64 픽셀 간격만 봅니다(100 픽셀 간격 타일은 못 찾음). 줄여서 보는 그림이 가로세로 140 픽셀보다 작거나 너무 밋밋하면 반복무늬 점수를 계산하지 않습니다.</li>
+<li>사람이 찍혔는지는 판단하지 않습니다(<code>person</code> 은 언제나 <code>unknown</code>).</li>
+</ul>
+<p>시험 그림으로 실제 실행한 값(각 판에서 같은 결과): 640×360 그림을 800×450 으로 키우면 정확히 1.25배라 표시 없음, 806×453 은 <code>enlarged</code>, 모양이 652×360 이면 허용, 653×360 이면 <code>aspect_changed</code>, 16 픽셀 타일을 깔면 반복무늬 1000 으로 <code>grid_repeat</code>. 판단 방법과 시험 결과는 <a href="CHANGELOG.md">CHANGELOG 0.6.0</a>에 있습니다.</p>
 <h2 id="9-작동-방법과-워크플로우">9. 작동 방법과 워크플로우</h2>
 <pre><code>사용자: &quot;이 건물 사진을 석양으로 바꿔줘&quot;
    |
@@ -1066,7 +1206,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
   agents/            renderboss-reviewer.md            읽기 전용 검수자
   hooks/             hooks.json, renderboss-hint.mjs   안내 한 줄 훅 (Node.js)
   skills/renderboss/ SKILL.md, generators.md           절차서, 도구별 명령·지시문 틀
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI 작업 설계도 틀
   tests/             단위 시험 (unittest)
   docs/              HANDOVER-archviz-router.md, readme-html/ (HTML 문서를 만드는 틀)
@@ -1205,6 +1345,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><strong>아주 큰 사진:</strong> 8,000×8,000(약 6천4백만 화소) 시험 그림으로 마스크 편집을 마무리할 때 메모리를 최대 약 1.6GB(1.55GiB) 쓰는 것을 측정했습니다(2026-12-09, 개발 PC 1회 측정). 약 1억 7천9백만 화소(178,956,970)를 넘는 그림은 Pillow의 기본 안전 한계에 걸려 거절되고(명령 사용법 안내 뒤에 오류 한 줄), 결과 파일은 남지 않습니다(14,000×14,000으로 확인. 한계값은 Pillow 설정에 따라 달라질 수 있음). 약 8천9백만 화소(89,478,485)를 넘는 그림은 <code>DecompressionBombWarning</code> 이라는 경고가 보일 수 있지만 계속 진행됩니다(13,000×13,000의 미리보기 만들기로 확인).</li>
 <li><strong>시험 환경</strong> 정식 시험은 Windows 11의 격리 환경에서 진행했습니다. Linux 호환성은 WSL2의 Ubuntu에서 단위 시험으로 추가 확인했습니다. macOS, 독립 설치한 Linux, 22GB보다 작은 그래픽카드는 시험하지 않았습니다.</li>
 <li><strong>보정 확인 도구(<code>retouch_check.py</code>)는 의심 표시일 뿐입니다.</strong> 시험 그림에서 9×9 픽셀 작은 물체와 41×31 픽셀 중간 물체는 기본 한도로 못 찾았고, 선이 하나도 없는 그림(전체 흰색 ↔︎ 전체 검정)은 면적이 전부 바뀌어도 "못 찾음"으로 나왔습니다. 아주 센 빛 기울기나 강한 JPEG 재저장(시험 그림의 품질 30)은 "의심"으로 나올 수 있습니다. 합성 시험 그림 한 장씩으로 본 값이므로, "못 찾음"이어도 눈으로 확인하세요.</li>
+<li><strong>렌더 확인 도구(<code>render_gate.py</code>)는 참고용 표시일 뿐입니다.</strong> 점수와 표시가 있어도 작업을 막지 않고(종료 0), 표시가 없다고 안전한 것도 아닙니다. 하얀 빈 그림도 빈 면 점수가 약 886 으로 높게 나와 700 은 "눈으로 보세요" 수준의 힌트이고, 반복무늬는 8~64 픽셀 간격만 봅니다. 사람이 찍혔는지는 판단하지 않고(<code>unknown</code>), 검토 기록은 입력한 값일 뿐 누가 봤는지 도구는 알 수 없습니다. 통과해도 눈으로 확인하세요.</li>
 <li><strong>도구 속도·품질:</strong> <a href="#2-주요-기능">2장</a> 표의 수치는 1회 측정(1회 관측)입니다. 도구 버전과 계정 상태에 따라 달라집니다.</li>
 </ul>
 <h3 id="실측-결과-개발-pc-1대-2026-11-20-comfyui">실측 결과 (개발 PC 1대, 2026-11-20, ComfyUI)</h3>
@@ -1345,11 +1486,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="항목">단위 시험</td>
-<td data-label="내용">저장소 루트 390개 · <code>codex/</code> 296개 · <code>agy/</code> 188개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
+<td data-label="내용">저장소 루트 454개 · <code>codex/</code> 360개 · <code>agy/</code> 252개가 2026-12-19 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
 </tr>
 <tr>
 <td data-label="항목">시험 개수의 두 가지 기준</td>
-<td data-label="내용">위 개수(390 · 296 · 188)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
+<td data-label="내용">위 개수(454 · 360 · 252)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
 </tr>
 <tr>
 <td data-label="항목">코드 검사</td>
@@ -1385,7 +1526,19 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>쓰는 파일은 <code>docs/readme-html/</code> 의 <code>template.html</code>(모양), <code>links.lua</code>(README.md 링크를 README.html 로 바꿈), <code>ko.yaml</code>·<code>en.yaml</code>(제목과 짧은 안내 문구)입니다.</p>
 <h2 id="15-업데이트-내용-요약">15. 업데이트 내용 요약</h2>
 <p>Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.</p>
-<p>0.2.0부터 0.5.0까지의 변경 사항은 <a href="CHANGELOG.md">판별 변경 이력</a>에서 볼 수 있습니다.</p>
+<p>0.2.0부터 0.6.0까지의 변경 사항은 <a href="CHANGELOG.md">판별 변경 이력</a>에서 볼 수 있습니다.</p>
+<details>
+<summary><strong>Claude Code판 0.6.0 · Codex판 0.6.0 · Antigravity판 0.5.0</strong> (2026-12-19, Release v0.6.0) 렌더 확인 도구 추가</summary>
+
+<ul>
+<li>새 도구 <code>scripts/render_gate.py</code> 를 더했습니다. 원본과 결과 그림의 크기를 기록하고, 크게 늘어남(<code>enlarged</code>)·모양 변화(<code>aspect_changed</code>)·반복무늬·빈 면을 참고용으로 표시하며, 만든 그림(썸네일·전후 비교·세로 자르기)의 실제 크기를 확인합니다(<a href="#86-render_gatepy-렌더-확인">8.6</a>).</li>
+<li><code>review</code> 명령은 사람이나 다른 AI 의 검토 기록(요청·기록됨·사람 확인)을 규칙에 맞게 정리해 번호를 붙여 보여 줍니다. 기록은 입력한 값일 뿐이고 아무것도 저장하지 않으며 막지 않습니다.</li>
+<li>점수는 참고용이라 표시가 있어도 작업을 막지 않고(종료 0), 통과해도 안전하다는 뜻이 아닙니다. 그림을 만들거나 고치지 않고, 파일을 쓰지 않고, 어디로도 보내지 않으며 그림은 읽기만 합니다. 사람이 찍혔는지는 판단하지 않습니다(<code>unknown</code>).</li>
+<li>세 판이 같은 파일을 씁니다. Antigravity판은 0.5.0 으로 올랐습니다.</li>
+<li>자세한 내용(표시 기준, 실제 실행 결과, 한도)은 <a href="CHANGELOG.md">CHANGELOG</a>에 있습니다.</li>
+</ul>
+</details>
+
 <details>
 <summary><strong>Claude Code판 0.5.0 · Codex판 0.5.0 · Antigravity판 0.4.0</strong> (2026-12-18, Release v0.5.0) 보정 확인 도구 추가</summary>
 

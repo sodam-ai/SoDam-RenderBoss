@@ -2,11 +2,11 @@
 
 [English](README.en.md) · [HTML 문서](README.html) · [English HTML](README.en.html) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
-> 상태: 현재 Release **v0.6.0** (Antigravity **0.5.0**, 2026-12-18).
+> 상태: 현재 Release **v0.6.0** (Antigravity **0.5.0**, 2026-12-19).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-18) |
+| 현재 Release | `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19) |
 | AGY 매니페스트 버전 | `0.5.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 작업공간 플러그인**입니다.
@@ -95,6 +95,22 @@ python "<플러그인 폴더>/scripts/retouch_check.py" run --requests requests.
 - 묶음 요청의 비율은 이 판이 지원하는 7종(`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`)만 받습니다. `4:5` 같은 다른 비율은 요청 목록을 거부합니다(종료 2).
 - 종료 코드: 0 정상(못 찾음, 또는 준비됨·확인 끝), 1 의심·준비 안 됨·단계 중단, 2 입력 거부나 실패, 3 비교하지 않음(두 그림의 크기나 비율이 다름).
 - 놓치는 경우가 있습니다(작은·중간 물체, 선이 없는 그림). 아주 센 빛 기울기와 강한 JPEG 재저장은 "의심"으로 나올 수 있습니다. 선이 없는 그림은 판정이 "못 찾음"이어도 노트에 `no_edges_to_judge`(윤곽 없음, 판정 근거 부족)가 붙으니 '문제 없음'으로 읽지 마세요. 판단 방법과 실제 실행 결과, 읽는 그림의 한도는 저장소 루트의 `CHANGELOG.md` 0.5.0 항목에 있습니다.
+
+## 렌더 확인 도구
+
+만든 그림을 본 뒤 **눈으로 어디를 봐야 할지 알려 주는 참고 도구**입니다. 원본과 결과 그림의 크기를 기록하고, 크게 늘어났는지·가로세로 모양이 달라졌는지·같은 무늬가 반복되는지·빈 면이 많은지를 표시합니다. 표시일 뿐 판정이 아니고 어떤 것도 막지 않습니다. 그림을 만들거나 고치지 않고, 어떤 명령도 파일을 쓰지 않으며(`__pycache__` 도 만들지 않음), 어디로도 보내지 않고 그림은 읽기만 합니다(네트워크 공유 폴더는 읽기만 합니다).
+
+```powershell
+python "<플러그인 폴더>/scripts/render_gate.py" check --requests requests.json
+python "<플러그인 폴더>/scripts/render_gate.py" review --template view-a,view-b
+python "<플러그인 폴더>/scripts/render_gate.py" review --record records.json
+```
+
+- `check` 는 요청 파일(`{"version": 1, "items": [{"id", "original", "result"(선택), "derived"(선택)}]}`, 항목 1~50개)의 항목마다 원본·결과 크기, 배율, 반복무늬·빈 면 점수, 만든 그림(`thumbnail`·`before_after`·`vertical_crop`, 항목당 최대 8개)의 실제 크기를 JSON 으로 냅니다. 표시는 `enlarged`(사진 방향 EXIF 대로 돌린 뒤 기본 1.25배를 **넘으면**, 정확히 1.25배는 표시 안 함, `--enlarge-limit` 1000~10000 숫자만), `aspect_changed`(모양 차이 2% 초과, 이때 배율은 계산 안 함), `result_is_original`(결과가 원본과 같은 내용), `…_grid_repeat`(반복무늬 500 이상, 8~64 픽셀 간격만 봄), `…_mostly_empty`(빈 면 700 초과), `derived_mismatch`·`derived_missing`(만든 그림이 적은 크기와 다름·없음)입니다. 사람이 찍혔는지는 판단하지 않고 `person` 은 언제나 `unknown` 입니다.
+- `review` 는 사람이나 다른 AI 가 본 결과를 **적어 둔 것을 규칙에 맞게 정리해 번호를 붙여 되돌려 줄 뿐**입니다(상태 `review_requested`·`review_recorded`·`human_confirmed`, 모델은 `claude codex antigravity gemini gpt other`, 판정은 `pass fail needs_eyes`, 한 번에 150줄까지). 기록은 입력한 값일 뿐이라 누가 봤는지 도구는 알 수 없고, 아무것도 저장하지 않으며, 어떤 판정도 아무것도 막지 않습니다.
+- 종료 코드: 0 모든 그림을 읽고 끝남(소견이 있어도 0), 1 어떤 그림을 못 읽음(그 항목만 문제로 적고 나머지는 계속 확인), 2 요청 거부나 실패(고정 문장 한 줄). 공통 옵션은 `--root`(작업 폴더, 기본 `.`, 그 아래 경로는 짧은 상대 경로)입니다.
+- 한도: 요청 파일·출력 각 256 KiB, 파일 400개(요청 파일 포함), 그림 한 장 32 MiB, 한 명령 합계 512 MiB, 1200만 화소, 한 변 8~8192 픽셀, PNG·JPEG·WEBP 8비트 한 장짜리.
+- 점수는 **참고용**이고 통과해도 안전하다는 뜻이 아닙니다. 빈 면 700 은 "눈으로 보세요" 힌트입니다(하얀 빈 그림도 약 886 이 나옵니다). 눈으로 확인하세요.
 
 ## 승인은 사용자가 한 번
 
