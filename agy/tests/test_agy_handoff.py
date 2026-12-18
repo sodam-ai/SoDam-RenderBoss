@@ -235,6 +235,43 @@ class AgyHandoffTests(unittest.TestCase):
                 self.assertEqual(calls, 0)
                 self.assertTrue(outcome == 2 or "Pillow is missing" in str(outcome), outcome)
 
+    def test_init_is_a_closed_set_for_every_option_with_a_right_or_wrong_value(self) -> None:
+        """Every option the parser has (taken from its own action list) given with --init is refused before pip."""
+        module = load_module()
+        options = [action for action in module.build_parser()._actions if action.option_strings and action.dest not in ("help", "init", "no_install")]
+        self.assertGreater(len(options), 25, "the option list was really read from the parser")
+        checked = 0
+        for action in options:
+            flag = action.option_strings[0]
+            if action.nargs == 0:
+                values = [[]]
+            else:
+                good = next((c for c in (action.choices or ()) if c != action.default), None)
+                if good is None:
+                    good = "7" if action.type is int else "v"
+                values = [[good], ["not-a-valid-value"]]
+            for value in values:
+                with self.subTest(option=flag, value=value):
+                    for order in (["--init", flag, *value], [flag, *value, "--init"]):
+                        outcome, calls = self.missing_pillow(*order)
+                        self.assertEqual((outcome, calls), (2, 0))
+                        checked += 1
+        self.assertGreater(checked, 100)
+        outcome, calls = self.missing_pillow("--init")
+        self.assertEqual(calls, 1)
+        outcome, calls = self.missing_pillow("--init", "--no-install")
+        self.assertEqual(calls, 0)
+        outcome, calls = self.missing_pillow("--no-install", "--init", "--aspect-ratio", "invalid")
+        self.assertEqual((outcome, calls), (2, 0))
+
+    def test_init_with_a_render_option_is_refused_the_same_way_with_pillow_present(self) -> None:
+        for extra in (["--aspect-ratio", "invalid"], ["--aspect-ratio", "16:9"], ["--prefix", "x"]):
+            with self.subTest(extra=extra):
+                done = run("--init", *extra)
+                self.assertEqual(done.returncode, 2)
+                self.assertRegex(done.stderr, "not allowed with argument --init|invalid choice")
+        self.assertEqual(run("--init", "--no-install").returncode, 0)
+
     def test_abbreviated_option_names_are_not_accepted(self) -> None:
         done = run("--print-agy", "--job", "x")
         self.assertEqual(done.returncode, 2)

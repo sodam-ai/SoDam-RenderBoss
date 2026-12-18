@@ -68,6 +68,21 @@ def build_parser(guard: object = None) -> argparse.ArgumentParser:
     return parser
 
 
+def parse_arguments(argv: list[str], guard: object = None) -> tuple[argparse.ArgumentParser, argparse.Namespace]:
+    """Parse once, the same way before and after Pillow is installed. `--init` is a closed set: besides `--init`
+    itself only `--no-install` may be given; any other argument (right or wrong value) is refused with exit code 2.
+    Judged on the parsed result against each option's default, so a new option is covered automatically."""
+    parser = build_parser(guard)
+    args = parser.parse_args(argv)
+    if args.init:
+        for action in parser._actions:
+            if action.dest in ("help", "init", "no_install"):
+                continue
+            if getattr(args, action.dest) != action.default:
+                parser.error(f"argument {action.option_strings[0]}: not allowed with argument --init (only --no-install may follow it)")
+    return parser, args
+
+
 def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     """Make Pillow importable, or stop with one short message (never a traceback).
 
@@ -79,7 +94,7 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
         return
     # One parse, before anything is installed: argparse decides the combination of options. Only a valid --init
     # without --no-install may install; every other path (including a refused combination) never starts pip.
-    args = build_parser().parse_args(argv[1:])
+    _, args = parse_arguments(argv[1:])
     if not args.init or args.no_install:
         raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
     try:
@@ -551,8 +566,7 @@ def agy_handoff(args: argparse.Namespace) -> dict:
 
 
 def main() -> int:
-    parser = build_parser(builtin_guard)
-    args = parser.parse_args()
+    parser, args = parse_arguments(sys.argv[1:], builtin_guard)
     try:
         if args.init:
             skill_present = (Path(__file__).resolve().parents[1] /
