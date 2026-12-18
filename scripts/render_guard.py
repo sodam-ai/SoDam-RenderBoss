@@ -24,6 +24,7 @@ from pathlib import Path
 
 SUMMARY_DEFAULT_LIMIT = 1000
 SUMMARY_MAX_BYTES = 1_000_000
+SUMMARY_LIMIT_DIGITS = 4300  # counted on the text of --limit, whatever int_max_str_digits is set to
 SUMMARY_PLANNED_MAX = 1_000_000  # a planned count above this is not believable: counted as unknown, never summed
 CLOSED_SET_HELP = ("-h", "--help")
 
@@ -65,25 +66,6 @@ def _link_like(status: os.stat_result) -> bool:
     return stat.S_ISLNK(status.st_mode) or bool(getattr(status, "st_file_attributes", 0) & 0x400)
 
 
-def normalize_path(text: str) -> str:
-    """The ONE way a path is turned into something comparable: Windows extended prefixes (`\\\\?\\`, `\\\\?\\UNC\\`) are
-    dropped, links and 8.3 names are resolved, and case is folded where the system ignores it."""
-    if os.name == "nt":
-        if text.startswith("\\\\?\\UNC\\"):
-            text = "\\\\" + text[8:]
-        elif text.startswith(("\\\\?\\", "\\\\.\\")):
-            text = text[4:]
-    return os.path.normcase(os.path.realpath(text))
-
-
-def _contained(key: str, root_key: str) -> bool:
-    """The ONE boundary comparison: both arguments come from normalize_path."""
-    try:
-        return os.path.commonpath([key, root_key]) == root_key
-    except ValueError:
-        return False
-
-
 def _handle_location(descriptor: int) -> str | None:
     """The raw path the OPEN file really has (final path of the handle), or None when this system cannot tell."""
     try:
@@ -100,7 +82,42 @@ def _handle_location(descriptor: int) -> str | None:
         return None
 
 
-def _read_manifest(path: str, root_key: str) -> bytes:
+def _same_file(first: os.stat_result, second: os.stat_result) -> bool:
+    """File identity (device + index), never a path string. A zero index means the system cannot tell: not the same."""
+    return bool(first.st_ino) and os.path.samestat(first, second)
+
+
+def _require_inside(descriptor: int, opened: os.stat_result, root_status: os.stat_result) -> None:
+    """The open file must have the folder (by identity) among its parents; no path text is ever compared."""
+    location = _handle_location(descriptor)
+    if location is None:
+        raise ValueError("cannot confirm where the file is")
+    if not opened.st_ino or not root_status.st_ino:
+        raise ValueError("cannot confirm which file this is")
+    if not _same_file(os.stat(location), opened):
+        raise ValueError("changed while it was being opened")
+    current = os.path.dirname(location)
+    while True:
+        if _same_file(os.stat(current), root_status):
+            return
+        parent = os.path.dirname(current)
+        if parent == current:
+            raise ValueError("resolves outside the folder")
+        current = parent
+
+
+def limit_argument(value: str) -> int:
+    """`--limit`: the digits are counted here, so the answer does not depend on Python's int_max_str_digits setting."""
+    digits = value.strip().lstrip("+-")
+    if len(digits) > SUMMARY_LIMIT_DIGITS:
+        raise argparse.ArgumentTypeError(f"the number has more than {SUMMARY_LIMIT_DIGITS} digits")
+    try:
+        return int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}") from None
+
+
+def _read_manifest(path: str, root_status: os.stat_result) -> bytes:
     """Open one file without following a link, check on the OPEN handle that it is a regular file inside the root,
     and read at most SUMMARY_MAX_BYTES + 1 bytes. Raises OSError/ValueError with a short reason."""
     before = os.lstat(path)
@@ -112,11 +129,7 @@ def _read_manifest(path: str, root_key: str) -> bytes:
         opened = os.fstat(descriptor)
         if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
             raise ValueError("changed while it was being opened")
-        location = _handle_location(descriptor)
-        if location is None:
-            raise ValueError("cannot confirm where the file is")
-        if not _contained(normalize_path(location), root_key):
-            raise ValueError("resolves outside the folder")
+        _require_inside(descriptor, opened, root_status)
         with os.fdopen(descriptor, "rb", closefd=False) as handle:
             data = handle.read(SUMMARY_MAX_BYTES + 1)
     finally:
@@ -142,7 +155,9 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
     except (OSError, ValueError):
         raise ValueError("--summarize-sends needs an existing folder (not a link)") from None
     root = os.path.realpath(given)  # links above the folder are resolved once; everything below must stay inside
-    root_key = normalize_path(root)
+    root_status = os.stat(root)
+    if not root_status.st_ino:
+        raise ValueError("--summarize-sends cannot tell this folder apart from others on this file system")
     unreadable: list[dict] = []
     walk_problems = 0
 
@@ -150,7 +165,12 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
         nonlocal walk_problems
         walk_problems += 1
         name = getattr(error, "filename", None)
-        shown = os.path.relpath(name, root).replace(os.sep, "/") if isinstance(name, str) and _contained(normalize_path(name), root_key) else "(a folder)"
+        try:
+            shown = os.path.relpath(name, root).replace(os.sep, "/")
+        except (TypeError, ValueError):
+            shown = "(a folder)"
+        if shown.startswith(".."):
+            shown = "(a folder)"
         unreadable.append({"file": shown, "reason": f"folder cannot be listed ({type(error).__name__})"})
 
     found: list[str] = []
@@ -180,7 +200,7 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
     for path in found:
         relative = os.path.relpath(path, root).replace(os.sep, "/")
         try:
-            data = json.loads(_read_manifest(path, root_key).decode("utf-8-sig"))
+            data = json.loads(_read_manifest(path, root_status).decode("utf-8-sig"))
         except ValueError as exc:
             reason = str(exc) if type(exc) is ValueError else f"cannot be read ({type(exc).__name__})"
             unreadable.append({"file": relative, "reason": reason})
@@ -611,7 +631,7 @@ def main() -> int:
     for name in ("init", "list-formats", "preview-only", "prepare", "finalize"):
         actions.add_argument(f"--{name}", action="store_true")
     actions.add_argument("--summarize-sends", type=folder_argument, metavar="FOLDER", help="Read-only: add up external_sends of the *manifest*.json files below FOLDER")
-    parser.add_argument("--limit", type=int, default=None, help="With --summarize-sends: read at most this many manifest files (default 1000); more only adds a warning")
+    parser.add_argument("--limit", type=limit_argument, default=None, help="With --summarize-sends: read at most this many manifest files (default 1000); more only adds a warning")
     parser.add_argument("--image", type=Path, nargs="+", default=[])
     parser.add_argument("--mask", type=Path)
     parser.add_argument("--prompt", default="")

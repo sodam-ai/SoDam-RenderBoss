@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="항목">자동 시험</td>
-<td data-label="내용">저장소 루트 271개 · <code>codex/</code> 176개 · <code>agy/</code> 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
+<td data-label="내용">저장소 루트 277개 · <code>codex/</code> 182개 · <code>agy/</code> 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
 </tr>
 <tr>
 <td data-label="항목">저장소</td>
@@ -1287,11 +1287,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="항목">단위 시험</td>
-<td data-label="내용">저장소 루트 271개 · <code>codex/</code> 176개 · <code>agy/</code> 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
+<td data-label="내용">저장소 루트 277개 · <code>codex/</code> 182개 · <code>agy/</code> 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
 </tr>
 <tr>
 <td data-label="항목">시험 개수의 두 가지 기준</td>
-<td data-label="내용">위 개수(271 · 176 · 110)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
+<td data-label="내용">위 개수(277 · 182 · 110)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
 </tr>
 <tr>
 <td data-label="항목">코드 검사</td>

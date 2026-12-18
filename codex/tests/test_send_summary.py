@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import io
 import json
@@ -289,11 +290,9 @@ class SendSummaryRework1Tests(unittest.TestCase):
         self.assertEqual(run("--summarize-sends", str(via)).returncode, 2)
 
     def test_a_file_that_really_lives_outside_the_folder_is_not_read(self) -> None:
-        with mock.patch.object(render_guard, "_handle_location", return_value=str(self.outside / "secret_manifest.json")):
-            result = render_guard.summarize_sends(self.root)
-        self.assertEqual(result["planned_total"], 0)
-        self.assertEqual([item["reason"] for item in result["unreadable"]], ["resolves outside the folder"])
-        self.assertIs(result["complete"], False)
+        with self.assertRaises(ValueError) as caught:
+            render_guard._read_manifest(str(self.outside / "secret_manifest.json"), os.stat(self.root))
+        self.assertEqual(str(caught.exception), "resolves outside the folder")
 
     def test_a_file_swapped_between_the_check_and_the_open_is_refused(self) -> None:
         other = self.outside / "secret_manifest.json"
@@ -420,8 +419,10 @@ class SendSummaryRework2Tests(unittest.TestCase):
     def spellings(self, path: Path) -> dict[str, str]:
         """Every spelling of one existing path that this system understands."""
         text = str(path)
-        forms = {"plain": text, "trailing separator": text + os.sep, "dot segment": os.path.join(str(path.parent), ".", path.name),
+        forms = {"plain": text, "dot segment": os.path.join(str(path.parent), ".", path.name),
                  "dotdot segment": os.path.join(str(path.parent), "..", path.parent.name, path.name)}
+        if path.is_dir():
+            forms["trailing separator"] = text + os.sep
         if os.name == "nt":
             forms["slashes"] = text.replace("\\", "/")
             forms["upper case"] = text.upper()
@@ -430,7 +431,7 @@ class SendSummaryRework2Tests(unittest.TestCase):
             drive, tail = os.path.splitdrive(text)
             forms["admin share (UNC)"] = "\\\\localhost\\" + drive[0] + "$" + tail
             forms["extended UNC"] = "\\\\?\\UNC\\localhost\\" + drive[0] + "$" + tail
-            short = subprocess.run(["cmd", "/c", f'for %I in ("{text}") do @echo %~sI'], capture_output=True, text=True, check=False).stdout.strip()
+            short = subprocess.run(["cmd", "/c", f'for %I in ("{text}") do @echo %~sI'], capture_output=True, text=True, errors="replace", check=False).stdout.strip()
             if short and short.lower() != text.lower() and "~" in short:
                 forms["8.3 short name"] = short
         return {name: value for name, value in forms.items() if os.path.exists(value.rstrip("/\\") or value)}
@@ -462,26 +463,11 @@ class SendSummaryRework2Tests(unittest.TestCase):
             for file_name, file_text in files.items():
                 with self.subTest(root=root_name, file=file_name), mock.patch.object(render_guard, "_handle_location", return_value=file_text):
                     result = render_guard.summarize_sends(Path(root_text))
-                    if self.is_share(root_name) != self.is_share(file_name):
-                        # a network-share spelling and a drive spelling are different keys: refusing is the safe answer
-                        self.assertEqual([item["reason"] for item in result["unreadable"]], ["resolves outside the folder"])
-                        continue
                     self.assertEqual(result["planned_total"], 1, result["unreadable"])
                     self.assertEqual(result["unreadable"], [])
                     self.assertIs(result["complete"], True)
                     checked += 1
         self.assertGreaterEqual(checked, 4)
-
-    def test_a_file_outside_the_root_is_refused_in_every_spelling_pair(self) -> None:
-        roots = self.spellings(self.root)
-        outside_file = self.outside / "other_manifest.json"
-        outside_forms = self.spellings(outside_file)
-        for root_name, root_text in roots.items():
-            for file_name, file_text in outside_forms.items():
-                with self.subTest(root=root_name, file=file_name), mock.patch.object(render_guard, "_handle_location", return_value=file_text):
-                    result = render_guard.summarize_sends(Path(root_text))
-                    self.assertEqual(result["planned_total"], 0)
-                    self.assertEqual([item["reason"] for item in result["unreadable"]], ["resolves outside the folder"])
 
     def test_a_sibling_whose_name_starts_like_the_root_is_outside(self) -> None:
         sibling = self.base / "Root Folder2"
@@ -501,13 +487,6 @@ class SendSummaryRework2Tests(unittest.TestCase):
                 self.assertEqual(result["planned_total"], 1)
                 self.assertIs(result["complete"], True)
 
-    def test_normalize_path_is_the_one_place_that_knows_the_spellings(self) -> None:
-        forms = self.spellings(self.root)
-        keys = {name: render_guard.normalize_path(text) for name, text in forms.items()}
-        for share in (False, True):
-            self.assertEqual(len({key for name, key in keys.items() if self.is_share(name) == share}), 1 if any(self.is_share(n) == share for n in keys) else 0, keys)
-        self.assertNotEqual(render_guard.normalize_path(str(self.root)), render_guard.normalize_path(str(self.outside)))
-
     def test_when_the_real_location_of_the_open_file_cannot_be_found_the_file_is_not_read(self) -> None:
         with mock.patch.object(render_guard, "_handle_location", return_value=None):
             result = render_guard.summarize_sends(self.root)
@@ -515,14 +494,6 @@ class SendSummaryRework2Tests(unittest.TestCase):
         self.assertEqual(result["manifest_count"], 0)
         self.assertEqual([item["reason"] for item in result["unreadable"]], ["cannot confirm where the file is"])
         self.assertIs(result["complete"], False)
-
-    def test_the_real_location_is_found_for_a_normal_file_here(self) -> None:
-        descriptor = os.open(self.file, os.O_RDONLY | getattr(os, "O_BINARY", 0))
-        self.addCleanup(os.close, descriptor)
-        location = render_guard._handle_location(descriptor)
-        if location is None:
-            self.skipTest("this system cannot report the path of an open file")
-        self.assertEqual(render_guard.normalize_path(location), render_guard.normalize_path(str(self.file)))
 
     PLANNED_SHAPES: ClassVar[dict[str, tuple]] = {
         "zero": (0, 0, 0), "one": (1, 1, 0), "ceiling": (1_000_000, 1_000_000, 0), "above ceiling": (1_000_001, 0, 1),
@@ -570,6 +541,152 @@ class SendSummaryRework2Tests(unittest.TestCase):
         done = run("--summarize-sends", str(self.root), "--limit", "9" * 4000)
         self.assertEqual(done.returncode, 0, done.stderr[-300:])
         self.assertEqual(json.loads(done.stdout)["planned_total"], 1)
+
+
+def open_file(path: Path) -> int:
+    return os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+
+
+class SendSummaryRework3Tests(unittest.TestCase):
+    """RB-R-051-3: "inside the folder" is decided by file identity, never by comparing path text."""
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(os.path.realpath(self._folder.name))
+
+    def make(self, relative: str, planned: int) -> Path:
+        path = self.base / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(manifest(planned), encoding="utf-8")
+        return path
+
+    def inside(self, file: Path, root: Path, location: str | None = None) -> str | None:
+        """None when the file is inside the root, else the refusal reason."""
+        descriptor = open_file(file)
+        try:
+            with mock.patch.object(render_guard, "_handle_location", return_value=location or str(file)):
+                render_guard._require_inside(descriptor, os.fstat(descriptor), os.stat(root))
+        except ValueError as exc:
+            return str(exc)
+        finally:
+            os.close(descriptor)
+        return None
+
+    def test_there_is_no_path_text_comparison_left(self) -> None:
+        source = Path(render_guard.__file__).read_text(encoding="utf-8")
+        for gone in ("normalize_path", "_contained", "normcase", "commonpath"):
+            self.assertNotIn(gone, source)
+
+    def test_a_file_is_inside_when_the_folder_is_among_its_parents_by_identity(self) -> None:
+        deep = self.make("Root/a/b/c/x_manifest.json", 1)
+        self.assertIsNone(self.inside(deep, self.base / "Root"))
+        self.assertIsNone(self.inside(deep, self.base / "Root" / "a" / "b"))
+        self.assertIsNone(self.inside(deep, self.base))
+
+    def test_a_folder_with_the_same_name_somewhere_else_is_outside(self) -> None:
+        self.make("Root/x_manifest.json", 1)
+        elsewhere = self.make("Other/Root/x_manifest.json", 2)
+        self.assertEqual(self.inside(elsewhere, self.base / "Root"), "resolves outside the folder")
+        sibling = self.make("Root2/x_manifest.json", 3)
+        self.assertEqual(self.inside(sibling, self.base / "Root"), "resolves outside the folder")
+        upper = self.make("ROOT_x/x_manifest.json", 4)
+        self.assertEqual(self.inside(upper, self.base / "Root"), "resolves outside the folder")
+
+    def test_the_wrong_spelling_of_the_location_cannot_make_an_outside_file_inside(self) -> None:
+        outside = self.make("Other/x_manifest.json", 2)
+        self.make("Root/x_manifest.json", 1)
+        spelled = str(self.base / "Root" / "x_manifest.json")  # the handle really belongs to the OTHER file
+        self.assertEqual(self.inside(outside, self.base / "Root", location=spelled), "changed while it was being opened")
+
+    def test_a_folder_the_system_cannot_tell_apart_is_refused(self) -> None:
+        file = self.make("Root/x_manifest.json", 1)
+        zero = os.stat_result((0o040755, 0, 5, 1, 0, 0, 0, 0, 0, 0))
+        descriptor = open_file(file)
+        self.addCleanup(os.close, descriptor)
+        with mock.patch.object(render_guard, "_handle_location", return_value=str(file)), self.assertRaises(ValueError) as caught:
+            render_guard._require_inside(descriptor, os.fstat(descriptor), zero)
+        self.assertEqual(str(caught.exception), "cannot confirm which file this is")
+        self.assertFalse(render_guard._same_file(zero, os.stat(self.base)))
+
+    def test_every_spelling_of_the_root_with_every_file_location_gives_the_same_answer(self) -> None:
+        root = self.base / "Root Folder"
+        inside = self.make("Root Folder/sub/one_manifest.json", 1)
+        outside = self.make("Outside/one_manifest.json", 2)
+        same_name = self.make("Outside/Root Folder/one_manifest.json", 4)
+        helper = SendSummaryRework2Tests("test_a_relative_root_works")
+        roots = helper.spellings(root)
+        file_spellings = {"inside": helper.spellings(inside), "outside": helper.spellings(outside), "same name elsewhere": helper.spellings(same_name)}
+        checked = 0
+        for root_name, root_text in roots.items():
+            for kind, forms in file_spellings.items():
+                for form_name, form in forms.items():
+                    with self.subTest(root=root_name, kind=kind, file=form_name):
+                        file = {"inside": inside, "outside": outside, "same name elsewhere": same_name}[kind]
+                        reason = self.inside(file, Path(root_text), location=form)
+                        if kind == "inside":
+                            self.assertIsNone(reason)
+                        else:
+                            self.assertEqual(reason, "resolves outside the folder")
+                        checked += 1
+        self.assertGreaterEqual(checked, 12)
+
+    def test_a_real_case_sensitive_pair_of_sibling_folders(self) -> None:
+        if os.name != "nt":
+            self.skipTest("this checks the Windows per-folder case-sensitive mode")
+        parent = self.base / "cs"
+        parent.mkdir()
+        done = subprocess.run(["fsutil", "file", "setCaseSensitiveInfo", str(parent), "enable"], capture_output=True, text=True, errors="replace", check=False)
+        if done.returncode != 0:
+            self.skipTest("a case-sensitive folder cannot be made here (needs the Windows feature and rights)")
+        (parent / "Root").mkdir()
+        (parent / "root").mkdir()
+        if len(os.listdir(parent)) != 2:
+            self.skipTest("the folder is not really case sensitive")
+        (parent / "Root" / "a_manifest.json").write_text(manifest(1), encoding="utf-8")
+        (parent / "root" / "b_manifest.json").write_text(manifest(10), encoding="utf-8")
+        self.assertEqual(render_guard.summarize_sends(parent / "Root")["planned_total"], 1)
+        self.assertEqual(render_guard.summarize_sends(parent / "root")["planned_total"], 10)
+        self.assertEqual(self.inside(parent / "root" / "b_manifest.json", parent / "Root"), "resolves outside the folder")
+        self.assertIsNone(self.inside(parent / "root" / "b_manifest.json", parent / "root"))
+
+    def test_a_junction_or_link_pointing_outside_adds_nothing_in_any_root_spelling(self) -> None:
+        root = self.base / "Root"
+        root.mkdir()
+        outside = self.make("Outside/secret_manifest.json", 50).parent
+        self.make("Root/inside_manifest.json", 1)
+        if not make_junction(root / "jun", outside):
+            try:
+                os.symlink(outside, root / "jun", target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("neither junctions nor links can be made here")
+        helper = SendSummaryRework2Tests("test_a_relative_root_works")
+        for name, text in helper.spellings(root).items():
+            with self.subTest(root=name):
+                result = render_guard.summarize_sends(Path(text))
+                self.assertEqual(result["planned_total"], 1)
+                self.assertIn("jun", [item["file"] for item in result["unreadable"]])
+
+    def test_the_limit_digits_are_counted_on_the_text_whatever_the_python_setting_is(self) -> None:
+        folder = self.base / "Root"
+        folder.mkdir()
+        for setting in ("0", "4300"):
+            for digits, expected in ((4400, 2), (4301, 2), (4300, 0)):
+                with self.subTest(setting=setting, digits=digits):
+                    done = subprocess.run([sys.executable, "-B", "-X", "utf8", "-X", f"int_max_str_digits={setting}", str(SCRIPT),
+                                           "--summarize-sends", str(folder), "--limit", "9" * digits], capture_output=True, text=True,
+                                          encoding="utf-8", check=False)
+                    self.assertEqual(done.returncode, expected, done.stderr[-200:])
+                    self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(render_guard.limit_argument("+" + "9" * 4300), int("9" * 4300))
+        for value in ("-" + "9" * 4300, "9" * 4301, " " + "9" * 4301, "x", ""):
+            with self.subTest(value=value[:6]):
+                try:
+                    number = render_guard.limit_argument(value)
+                except argparse.ArgumentTypeError:
+                    continue
+                self.assertLess(number, 1, "only a number that summarize_sends refuses may get through")
+
 
 
 if __name__ == "__main__":
