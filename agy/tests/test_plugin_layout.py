@@ -16,7 +16,7 @@ class PluginLayoutTests(unittest.TestCase):
     def test_plugin_json_name_and_version(self) -> None:
         data = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(data["name"], "sodam-renderboss")
-        self.assertEqual(data["version"], "0.3.1")
+        self.assertEqual(data["version"], "0.3.2")
         self.assertEqual(data["license"], "Apache-2.0")
         self.assertEqual(data["logo"], "assets/logo.svg")
 
@@ -96,13 +96,13 @@ class PluginLayoutTests(unittest.TestCase):
 
     def test_agy_readme_html_files_exist_and_show_current_release(self) -> None:
         manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
-        title = "v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)"
+        title = "v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)"
         for name in ("README.md", "README.en.md", "README.html", "README.en.html"):
             path = AGY_ROOT / name
             with self.subTest(file=name):
                 self.assertTrue(path.is_file(), f"AGY 문서가 없습니다: {name}")
                 text = path.read_text(encoding="utf-8")
-                self.assertEqual(manifest["version"], "0.3.1")
+                self.assertEqual(manifest["version"], "0.3.2")
                 self.assertIn(manifest["version"], text)
                 self.assertIn(title, text)
                 # 규칙 16: 병합 뒤 발행하는 Release 는 "현재 Release" 로 적고, 예정·후보 표기는 남기지 않습니다.

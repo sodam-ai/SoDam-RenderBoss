@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.html">한국어</a> · <a href="README.html">Korean HTML</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.</strong> The plugin does not handle any image-generation API key.</p>
 <blockquote>
-<p>Status: Current Release <strong>v0.4.1</strong> (Claude 0.4.1 · Codex <code>0.4.1+codex.20261218140226</code> · Antigravity 0.3.1, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
+<p>Status: Current Release <strong>v0.4.2</strong> (Claude 0.4.2 · Codex <code>0.4.1+codex.20261218140226</code> · Antigravity 0.3.2, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
 </blockquote>
 <p><strong>Three editions — pick the one for the AI tool you use.</strong></p>
 <table>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="Item">Version</td>
-<td data-label="Details">Current Release <code>v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)</code> (2026-12-18, Codex <code>0.4.1+codex.20261218140226</code>)</td>
+<td data-label="Details">Current Release <code>v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)</code> (2026-12-18, Codex <code>0.4.1+codex.20261218140226</code>)</td>
 </tr>
 <tr>
 <td data-label="Item">Tested environment</td>
@@ -1287,7 +1287,7 @@ claude plugin validate .</code></pre>
 </tr>
 <tr>
 <td data-label="Item">Two kinds of test counts</td>
-<td data-label="Details">The counts above (241 · 146 · 96) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
+<td data-label="Details">The counts above (241 · 146 · 102) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
@@ -1323,7 +1323,17 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>The files used are in <code>docs/readme-html/</code>: <code>template.html</code> (the look), <code>links.lua</code> (turns README.md links into README.html links), and <code>ko.yaml</code> / <code>en.yaml</code> (the title and short guide texts).</p>
 <h2 id="15-update-summary">15. Update summary</h2>
 <p>Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.</p>
-<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.4.1.</p>
+<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.4.2.</p>
+<details>
+<summary><strong>Claude Code 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2</strong> (2026-12-18, Release v0.4.2) Antigravity approval handoff output</summary>
+
+<ul>
+<li>The Antigravity edition's <code>render_guard.py</code> gets <code>--print-agy-handoff --job &lt;job file&gt;</code>. It only prints the work folder, how the user opens an interactive <code>agy</code> themselves, the sentence to paste (generate one image from the job's instruction file, original = image 1, references = image 2 onward, and where to save the result) and the <code>--finalize</code> command to run afterwards. It does not run agy or click any approval, and Korean or spaced paths are wrapped in double quotes (fixed by tests).</li>
+<li>Real picture generation in Antigravity still has no automated test. The user approves the generation once on the agy screen, and this flow has not been demonstrated for real yet.</li>
+<li>The Codex plugin files are unchanged (only the Release name in its documents was aligned).</li>
+</ul>
+</details>
+
 <details>
 <summary><strong>Claude Code 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1</strong> (2026-12-18, Release v0.4.1) Honest size record and a documentation fix</summary>
 

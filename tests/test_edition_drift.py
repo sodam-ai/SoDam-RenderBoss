@@ -53,6 +53,7 @@ SAME = (
 # --generated-image for the compare file); edition labels and defaults still differ, so only the render_guard.py pins moved.
 # 2026-12-18: R-048: same reviewed change in all three (compare_note when a reported --generated-size merely equals the original size);
 # edition labels and defaults still differ, so only the render_guard.py pins moved.
+# 2026-12-18: R-050: only the Antigravity render_guard.py changed (--print-agy-handoff prints the user's next steps; Claude and Codex have no such option).
 PINNED = {
     "scripts/render_guard.py": "e4e9d2c57f0508b29e568bae126c9eb7eed3df10d216c59d2fc42471c2a2f23e",
     "codex/scripts/render_guard.py": "348d1aa6f9efeea3d9615669068d3eaf70acc46646c72bbc5d7bdac9ebdcf980",
@@ -61,7 +62,7 @@ PINNED = {
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "6614ff5b6a828baac4fd6f3e20111e1159f85fa73fca6ffaa67df68bde4e63ed",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "d7f1461c20c8adfaa2656cdc136af764e1b3ec627866414a69be85caf99a5f7a",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "2594eebd5ba5f162e67f75c783e9bb21dcd2365dbf3379eb2cec6b6ff669b505",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

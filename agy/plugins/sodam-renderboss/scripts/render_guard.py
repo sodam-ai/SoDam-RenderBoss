@@ -410,10 +410,61 @@ def finalize(args: argparse.Namespace) -> dict:
     return {"manifest_file": str(manifest_path.resolve()), **manifest}
 
 
+def quoted(value: object) -> str:
+    """One path or word for a command line the user will copy: double quotes, so Korean and spaced paths survive."""
+    text = str(value)
+    if any(ch in text for ch in '"\r\n\0'):
+        raise ValueError(f"Cannot print a safe command for this path (quote or line break in it): {text!r}")
+    return f'"{text}"'
+
+
+def agy_handoff(args: argparse.Namespace) -> dict:
+    """Only describes what the user does next. It never starts agy or any other program and never sends anything."""
+    if not args.job:
+        raise ValueError("--print-agy-handoff requires --job")
+    job = builtin_guard.parse_job(args.job.read_text(encoding="utf-8"))
+    if not isinstance(job, dict) or not isinstance(job.get("prompt_file"), str) or not isinstance(job.get("images"), list) \
+            or job.get("mode") not in ("generation", "edit") or not all(isinstance(item, str) for item in job["images"]):
+        raise ValueError("Job file is not a RenderBoss job (needs mode, images and prompt_file)")
+    job_path = args.job.resolve()
+    folder = job_path.parent
+    base = job_path.name[:-len("_job.json")] if job_path.name.endswith("_job.json") else job_path.stem
+    raw = folder / f"{base}_agy_raw.png"
+    images = job["images"]
+    editing = job["mode"] == "edit" and bool(images)
+    final = folder / f"{base}_agy_result.png" if editing else raw
+    if editing:
+        sources = f"원본=1번 이미지 {quoted(images[0])}" + "".join(
+            f", 참고={number}번 이미지 {quoted(path)}" for number, path in enumerate(images[1:], 2))
+    else:
+        sources = "원본 이미지 없이 새로 그리기"
+    paste = (f"{quoted(job['prompt_file'])} 파일의 지시문을 그대로 따라 이미지를 정확히 1장만 만들어 주세요. "
+             f"{sources}. 결과는 {quoted(raw)} 로 저장해 주세요.")
+    me = Path(__file__).resolve()
+    finalize = (f"python {quoted(me)} --finalize --job {quoted(job_path)} --output {quoted(final)}" +
+                (f" --generated-image {quoted(raw)}" if editing else ""))
+    steps = ["1. 터미널에서 작업 폴더로 이동한 뒤 직접 `agy` 를 실행해 대화형 화면을 엽니다(이 도구는 agy 를 실행하지 않습니다).",
+             "2. 아래 '붙여넣을 문장'을 붙여 넣습니다. agy 가 도구 사용 승인을 물으면 화면에서 직접 한 번 승인합니다. 이 도구는 승인을 대신 누르지 않고, 승인 우회 옵션도 쓰지 않습니다."]
+    if editing:
+        steps.append("3. 결과가 저장되면 SKILL 의 5~6단계(agy_ratio.py unpad, check)로 원래 크기로 복원하고 정렬을 확인해 위 '최종 파일' 이름으로 저장합니다.")
+    steps.append(f"{len(steps) + 1}. 그다음 아래 '마무리 명령'을 실행합니다(비율·기록 검수). 결과는 눈으로 확인하기 전까지 semantic_review: pending_visual_inspection 입니다.")
+    return {"agy_handoff": {
+        "runs_agy": False,
+        "work_folder": str(folder),
+        "open_command": "agy",
+        "paste_text": paste,
+        "generated_file": str(raw),
+        "final_file": str(final),
+        "finalize_command": finalize,
+        "approval": "사용자가 agy 화면에서 생성 1건을 한 번 승인합니다",
+        "steps": steps,
+    }, "ok": True}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_mutually_exclusive_group(required=True)
-    for name in ("init", "list-formats", "preview-only", "prepare", "finalize"):
+    for name in ("init", "list-formats", "preview-only", "prepare", "finalize", "print-agy-handoff"):
         actions.add_argument(f"--{name}", action="store_true")
     parser.add_argument("--image", type=Path, nargs="+", default=[])
     parser.add_argument("--mask", type=Path)
@@ -504,6 +555,8 @@ def main() -> int:
             }
         elif args.prepare:
             result = prepare(args)
+        elif args.print_agy_handoff:
+            result = agy_handoff(args)
         else:
             if not args.job or not args.output:
                 raise ValueError("--finalize requires --job and --output")

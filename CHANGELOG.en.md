@@ -4,9 +4,17 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.4.2 (2026-12-18, Release v0.4.2)
+
+Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.2 · Current Release: `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18)
+
+- New `--print-agy-handoff --job <job file>` in the Antigravity edition's `render_guard.py`: prints only the work folder, how the user opens an interactive `agy` themselves, the sentence to paste (original = image 1, references = image 2 onward, one image, where to save it) and the `--finalize` command for afterwards. It never runs agy, never approves anything for the user and prints no approval-bypass option; Korean and spaced paths are double-quoted. Tests fix all of this.
+- The Antigravity README gets a section "The user approves once" and says honestly that real generation has no automated test; the SKILL tells the agent to wait for the user's approval on the agy screen.
+- The Codex plugin files are unchanged.
+
 ## Claude Code 0.4.1 (2026-12-18, Release v0.4.1)
 
-Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.1 · Current Release: `v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)` (2026-12-18)
+Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.1 · Release: `v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)` (2026-12-18)
 
 - The Antigravity guide (SKILL) now names step 2, not step 5, as the step that adds padding. A test checks that every "step N" reference in the guide matches a real step number.
 - When the generated size given with `--generated-size` equals the original size (possible by chance even after padding and restoring), no comparison file is made and `source_comparison.compare_note` says the value is only as reported and unchecked; pass `--generated-image` to check it. With `--generated-image` there is no such note.

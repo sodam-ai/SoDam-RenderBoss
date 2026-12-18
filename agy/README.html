@@ -243,8 +243,8 @@
 문서</a> · <a href="README.en.html">English HTML</a> · <a
 href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
 <blockquote>
-<p>상태: 현재 Release <strong>v0.4.1</strong> (Antigravity
-<strong>0.3.1</strong>, 2026-12-18).</p>
+<p>상태: 현재 Release <strong>v0.4.2</strong> (Antigravity
+<strong>0.3.2</strong>, 2026-12-18).</p>
 </blockquote>
 <table>
 <thead>
@@ -256,12 +256,12 @@ href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>현재 Release</td>
-<td><code>v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)</code>
+<td><code>v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)</code>
 (2026-12-18)</td>
 </tr>
 <tr>
 <td>AGY 매니페스트 버전</td>
-<td><code>0.3.1</code>
+<td><code>0.3.2</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -417,6 +417,25 @@ requested composition 허용"도 호환을 위해 그대로입니다.</li>
 수 있습니다. 이미지가 패딩되는 원본에는 쓰지 마세요(패딩 여백은 % 에
 포함되지 않습니다).</li>
 </ul>
+<h2 id="승인은-사용자가-한-번">승인은 사용자가 한 번</h2>
+<p>Antigravity 의 그림 생성은 사용자가 agy 화면에서 <strong>한 번
+승인</strong>해야 합니다. 이 플러그인은 승인을 대신 누르지 않고, 승인을
+건너뛰는 옵션도 쓰지 않으며, agy 를 대신 실행하지 않습니다.</p>
+<ol type="1">
+<li><code>--prepare</code> 로 작업 파일을 만듭니다.</li>
+<li><code>python "&lt;render_guard.py&gt;" --print-agy-handoff --job "&lt;작업 파일&gt;"</code>
+을 실행하면 작업 폴더, 열 명령(<code>agy</code>), 붙여넣을 문장, 끝난 뒤
+실행할 <code>--finalize</code> 명령이 출력됩니다(출력만 하며 아무것도
+실행·저장하지 않습니다. 한글·공백 경로는 큰따옴표로 감쌉니다).</li>
+<li>사용자가 직접 터미널에서 <code>agy</code> 를 열고 그 문장을 붙여
+넣은 뒤, agy 가 물으면 화면에서 승인합니다.</li>
+<li>그림이 저장되면 안내된 <code>--finalize</code> 명령으로 비율·기록을
+검수합니다.</li>
+</ol>
+<p><strong>확인하지 못한 것:</strong> Antigravity 실제 그림 생성은 자동
+시험이 없습니다(구독 사용량이 들고 사용자의 승인이 필요해서입니다). 위
+안내 출력만 단위 시험으로 확인했고, 실제 생성 1장 시연은 아직 하지
+않았습니다.</p>
 <h2 id="업데이트">업데이트</h2>
 <ol type="1">
 <li><p><code>https://github.com/sodam-ai/SoDam-RenderBoss</code>에서

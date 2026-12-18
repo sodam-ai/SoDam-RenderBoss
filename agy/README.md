@@ -2,12 +2,12 @@
 
 [English](README.en.md) · [HTML 문서](README.html) · [English HTML](README.en.html) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
-> 상태: 현재 Release **v0.4.1** (Antigravity **0.3.1**, 2026-12-18).
+> 상태: 현재 Release **v0.4.2** (Antigravity **0.3.2**, 2026-12-18).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)` (2026-12-18) |
-| AGY 매니페스트 버전 | `0.3.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18) |
+| AGY 매니페스트 버전 | `0.3.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 작업공간 플러그인**입니다.
 
@@ -80,6 +80,17 @@ python -m pip install --user "Pillow>=10,<13"
 - 복원(`agy_ratio.py unpad`)을 거친 파일은 크기가 원본과 같아 보이므로, 복원에 넣은 생성기 그림(`…_agy_raw.png`)을 `--generated-image` 로 함께 주세요. 그 크기를 생성 크기로 기록하고 비교본도 그 그림으로 만듭니다. 안 주면 생성 크기는 `unknown` 으로 적히고 비교본은 만들지 않으며(`compare_note`), `--generated-size` 만 주면 크기만 기록하고 비교본은 "generated image not provided" 로 생략합니다.
 - 생성기가 낸 크기가 원본과 다르면(예: 1600x900 입력이 1344x756 으로 나옴) 복원 전 결과를 원본 크기에 **비율을 유지해 맞춘** 비교본 `<이름>_compare.png` 를 함께 만듭니다. 늘리지 않으며 남는 곳은 회색, 그림 둘레는 빨간 테두리와 "COMPARE ONLY" 글자로 표시합니다. 원본은 덮어쓰지 않고, 크기가 같으면 만들지 않습니다.
 - 원본을 고치는 지시문에는 실사화 표준 문구(중립광·원본 광원 방향 유지, 배경·스카이라인·물가·가짜 반사 추가 금지, 형태·비율·카메라 고정)가 기본으로 들어갑니다. 선택 옵션 `--landmarks 파일`(한 줄에 `이름: x=12.5%, y=40%`, 원본 기준 %)로 랜드마크 위치를 고정할 수 있습니다. 이미지가 패딩되는 원본에는 쓰지 마세요(패딩 여백은 % 에 포함되지 않습니다).
+
+## 승인은 사용자가 한 번
+
+Antigravity 의 그림 생성은 사용자가 agy 화면에서 **한 번 승인**해야 합니다. 이 플러그인은 승인을 대신 누르지 않고, 승인을 건너뛰는 옵션도 쓰지 않으며, agy 를 대신 실행하지 않습니다.
+
+1. `--prepare` 로 작업 파일을 만듭니다.
+2. `python "<render_guard.py>" --print-agy-handoff --job "<작업 파일>"` 을 실행하면 작업 폴더, 열 명령(`agy`), 붙여넣을 문장, 끝난 뒤 실행할 `--finalize` 명령이 출력됩니다(출력만 하며 아무것도 실행·저장하지 않습니다. 한글·공백 경로는 큰따옴표로 감쌉니다).
+3. 사용자가 직접 터미널에서 `agy` 를 열고 그 문장을 붙여 넣은 뒤, agy 가 물으면 화면에서 승인합니다.
+4. 그림이 저장되면 안내된 `--finalize` 명령으로 비율·기록을 검수합니다.
+
+**확인하지 못한 것:** Antigravity 실제 그림 생성은 자동 시험이 없습니다(구독 사용량이 들고 사용자의 승인이 필요해서입니다). 위 안내 출력만 단위 시험으로 확인했고, 실제 생성 1장 시연은 아직 하지 않았습니다.
 
 ## 업데이트
 
