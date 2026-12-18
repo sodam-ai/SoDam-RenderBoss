@@ -880,5 +880,115 @@ class SendSummaryR052Tests(unittest.TestCase):
         self.assertEqual(result["unreadable"], [])
 
 
+class SendSummaryR052Rework1Tests(unittest.TestCase):
+    """R-052 rework 1: in --summarize-sends mode nothing typed is printed (syntax errors included), and only the
+    dedicated SummaryRefusal class may have its own text printed; every other exception is named by type only."""
+
+    MARK = "r052b_typed_path_marker"
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(self._folder.name)
+        self.root = self.base / self.MARK
+        self.root.mkdir()
+        (self.root / "a_manifest.json").write_text(manifest(2), encoding="utf-8")
+        self.typed = str(self.root)
+
+    def run_main(self, *args: str) -> tuple[int, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "argv", [str(SCRIPT), *args]), contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            try:
+                code = render_guard.main()
+            except SystemExit as exit_:
+                code = exit_.code
+        return code, out.getvalue() + err.getvalue()
+
+    def syntax_errors(self) -> list[tuple[str, ...]]:
+        mark, root = self.MARK, self.typed
+        return [
+            (root, "--summarize-sends", root),                      # a path in front of the option
+            (mark, "--summarize-sends", root),
+            ("--summarize-sends", "--limit", root),                 # --limit given a path
+            ("--summarize-sends", root, "--limit", root),
+            ("--limit", root, "--summarize-sends", root),
+            ("--summarize-sends", root, "--limit=" + root),
+            ("--summarize-sends=" + root, root),                    # a second path
+            ("--summarize-sends", root, "--" + mark),               # an unknown option that holds the path text
+            ("--summarize-sends", root, "--init", mark),
+            ("--summarize-sends", root, "--finalize", "--job", root),
+            ("--summarize-sends", root, "--limit", "abc" + mark),
+            ("--summarize-sends", root, "--limit", "0"),
+            ("--summarize-sends", root, "--limi", mark),            # an abbreviation is not accepted
+            ("--summarize-sends", "--limit", "5", mark),
+            ("--summarize-sends",),                                 # no folder at all
+            ("--summarize-sends", "  "),
+        ]
+
+    def test_no_syntax_error_prints_what_was_typed_in_process(self) -> None:
+        for args in self.syntax_errors():
+            with self.subTest(args=[a.replace(self.typed, "<path>") for a in args]):
+                code, text = self.run_main(*args)
+                self.assertEqual(code, 2)
+                self.assertNotIn(self.MARK, text)
+                self.assertNotIn(self.typed, text)
+                self.assertTrue("--summarize-sends takes only" in text or "--limit must be 1 or more" in text, text)
+
+    def test_no_syntax_error_prints_what_was_typed_in_the_real_command(self) -> None:
+        for args in self.syntax_errors():
+            with self.subTest(args=[a.replace(self.typed, "<path>") for a in args]):
+                result = run(*args)
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn(self.MARK, result.stdout + result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_the_missing_pillow_check_does_not_print_the_typed_value_either(self) -> None:
+        for args in ((self.typed, "--summarize-sends", self.typed), ("--summarize-sends", "--limit", self.typed), ("--summarize-sends", self.typed, self.MARK)):
+            with self.subTest(args=len(args)):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as raised:
+                    render_guard.ensure_pillow([str(SCRIPT), *args], module=MISSING)
+                self.assertEqual(raised.exception.code, 2)
+                self.assertNotIn(self.MARK, err.getvalue())
+                self.assertIn("--summarize-sends takes only", err.getvalue())
+
+    def test_a_plain_value_error_that_holds_the_path_is_named_by_type_only(self) -> None:
+        for error in (ValueError("bad value " + self.typed), ValueError(), RecursionError(self.typed), MemoryError(self.typed),
+                      KeyError(self.typed), UnicodeError(self.typed), OSError(5, "denied", self.typed)):
+            with self.subTest(error=type(error).__name__), mock.patch.object(render_guard, "summarize_sends", side_effect=error):
+                code, text = self.run_main("--summarize-sends", self.typed)
+                self.assertEqual(code, 2)
+                self.assertNotIn(self.MARK, text)
+                self.assertIn(f"failed ({type(error).__name__})", text)
+                self.assertNotIn("Traceback", text)
+
+    def test_only_the_dedicated_class_may_have_its_text_printed(self) -> None:
+        with mock.patch.object(render_guard, "summarize_sends", side_effect=render_guard.SummaryRefusal("fixed sentence for the user")):
+            code, text = self.run_main("--summarize-sends", self.typed)
+        self.assertEqual(code, 2)
+        self.assertIn("fixed sentence for the user", text)
+        self.assertTrue(issubclass(render_guard.SummaryRefusal, ValueError))
+        self.assertIs(type(render_guard.SummaryRefusal("x")).__mro__[1], ValueError)
+
+    def test_every_refusal_of_summarize_sends_itself_uses_the_dedicated_class(self) -> None:
+        import inspect
+        source = inspect.getsource(render_guard.summarize_sends)
+        self.assertNotIn("raise ValueError(", source)
+        self.assertGreaterEqual(source.count("raise SummaryRefusal("), 5)
+        for args in (("--summarize-sends", str(self.base / (self.MARK + "_gone"))), ("--summarize-sends", str(self.root / "a_manifest.json"))):
+            code, text = self.run_main(*args)
+            self.assertEqual(code, 2)
+            self.assertNotIn(self.MARK, text)
+            self.assertIn("needs an existing folder", text)
+
+    def test_other_modes_keep_their_argparse_text(self) -> None:
+        code, text = self.run_main("--init", self.MARK)
+        self.assertEqual(code, 2)
+        self.assertNotIn("takes only: --summarize-sends FOLDER", text)
+        code, text = self.run_main("--list-formats", "--limit", "5")
+        self.assertEqual(code, 2)
+        self.assertIn("--limit is only for --summarize-sends", text)
+
+
 if __name__ == "__main__":
     unittest.main()

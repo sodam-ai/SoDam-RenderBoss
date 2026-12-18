@@ -53,6 +53,29 @@ def closed_set_refused(argv: list[str]) -> str | None:
     return None
 
 
+class SummaryRefusal(ValueError):
+    """A fixed sentence written for the user by --summarize-sends. Only this class may have its text printed;
+    every other exception in that mode is named by its type only, because system or library text can hold a path."""
+
+
+SUMMARY_SYNTAX = ("--summarize-sends takes only: --summarize-sends FOLDER [--limit N] [--no-install] "
+                  "(FOLDER must not be empty, N is a whole number of 1 or more); the values typed are not repeated here")
+
+
+def summary_mode(argv: list[str]) -> bool:
+    """True when the command line asks for --summarize-sends (also in the `--summarize-sends=value` form)."""
+    return any(token == "--summarize-sends" or token.startswith("--summarize-sends=") for token in argv)
+
+
+class SummaryParser(argparse.ArgumentParser):
+    """argparse echoes the values it rejects; in --summarize-sends mode it says only the allowed shape instead."""
+
+    def error(self, message: str):
+        if summary_mode(sys.argv):
+            self.exit(2, f"{self.prog}: error: {SUMMARY_SYNTAX}\n")
+        super().error(message)
+
+
 def folder_argument(value: str) -> Path:
     """The folder given to --summarize-sends: an empty or blank value is refused before it can become `.`."""
     if not value.strip():
@@ -160,22 +183,22 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
     read with a size cap, and anything not read is listed; `complete` is false when the numbers may be partial."""
     limit = SUMMARY_DEFAULT_LIMIT if limit is None else limit
     if limit < 1:
-        raise ValueError("--limit must be 1 or more")
+        raise SummaryRefusal("--limit must be 1 or more")
     if not str(folder).strip():
-        raise ValueError("--summarize-sends needs a folder (the value is empty)")
+        raise SummaryRefusal("--summarize-sends needs a folder (the value is empty)")
     given = Path(folder)
     try:
         if _link_like(os.lstat(given)) or not given.is_dir():
             raise ValueError
     except (OSError, ValueError):
-        raise ValueError("--summarize-sends needs an existing folder (not a link)") from None
+        raise SummaryRefusal("--summarize-sends needs an existing folder (not a link)") from None
     root = os.path.realpath(given)  # links above the folder are resolved once; everything below must stay inside
     try:
         root_status = os.stat(root)
     except (OSError, ValueError):  # the system message would repeat the path that was typed
-        raise ValueError("--summarize-sends cannot read the identity of the folder; check that it exists and can be opened, then try again") from None
+        raise SummaryRefusal("--summarize-sends cannot read the identity of the folder; check that it exists and can be opened, then try again") from None
     if not root_status.st_ino:
-        raise ValueError("--summarize-sends cannot tell this folder apart from others on this file system")
+        raise SummaryRefusal("--summarize-sends cannot tell this folder apart from others on this file system")
     unreadable: list[dict] = []
     walk_problems = 0
 
@@ -262,7 +285,10 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
         return
     refused = closed_set_refused(argv)
     if refused is not None:
-        print(f"error: argument {refused}: not allowed here (--init takes only --no-install)", file=sys.stderr)
+        if summary_mode(argv):
+            print(f"error: {SUMMARY_SYNTAX}", file=sys.stderr)
+        else:
+            print(f"error: argument {refused}: not allowed here (--init takes only --no-install)", file=sys.stderr)
         raise SystemExit(2)
     if "--init" not in argv or "--no-install" in argv or any(token in CLOSED_SET_HELP for token in argv):
         raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
@@ -646,8 +672,20 @@ def finalize(args: argparse.Namespace) -> dict:
     return {"manifest_file": str(manifest_path.resolve()), **manifest}
 
 
+def run_summary(parser: argparse.ArgumentParser, args: argparse.Namespace) -> dict:
+    """Run --summarize-sends. Exit 2 with a fixed sentence (SummaryRefusal) or with the error type only; nothing
+    the user typed, and no system text, is ever printed on this path."""
+    try:
+        return summarize_sends(args.summarize_sends, args.limit)
+    except SummaryRefusal as exc:
+        parser.exit(2, f"{parser.prog}: error: {exc}\n")
+    except Exception as exc:  # noqa: BLE001 - every other failure is named by type only
+        parser.exit(2, f"{parser.prog}: error: --summarize-sends failed ({type(exc).__name__}); "
+                       "check that the folder exists and can be read, then try again\n")
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser = SummaryParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_mutually_exclusive_group(required=True)
     for name in ("init", "list-formats", "preview-only", "prepare", "finalize"):
         actions.add_argument(f"--{name}", action="store_true")
@@ -686,13 +724,15 @@ def main() -> int:
     parser.add_argument("--no-install", action="store_true")
     refused = closed_set_refused(sys.argv)
     if refused is not None:
+        if summary_mode(sys.argv):
+            parser.error("")  # SummaryParser: the allowed shape only, never the rejected value
         parser.error(f"argument {refused}: not allowed here (--init takes only --no-install; --summarize-sends takes only --limit and --no-install)")
     args = parser.parse_args()
     if args.limit is not None and args.summarize_sends is None:
         parser.error("--limit is only for --summarize-sends")
     try:
         if args.summarize_sends is not None:
-            result = summarize_sends(args.summarize_sends, args.limit)
+            result = run_summary(parser, args)
         elif args.init:
             skill_present = (Path(__file__).resolve().parents[1] /
                              "skills/architectural-render-guard/SKILL.md").is_file()
@@ -753,9 +793,6 @@ def main() -> int:
             result = finalize(args)
     except (ValueError, OSError, TypeError, json.JSONDecodeError,
             Image.DecompressionBombError) as exc:
-        if args.summarize_sends is not None and type(exc) is not ValueError:
-            # system messages carry the typed path; say only what failed and what to do next
-            parser.error(f"--summarize-sends failed ({type(exc).__name__}); check that the folder exists and can be read, then try again")
         parser.error(str(exc))
     builtin_guard.emit_json(result)
     return 0 if (not result.get("errors") and result.get("aspect_ratio_pass", True) and
