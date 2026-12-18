@@ -398,10 +398,13 @@ requested composition 허용"도 호환을 위해 그대로입니다.</li>
 <code>planned</code>, 실제는 항상
 <code>unknown</code>)·<code>source_comparison</code> 을 남깁니다.</li>
 <li>복원(<code>agy_ratio.py unpad</code>)을 거친 파일은 크기가 원본과
-같아 보이므로, 복원 출력의 <code>generated</code>(예:
-<code>1344x756</code>)를 <code>--generated-size 1344x756</code> 으로
-함께 주세요. 안 주면 생성 크기는 <code>unknown</code> 으로 적히고
-비교본은 만들지 않습니다.</li>
+같아 보이므로, 복원에 넣은 생성기 그림(<code>…_agy_raw.png</code>)을
+<code>--generated-image</code> 로 함께 주세요. 그 크기를 생성 크기로
+기록하고 비교본도 그 그림으로 만듭니다. 안 주면 생성 크기는
+<code>unknown</code> 으로 적히고 비교본은 만들지
+않으며(<code>compare_note</code>), <code>--generated-size</code> 만 주면
+크기만 기록하고 비교본은 "generated image not provided" 로
+생략합니다.</li>
 <li>생성기가 낸 크기가 원본과 다르면(예: 1600x900 입력이 1344x756 으로
 나옴) 복원 전 결과를 원본 크기에 <strong>비율을 유지해 맞춘</strong>
 비교본 <code>&lt;이름&gt;_compare.png</code> 를 함께 만듭니다. 늘리지

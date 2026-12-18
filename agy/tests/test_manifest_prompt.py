@@ -269,7 +269,7 @@ class ManifestPromptTests(unittest.TestCase):
             self.assertEqual((info["generated_size"], info["generated_size_basis"]), ([1600, 900], "output_file"))
         else:
             self.assertEqual((info["generated_size"], info["size_differs"], info["generated_size_basis"]), ("unknown", "unknown", "unknown"))
-            self.assertIn("--generated-size", info["compare_note"])
+            self.assertIn("--generated-image", info["compare_note"])
         self.assertEqual(list((self.root / "out").glob("*_compare.png")), [])
 
     def test_reported_generated_size_beats_a_restored_output_file(self) -> None:
@@ -280,9 +280,34 @@ class ManifestPromptTests(unittest.TestCase):
         info = manifest["source_comparison"]
         self.assertEqual((info["generated_size"], info["generated_size_basis"], info["final_size"]), ([1344, 756], "reported", [1600, 900]))
         self.assertIs(info["size_differs"], True)
-        self.assertIsNone(info["compare_file"], "a compare file needs the generator's own result")
-        self.assertIn("not the generator's own result", info["compare_note"])
+        # an honest omission, not a success: nothing is made and the reason is written down
+        self.assertIsNone(info["compare_file"], "a compare file needs the generator's own picture")
+        self.assertEqual(info["compare_note"].split(";")[0], "compare file not made: generated image not provided")
         self.assertEqual(list((self.root / "out").glob("*_compare.png")), [])
+
+    def test_generated_image_gives_the_size_and_the_compare_file_from_the_unrestored_picture(self) -> None:
+        Image.new("RGB", (1344, 756), (10, 20, 200)).save(self.root / "raw.png")
+        self.assertEqual(self.prepare(["source.png"]).returncode, 0)
+        done, manifest = self.finalize("same.png", "--generated-image", str(self.root / "raw.png"))  # same.png = restored copy
+        self.assertEqual(done.returncode, 0, done.stderr)
+        info = manifest["source_comparison"]
+        self.assertEqual((info["generated_size"], info["generated_size_basis"], info["final_size"]), ([1344, 756], "generated_image", [1600, 900]))
+        self.assertIs(info["size_differs"], True)
+        self.assertEqual(info["generated_image"], str((self.root / "raw.png").resolve()))
+        self.assertNotIn("compare_note", info)
+        with Image.open(info["compare_file"]) as file:
+            self.assertEqual(file.size, (1600, 900))
+            self.assertEqual(file.convert("RGB").getpixel((800, 450)), (10, 20, 200), "drawn from the raw picture, not the restored one")
+        self.assertEqual(Image.open(manifest["outputs"]["gpt"]).size, (1600, 900), "the restored file is only the final save")
+
+    def test_generated_image_must_exist_and_agree_with_a_given_size(self) -> None:
+        Image.new("RGB", (1344, 756), "navy").save(self.root / "raw.png")
+        self.assertEqual(self.prepare(["source.png"]).returncode, 0)
+        done, _ = self.finalize("same.png", "--generated-image", str(self.root / "missing.png"))
+        self.assertEqual(done.returncode, 2)
+        done, _ = self.finalize("same.png", "--generated-image", str(self.root / "raw.png"), *self.reported(1000, 500))
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("does not match", done.stderr)
 
     def test_a_claimed_file_is_written_through_the_same_open_file_and_a_swap_is_refused(self) -> None:
         sys.path.insert(0, str(SCRIPT.parent))
@@ -294,17 +319,15 @@ class ManifestPromptTests(unittest.TestCase):
             sys.path.remove(str(SCRIPT.parent))
         target = self.root / "claimed.bin"
         with module.claimed_outputs([target]) as claims:
-            with module.track_write(target, claims) as handle:
-                handle.write(b"data")
-                self.assertTrue(os.path.samestat(os.fstat(handle.fileno()), target.stat()))
+            module.write_claimed(target, claims, b"data")
             self.assertEqual(target.read_bytes(), b"data")
+            self.assertTrue(os.path.samestat(claims[target], target.stat()), "the claim now holds the real file's identity")
         swapped = self.root / "swapped.bin"
         other = self.root / "other.bin"
         other.write_bytes(b"theirs")
         with self.assertRaises(OSError), module.claimed_outputs([swapped]) as claims:
             other.replace(swapped)
-            with module.track_write(swapped, claims) as handle:
-                handle.write(b"mine")
+            module.write_claimed(swapped, claims, b"mine")
         self.assertEqual(swapped.read_bytes(), b"theirs", "data must never reach a file that replaced the claimed one")
 
     def test_without_landmarks_nothing_is_added(self) -> None:

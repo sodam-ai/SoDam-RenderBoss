@@ -409,11 +409,14 @@ the prepared file, not proof of what was received),
 <code>unknown</code>) and <code>source_comparison</code> into
 <code>*_manifest.json</code>.</li>
 <li>A file that went through the restore step
-(<code>agy_ratio.py unpad</code>) looks like the original size, so pass
-the <code>generated</code> value that step prints (for example
-<code>1344x756</code>) as <code>--generated-size 1344x756</code>.
-Without it the generated size is recorded as <code>unknown</code> and no
-comparison file is written.</li>
+(<code>agy_ratio.py unpad</code>) looks like the original size, so also
+pass the generator's picture that went into the restore
+(<code>…_agy_raw.png</code>) as <code>--generated-image</code>. Its size
+is recorded as the generated size and the comparison file is drawn from
+it. Without it the generated size is <code>unknown</code> and no
+comparison file is written (<code>compare_note</code>);
+<code>--generated-size</code> alone records the size only and the
+comparison file is omitted as "generated image not provided".</li>
 <li>When the size the generator produced differs from the original (for
 example a 1600x900 input comes back as 1344x756) it also writes a
 comparison file <code>&lt;name&gt;_compare.png</code>, made from the
