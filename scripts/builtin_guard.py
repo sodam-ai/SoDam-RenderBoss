@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -285,7 +286,8 @@ def reference_lines(args: argparse.Namespace) -> list[str]:
     ]
 
 
-def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None = None) -> str:
+def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None = None,
+                landmarks: list[dict] | None = None) -> str:
     if args.image:
         if not args.locked_subject or not (args.style or args.prompt):
             raise ValueError("Editing requires --locked-subject and --style or --prompt")
@@ -297,6 +299,7 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
             "Preserve the building massing, footprint, floor count, roofline, camera view, facade proportions, door and window count, size, and position.",
             "Preserve stairs, ramps, platforms, railings, columns, canopy, balconies, terraces, entrances, and signage unless explicitly requested otherwise.",
             "Change only requested materials, lighting, landscape, pavement, sky, or the named edit area.",
+            *standard_lines(args, landmarks),
         ]
         if args.mask:
             parts.append("An RGBA mask reference is supplied. Its transparent pixels are editable and its opaque pixels are protected. The local finalizer restores protected source pixels; inspect the edit boundary for seams.")
@@ -338,6 +341,82 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
     if getattr(args, "size", None) and args.size.lower() != "auto":
         parts.append(f"Requested exact pixel size: {args.size}; this must be verified after generation.")
     return "\n".join(parts) + "\n"
+
+
+ENGINE_PLACEHOLDER = "generator not yet recorded"
+MAX_ENGINE_TEXT = 100
+MAX_LANDMARKS = 40
+LANDMARK_LINE = re.compile(
+    r"(?P<name>[\w .()/-]{1,60})\s*[:=]\s*x\s*=?\s*(?P<x>\d{1,3}(?:\.\d+)?)\s*%\s*[, ]\s*y\s*=?\s*(?P<y>\d{1,3}(?:\.\d+)?)\s*%"
+)
+
+
+def resolve_engine(job: dict, override: str | None, fallback: str = "unknown") -> str:
+    """Name of the tool that really drew the picture: --engine first, then the job file, else `fallback`.
+
+    The placeholder written by --prepare ("generator not yet recorded") is never passed on as a name.
+    """
+    if override is not None:
+        text = _text(override)
+        if not text or len(text) > MAX_ENGINE_TEXT:
+            raise ValueError(f"--engine must be 1..{MAX_ENGINE_TEXT} characters")
+        return text
+    engine = job.get("engine")
+    if isinstance(engine, str) and engine.strip() and ENGINE_PLACEHOLDER not in engine:
+        return engine
+    return fallback
+
+
+def prompt_record(prompt_file: str) -> dict:
+    """The instruction used for this job: its file and a SHA-256 of that file's bytes (null when it cannot be read)."""
+    path = Path(prompt_file)
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return {"file": prompt_file, "sha256": None, "bytes": None}
+    return {"file": prompt_file, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+
+
+def count_external_sends(job: dict) -> int:
+    """Images handed to the generator for this job: the original, each reference, and the mask when there is one."""
+    return len(job["images"]) + (1 if job.get("mask_reference") else 0)
+
+
+def parse_landmarks(path: Path) -> list[dict]:
+    """Read `name: x=12.5%, y=40%` lines (percent of the frame of image 1). Anything else is refused."""
+    items: list[dict] = []
+    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        match = LANDMARK_LINE.fullmatch(line)
+        if not match:
+            raise ValueError(f"Landmarks line {number} must look like `name: x=12.5%, y=40%`")
+        x, y = float(match["x"]), float(match["y"])
+        if not (0 <= x <= 100 and 0 <= y <= 100):
+            raise ValueError(f"Landmarks line {number}: percentages must be 0..100")
+        items.append({"name": _text(match["name"]), "x_pct": x, "y_pct": y})
+    if not items:
+        raise ValueError("Landmarks file has no landmark lines")
+    if len(items) > MAX_LANDMARKS:
+        raise ValueError(f"Landmarks file has more than {MAX_LANDMARKS} landmarks")
+    return items
+
+
+def standard_lines(args: argparse.Namespace, landmarks: list[dict] | None) -> list[str]:
+    """Fixed realism wording for edits: neutral light, nothing added, form and camera kept."""
+    roles = " ".join(getattr(args, "ref_role", None) or [])
+    reference_sets_light = len(args.image) > 1 and (not roles or "lighting" in roles or "mood" in roles)
+    lines = [
+        "Keep the light direction of image 1; follow the lighting or mood of a reference only as stated above." if reference_sets_light
+        else "Lighting: neutral light with a neutral color temperature; keep the light direction of image 1. No dramatic, colored or added light sources unless requested above.",
+        "Do not add a background, skyline, distant buildings, water or waterfront, forest or tree reflections, or any reflection that image 1 does not already show, unless requested above.",
+        "Keep fixed: building form, proportions, floor count, windows and camera view of image 1. Do not change the buildings or windows.",
+    ]
+    if landmarks:
+        lines.append("Landmark positions in image 1 (percent of frame width x and height y); keep each where it is: " +
+                     "; ".join(f"{item['name']} x={item['x_pct']:g}% y={item['y_pct']:g}%" for item in landmarks) + ".")
+    return lines
 
 
 def same_output(created: os.stat_result | None, current: os.stat_result) -> bool:
@@ -425,17 +504,23 @@ def prepare(args: argparse.Namespace) -> dict:
     references = build_references(args)
     for warning in reference_warnings(references):
         print(warning, file=sys.stderr)
-    prompt = make_prompt(args, ratio, source_size_in_job)
+    landmarks = None
+    if getattr(args, "landmarks", None):
+        if not args.image:
+            raise ValueError("--landmarks requires --image")
+        landmarks = parse_landmarks(args.landmarks)
+    prompt = make_prompt(args, ratio, source_size_in_job, landmarks)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     job_path = args.out_dir / f"{args.prefix}_job.json"
     prompt_path = args.out_dir / f"{args.prefix}_prompt.txt"
     job = {
         "mode": "edit" if args.image else "generation",
-        "engine": "SoDam RenderBoss image job (generator not yet recorded)",
+        "engine": resolve_engine({}, getattr(args, "engine", None), "SoDam RenderBoss image job (generator not yet recorded)"),
         "api_key_required": False,
         "images": [str(path.resolve()) for path in args.image],
         "mask_reference": str(args.mask.resolve()) if args.mask else None,
         **({"references": references} if references else {}),
+        **({"landmarks": landmarks} if landmarks else {}),
         "target_aspect_ratio": ratio,
         "requested_resolution": args.resolution,
         "requested_size": list(size) if size else None,

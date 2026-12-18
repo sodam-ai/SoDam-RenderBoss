@@ -48,7 +48,7 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
 
 
 ensure_pillow()
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 try:
     from . import builtin_guard
@@ -176,6 +176,35 @@ def prepare(args: argparse.Namespace) -> dict:
     return {"job_file": str(job_path), **job}
 
 
+SIZE_METHOD = "output fitted inside the original size; aspect ratio kept, never stretched"
+
+
+def comparison_image(generated: Image.Image, original: tuple[int, int]) -> Image.Image:
+    """The output scaled to fit inside the original's size on gray, marked so nobody takes it for the real result."""
+    width, height = original
+    scale = min(width / generated.width, height / generated.height)
+    fitted = generated.resize((max(1, round(generated.width * scale)), max(1, round(generated.height * scale))),
+                              Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", original, (128, 128, 128, 255))
+    left, top = (width - fitted.width) // 2, (height - fitted.height) // 2
+    canvas.alpha_composite(fitted.convert("RGBA"), (left, top))
+    draw = ImageDraw.Draw(canvas)
+    if fitted.size != original:
+        draw.rectangle((left, top, left + fitted.width - 1, top + fitted.height - 1), outline=(255, 0, 0, 255), width=3)
+    draw.text((8, 8), f"COMPARE ONLY, FITTED NOT STRETCHED: output {generated.width}x{generated.height} in original {width}x{height}",
+              fill=(255, 255, 0, 255))
+    return canvas.convert("RGB")
+
+
+def source_comparison(job: dict, output_size: tuple[int, int]) -> dict | None:
+    if not job["images"]:
+        return None
+    original = builtin_guard.dimensions(Path(job["images"][0]))
+    return {"original_size": list(original), "output_size": list(output_size),
+            "aspect_ratio_difference_pct": round((output_size[0] / output_size[1]) / (original[0] / original[1]) * 100 - 100, 2),
+            "size_differs": output_size != original, "compare_file": None, "method": SIZE_METHOD}
+
+
 def finalize(args: argparse.Namespace) -> dict:
     job = builtin_guard.parse_job(args.job.read_text(encoding="utf-8"))
     if not isinstance(job, dict):
@@ -225,6 +254,7 @@ def finalize(args: argparse.Namespace) -> dict:
         raise ValueError(
             "Output or manifest already exists; run --prepare with a new --attempt and pass the new --job"
         )
+    compare_target = destination.with_name(destination.stem.removesuffix("_gpt") + "_compare.png")
     preview_target = (destination.parent / "_previews" /
                       f"{destination.stem}_preview.jpg")
     if not args.no_preview and preview_target.exists():
@@ -250,11 +280,18 @@ def finalize(args: argparse.Namespace) -> dict:
         generated = generated.resize(primary.size, Image.Resampling.LANCZOS)
         generated = Image.composite(generated, primary, ImageOps.invert(alpha))
         mask_applied = True
+    comparison = source_comparison(job, generated.size)
+    need_compare = bool(comparison and comparison["size_differs"])
     if not args.no_preview:
         preview_target.parent.mkdir(parents=True, exist_ok=True)
-    with claimed_outputs([destination, manifest_path] + ([] if args.no_preview else [preview_target])) as claims:
+    with claimed_outputs([destination, manifest_path] + ([compare_target] if need_compare else []) +
+                         ([] if args.no_preview else [preview_target])) as claims:
         with track_write(destination, claims):
             generated.save(destination, "PNG")
+        if need_compare:
+            with track_write(compare_target, claims):
+                comparison_image(generated, tuple(comparison["original_size"])).save(compare_target, "PNG")
+            comparison["compare_file"] = str(compare_target.resolve())
         width, height = generated.size
         ratio = job["target_aspect_ratio"]
         ratio_pass = abs(math.log((width / height) / builtin_guard.expected_ratio(job))) <= 0.03
@@ -275,7 +312,7 @@ def finalize(args: argparse.Namespace) -> dict:
             "mask": job["mask_reference"],
             **({"references": job["references"]} if job.get("references") else {}),
             "attempt": job.get("attempt", 1),
-            "engine": job.get("engine", "unknown"),
+            "engine": builtin_guard.resolve_engine(job, getattr(args, "engine", None)),
             "api_key_required": False,
             "output_geometry": {"aspect_ratio": ratio,
                                 "resolution_requested": job["requested_resolution"],
@@ -289,6 +326,9 @@ def finalize(args: argparse.Namespace) -> dict:
             "requested_size_pass": size_pass,
             "mask_applied_locally": mask_applied,
             "prompt_file": job["prompt_file"],
+            "prompt": builtin_guard.prompt_record(job["prompt_file"]),
+            "external_sends": builtin_guard.count_external_sends(job),
+            **({"source_comparison": comparison} if comparison else {}),
             "outputs": {"gpt": str(destination.resolve())},
             "previews": {"gpt": str(result_preview)} if result_preview else {},
             "errors": (["Output aspect ratio differs from target"] if not ratio_pass else []) +
@@ -332,6 +372,8 @@ def main() -> int:
     parser.add_argument("--no-preview", action="store_true")
     parser.add_argument("--job", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--engine", default=None, help="Name of the tool that drew the picture, recorded in the job (--prepare) or manifest (--finalize); unknown when not given")
+    parser.add_argument("--landmarks", type=Path, help="Optional text file, one landmark per line: name: x=12.5%%, y=40%% (percent of image 1); kept fixed in the edit instruction")
     parser.add_argument("--no-install", action="store_true")
     args = parser.parse_args()
     try:

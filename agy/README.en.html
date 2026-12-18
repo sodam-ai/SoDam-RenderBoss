@@ -243,8 +243,8 @@
 href="README.en.html">English HTML</a> · <a href="../README.en.md">Other
 Editions (Claude Code · Codex)</a></p>
 <blockquote>
-<p>Status: Current Release <strong>v0.3.0</strong> (Antigravity
-<strong>0.2.0</strong>, 2026-12-17).</p>
+<p>Status: Current Release <strong>v0.4.0</strong> (Antigravity
+<strong>0.3.0</strong>, 2026-12-18).</p>
 </blockquote>
 <table>
 <thead>
@@ -256,12 +256,12 @@ Editions (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>Current Release</td>
-<td><code>v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)</code>
-(2026-12-17)</td>
+<td><code>v0.4.0 — 매니페스트 엔진·지시문 기록, AGY 크기 비교본, 실사화 표준 지시문 (Claude 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0)</code>
+(2026-12-18)</td>
 </tr>
 <tr>
 <td>AGY manifest version</td>
-<td><code>0.2.0</code>
+<td><code>0.3.0</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -397,6 +397,28 @@ instruction, same job file). The old instruction text that allows
 "facade details, requested composition" is also unchanged for
 compatibility.</li>
 </ul>
+<h2 id="size-record-and-comparison-file">Size record and comparison
+file</h2>
+<ul>
+<li><code>--finalize</code> writes <code>engine</code> (pass it like
+<code>--engine "Antigravity"</code>; <code>unknown</code> when not
+given), <code>prompt</code> (instruction file path and SHA-256),
+<code>external_sends</code> (images handed to the generator) and
+<code>source_comparison</code> into <code>*_manifest.json</code>.</li>
+<li>When the result size differs from the original (for example a
+1600x900 input comes back as 1344x756) it also writes a comparison file
+<code>&lt;name&gt;_compare.png</code> <strong>fitted to the original
+size with the aspect ratio kept</strong>. It is never stretched; unused
+areas are gray and the picture gets a red border and a "COMPARE ONLY"
+label. The original is never overwritten, and nothing is written when
+the sizes match.</li>
+<li>Edit instructions carry standard realism wording by default (neutral
+light that keeps the light direction of the original, no added
+background, skyline, waterfront or reflections, building form,
+proportions and camera fixed). The optional
+<code>--landmarks file</code> (one <code>name: x=12.5%, y=40%</code> per
+line) pins landmark positions.</li>
+</ul>
 <h2 id="updating">Updating</h2>
 <ol type="1">
 <li><p>Fetch the latest version of
@@ -418,7 +440,7 @@ earlier release's <code>install.py</code>, so run the installer of the
 release you want against the same project folder. <strong>Past test
 (2026-12-17, before this 0.2.0):</strong> in a temporary project folder,
 0.1.7 was installed, then rolled back with the installer of v0.2.7
-(0.1.6), then uninstalled. Going from the current 0.2.0 back to 0.1.7
+(0.1.6), then uninstalled. Going from the current 0.3.0 back to 0.1.7
 (v0.2.8) has <strong>not been tested yet (unverified)</strong>.</p>
 <ol type="1">
 <li><p><strong>Back up the current install (recommended).</strong> Copy
@@ -436,7 +458,7 @@ target … (version 0.1.6)" and the list of files to be copied. The
 version in parentheses is that of the installer of the release you are
 going back to (0.1.6 in this example), not the installed version. In the
 example this step previews the replacement of 0.1.7 with 0.1.6;
-replacing 0.2.0 with 0.1.7 works the same way but was not run.</p>
+replacing 0.3.0 with 0.1.7 works the same way but was not run.</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;your-project-folder&gt;&quot;</span> <span class="at">--dry-run</span></span></code></pre></div></li>
 <li><p>Run the same command without <code>--dry-run</code>. "Update
@@ -451,10 +473,10 @@ lists them. Check that list first and rely on the backup from step 1. To
 go back up to the latest version, run the latest release's installer the
 same way.</p>
 <p><strong>Not verified:</strong> version pairs other than 0.1.7 ↔︎ 0.1.6
-(including 0.2.0 → 0.1.7), behavior in a real Antigravity conversation
-after going back, and whether Antigravity asks again to trust the
-folder. This guide describes no hook reapproval step like the Codex
-edition has.</p>
+(including 0.3.0 and 0.2.0 → 0.1.7), behavior in a real Antigravity
+conversation after going back, and whether Antigravity asks again to
+trust the folder. This guide describes no hook reapproval step like the
+Codex edition has.</p>
 <h2 id="uninstalling">Uninstalling</h2>
 <div class="sourceCode" id="cb7"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;your-project-folder&gt;&quot;</span> <span class="at">--uninstall</span></span></code></pre></div>
