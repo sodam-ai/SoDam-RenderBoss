@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.4.0** (Claude 0.4.0 · Codex `0.4.0+codex.20261218121658` · Antigravity 0.3.0, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.4.1** (Claude 0.4.1 · Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.1, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,7 +83,7 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.4.0 — 매니페스트 엔진·지시문 기록, AGY 크기 비교본, 실사화 표준 지시문 (Claude 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0)` (2026-12-18, Codex `0.4.0+codex.20261218121658`) |
+| Version | Current Release `v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)` (2026-12-18, Codex `0.4.1+codex.20261218140226`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | Automated tests | Repository root 212 · `codex/` 118 · `agy/` 68. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
@@ -583,7 +583,7 @@ The other two editions have their own tests. The commands below are the same one
 | Item | Details |
 |---|---|
 | Unit tests | Repository root 212 · `codex/` 118 · `agy/` 68. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above (240 · 145 · 94) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Two kinds of test counts | The counts above (241 · 146 · 96) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -608,7 +608,17 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.4.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.4.1.
+
+<details>
+<summary><strong>Claude Code 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1</strong> (2026-12-18, Release v0.4.1) Honest size record and a documentation fix</summary>
+
+- The Antigravity guide (SKILL) now names step 2, not step 5, as the step that adds padding (the sentence telling you not to use `--landmarks` on an original that gets padding). A test checks that every "step N" reference in the guide matches a real step number.
+- When the generated size given with `--generated-size` equals the original size (which can happen by chance even after padding and restoring), no comparison file is made and `source_comparison.compare_note` says the value is only as reported and was not checked against the generator's file; pass `--generated-image` to check it. With `--generated-image` the note is not added.
+- Closed an unclosed file handle in the test code (ResourceWarning).
+- The Codex plugin scripts changed, so approve the hint hook once more after updating.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0</strong> (2026-12-18, Release v0.4.0) Richer manifest and standard realism instruction</summary>

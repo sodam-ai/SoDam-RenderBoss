@@ -51,15 +51,17 @@ SAME = (
 # generated_size apart from final_size, normalised roles, claimed files written through the open file); edition labels and defaults still differ, so only the pins moved.
 # 2026-12-18: R-047 rework 2: same reviewed change in all three (claimed files written in one go with the file identity kept before the write,
 # --generated-image for the compare file); edition labels and defaults still differ, so only the render_guard.py pins moved.
+# 2026-12-18: R-048: same reviewed change in all three (compare_note when a reported --generated-size merely equals the original size);
+# edition labels and defaults still differ, so only the render_guard.py pins moved.
 PINNED = {
-    "scripts/render_guard.py": "87d6cee177268cecba7e9f1ce9db023eba1edb706f44d2e7ce6758dbdd3a3c67",
-    "codex/scripts/render_guard.py": "c7c65577a32e4b06a4847f57e5231b29623bd84f90ca5071b2417bcd39369da6",
+    "scripts/render_guard.py": "e4e9d2c57f0508b29e568bae126c9eb7eed3df10d216c59d2fc42471c2a2f23e",
+    "codex/scripts/render_guard.py": "348d1aa6f9efeea3d9615669068d3eaf70acc46646c72bbc5d7bdac9ebdcf980",
     "scripts/builtin_guard.py": "c8126cbb6f6cb52d48cded8dc8bed0e7ee1a4571aa90527acf25c6c840edbdb5",
     "codex/scripts/builtin_guard.py": "1d5bdddf3f38d162b4d6e12a077ae09406ef9e386c369b83de9e4976b0d4b50e",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "6614ff5b6a828baac4fd6f3e20111e1159f85fa73fca6ffaa67df68bde4e63ed",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "8b936d6328e8d6ae71ba22499509d565c8eb2d745582002ed353e778b5ffff95",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "d7f1461c20c8adfaa2656cdc136af764e1b3ec627866414a69be85caf99a5f7a",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

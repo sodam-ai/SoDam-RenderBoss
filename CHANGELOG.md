@@ -4,9 +4,18 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.4.1 (2026-12-18, Release v0.4.1)
+
+Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.1 · 현재 Release: `v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)` (2026-12-18)
+
+- Antigravity 안내(SKILL)에서 패딩이 붙는 단계 번호를 5에서 2로 바로잡았습니다. 시험이 안내문의 "N단계" 참조가 실제 단계 번호와 맞는지 확인합니다.
+- `--generated-size` 로 알려 준 생성 크기가 원본 크기와 같으면(패딩·복원을 거쳤어도 우연히 같을 수 있음) 비교본을 만들지 않고 `source_comparison.compare_note` 에 "알려 준 값일 뿐 확인하지 않았다, 확인하려면 `--generated-image`" 를 남깁니다. `--generated-image` 를 주면 이 메모는 붙지 않습니다.
+- 시험 코드에서 닫지 않은 파일 핸들(ResourceWarning)을 정리했습니다.
+- Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.
+
 ## Claude Code 0.4.0 (2026-12-18, Release v0.4.0)
 
-Codex `0.4.0+codex.20261218121658` · Antigravity 0.3.0 · 현재 Release: `v0.4.0 — 매니페스트 엔진·지시문 기록, AGY 크기 비교본, 실사화 표준 지시문 (Claude 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0)` (2026-12-18)
+Codex `0.4.0+codex.20261218121658` · Antigravity 0.3.0 · Release: `v0.4.0 — 매니페스트 엔진·지시문 기록, AGY 크기 비교본, 실사화 표준 지시문 (Claude 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0)` (2026-12-18)
 
 - 작업 기록(`*_manifest.json`)에 키 3개를 더했습니다(기존 키는 그대로). `engine` 은 실제로 그림을 그린 도구 이름이며 `--engine "도구 이름"` 으로 주고(`--prepare` 때 줘도 작업 파일을 거쳐 이어집니다), 모르면 `unknown` 입니다. 예전처럼 "generator not yet recorded" 문구가 남지 않습니다(Codex판 기본값은 `Codex built-in image_gen`). `prompt` 는 지시문 파일의 경로와 SHA-256입니다. 준비해 둔 파일의 해시일 뿐 생성 도구가 실제로 받은 내용의 증거는 아니며(`basis` 에 적음), 작업 폴더 안의 64KB 이하 일반 파일만 읽고 그 밖이면 해시 없이 `note` 만 남깁니다. `external_sends` 는 사실이 아니라 **준비 때의 계획**입니다: `{basis, planned, actual}` 로 적고, `planned` 는 `--prepare` 때 센 값(원본 1 + 참조 + 마스크가 있으면 1. ComfyUI 연결기가 그린 작업은 서버가 이 PC(loopback)일 때만 0이고, `--allow-remote` 서버는 그 호출에서 올린 이미지 수, 모르면 `unknown`)이며 작업 파일에 값이 없으면 `unknown`, `actual` 은 이 도구가 실제 전송을 볼 수 없으므로 항상 `unknown` 입니다.
 - 세 판의 `--finalize` 가 `source_comparison`(원본 크기·생성기가 낸 크기 `generated_size`·최종 저장 크기 `final_size`·비율 차이 %·비교본 경로)을 기록합니다. 결과 크기가 원본과 다르면 `<이름>_compare.png` 비교본을 자동으로 만듭니다. 결과를 원본 크기 안에 **비율을 유지해 맞추고**(늘리지 않음) 남는 곳은 회색, 그림 둘레는 빨간 테두리, 위쪽에 "COMPARE ONLY" 글자를 넣어 진짜 결과로 오해하지 않게 했습니다. 원본은 덮어쓰지 않고, 크기가 같으면 비교본을 만들지 않습니다. 마스크 합성이나 크기 복원을 마친 뒤의 크기가 아니라 **생성기가 실제로 낸 크기**로 비교하고 비교본도 복원 전 결과로 만들며, 그 크기를 알 수 없으면(Antigravity판은 복원한 파일을 넘기므로) `unknown` 으로 적고 거짓으로 "같음"이라 하지 않습니다. `--generated-image 복원 전 PNG`(생성기가 낸 그림 그대로)를 주면 그 파일의 크기를 쓰고 비교본도 그 그림으로 만듭니다(복원본은 최종 저장에만 씁니다). 크기만 알 때의 `--generated-size 가로x세로` 는 기록만 하고 비교본은 만들지 않으며 `compare_note` 에 "generated image not provided"를 남깁니다. 새 의존 없이 이미 쓰는 Pillow로 만듭니다. Antigravity판 안내에는 마무리 때 `--engine` 을 주는 것과 이 기록을 적었습니다.
