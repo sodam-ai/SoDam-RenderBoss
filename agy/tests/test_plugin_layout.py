@@ -16,7 +16,7 @@ class PluginLayoutTests(unittest.TestCase):
     def test_plugin_json_name_and_version(self) -> None:
         data = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(data["name"], "sodam-renderboss")
-        self.assertEqual(data["version"], "0.3.0")
+        self.assertEqual(data["version"], "0.3.1")
         self.assertEqual(data["license"], "Apache-2.0")
         self.assertEqual(data["logo"], "assets/logo.svg")
 
@@ -42,6 +42,16 @@ class PluginLayoutTests(unittest.TestCase):
             }
         }
         self.assertEqual(data, expected)
+
+    def test_skill_points_to_the_real_step_numbers(self) -> None:
+        text = (PLUGIN_ROOT / "skills" / "renderboss" / "SKILL.md").read_text(encoding="utf-8")
+        steps = {m.group(2).strip(): m.group(1) for m in re.finditer(r"^(\d+)\. \*\*(.+?)\*\*", text, flags=re.MULTILINE)}
+        pad, restore = steps["비율 맞추기"], steps["원래 크기로 복원 (편집일 때)"]
+        self.assertEqual((pad, restore), ("2", "5"))
+        self.assertIn(f"{pad}단계에서 패딩이 붙는 원본", text)
+        self.assertIn(f"{restore}단계 복원을 거쳤다면", text)
+        for number in re.findall(r"(\d+)단계", text):
+            self.assertIn(number, steps.values(), f"SKILL.md mentions a step {number} that does not exist")
 
     def test_skill_frontmatter_name_is_renderboss(self) -> None:
         text = (PLUGIN_ROOT / "skills" / "renderboss" / "SKILL.md").read_text(encoding="utf-8")
@@ -86,13 +96,13 @@ class PluginLayoutTests(unittest.TestCase):
 
     def test_agy_readme_html_files_exist_and_show_current_release(self) -> None:
         manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
-        title = "v0.4.0 — 매니페스트 엔진·지시문 기록, AGY 크기 비교본, 실사화 표준 지시문 (Claude 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0)"
+        title = "v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)"
         for name in ("README.md", "README.en.md", "README.html", "README.en.html"):
             path = AGY_ROOT / name
             with self.subTest(file=name):
                 self.assertTrue(path.is_file(), f"AGY 문서가 없습니다: {name}")
                 text = path.read_text(encoding="utf-8")
-                self.assertEqual(manifest["version"], "0.3.0")
+                self.assertEqual(manifest["version"], "0.3.1")
                 self.assertIn(manifest["version"], text)
                 self.assertIn(title, text)
                 # 규칙 16: 병합 뒤 발행하는 Release 는 "현재 Release" 로 적고, 예정·후보 표기는 남기지 않습니다.

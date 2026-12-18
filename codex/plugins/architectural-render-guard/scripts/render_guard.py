@@ -343,6 +343,10 @@ def finalize(args: argparse.Namespace) -> dict:
         comparison["generated_image"] = str(generated_image.resolve())
     need_compare = bool(comparison and comparison["size_differs"] is True and
                         (generated_image is not None or generated_size == raw_size))
+    if comparison and comparison["size_differs"] is False and size_basis == "reported":
+        comparison["compare_note"] = (
+            "sizes match only as reported with --generated-size, not checked against the generator's file; "
+            "if the picture was padded or restored before saving, pass --generated-image (the generator's own PNG)")
     if comparison and not need_compare and comparison["size_differs"] is not False:
         comparison["compare_note"] = (
             "compare file not made: the generated size is unknown; pass --generated-image (the generator's own PNG, "

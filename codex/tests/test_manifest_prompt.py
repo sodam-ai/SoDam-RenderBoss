@@ -298,7 +298,24 @@ class ManifestPromptTests(unittest.TestCase):
         with Image.open(info["compare_file"]) as file:
             self.assertEqual(file.size, (1600, 900))
             self.assertEqual(file.convert("RGB").getpixel((800, 450)), (10, 20, 200), "drawn from the raw picture, not the restored one")
-        self.assertEqual(Image.open(manifest["outputs"]["gpt"]).size, (1600, 900), "the restored file is only the final save")
+        with Image.open(manifest["outputs"]["gpt"]) as file:
+            self.assertEqual(file.size, (1600, 900), "the restored file is only the final save")
+
+    def test_a_reported_size_that_happens_to_match_the_original_is_labelled_as_unchecked(self) -> None:
+        self.assertEqual(self.prepare(["source.png"]).returncode, 0)
+        done, manifest = self.finalize("same.png", *self.reported(1600, 900))  # padded and restored, yet the same size by chance
+        self.assertEqual(done.returncode, 0, done.stderr)
+        info = manifest["source_comparison"]
+        self.assertEqual((info["size_differs"], info["generated_size_basis"], info["compare_file"]), (False, "reported", None))
+        self.assertIn("not checked against the generator's file", info["compare_note"])
+        self.assertIn("--generated-image", info["compare_note"])
+        Image.new("RGB", (1600, 900), "navy").save(self.root / "raw.png")  # the generator's own file proves it
+        self.assertEqual(self.prepare(["source.png"], prefix="u").returncode, 0)
+        done, manifest = self.finalize("same.png", "--generated-image", str(self.root / "raw.png"), prefix="u")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        info = manifest["source_comparison"]
+        self.assertEqual((info["size_differs"], info["generated_size_basis"]), (False, "generated_image"))
+        self.assertNotIn("compare_note", info)
 
     def test_generated_image_must_exist_and_agree_with_a_given_size(self) -> None:
         Image.new("RGB", (1344, 756), "navy").save(self.root / "raw.png")

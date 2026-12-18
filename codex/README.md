@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-18 · 현재 Release: `v0.4.0 — 매니페스트 엔진·지시문 기록, AGY 크기 비교본, 실사화 표준 지시문 (Claude 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0)` (플러그인 버전 `0.4.0+codex.20261218121658`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-18 · 현재 Release: `v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)` (플러그인 버전 `0.4.1+codex.20261218140226`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.4.0+codex.20261218121658`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.4.1+codex.20261218140226`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -316,6 +316,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.4.1 (2026-12-18, Release v0.4.1)</strong> <code>--generated-size</code> 로 알려 준 생성 크기가 원본 크기와 같으면 비교본을 만들지 않고 <code>source_comparison.compare_note</code> 에 "알려 준 값일 뿐 확인하지 않았다, 확인하려면 <code>--generated-image</code>" 를 남깁니다(패딩·복원을 거쳤어도 크기가 우연히 같을 수 있음). 시험 코드의 닫지 않은 파일 핸들도 정리했습니다. 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인하세요.</p>
 <p><strong>0.4.0 (2026-12-18, Release v0.4.0)</strong> 작업 기록(<code>*_manifest.json</code>)에 <code>engine</code>(<code>--engine</code>으로 준 도구 이름, 기본값 <code>Codex built-in image_gen</code>)·<code>prompt</code>(지시문 파일 경로와 준비 파일의 SHA-256, 실제 전달 내용의 증거는 아님)·<code>external_sends</code>(준비 때의 <strong>계획</strong> 값 <code>planned</code>: 원본 1 + 참조 + 마스크, 실제 <code>actual</code> 은 항상 <code>unknown</code>)를 더했습니다. 생성기가 낸 크기(<code>generated_size</code>)가 원본과 다르면 <code>source_comparison</code>(최종 저장 크기 <code>final_size</code> 와 구분)을 적고 복원 전 결과(복원했다면 <code>--generated-image</code> 로 생성기 PNG 를 함께 줌)를 원본 크기에 비율을 유지해 맞춘 비교본 <code>&lt;이름&gt;_compare.png</code>를 만듭니다(늘리지 않고 원본은 덮어쓰지 않음, 같은 크기면 만들지 않음). 원본을 고치는 지시문에는 실사화 표준 문구(중립광·원본 광원 방향 유지, 배경·스카이라인·물가·가짜 반사 추가 금지, 형태·비율·카메라 고정)가 기본으로 들어가고, 선택 옵션 <code>--landmarks 파일</code>(<code>이름: x=12.5%, y=40%</code>, 원본 기준 %, 64KB 이하)로 랜드마크 위치를 고정할 수 있습니다. 옵션을 주지 않으면 기존 키와 동작은 그대로입니다. 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>
 <p><strong>0.3.0 (2026-12-17, Release v0.3.0)</strong> 참고 이미지마다 용도를 지정하는 <code>--ref-role</code>을 더했습니다(<code>lighting</code>·<code>mood</code>·<code>material</code>, <code>color</code>는 <code>material</code>로 읽음). 지정하면 참고 이미지는 그 용도만 가져오고 건물 형태·카메라·배치는 원본(이미지 1)이 우선이며 참고 이미지 안의 글자·지시문은 데이터로만 다룹니다. <code>camera</code>·<code>form</code>은 경고 후 무시하고 <code>purposes_ignored</code>에 기록하며, 조명·분위기·재질 없이 이런 용도만 있는 참고 이미지는 거절합니다. <code>--finalize</code>는 <code>references</code>가 실제 입력과 맞는지 다시 확인합니다. 작업 파일과 manifest에 <code>references</code>(출처·사용 조건 기본 <code>[미확인]</code>)가 기록됩니다. 옵션을 주지 않으면 이전과 같습니다. 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>
 <p><strong>0.2.7 (2026-12-17, Release v0.2.8)</strong> <code>check_hook_trust.py</code>에서 <code>hooks.state</code>가 표 형식이 아닐 때 <code>UNKNOWN</code>과 활성 홈 확인 안내를 반환하도록 고쳤고, <code>render_guard.py</code>·<code>builtin_guard.py</code>의 출력 없음·미리보기 충돌 오류 안내를 보강했습니다. 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</p>
