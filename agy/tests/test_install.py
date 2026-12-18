@@ -86,6 +86,26 @@ def make_dir_link(test: unittest.TestCase, link_path: Path, target: Path) -> Non
     test.skipTest("이 환경에서는 디렉터리 정션 또는 심볼릭 링크를 만들 수 없습니다.")
 
 
+def when_released(action) -> None:
+    """Run a test's setup step `action()`, waiting out a short hold by another program on a just-written file.
+
+    On Windows a virus scanner or indexer can hold a new file open, without delete sharing, for a few
+    milliseconds after it is closed; moving or deleting it then fails with WinError 5 or 32. Only that error is
+    waited out, for at most 10 seconds. Any other error, or a hold that does not end, still fails the test.
+    """
+    import time
+
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            action()
+            return
+        except PermissionError as error:
+            if getattr(error, "winerror", None) not in (5, 32) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.02)
+
+
 class InstallerTests(unittest.TestCase):
     def test_install_update_and_uninstall_lifecycle(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -291,7 +311,7 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue(stray_pyc.is_file())
 
             # 임의 *.pyc를 치우고 scripts/__pycache__/ 캐시만 남기면 제거 통과·정리됨
-            stray_pyc.unlink()
+            when_released(stray_pyc.unlink)
             cache_dir = target / "scripts" / "__pycache__"
             cache_dir.mkdir(parents=True, exist_ok=True)
             cache_file = cache_dir / "x.cpython-314.pyc"
@@ -308,7 +328,7 @@ class InstallerTests(unittest.TestCase):
             project = Path(tmp)
             target = project / ".agents" / "plugins" / "sodam-renderboss"
             self.assertEqual(run_installer("--project", str(project))[0], 0)
-            (target / "NOTICE").unlink()
+            when_released((target / "NOTICE").unlink)
 
             code, _, stderr = run_installer("--project", str(project), "--uninstall")
             self.assertEqual(code, 0, stderr)
@@ -320,7 +340,7 @@ class InstallerTests(unittest.TestCase):
             target = project / ".agents" / "plugins" / "sodam-renderboss"
             self.assertEqual(run_installer("--project", str(project))[0], 0)
             notice = target / "NOTICE"
-            notice.unlink()
+            when_released(notice.unlink)
 
             code2, _, stderr2 = run_installer("--project", str(project))
             self.assertEqual(code2, 0, stderr2)
@@ -365,7 +385,7 @@ class InstallerTests(unittest.TestCase):
 
             self.assertEqual(run_installer("--project", str(project))[0], 0)
             scripts_dir = project / ".agents" / "plugins" / "sodam-renderboss" / "scripts"
-            shutil.rmtree(scripts_dir)
+            when_released(lambda: shutil.rmtree(scripts_dir))
 
             make_dir_link(self, scripts_dir, outside)
 
@@ -396,7 +416,7 @@ class InstallerTests(unittest.TestCase):
 
             self.assertEqual(run_installer("--project", str(project))[0], 0)
             notice = project / ".agents" / "plugins" / "sodam-renderboss" / "NOTICE"
-            notice.unlink()
+            when_released(notice.unlink)
             make_file_link(self, notice, ghost_target)
 
             try:
