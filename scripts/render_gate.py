@@ -23,12 +23,14 @@ program ran and could read every file (a declared picture that is missing counts
 each item. The person field is always "unknown": this program has no person detector.
 
 Everything is judged below one work folder (--root: any folder, a network folder included, but not a link; a network
-folder is only read). Every other path (pictures, request file, derived pictures) is a short relative path below it:
+folder is only read, by the operating system, and that has not been tried on this PC). Every other path (pictures, request file, derived pictures) is a short relative path below it:
 no drive letter, no server name, no `..`. The work folder and every folder walked below it are held open while the
 program runs. On Windows this keeps a folder, and the folders above it, from being moved or replaced after it was
 checked; on other systems only the identity of each folder is kept and a move is not prevented. The program writes no
 file at all (not even compiled Python files): the answer is one JSON line on the screen, so save its text by hand if
-you need it. It sends nothing to a generation service or to any other place; the pictures are only read.
+you need it. It sends nothing to a generation service or to the internet (the code uses no network module); the
+pictures are only read. Reading a shared (UNC) or remote folder is done by the operating system, not by this program,
+and has not been tried on this PC.
 The whole command shares one size budget (the request file and every picture together).
 Exit code: 0 ran and every file could be read, 1 ran but some file could not be checked (see "problems"),
 2 refused or failed (one fixed sentence, nothing typed is repeated).
@@ -495,6 +497,9 @@ class Picture:
         return self.rgb.size
 
 
+# Colour policy (by Pillow's mode, the PNG header is not read): modes I, I;16*, F are refused as "depth" (this includes
+# a 16-bit grey PNG without alpha, which Pillow opens as I;16); CMYK, YCbCr, LAB, HSV as "color". A 16-bit RGB, RGBA or
+# grey+alpha PNG is reduced to 8 bits by Pillow and accepted. Policy by mode, behaviour unchanged since stage 2.
 def decode(data: bytes) -> Picture:
     """Decode the SAME bytes that were hashed, completely, with every Pillow warning turned into a refusal.
     Policy: PNG/JPEG/WEBP only; one frame; 8 bits per colour (a 16-bit RGB PNG is already reduced to 8 bits by

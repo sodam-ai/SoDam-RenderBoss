@@ -13,6 +13,7 @@ import io
 import json
 import os
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -894,6 +895,36 @@ class ReviewTests(Base):
         self.assertEqual(item[0]["original"]["width"], 64)
         self.assertEqual(item[1]["problems"], ["original_depth"])
         self.assertIn("16-bit", self.run_cli("--help").stdout)
+
+    def test_the_16_bit_png_policy_is_by_pillow_mode_one_table(self) -> None:
+        import struct
+        import zlib
+
+        def png(color_type: int, channels: int, width: int = 64, height: int = 48) -> bytes:
+            def chunk(kind: bytes, data: bytes) -> bytes:
+                return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+            rows = b"".join(b"\x00" + bytes((x * 7 + y * 3 + c * 11) % 256 for x in range(width)
+                                            for c in range(channels * 2)) for y in range(height))
+            return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 16, color_type, 0, 0, 0))
+                    + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+        # PNG header type -> (channels, problems): grey (0) opens as Pillow mode I;16 and is refused as "depth";
+        # RGB (2), grey+alpha (4) and RGBA (6) are reduced to 8 bits by Pillow and accepted. No PNG header is read.
+        table = {0: (1, ["original_depth"]), 2: (3, []), 4: (2, []), 6: (4, [])}
+        for color_type, (channels, problems) in table.items():
+            with self.subTest(png_color_type=color_type):
+                (self.root / "p.png").write_bytes(png(color_type, channels))
+                item = self.answer([{"id": "a", "original": "p.png"}])["items"][0]
+                self.assertEqual(item["problems"], problems)
+                self.assertEqual(item["original"] is None, bool(problems))
+
+    def test_the_help_does_not_claim_more_about_the_network_than_is_true(self) -> None:
+        text = self.run_cli("--help").stdout
+        self.assertIn("uses no network module", text)
+        self.assertIn("not been tried on this PC", text)
+        self.assertNotIn("to any other place", text)
+        source = SCRIPT.read_text(encoding="utf-8")
+        for name in ("socket", "urllib", "http", "ssl", "requests", "ftplib", "smtplib"):
+            self.assertIsNone(re.search(rf"^\s*(import|from)\s+{name}\b", source, re.MULTILINE), name)
 
     def test_a_missing_derived_picture_is_a_finding_and_a_problem_with_exit_1(self) -> None:
         self.save("o.png", noise((320, 240)))
