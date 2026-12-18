@@ -390,7 +390,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tr>
 <td data-label="구분">필수</td>
 <td data-label="필요한 것">Python 3 + Pillow (<code>requirements.txt</code>: Pillow 10 이상 13 미만)</td>
-<td data-label="왜 필요한가요">크기 측정, 마스크 합성, 기록 파일을 만드는 스크립트가 씁니다. python.org의 설치 파일(Windows installer)로 설치할 때는 첫 화면의 "Add python.exe to PATH"에 체크하세요(안 하면 터미널이 <code>python</code> 을 찾지 못할 수 있습니다. 순서는 <a href="#5-빠른-시작">5장 3단계</a>). GitHub 자동 시험은 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15(<code>requirements.txt</code> 로 설치한 Pillow)에서, 개발 PC에서는 3.11.13(격리 venv, 기준본 <code>5a25885</code>, 2026-12-14, 179(건너뜀 1) · 96 · 38 통과) · 3.12 · 3.13 · 3.14와 요구 범위 밖의 Pillow 9.5.0을 쓰는 3.10에서 통과했습니다. 3.15는 GitHub 자동 시험(Windows, 3.15.2, 2026-12-14)에서만 통과를 확인했고 <strong>개발 PC에서는 시험하지 않았습니다</strong>. ComfyUI 연결 스크립트는 3.10부터 가능한 기능(<code>zip(strict=True)</code>)을 쓰므로 <strong>Python 3.10 이상</strong>을 쓰세요. 3.9 이하는 시험하지 않았습니다.</td>
+<td data-label="왜 필요한가요">크기 측정, 마스크 합성, 기록 파일을 만드는 스크립트가 씁니다. python.org의 설치 파일(Windows installer)로 설치할 때는 첫 화면의 "Add python.exe to PATH"에 체크하세요(안 하면 터미널이 <code>python</code> 을 찾지 못할 수 있습니다. 순서는 <a href="#5-빠른-시작">5장 3단계</a>). GitHub 자동 시험은 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15(<code>requirements.txt</code> 로 설치한 Pillow)에서, 개발 PC에서는 3.11 · 3.12 · 3.13 · 3.14와 요구 범위 밖의 Pillow 9.5.0을 쓰는 3.10에서 통과했습니다. 3.15는 GitHub 자동 시험(Windows, 3.15.2, 2026-12-14)에서만 통과를 확인했고 <strong>개발 PC에서는 시험하지 않았습니다</strong>. ComfyUI 연결 스크립트는 3.10부터 가능한 기능(<code>zip(strict=True)</code>)을 쓰므로 <strong>Python 3.10 이상</strong>을 쓰세요. 3.9 이하는 시험하지 않았습니다.</td>
 <td data-label="없으면 생기는 일">스크립트가 "Pillow is missing"이라며 멈춥니다. 그때 Claude에게 "Pillow 설치해 줘"라고 하면 됩니다(<code>--init</code> 이 사용자 폴더에 설치하며 인터넷이 필요합니다. 설치를 원치 않으면 <code>--init --no-install</code>).</td>
 <td data-label="비용">무료</td>
 </tr>
@@ -574,7 +574,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <tr>
 <td data-label="하려는 일">업데이트</td>
 <td data-label="명령"><code>claude plugin update sodam-renderboss</code></td>
-<td data-label="비고">적용하려면 Claude Code를 다시 시작합니다. 플러그인을 갱신한 뒤에는 새 세션(Claude 데스크톱은 새 대화)을 시작해야 새 버전이 적용됩니다. 새 버전이 나와야(버전 번호가 올라가야) 업데이트가 적용됩니다. 이미 최신이면 "already at the latest version"이라고 나옵니다.</td>
+<td data-label="비고">적용하려면 Claude Code를 다시 시작하고 새 세션(Claude 데스크톱은 새 대화)을 시작합니다. 새 버전이 나와야(버전 번호가 올라가야) 업데이트가 적용됩니다. 이미 최신이면 "already at the latest version"이라고 나옵니다.</td>
 </tr>
 <tr>
 <td data-label="하려는 일">잠시 끄기</td>
@@ -843,7 +843,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="명령"><code>python scripts/render_guard.py --summarize-sends &lt;폴더&gt; [--limit N]</code></td>
-<td data-label="하는 일">폴더 아래의 <code>*manifest*.json</code> 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 <code>complete</code> 가 false 입니다(<code>--limit N</code> 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). planned 는 0 이상 1,000,000 이하 정수만 합산하고 그 밖의 값은 미확인 수로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, <code>--limit</code>·<code>--no-install</code> 외 옵션과 함께 쓰면 종료 2입니다.</td>
+<td data-label="하는 일">폴더 아래의 <code>*manifest*.json</code> 을 읽기만 합니다. 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력합니다. 폴더 링크·접근 거부 등으로 일부만 집계됐으면 <code>complete</code> 가 false 입니다. <code>--limit N</code>(기본 1000)을 넘으면 경고 필드만 더하고 종료 코드는 0입니다. planned 는 0 이상 1,000,000 이하 정수만 합산하고, 그 밖의 값은 "unknown"으로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않습니다. <code>--limit</code>·<code>--no-install</code> 외 옵션과 함께 쓰면 종료 2입니다.</td>
 </tr>
 <tr>
 <td data-label="명령"><code>python scripts/render_guard.py --prepare --image "원본" [참조…] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir 폴더 --prefix 이름</code></td>
@@ -1332,9 +1332,11 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <summary><strong>Claude Code판 0.4.4 · Codex판 0.4.4 · Antigravity판 0.3.2</strong> (2026-12-18, Release v0.4.4) 외부 전송 합산 오류 문구 정리</summary>
 
 <ul>
-<li><code>--summarize-sends</code> 가 시작 폴더의 신원을 읽지 못해 종료 2 로 끝날 때, 오류 문구에 입력한 경로를 그대로 보여 주지 않습니다. 원인과 다음 행동(폴더가 있는지·열 수 있는지 확인하고 다시 시도)만 말합니다. 다른 시스템 오류도 오류 종류 이름만 보여 줍니다(<code>--summarize-sends</code> 한정, 다른 동작의 오류 문구는 그대로). 옵션 문법 오류(경로를 옵션 앞에 둠, <code>--limit</code> 에 경로를 줌 등)도 허용되는 형태만 알려 주고 입력한 값은 보여 주지 않으며, 도구가 직접 쓴 고정 문구만 그대로 보이고 그 밖의 오류는 오류 종류 이름만 보입니다. 범위는 한 줄로 정합니다: render_guard 의 인자 오류는 입력값을 되풀이하지 않고(고정 안내 문구와 옵션 이름만 출력), 합산 모드는 추가로 예외 원문도 없습니다. 다른 모드의 인자 오류 문구도 같은 고정 안내로 바뀝니다. 실행 중 결과 출력(정리 경고, 결과 JSON, pip 실패 문구)은 이번 범위 밖입니다. 명령줄에 <code>--summarize-sends</code> 또는 그 앞부분(<code>--su</code> 이상)이 있으면 모든 거절이 같은 고정 문구 하나로 나가고, 약어는 거절만 합니다. <code>unreadable[].reason</code> 은 닫힌 코드(<code>too_large</code>, <code>not_regular</code>, <code>changed</code>, <code>outside</code>, <code>unconfirmed_location</code>, <code>unconfirmed_file</code>, <code>not_json</code>, <code>not_object</code>, <code>depth</code>, <code>unreadable</code>, <code>listing</code>, <code>link</code>, <code>other</code>)만 씁니다.</li>
-<li>안내: 하드링크는 링크로 보지 않으므로, 폴더 안에 놓인 하드링크 파일은 폴더 밖 파일과 같은 파일이어도 범위 안으로 세어집니다. 심볼릭 링크와 정션은 그대로 따라가지 않습니다.</li>
-<li>새 기능·옵션은 없고, 링크를 따라가지 않는 성질·1MB 상한·신원 기반 포함 판정은 그대로입니다. Antigravity판은 코드가 바뀌지 않아 0.3.2 그대로이고, Codex판은 <code>render_guard.py</code> 만 바뀌었으며 안내 훅 파일은 그대로입니다.</li>
+<li><code>--summarize-sends</code> 가 시작 폴더를 읽지 못해 멈출 때(종료 2), 오류 문구에 입력한 경로를 보여 주지 않습니다. 원인과 다음 행동(폴더가 있는지·열 수 있는지 확인하고 다시 시도)만 알려 줍니다.</li>
+<li>옵션을 잘못 써도 입력한 값은 되풀이하지 않고, 허용되는 형태만 알려 줍니다. 이 범위는 <code>render_guard.py</code> 의 인자 오류와 합산 모드이며, 실행 중 결과 출력(정리 경고, 결과 JSON, pip 실패 문구)은 그대로입니다.</li>
+<li>안내: 하드링크는 링크로 보지 않으므로, 폴더 안의 하드링크 파일은 폴더 밖 파일과 같은 파일이어도 범위 안으로 세어집니다. 심볼릭 링크와 정션은 따라가지 않습니다.</li>
+<li>새 기능·옵션은 없습니다. Antigravity판은 코드가 바뀌지 않아 0.3.2 그대로이고, Codex판은 <code>render_guard.py</code> 만 바뀌었습니다.</li>
+<li>자세한 내용(오류 문구 범위, <code>unreadable[].reason</code> 코드 목록)은 <a href="CHANGELOG.md">CHANGELOG</a>에 있습니다.</li>
 </ul>
 </details>
 
@@ -1342,10 +1344,10 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <summary><strong>Claude Code판 0.4.3 · Codex판 0.4.3 · Antigravity판 0.3.2</strong> (2026-12-18, Release v0.4.3) 외부 전송 수 합산 도구</summary>
 
 <ul>
-<li><code>render_guard.py --summarize-sends &lt;폴더&gt; [--limit N]</code> 을 더했습니다(Claude·Codex판). 읽기 전용으로 폴더 아래 <code>*manifest*.json</code> 의 외부 전송 계획 합계, "unknown" 개수, manifest 개수, 읽지 못한 파일을 JSON 으로 출력하고, <code>--limit</code> 을 넘으면 경고만 더합니다(종료 코드 0). 아무것도 전송·생성·실행하지 않습니다.</li>
-<li>옵션 조합을 닫힌 목록으로 정했습니다. <code>--summarize-sends</code> 는 <code>--limit</code>·<code>--no-install</code> 외 옵션과 함께 쓰면 종료 2이고, <code>--init</code> 은 <code>--no-install</code> 외 옵션과 함께 쓰면 설치 전에 종료 2입니다. 설치 전 검증과 설치 후 검증은 한 함수(<code>closed_set_refused</code>)를 같이 쓰며, 시험은 파서의 실제 옵션 목록에서 자동으로 모든 조합을 만듭니다. 약어 옵션은 받지 않습니다.</li>
+<li><code>render_guard.py --summarize-sends &lt;폴더&gt; [--limit N]</code> 을 더했습니다(Claude·Codex판). 폴더 아래 <code>*manifest*.json</code> 을 읽기만 해서 외부 전송 계획 합계, "unknown" 개수, manifest 개수, 읽지 못한 파일을 JSON 으로 보여 줍니다. 아무것도 전송·생성·실행하지 않습니다.</li>
+<li>옵션 조합을 정해 두었습니다. <code>--summarize-sends</code> 는 <code>--limit</code>·<code>--no-install</code> 외 옵션과 함께 쓰면 종료 2이고, <code>--init</code> 은 <code>--no-install</code> 외 옵션과 함께 쓰면 설치 전에 종료 2입니다. 줄임말 옵션은 받지 않습니다.</li>
 <li>문서에 "플러그인을 갱신한 뒤에는 새 세션(Claude 데스크톱은 새 대화)을 시작해야 새 버전이 적용됩니다" 안내를 더했습니다.</li>
-<li>Antigravity판은 코드가 바뀌지 않아 0.3.2 그대로입니다. Codex판은 <code>render_guard.py</code> 만 바뀌었고 안내 훅 파일은 그대로입니다.</li>
+<li>Antigravity판은 코드가 바뀌지 않아 0.3.2 그대로입니다. Codex판은 <code>render_guard.py</code> 만 바뀌었습니다.</li>
 </ul>
 </details>
 
@@ -1353,7 +1355,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <summary><strong>Claude Code판 0.4.2 · Codex판 0.4.1 · Antigravity판 0.3.2</strong> (2026-12-18, Release v0.4.2) Antigravity 승인 안내 출력</summary>
 
 <ul>
-<li>Antigravity판 <code>render_guard.py</code> 에 <code>--print-agy-handoff --job &lt;작업 파일&gt;</code> 을 더했습니다. 작업 폴더, 사용자가 직접 여는 <code>agy</code> 대화형 시작 안내, 붙여넣을 문장(작업 파일의 지시문대로 원본=1번·참고=2번 이후로 1장 생성, 결과 저장 경로), 끝난 뒤 <code>--finalize</code> 명령을 출력만 합니다. agy 를 실행하지 않고 승인을 대신 누르지 않으며, 한글·공백 경로는 큰따옴표로 감쌉니다(시험으로 고정).</li>
+<li>Antigravity판 <code>render_guard.py</code> 에 <code>--print-agy-handoff --job &lt;작업 파일&gt;</code> 을 더했습니다. 작업 폴더, <code>agy</code> 를 직접 여는 방법, 붙여넣을 문장, 끝난 뒤 <code>--finalize</code> 명령을 화면에 <strong>출력만</strong> 합니다. agy 를 실행하지 않고 승인도 대신 누르지 않습니다.</li>
 <li>Antigravity 실제 그림 생성은 아직 자동 시험이 없습니다. 생성은 사용자가 agy 화면에서 한 번 승인해야 하며, 이 방법은 실제로 한 번도 시연하지 않았습니다.</li>
 <li>Codex판 플러그인 파일은 바뀌지 않았습니다(문서의 Release 표기만 맞춤).</li>
 </ul>
@@ -1363,9 +1365,9 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <summary><strong>Claude Code판 0.4.1 · Codex판 0.4.1 · Antigravity판 0.3.1</strong> (2026-12-18, Release v0.4.1) 크기 기록 정직화와 문서 정정</summary>
 
 <ul>
-<li>Antigravity 안내(SKILL)에서 패딩이 붙는 단계 번호를 5에서 2로 바로잡았습니다(<code>--landmarks</code> 를 패딩이 붙는 원본에는 쓰지 말라는 문장). 시험이 안내문의 "N단계" 참조가 실제 단계 번호와 맞는지 확인합니다.</li>
-<li><code>--generated-size</code> 로 알려 준 생성 크기가 원본 크기와 같으면(패딩·복원을 거쳤어도 우연히 같을 수 있음) 비교본을 만들지 않고 <code>source_comparison.compare_note</code> 에 "알려 준 값일 뿐 생성기 파일로 확인하지 않았다, 확인하려면 <code>--generated-image</code>" 를 남깁니다. <code>--generated-image</code> 를 주면 이 메모는 붙지 않습니다.</li>
-<li>시험 코드에서 닫지 않은 파일 핸들(ResourceWarning)을 정리했습니다.</li>
+<li>Antigravity 안내(SKILL)에서 패딩이 붙는 단계 번호를 5에서 2로 바로잡았습니다. 시험이 안내문의 "N단계" 참조가 실제 단계 번호와 맞는지 확인합니다.</li>
+<li><code>--generated-size</code> 로 알려 준 생성 크기가 원본과 같으면 비교본을 만들지 않고, 그 값은 "알려 준 값일 뿐 파일로 확인하지 않았다"는 메모(<code>source_comparison.compare_note</code>)로 남깁니다. 확인하려면 <code>--generated-image</code> 를 주세요.</li>
+<li>시험 코드에서 닫지 않은 파일 핸들 경고를 정리했습니다.</li>
 <li>Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</li>
 </ul>
 </details>
@@ -1374,11 +1376,12 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <summary><strong>Claude Code판 0.4.0 · Codex판 0.4.0 · Antigravity판 0.3.0</strong> (2026-12-18, Release v0.4.0) 작업 기록 확장과 실사화 표준 지시문</summary>
 
 <ul>
-<li>작업 기록(<code>*_manifest.json</code>)에 키 3개를 더했습니다(기존 키는 그대로). <code>engine</code> 은 실제로 그림을 그린 도구 이름이며 <code>--engine "도구 이름"</code> 으로 주고(<code>--prepare</code> 때 줘도 작업 파일을 거쳐 이어집니다), 모르면 <code>unknown</code> 입니다. 예전처럼 "generator not yet recorded" 문구가 남지 않습니다(Codex판 기본값은 <code>Codex built-in image_gen</code>). <code>prompt</code> 는 지시문 파일의 경로와 SHA-256입니다. 준비해 둔 파일의 해시일 뿐 생성 도구가 실제로 받은 내용의 증거는 아니며(<code>basis</code> 에 적음), 작업 폴더 안의 64KB 이하 일반 파일만 읽고 그 밖이면 해시 없이 <code>note</code> 만 남깁니다. <code>external_sends</code> 는 사실이 아니라 <strong>준비 때의 계획</strong>입니다: <code>{basis, planned, actual}</code> 로 적고, <code>planned</code> 는 <code>--prepare</code> 때 센 값(원본 1 + 참조 + 마스크가 있으면 1. ComfyUI 연결기가 그린 작업은 서버가 이 PC(loopback)일 때만 0이고, <code>--allow-remote</code> 서버는 그 호출에서 올린 이미지 수, 모르면 <code>unknown</code>)이며 작업 파일에 값이 없으면 <code>unknown</code>, <code>actual</code> 은 이 도구가 실제 전송을 볼 수 없으므로 항상 <code>unknown</code> 입니다.</li>
-<li>세 판의 <code>--finalize</code> 가 <code>source_comparison</code>(원본 크기·생성기가 낸 크기 <code>generated_size</code>·최종 저장 크기 <code>final_size</code>·비율 차이 %·비교본 경로)을 기록합니다. 결과 크기가 원본과 다르면 <code>&lt;이름&gt;_compare.png</code> 비교본을 자동으로 만듭니다. 결과를 원본 크기 안에 <strong>비율을 유지해 맞추고</strong>(늘리지 않음) 남는 곳은 회색, 그림 둘레는 빨간 테두리, 위쪽에 "COMPARE ONLY" 글자를 넣어 진짜 결과로 오해하지 않게 했습니다. 원본은 덮어쓰지 않고, 크기가 같으면 비교본을 만들지 않습니다. 마스크 합성이나 크기 복원을 마친 뒤의 크기가 아니라 <strong>생성기가 실제로 낸 크기</strong>로 비교하고 비교본도 복원 전 결과로 만들며, 그 크기를 알 수 없으면(Antigravity판은 복원한 파일을 넘기므로) <code>unknown</code> 으로 적고 거짓으로 "같음"이라 하지 않습니다. <code>--generated-image 복원 전 PNG</code>(생성기가 낸 그림 그대로)를 주면 그 파일의 크기를 쓰고 비교본도 그 그림으로 만듭니다(복원본은 최종 저장에만 씁니다). 크기만 알 때의 <code>--generated-size 가로x세로</code> 는 기록만 하고 비교본은 만들지 않으며 <code>compare_note</code> 에 "generated image not provided"를 남깁니다. 새 의존 없이 이미 쓰는 Pillow로 만듭니다. Antigravity판 안내에는 마무리 때 <code>--engine</code> 을 주는 것과 이 기록을 적었습니다.</li>
-<li>원본을 고치는 지시문에 실사화 표준 문구가 기본으로 들어갑니다: 중립광(색온도 중립, 원본 광원 방향 유지), 배경·스카이라인·먼 건물·물가·가짜 숲 반사 등 원본에 없는 반사 추가 금지, 건물 형태·비율·층수·창·카메라 고정(요청에 적은 변경은 예외). <code>--ref-role</code> 에 <code>lighting</code>·<code>mood</code> 가 있거나 용도 없는 참고 이미지가 있으면 중립광 줄만 "참고 용도 안에서만"으로 바뀝니다. 새 이미지 만들기 지시문에는 들어가지 않습니다.</li>
-<li>선택 옵션 <code>--landmarks 파일</code>: 한 줄에 <code>이름: x=12.5%, y=40%</code>(원본 1번 화면의 가로·세로 %이며 덧댄 패딩 여백은 세지 않습니다. Antigravity 에서는 패딩 없이 지원 비율인 원본에만 쓰세요)를 적으면 job 의 <code>landmarks</code> 에 기록하고 지시문에 "이 위치를 그대로 두라"는 줄로 넣습니다(64KB 이하 일반 파일만 읽고, 최대 40줄, 형식이 다르거나 0~100%를 벗어나면 거절, 원본 이미지 없이는 쓸 수 없음). 옵션을 주지 않으면 이전과 같습니다. 위 <code>--ref-role</code> 동작은 그대로입니다.</li>
+<li>작업 기록(<code>*_manifest.json</code>)에 키 3개를 더했습니다(기존 키는 그대로). <code>engine</code> 은 실제로 그림을 그린 도구 이름(<code>--engine "도구 이름"</code>, 모르면 <code>unknown</code>), <code>prompt</code> 는 지시문 파일의 경로와 SHA-256, <code>external_sends</code> 는 준비 때 센 외부 전송 <strong>계획</strong>입니다. 실제 전송은 이 도구가 볼 수 없어 <code>actual</code> 이 항상 <code>unknown</code> 입니다.</li>
+<li>세 판의 <code>--finalize</code> 가 <code>source_comparison</code>(원본·생성기 출력·최종 저장 크기, 비율 차이)을 기록합니다. 결과 크기가 원본과 다르면 <code>&lt;이름&gt;_compare.png</code> 비교본을 자동으로 만들며, 위쪽에 "COMPARE ONLY" 글자를 넣어 진짜 결과로 오해하지 않게 했습니다. 원본은 덮어쓰지 않고, 크기가 같으면 비교본을 만들지 않습니다.</li>
+<li>원본을 고치는 지시문에 실사화 표준 문구가 기본으로 들어갑니다: 중립광, 원본에 없는 반사 추가 금지, 건물 형태·비율·층수·창·카메라 고정(요청에 적은 변경은 예외). 새 이미지 만들기 지시문에는 들어가지 않습니다.</li>
+<li>선택 옵션 <code>--landmarks 파일</code> 을 더했습니다. 한 줄에 <code>이름: x=12.5%, y=40%</code> 를 적으면 지시문에 "이 위치를 그대로 두라"는 줄로 들어갑니다. 주지 않으면 이전과 같습니다.</li>
 <li>Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</li>
+<li>키별 세부 규칙은 <a href="CHANGELOG.md">CHANGELOG</a>에 있습니다.</li>
 </ul>
 </details>
 
