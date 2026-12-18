@@ -12,6 +12,56 @@ REPO_ROOT = AGY_ROOT.parent
 PLUGIN_ROOT = AGY_ROOT / "plugins" / "sodam-renderboss"
 
 
+CLAUDE_MANIFEST = REPO_ROOT / ".claude-plugin" / "plugin.json"
+CODEX_MANIFEST = REPO_ROOT / "codex" / "plugins" / "architectural-render-guard" / ".codex-plugin" / "plugin.json"
+CURRENT_LABELS = ("현재 Release", "Current Release")
+PREVIOUS_LABELS = ("이전 Release", "Previous Release")
+TITLE = re.compile(
+    r"^v\d+\.\d+\.\d+ — [^\n()]+ \(Claude (\d+\.\d+\.\d+) · Codex (\d+\.\d+\.\d+) · Antigravity (\d+\.\d+\.\d+)\)$"
+)
+
+
+def current_versions() -> tuple[str, str, str]:
+    """(Claude, Codex, AGY) 현재 버전. Codex 의 '+codex.날짜' 빌드 표시는 문서 제목에 쓰지 않으므로 뗍니다."""
+    def read(path: Path) -> str:
+        return json.loads(path.read_text(encoding="utf-8"))["version"]
+    return read(CLAUDE_MANIFEST), read(CODEX_MANIFEST).split("+", 1)[0], read(PLUGIN_ROOT / "plugin.json")
+
+
+def row_title(text: str, labels: tuple[str, ...]) -> str | None:
+    """표에서 labels 중 하나로 시작하는 행의 제목(코드 서식 안의 글)을 돌려줍니다. 없거나 둘 이상이면 None."""
+    found: list[str] = []
+    for label in labels:
+        found += re.findall(r"^\|\s*" + re.escape(label) + r"\s*\|\s*`([^`\n]+)`", text, re.MULTILINE)
+        found += re.findall(r"<td>" + re.escape(label) + r"</td>\s*<td><code>([^<]+)</code>", text)
+    return found[0] if len(found) == 1 else None
+
+
+def current_row_title(text: str) -> str | None:
+    return row_title(text, CURRENT_LABELS)
+
+
+def current_row_problem(text: str, versions: tuple[str, str, str]) -> str | None:
+    title = current_row_title(text)
+    if title is None:
+        return "'현재 Release' 행이 없거나 둘 이상입니다"
+    match = TITLE.match(title)
+    if match is None:
+        return f"'현재 Release' 제목 형식이 다릅니다: {title}"
+    if match.groups() != versions:
+        return f"'현재 Release' 의 (Claude, Codex, Antigravity) 버전 {match.groups()} 이 plugin.json {versions} 과 다릅니다"
+    return None
+
+
+def swap_current_and_previous(text: str) -> str:
+    """'현재 Release' 행과 '이전 Release' 행의 제목만 서로 바꾼 사본."""
+    now, before = row_title(text, CURRENT_LABELS), row_title(text, PREVIOUS_LABELS)
+    if now is None or before is None:
+        return text
+    return text.replace(now, "\0", 1).replace(before, now, 1).replace("\0", before, 1)
+
+
+
 class PluginLayoutTests(unittest.TestCase):
     def test_plugin_json_name_and_version(self) -> None:
         data = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
@@ -95,22 +145,42 @@ class PluginLayoutTests(unittest.TestCase):
 
 
     def test_agy_readme_html_files_exist_and_show_current_release(self) -> None:
+        versions = current_versions()
         manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
-        # 현재 버전은 plugin.json 에서 읽습니다. 버전을 올려도 이 시험을 고칠 필요가 없습니다.
-        title_pattern = re.compile(
-            r"v\d+\.\d+\.\d+ — [^\n()]+ \(Claude \d+\.\d+\.\d+ · Codex \d+\.\d+\.\d+ · Antigravity "
-            + re.escape(manifest["version"]) + r"\)"
-        )
         for name in ("README.md", "README.en.md", "README.html", "README.en.html"):
             path = AGY_ROOT / name
             with self.subTest(file=name):
                 self.assertTrue(path.is_file(), f"AGY 문서가 없습니다: {name}")
                 text = path.read_text(encoding="utf-8")
                 self.assertIn(manifest["version"], text)
-                self.assertRegex(text, title_pattern)
+                self.assertEqual(current_row_problem(text, versions), None)
                 # 규칙 16: 병합 뒤 발행하는 Release 는 "현재 Release" 로 적고, 예정·후보 표기는 남기지 않습니다.
                 for stale in ("예정판", "발행 예정", "후보 Release", "Planned release", "to be published", "Planned Release"):
                     self.assertNotIn(stale, text)
+
+    def test_current_release_row_check_catches_swapped_rows_and_wrong_versions(self) -> None:
+        # 회귀 시험: 임시 복사본(문자열)을 일부러 망가뜨려, 위 검사가 반드시 잡는지 확인합니다.
+        versions = current_versions()
+        for name in ("README.md", "README.en.md", "README.html", "README.en.html"):
+            text = (AGY_ROOT / name).read_text(encoding="utf-8")
+            self.assertIsNone(current_row_problem(text, versions), name)
+            old_title = "v0.0.9 — 옛 제목 (Claude 0.0.9 · Codex 0.0.9 · Antigravity 0.0.9)"
+            row_title = current_row_title(text)
+            self.assertIsNotNone(row_title, name)
+            claude, codex, agy = versions
+            mutants = {
+                "행 맞바꿈": swap_current_and_previous(text),
+                "Claude 버전만 변경": text.replace(f"(Claude {claude} ·", "(Claude 0.0.1 ·", 1),
+                "Codex 버전만 변경": text.replace(f"· Codex {codex} ·", "· Codex 0.0.1 ·", 1),
+                "AGY 버전만 변경": text.replace(f"Antigravity {agy})", "Antigravity 0.0.1)", 1),
+                "옛 제목으로 교체": text.replace(row_title, old_title, 1),
+                "현재 Release 행 삭제": text.replace(row_title, "", 1).replace("현재 Release", "그 밖의").replace("Current Release", "Other"),
+            }
+            for label, mutant in mutants.items():
+                with self.subTest(file=name, mutation=label):
+                    self.assertNotEqual(mutant, text, "변이가 적용되지 않았습니다")
+                    self.assertIsNotNone(current_row_problem(mutant, versions), f"{label} 을 잡지 못했습니다")
+
 
 if __name__ == "__main__":
     unittest.main()
