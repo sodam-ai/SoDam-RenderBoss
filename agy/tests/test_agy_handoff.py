@@ -6,6 +6,7 @@ import importlib.util
 import inspect
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -64,17 +65,18 @@ class AgyHandoffTests(unittest.TestCase):
         folder = job.resolve().parent
         self.assertEqual(info["work_folder"], str(folder))
         self.assertIn(f'"{prompt_file}"', info["paste_text"])
-        self.assertIn(f'원본=1번 이미지 "{(self.root / "원본 사진.png").resolve()}"', info["paste_text"])
-        self.assertIn(f'참고=2번 이미지 "{(self.root / "참고 1.png").resolve()}"', info["paste_text"])
+        self.assertIn(f'1번 이미지는 패딩한 원본 "{folder / "t_attempt1_agy_input.png"}"', info["paste_text"])
+        self.assertIn(f'2번 이미지는 참고 "{(self.root / "참고 1.png").resolve()}"', info["paste_text"])
         raw = folder / "t_attempt1_agy_raw.png"
         self.assertIn('저장해 주세요', info["paste_text"])
         self.assertIn(f'"{raw}"', info["paste_text"])
         final = folder / "t_attempt1_agy_result.png"
         self.assertEqual(info["generated_file"], str(raw))
         self.assertEqual(info["final_file"], str(final))
-        self.assertTrue(info["finalize_command"].startswith(f'python "{SCRIPT.resolve()}" --finalize --job "{job.resolve()}"'))
-        self.assertIn(f'--output "{final}"', info["finalize_command"])
-        self.assertIn(f'--generated-image "{raw}"', info["finalize_command"])
+        self.assertTrue(info["finalize_command"].startswith(f"python '{SCRIPT.resolve()}' --finalize --job '{job.resolve()}'"))
+        self.assertIn(f"--output '{final}'", info["finalize_command"])
+        self.assertIn(f"--generated-image '{raw}'", info["finalize_command"])
+        self.assertEqual(info["finalize_argv"][-4:], ["--output", str(final), "--generated-image", str(raw)])
         self.assertEqual(info["open_command"], "agy")
         self.assertIs(info["runs_agy"], False)
         self.assertEqual(before, sorted(path.name for path in self.root.rglob("*")), "printing the handoff writes nothing")
@@ -87,6 +89,10 @@ class AgyHandoffTests(unittest.TestCase):
         self.assertEqual(info["generated_file"], info["final_file"])
         self.assertNotIn("--generated-image", info["finalize_command"])
         self.assertIn("원본 이미지 없이 새로 그리기", info["paste_text"])
+        self.assertEqual([item["name"] for item in info["commands"]], ["finalize"], "a new image is not padded")
+        self.assertIn("비율은 16:9", info["paste_text"])
+        for text in ("gray borders", "same framing", "패딩"):
+            self.assertNotIn(text, info["paste_text"] + " ".join(info["steps"]))
 
     def test_no_risky_flag_or_approval_bypass_appears_anywhere(self) -> None:
         job = self.prepare("원본 사진.png")
@@ -119,6 +125,108 @@ class AgyHandoffTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 module.quoted(bad)
         self.assertEqual(module.quoted("한글 경로/파일.png"), '"한글 경로/파일.png"')
+
+    def test_an_edit_handoff_follows_the_padding_flow_of_the_skill(self) -> None:
+        job = self.prepare("원본 사진.png", "참고 1.png")
+        done, info = self.handoff(job)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        names = [item["name"] for item in info["commands"]]
+        self.assertEqual(names, ["pad", "unpad", "check", "finalize"])
+        steps = info["steps"]
+        position = {key: next(i for i, text in enumerate(steps) if key in text) for key in ("'pad'", "agy", "붙여 넣", "'unpad'", "'check'", "'finalize'")}
+        self.assertEqual(list(position.values()), sorted(position.values()), "pad, open agy, paste, unpad, check, finalize in this order")
+        self.assertEqual(len(set(position.values())), 6)
+        ratio = json.loads(job.read_text(encoding="utf-8"))["target_aspect_ratio"]
+        paste = info["paste_text"]
+        self.assertIn(f"비율은 {ratio}", paste)
+        for phrase in ("same framing", "no zoom", "no crop", "no shift", "keep the gray borders"):
+            self.assertIn(phrase, paste)
+        self.assertEqual(info["input_file"], str(job.resolve().parent / "t_attempt1_agy_input.png"))
+        self.assertTrue(paste.index("1번 이미지는 패딩한 원본") < paste.index("2번 이미지는 참고"))
+        pad, unpad, check, finalize = (item["argv"] for item in info["commands"])
+        original = str((self.root / "원본 사진.png").resolve())
+        self.assertEqual(pad[2:], ["pad", "--image", original, "--out", info["input_file"]])
+        self.assertEqual(unpad[2:], ["unpad", "--result", info["generated_file"], "--pad-info",
+                                     str(job.resolve().parent / "t_attempt1_agy_input.pad.json"), "--out", info["final_file"]])
+        self.assertEqual(check[2:], ["check", "--original", original, "--candidate", info["final_file"]])
+        self.assertEqual(finalize[-2:], ["--generated-image", info["generated_file"]])
+        joined = " ".join(steps)
+        self.assertIn("종료코드 3", joined)
+        self.assertIn("finalize 하지 말고", joined)
+
+    def test_a_masked_edit_stops_before_finalize_when_the_alignment_check_fails(self) -> None:
+        mask = Image.new("RGBA", (1600, 900), (0, 0, 0, 255))
+        mask.putpixel((0, 0), (0, 0, 0, 0))
+        mask.save(self.root / "mask.png")
+        done = run("--prepare", "--image", str(self.root / "원본 사진.png"), "--mask", str(self.root / "mask.png"), "--locked-subject", "x",
+                   "--style", "y", "--no-preview", "--out-dir", str(self.root / "m"), "--prefix", "t")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        done, info = self.handoff(self.root / "m" / "t_attempt1_job.json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        check = next(item for item in info["commands"] if item["name"] == "check")["argv"]
+        self.assertIn("--mask", check)
+        self.assertTrue(any("종료코드가 4" in text and "finalize 하지 말고" in text for text in info["steps"]))
+
+    def test_shell_commands_keep_dollar_backtick_and_single_quotes_literal_in_powershell(self) -> None:
+        module = load_module()
+        self.assertEqual(module.ps("a'b"), "'a''b'")
+        self.assertEqual(module.ps("$HOME `n"), "'$HOME `n'")
+        self.assertEqual(module.ps("a\u2018b\u2019c"), "'a\u2018\u2018b\u2019\u2019c'")
+        with self.assertRaises(ValueError):
+            module.ps('a"b')
+        folder = self.root / "dir $x `y 'z'"
+        folder.mkdir()
+        Image.new("RGB", (1600, 900), "white").save(folder / "원본 $a.png")
+        done = run("--prepare", "--image", str(folder / "원본 $a.png"), "--locked-subject", "x", "--style", "y", "--no-preview",
+                   "--out-dir", str(folder / "o"), "--prefix", "t")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        done, info = self.handoff(folder / "o" / "t_attempt1_job.json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("dir $x `y ''z''", info["commands"][0]["powershell"])
+        self.assertIn("Set-Location -LiteralPath", " ".join(info["steps"]))
+        powershell = shutil.which("powershell")
+        if not powershell:
+            self.skipTest("Windows PowerShell is not available to parse the commands")
+        script = ("$t=$null;$e=$null;$ast=[System.Management.Automation.Language.Parser]::ParseInput($env:R050_LINE,[ref]$t,[ref]$e);"
+                  "$bad=@($ast.FindAll({param($n) $n -is [System.Management.Automation.Language.VariableExpressionAst] -or "
+                  "$n -is [System.Management.Automation.Language.ExpandableStringExpressionAst] -or "
+                  "$n -is [System.Management.Automation.Language.SubExpressionAst]},$true)).Count;"
+                  "$q=@($ast.FindAll({param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and "
+                  "$n.StringConstantType -eq 'SingleQuoted'},$true)|ForEach-Object{$_.Value});"
+                  "[Console]::OutputEncoding=[Text.Encoding]::UTF8;(@{errors=$e.Count;bad=$bad;quoted=$q}|ConvertTo-Json -Compress)")
+        for item in info["commands"]:
+            with self.subTest(command=item["name"]):
+                parsed = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True,
+                                        encoding="utf-8", check=False, env={**os.environ, "R050_LINE": item["powershell"]})
+                self.assertEqual(parsed.returncode, 0, parsed.stderr)
+                result = json.loads(parsed.stdout)
+                self.assertEqual((result["errors"], result["bad"]), (0, 0), "nothing is expanded or run by PowerShell")
+                quoted_values = result["quoted"] if isinstance(result["quoted"], list) else [result["quoted"]]
+                self.assertEqual(quoted_values, [word for word in item["argv"][1:] if not word.startswith("--") and word not in ("pad", "unpad", "check")])
+
+    def test_init_with_another_action_is_refused_before_anything_is_installed(self) -> None:
+        module = load_module()
+        blocked = mock.Mock(side_effect=AssertionError("pip was started"))
+        for argv in (["--print-agy-handoff", "--init"], ["--init", "--print-agy-handoff", "--job", "x"], ["--init", "--prepare"]):
+            with self.subTest(argv=argv), mock.patch.object(module.subprocess, "check_call", blocked):
+                with self.assertRaises(SystemExit) as caught:
+                    module.ensure_pillow(argv, module="r050_no_such_module")
+                self.assertEqual(caught.exception.code, 2)
+        blocked.assert_not_called()
+        done = run("--print-agy-handoff", "--init")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("not allowed with", done.stderr)
+
+    def test_a_plain_init_still_installs_when_pillow_is_missing(self) -> None:
+        module = load_module()
+        failure = subprocess.CalledProcessError(1, ["python", "-m", "pip"])
+        with mock.patch.object(module.subprocess, "check_call", side_effect=failure) as pip, self.assertRaises(SystemExit) as caught:
+            module.ensure_pillow(["--init"], module="r050_no_such_module")
+        pip.assert_called_once()
+        self.assertIn("Pillow could not be installed", str(caught.exception))
+        with mock.patch.object(module.subprocess, "check_call") as pip, self.assertRaises(SystemExit):
+            module.ensure_pillow(["--init", "--no-install"], module="r050_no_such_module")
+        pip.assert_not_called()
 
     def test_job_is_required_and_must_be_a_renderboss_job(self) -> None:
         self.assertEqual(run("--print-agy-handoff").returncode, 2)

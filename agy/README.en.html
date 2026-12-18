@@ -444,13 +444,29 @@ itself.</p>
 <li>Run
 <code>python "&lt;render_guard.py&gt;" --print-agy-handoff --job "&lt;job file&gt;"</code>.
 It prints the work folder, the command to open (<code>agy</code>), the
-sentence to paste and the <code>--finalize</code> command for afterwards
-(it only prints; it runs and saves nothing. Korean and spaced paths are
-wrapped in double quotes).</li>
-<li>The user opens <code>agy</code> in a terminal, pastes the sentence
-and approves on the screen when agy asks.</li>
-<li>Once the picture is saved, run the printed <code>--finalize</code>
-command to check the ratio and the record.</li>
+sentence to paste and the commands to run in order (it only prints; it
+runs and saves nothing). The commands are for <strong>Windows
+PowerShell</strong>: paths are wrapped in single quotes (a
+<code>'</code> inside is doubled to <code>''</code>) so <code>$</code>
+and backticks pass through literally, and the same commands are also
+given as argument lists (<code>argv</code>). Paths containing a double
+quote or a line break are refused.</li>
+<li>For an <strong>edit of an existing picture</strong>, first run the
+printed <code>agy_ratio.py pad</code> command to make
+<code>&lt;name&gt;_agy_input.png</code> (the original with gray borders)
+and check <code>ratio_name</code>. A new-picture job is not padded; only
+the ratio is stated.</li>
+<li>The user opens a terminal (Windows PowerShell), goes to the work
+folder, opens <code>agy</code>, pastes the sentence and approves on the
+screen when agy asks. For an edit, the sentence names the <strong>padded
+file</strong> as image 1 together with the ratio name and "same framing,
+no zoom, no crop, no shift, keep the gray borders".</li>
+<li>Once the picture is saved, an edit first runs
+<code>agy_ratio.py unpad</code> (exit code 3 = ratio not kept) and
+<code>check</code> (with a mask, exit code 4 = alignment failed). If
+either fails, do not <code>--finalize</code>; generate again. If both
+pass, run the printed <code>--finalize</code> command to check the ratio
+and the record.</li>
 </ol>
 <p><strong>Not verified:</strong> real picture generation in Antigravity
 has no automated test (it uses the subscription and needs the user's

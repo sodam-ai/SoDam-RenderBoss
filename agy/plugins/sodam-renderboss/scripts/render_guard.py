@@ -21,6 +21,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+ACTION_FLAGS = ("--init", "--list-formats", "--preview-only", "--prepare", "--finalize", "--print-agy-handoff")
+
 
 def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     """Make Pillow importable, or stop with one short message (never a traceback).
@@ -31,6 +33,11 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     argv = sys.argv if argv is None else argv
     if importlib.util.find_spec(module) is not None:
         return
+    others = [name for name in ACTION_FLAGS if name != "--init" and name in argv]
+    if "--init" in argv and others:
+        # The arguments are checked before anything is installed: --init cannot be combined with another action.
+        print(f"error: argument {others[0]}: not allowed with argument --init", file=sys.stderr)
+        raise SystemExit(2)
     if "--init" not in argv or "--no-install" in argv:
         raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
     try:
@@ -411,11 +418,24 @@ def finalize(args: argparse.Namespace) -> dict:
 
 
 def quoted(value: object) -> str:
-    """One path or word for a command line the user will copy: double quotes, so Korean and spaced paths survive."""
+    """Text for the agy chat: double quotes, so Korean and spaced paths stay in one piece."""
     text = str(value)
     if any(ch in text for ch in '"\r\n\0'):
         raise ValueError(f"Cannot print a safe command for this path (quote or line break in it): {text!r}")
     return f'"{text}"'
+
+
+def ps(value: object) -> str:
+    """One word for Windows PowerShell: single quotes are literal there, so $ and backticks are not interpreted.
+
+    A single quote inside is written twice. PowerShell also treats the curly single quotes as quotes, so they are doubled too.
+    """
+    text = str(value)
+    if any(ch in text for ch in '"\r\n\0'):
+        raise ValueError(f"Cannot print a safe command for this path (quote or line break in it): {text!r}")
+    for ch in "'\u2018\u2019\u201a\u201b":
+        text = text.replace(ch, ch * 2)
+    return f"'{text}'"
 
 
 def agy_handoff(args: argparse.Namespace) -> dict:
@@ -424,40 +444,69 @@ def agy_handoff(args: argparse.Namespace) -> dict:
         raise ValueError("--print-agy-handoff requires --job")
     job = builtin_guard.parse_job(args.job.read_text(encoding="utf-8"))
     if not isinstance(job, dict) or not isinstance(job.get("prompt_file"), str) or not isinstance(job.get("images"), list) \
-            or job.get("mode") not in ("generation", "edit") or not all(isinstance(item, str) for item in job["images"]):
-        raise ValueError("Job file is not a RenderBoss job (needs mode, images and prompt_file)")
+            or job.get("mode") not in ("generation", "edit") or not all(isinstance(item, str) for item in job["images"]) \
+            or job.get("target_aspect_ratio") not in builtin_guard.AGY_SUPPORTED_RATIOS:
+        raise ValueError("Job file is not a RenderBoss job (needs mode, images, a supported target_aspect_ratio and prompt_file)")
     job_path = args.job.resolve()
     folder = job_path.parent
     base = job_path.name[:-len("_job.json")] if job_path.name.endswith("_job.json") else job_path.stem
-    raw = folder / f"{base}_agy_raw.png"
     images = job["images"]
     editing = job["mode"] == "edit" and bool(images)
-    final = folder / f"{base}_agy_result.png" if editing else raw
-    if editing:
-        sources = f"원본=1번 이미지 {quoted(images[0])}" + "".join(
-            f", 참고={number}번 이미지 {quoted(path)}" for number, path in enumerate(images[1:], 2))
-    else:
-        sources = "원본 이미지 없이 새로 그리기"
-    paste = (f"{quoted(job['prompt_file'])} 파일의 지시문을 그대로 따라 이미지를 정확히 1장만 만들어 주세요. "
-             f"{sources}. 결과는 {quoted(raw)} 로 저장해 주세요.")
+    ratio = job["target_aspect_ratio"]
+    raw = folder / f"{base}_agy_raw.png"
+    padded = folder / f"{base}_agy_input.png"
+    pad_info = folder / f"{base}_agy_input.pad.json"
+    result = folder / f"{base}_agy_result.png"
+    final = result if editing else raw
     me = Path(__file__).resolve()
-    finalize = (f"python {quoted(me)} --finalize --job {quoted(job_path)} --output {quoted(final)}" +
-                (f" --generated-image {quoted(raw)}" if editing else ""))
-    steps = ["1. 터미널에서 작업 폴더로 이동한 뒤 직접 `agy` 를 실행해 대화형 화면을 엽니다(이 도구는 agy 를 실행하지 않습니다).",
-             "2. 아래 '붙여넣을 문장'을 붙여 넣습니다. agy 가 도구 사용 승인을 물으면 화면에서 직접 한 번 승인합니다. 이 도구는 승인을 대신 누르지 않고, 승인 우회 옵션도 쓰지 않습니다."]
+    ratio_tool = me.with_name("agy_ratio.py")
+    mask = job.get("mask_reference")
+    # Every command is given twice: as one Windows PowerShell line (single quotes, literal) and as an argument list.
+    commands: list[dict] = []
+
+    def add(name: str, argv: list[str]) -> None:
+        commands.append({"name": name, "powershell": "python " + " ".join(
+            item if item.startswith("--") or item in ("pad", "unpad", "check") else ps(item) for item in argv[1:]), "argv": argv})
+
     if editing:
-        steps.append("3. 결과가 저장되면 SKILL 의 5~6단계(agy_ratio.py unpad, check)로 원래 크기로 복원하고 정렬을 확인해 위 '최종 파일' 이름으로 저장합니다.")
-    steps.append(f"{len(steps) + 1}. 그다음 아래 '마무리 명령'을 실행합니다(비율·기록 검수). 결과는 눈으로 확인하기 전까지 semantic_review: pending_visual_inspection 입니다.")
+        add("pad", ["python", str(ratio_tool), "pad", "--image", images[0], "--out", str(padded)])
+        add("unpad", ["python", str(ratio_tool), "unpad", "--result", str(raw), "--pad-info", str(pad_info), "--out", str(result)])
+        add("check", ["python", str(ratio_tool), "check", "--original", images[0], "--candidate", str(result),
+                      *(["--mask", mask] if isinstance(mask, str) else [])])
+        add("finalize", ["python", str(me), "--finalize", "--job", str(job_path), "--output", str(result), "--generated-image", str(raw)])
+        sources = (f"1번 이미지는 패딩한 원본 {quoted(padded)}" +
+                   "".join(f", {number}번 이미지는 참고 {quoted(path)}" for number, path in enumerate(images[1:], 2)))
+        conditions = (f"비율은 {ratio}, same framing, no zoom, no crop, no shift, keep the gray borders "
+                      "(같은 구도, 확대·자르기·이동 금지, 회색 여백 유지).")
+    else:
+        add("finalize", ["python", str(me), "--finalize", "--job", str(job_path), "--output", str(raw)])
+        sources = "원본 이미지 없이 새로 그리기"
+        conditions = f"비율은 {ratio}."
+    paste = (f"{quoted(job['prompt_file'])} 파일의 지시문을 그대로 따라 이미지를 정확히 1장만 만들어 주세요. "
+             f"{sources}. {conditions} 결과는 {quoted(raw)} 로 저장해 주세요.")
+    steps: list[str] = []
+    if editing:
+        steps.append("원본에 회색 여백을 붙입니다: 명령 'pad' 를 실행하고, 출력 JSON 의 ratio_name 을 확인합니다(위 붙여넣을 문장의 비율과 같아야 하며, 다르면 ratio_name 을 씁니다).")
+    steps.append(f"터미널(Windows PowerShell)에서 `Set-Location -LiteralPath {ps(folder)}` 로 작업 폴더에 간 뒤 직접 `agy` 를 실행해 대화형 화면을 엽니다(이 도구는 agy 를 실행하지 않습니다).")
+    steps.append("'붙여넣을 문장'을 붙여 넣습니다. agy 가 도구 사용 승인을 물으면 화면에서 직접 한 번 승인합니다. 이 도구는 승인을 대신 누르지 않고, 승인 우회 옵션도 쓰지 않습니다.")
+    if editing:
+        steps.append("결과가 저장되면 명령 'unpad' 로 원래 크기로 복원합니다. 종료코드 3이면 이미지 도구가 비율을 지키지 않은 것이니 finalize 하지 말고 사용자에게 알린 뒤 다시 생성합니다.")
+        steps.append("명령 'check' 로 정렬을 확인합니다." + (" 마스크를 썼고 종료코드가 4(정렬 실패)이면 finalize 하지 말고 사용자에게 결과를 보여 주고 다시 생성할지 정합니다." if mask else ""))
+    steps.append("명령 'finalize' 를 실행합니다(비율·기록 검수). 결과는 눈으로 확인하기 전까지 semantic_review: pending_visual_inspection 입니다.")
     return {"agy_handoff": {
         "runs_agy": False,
+        "shell": "Windows PowerShell (single quotes keep $ and backticks literal; the argv lists work in any shell)",
         "work_folder": str(folder),
         "open_command": "agy",
         "paste_text": paste,
+        "input_file": str(padded) if editing else None,
         "generated_file": str(raw),
         "final_file": str(final),
-        "finalize_command": finalize,
+        "commands": commands,
+        "finalize_command": commands[-1]["powershell"],
+        "finalize_argv": commands[-1]["argv"],
         "approval": "사용자가 agy 화면에서 생성 1건을 한 번 승인합니다",
-        "steps": steps,
+        "steps": [f"{number}. {text}" for number, text in enumerate(steps, 1)],
     }, "ok": True}
 
 

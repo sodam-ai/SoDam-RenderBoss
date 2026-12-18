@@ -8,7 +8,7 @@
 
 Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.2 · 현재 Release: `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18)
 
-- Antigravity판 `render_guard.py` 에 `--print-agy-handoff --job <작업 파일>` 추가: 작업 폴더, 사용자가 직접 여는 `agy` 대화형 시작 안내, 붙여넣을 문장(원본=1번·참고=2번 이후, 1장 생성, 저장 경로), 끝난 뒤 `--finalize` 명령을 출력만 합니다. agy 를 실행하지 않고 승인을 대신 누르지 않으며 승인 우회 옵션도 출력하지 않습니다. 한글·공백 경로는 큰따옴표로 감쌉니다. 모두 시험으로 고정했습니다.
+- Antigravity판 `render_guard.py` 에 `--print-agy-handoff --job <작업 파일>` 추가: 작업 폴더, 사용자가 직접 여는 `agy` 대화형 시작 안내, 붙여넣을 문장(원본=1번·참고=2번 이후, 1장 생성, 저장 경로), 끝난 뒤 `--finalize` 명령을 출력만 합니다. agy 를 실행하지 않고 승인을 대신 누르지 않으며 승인 우회 옵션도 출력하지 않습니다. 원본 수정은 패딩(`agy_ratio.py pad`) → 1번=패딩 파일·비율·회색 여백 유지 문장 → `unpad`·`check`(실패 시 finalize 금지) → `--finalize` 순서로 안내하고, 명령은 Windows PowerShell 작은따옴표 인용과 인자 목록(`argv`)으로 줍니다. `--init` 을 다른 동작과 함께 주면 Pillow 설치를 시도하기 전에 거절합니다. 모두 시험으로 고정했습니다.
 - Antigravity README 에 "승인은 사용자가 한 번" 절을 더하고 실제 생성 자동 시험이 없음을 그대로 적었습니다. SKILL 에는 agy 화면에서 사용자의 승인을 기다리라는 안내를 더했습니다.
 - Codex판 플러그인 파일은 바뀌지 않았습니다.
 

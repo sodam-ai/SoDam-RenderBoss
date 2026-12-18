@@ -86,9 +86,10 @@ Before running image generation, Antigravity asks for confirmation once (stating
 Picture generation in Antigravity needs the user to **approve once** on the agy screen. This plugin never clicks the approval for them, never uses an option that skips approval, and never starts agy itself.
 
 1. Make the job file with `--prepare`.
-2. Run `python "<render_guard.py>" --print-agy-handoff --job "<job file>"`. It prints the work folder, the command to open (`agy`), the sentence to paste and the `--finalize` command for afterwards (it only prints; it runs and saves nothing. Korean and spaced paths are wrapped in double quotes).
-3. The user opens `agy` in a terminal, pastes the sentence and approves on the screen when agy asks.
-4. Once the picture is saved, run the printed `--finalize` command to check the ratio and the record.
+2. Run `python "<render_guard.py>" --print-agy-handoff --job "<job file>"`. It prints the work folder, the command to open (`agy`), the sentence to paste and the commands to run in order (it only prints; it runs and saves nothing). The commands are for **Windows PowerShell**: paths are wrapped in single quotes (a `'` inside is doubled to `''`) so `$` and backticks pass through literally, and the same commands are also given as argument lists (`argv`). Paths containing a double quote or a line break are refused.
+3. For an **edit of an existing picture**, first run the printed `agy_ratio.py pad` command to make `<name>_agy_input.png` (the original with gray borders) and check `ratio_name`. A new-picture job is not padded; only the ratio is stated.
+4. The user opens a terminal (Windows PowerShell), goes to the work folder, opens `agy`, pastes the sentence and approves on the screen when agy asks. For an edit, the sentence names the **padded file** as image 1 together with the ratio name and "same framing, no zoom, no crop, no shift, keep the gray borders".
+5. Once the picture is saved, an edit first runs `agy_ratio.py unpad` (exit code 3 = ratio not kept) and `check` (with a mask, exit code 4 = alignment failed). If either fails, do not `--finalize`; generate again. If both pass, run the printed `--finalize` command to check the ratio and the record.
 
 **Not verified:** real picture generation in Antigravity has no automated test (it uses the subscription and needs the user's approval). Only the printed handoff is covered by unit tests, and one real generation has not been demonstrated yet.
 

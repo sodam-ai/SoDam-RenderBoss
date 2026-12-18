@@ -424,13 +424,28 @@ requested composition 허용"도 호환을 위해 그대로입니다.</li>
 <ol type="1">
 <li><code>--prepare</code> 로 작업 파일을 만듭니다.</li>
 <li><code>python "&lt;render_guard.py&gt;" --print-agy-handoff --job "&lt;작업 파일&gt;"</code>
-을 실행하면 작업 폴더, 열 명령(<code>agy</code>), 붙여넣을 문장, 끝난 뒤
-실행할 <code>--finalize</code> 명령이 출력됩니다(출력만 하며 아무것도
-실행·저장하지 않습니다. 한글·공백 경로는 큰따옴표로 감쌉니다).</li>
-<li>사용자가 직접 터미널에서 <code>agy</code> 를 열고 그 문장을 붙여
-넣은 뒤, agy 가 물으면 화면에서 승인합니다.</li>
-<li>그림이 저장되면 안내된 <code>--finalize</code> 명령으로 비율·기록을
-검수합니다.</li>
+을 실행하면 작업 폴더, 열 명령(<code>agy</code>), 붙여넣을 문장과
+순서대로 실행할 명령이 출력됩니다(출력만 하며 아무것도 실행·저장하지
+않습니다). 명령은 <strong>Windows PowerShell</strong> 용으로, 경로를
+작은따옴표로 감싸(안의 <code>'</code> 는 <code>''</code>)
+<code>$</code>·백틱이 있어도 그대로 전달되며, 같은 명령을 인자
+목록(<code>argv</code>)으로도 줍니다. 큰따옴표·줄바꿈이 든 경로는
+거절합니다.</li>
+<li><strong>원본을 고치는 작업</strong>이면 출력의 첫 명령
+<code>agy_ratio.py pad</code> 로 원본에 회색 여백을 붙인
+<code>&lt;이름&gt;_agy_input.png</code> 를 먼저 만들고
+<code>ratio_name</code> 을 확인합니다. 새 그림 작업은 패딩 없이 비율만
+말합니다.</li>
+<li>사용자가 직접 터미널(Windows PowerShell)에서 작업 폴더로 이동해
+<code>agy</code> 를 열고, 붙여넣을 문장을 붙여 넣은 뒤 agy 가 물으면
+화면에서 승인합니다. 원본 수정 문장은 1번 이미지로 <strong>패딩한
+파일</strong>을, 비율 이름과 "같은 구도·확대/자르기/이동 금지·회색 여백
+유지" 를 함께 담습니다.</li>
+<li>그림이 저장되면 원본 수정은 <code>agy_ratio.py unpad</code>(종료코드
+3 = 비율 불일치) 와 <code>check</code>(마스크가 있을 때 종료코드 4 =
+정렬 실패) 를 먼저 실행합니다. 둘 중 하나라도 실패하면
+<code>--finalize</code> 하지 말고 다시 생성합니다. 통과하면 안내된
+<code>--finalize</code> 명령으로 비율·기록을 검수합니다.</li>
 </ol>
 <p><strong>확인하지 못한 것:</strong> Antigravity 실제 그림 생성은 자동
 시험이 없습니다(구독 사용량이 들고 사용자의 승인이 필요해서입니다). 위
