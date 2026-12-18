@@ -115,12 +115,16 @@ SENTENCES = {
     "depth": "a picture has more than 8 bits per colour or is not a colour or grey picture; it is not checked",
     "color": "a picture uses a colour model that is not checked (CMYK and similar)",
     "requests": "the request list is not valid (version 1 with named items is required)",
+    "review_records": "the review record list is not valid (version 1 with a list of records is required; every record "
+                      "has exactly the four keys item, state, model and verdict, also review_requested, where model "
+                      "and verdict must be null; --template takes a number 1..50)",
     "files_limit": "the request list names more files than the limit",
     "output_too_large": "the answer would be larger than the output limit",
     "interrupted": "the run was interrupted",
     "internal": "the run failed for a reason that is not shown here",
 }
-FATAL = frozenset({"limits", "platform", "batch_too_large", "files_limit", "output_too_large", "root", "requests"})
+FATAL = frozenset({"limits", "platform", "batch_too_large", "files_limit", "output_too_large", "root", "requests",
+                   "review_records"})
 
 
 # ---- Copied from retouch_check.py (R-056); tests/test_render_gate.py keeps them identical ----
@@ -144,6 +148,14 @@ class SafeParser(argparse.ArgumentParser):
 
 def refuse_exit(code: str) -> int:
     print(f"{PROGRAM_NAME}: error: {SENTENCES[code]}", file=sys.stderr)
+    return 2
+
+
+def refuse_labelled(code: str, label: str) -> int:
+    """Not a copied function: the review command says "review:" first so that its errors cannot be taken for check's."""
+    if not label:
+        return refuse_exit(code)
+    print(f"{PROGRAM_NAME}: error: {label}{SENTENCES[code]}", file=sys.stderr)
     return 2
 
 
@@ -829,15 +841,15 @@ def parse_reviews(data: bytes) -> list[dict]:
     def pairs(items):
         keys = [key for key, _ in items]
         if len(set(keys)) != len(keys):
-            raise Refusal("requests")
+            raise Refusal("review_records")
         return dict(items)
 
     def refuse_value(_text):
-        raise Refusal("requests")
+        raise Refusal("review_records")
 
     def small_int(text):
         if len(text) > 6:
-            raise Refusal("requests")
+            raise Refusal("review_records")
         return int(text)
 
     try:
@@ -846,34 +858,34 @@ def parse_reviews(data: bytes) -> list[dict]:
     except Refusal:
         raise
     except (ValueError, RecursionError):
-        raise Refusal("requests") from None
+        raise Refusal("review_records") from None
     if not isinstance(document, dict) or set(document) != {"version", "reviews"}:
-        raise Refusal("requests")
+        raise Refusal("review_records")
     if type(document["version"]) is not int or document["version"] != SCHEMA:
-        raise Refusal("requests")
+        raise Refusal("review_records")
     reviews = document["reviews"]
     if not isinstance(reviews, list) or not 1 <= len(reviews) <= MAX_REVIEWS:
-        raise Refusal("requests")
+        raise Refusal("review_records")
     seen = set()
     for record in reviews:
         if not isinstance(record, dict) or set(record) != {"item", "state", "model", "verdict"}:
-            raise Refusal("requests")
+            raise Refusal("review_records")
         item, state, model, verdict = record["item"], record["state"], record["model"], record["verdict"]
         if type(item) is not int or not 1 <= item <= MAX_ITEMS or state not in STATES:
-            raise Refusal("requests")
+            raise Refusal("review_records")
         if model is not None and (not isinstance(model, str) or model not in MODELS):
-            raise Refusal("requests")
+            raise Refusal("review_records")
         if verdict is not None and (not isinstance(verdict, str) or verdict not in VERDICTS):
-            raise Refusal("requests")
+            raise Refusal("review_records")
         if state == "review_requested" and (model is not None or verdict is not None):
-            raise Refusal("requests")
+            raise Refusal("review_records")
         if state == "review_recorded" and (model is None or verdict is None):
-            raise Refusal("requests")
+            raise Refusal("review_records")
         if state == "human_confirmed" and (model is not None or verdict is None):
-            raise Refusal("requests")
+            raise Refusal("review_records")
         key = (item, state, model)
         if key in seen:
-            raise Refusal("requests")
+            raise Refusal("review_records")
         seen.add(key)
     return reviews
 
@@ -896,7 +908,7 @@ def review_report(records: list[dict], digest: str | None) -> dict:
 def template_records(text: str) -> list[dict]:
     """An empty frame for items 1..N (N digits only, 1..MAX_ITEMS): nothing typed is printed back."""
     if not re.fullmatch(r"[0-9]{1,2}", text) or not 1 <= int(text) <= MAX_ITEMS:
-        raise Refusal("requests")
+        raise Refusal("review_records")
     return [{"item": number, "state": "review_requested", "model": None, "verdict": None}
             for number in range(1, int(text) + 1)]
 
@@ -923,6 +935,8 @@ review records (version 1): {"version": 1, "reviews": [{"item": 1, "state": "rev
   "model": "codex", "verdict": "needs_eyes"}]}
 states: review_requested (no model, no verdict), review_recorded (a model of the fixed list and a verdict),
 human_confirmed (a verdict, no model). verdicts: pass, fail, needs_eyes. The record numbers are given by the tool.
+Every record needs all four keys item, state, model and verdict, also review_requested: there model and verdict
+must be written as null (a missing key is refused). Errors of this command start with "review:".
 The empty-area hint: cells without edge detail; the picture border counts as detail, so a blank picture shows about
 886 per mille (not 1000) and 700 is only a hint level.
 """
@@ -980,14 +994,17 @@ def execute(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        label = ""
         try:
-            return execute(build_parser().parse_args(argv))
+            args = build_parser().parse_args(argv)
+            label = "review: " if args.command == "review" else ""
+            return execute(args)
         except Refusal as refusal:
-            return refuse_exit(refusal.code)
+            return refuse_labelled(refusal.code, label)
         except KeyboardInterrupt:
-            return refuse_exit("interrupted")
+            return refuse_labelled("interrupted", label)
         except Exception:  # noqa: BLE001 - one fixed exit: no text of the failure can reach the screen
-            return refuse_exit("internal")
+            return refuse_labelled("internal", label)
 
 
 if __name__ == "__main__":

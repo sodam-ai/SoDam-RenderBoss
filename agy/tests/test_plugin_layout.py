@@ -16,7 +16,7 @@ class PluginLayoutTests(unittest.TestCase):
     def test_plugin_json_name_and_version(self) -> None:
         data = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(data["name"], "sodam-renderboss")
-        self.assertEqual(data["version"], "0.5.0")
+        self.assertEqual(data["version"], "0.5.1")
         self.assertEqual(data["license"], "Apache-2.0")
         self.assertEqual(data["logo"], "assets/logo.svg")
 
@@ -102,7 +102,7 @@ class PluginLayoutTests(unittest.TestCase):
             with self.subTest(file=name):
                 self.assertTrue(path.is_file(), f"AGY 문서가 없습니다: {name}")
                 text = path.read_text(encoding="utf-8")
-                self.assertEqual(manifest["version"], "0.5.0")
+                self.assertEqual(manifest["version"], "0.5.1")
                 self.assertIn(manifest["version"], text)
                 self.assertIn(title, text)
                 # 규칙 16: 병합 뒤 발행하는 Release 는 "현재 Release" 로 적고, 예정·후보 표기는 남기지 않습니다.

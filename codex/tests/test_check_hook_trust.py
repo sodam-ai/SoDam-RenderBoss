@@ -141,6 +141,37 @@ class MainTests(unittest.TestCase):
             self.assertEqual(code, 1, text)
             self.assertIn("WITHDRAWN", text)
 
+    def test_the_screen_note_comes_only_with_withdrawn_and_the_hook_definition_hash_is_never_compared(self) -> None:
+        # synthetic homes only. The hook definition hash (trusted_hash) is not computed by this script (the Codex rule
+        # is not known), so a different trusted_hash must change nothing: the verdict follows the folder fingerprint.
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            plugin = build_codex_home(home)
+            config = home / "config.toml"
+            # both agree on the fingerprint, trusted_hash is arbitrary: TRUSTED, no note
+            code, text = run_main(home)
+            self.assertEqual(code, 0, text)
+            self.assertIn("TRUSTED", text)
+            self.assertNotIn(trust.NOTE_SCREEN, text)
+            config.write_text(config.read_text(encoding="utf-8").replace("sha256:aaaa", "sha256:bbbb"), encoding="utf-8")
+            code, text = run_main(home)
+            self.assertEqual(code, 0, text)
+            self.assertNotIn("화면", text)
+            # fingerprint differs (the folder changed), the saved definition hash is as before: WITHDRAWN + note
+            (plugin / "NOTICE").write_text("edited after approval\n", encoding="utf-8")
+            code, text = run_main(home)
+            self.assertEqual(code, 1, text)
+            self.assertIn("WITHDRAWN", text)
+            self.assertIn(trust.NOTE_SCREEN, text)
+            self.assertIn("Trusted 로 보일 수 있습니다", text)
+            self.assertIn("/hooks", text)
+            self.assertIn("알 수 없어 비교하지 않습니다", text)
+            # both differ: same verdict and exit code, the note is printed once
+            config.write_text(config.read_text(encoding="utf-8").replace("sha256:bbbb", "sha256:cccc"), encoding="utf-8")
+            code, text = run_main(home)
+            self.assertEqual(code, 1, text)
+            self.assertEqual(text.count(trust.NOTE_SCREEN), 1)
+
     def test_every_hook_entry_must_match(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder)
