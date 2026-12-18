@@ -65,9 +65,10 @@ SAME = (
 # 2026-12-18: R-051 rework 4: Claude and Codex render_guard.py only, the same change (climbing the parents uses a stat that answers None on OSError/ValueError, so a parent above an extended UNC share on Python 3.10 means folder not reached); the Antigravity render_guard.py is unchanged.
 # 2026-12-18: R-052: Claude and Codex render_guard.py only, the same change (the exit-2 text of --summarize-sends no longer repeats the typed path: an unreadable start-folder identity and other system errors are named by cause and error type); the Antigravity render_guard.py is unchanged.
 # 2026-12-18: R-052 rework 1: Claude and Codex render_guard.py only, the same change (a dedicated SummaryRefusal class for fixed sentences, every other exception named by type only, a SummaryParser that never echoes typed values; first R-052 note: the exit-2 text of --summarize-sends no longer repeats the typed path: an unreadable start-folder identity and other system errors are named by cause and error type); the Antigravity render_guard.py is unchanged.
+# 2026-12-18: R-052 rework 2: Claude and Codex render_guard.py only, the same change (one exit for every refusal when the command line contains --summarize-sends or any prefix of it; unreadable[].reason is a closed code, never exception text); the Antigravity render_guard.py is unchanged.
 PINNED = {
-    "scripts/render_guard.py": "de72d8c72447bb5fed381b32645b915146dc4ac095a895879227dfcd0570822e",
-    "codex/scripts/render_guard.py": "5f5f13587e18aa61be9a486255b2456815988b09d433a710cec9430a0a87f8bd",
+    "scripts/render_guard.py": "1a5dcf2507fa6a8f3d2870af6eee2cbe379c9073d6fa9926c5a00e8aab32a1d0",
+    "codex/scripts/render_guard.py": "1837acedc329839558e36f187786adb99854a9dfaf03341d78575151ae0251a2",
     "scripts/builtin_guard.py": "c8126cbb6f6cb52d48cded8dc8bed0e7ee1a4571aa90527acf25c6c840edbdb5",
     "codex/scripts/builtin_guard.py": "1d5bdddf3f38d162b4d6e12a077ae09406ef9e386c369b83de9e4976b0d4b50e",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",

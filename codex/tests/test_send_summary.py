@@ -292,7 +292,7 @@ class SendSummaryRework1Tests(unittest.TestCase):
     def test_a_file_that_really_lives_outside_the_folder_is_not_read(self) -> None:
         with self.assertRaises(ValueError) as caught:
             render_guard._read_manifest(str(self.outside / "secret_manifest.json"), os.stat(self.root))
-        self.assertEqual(str(caught.exception), "resolves outside the folder")
+        self.assertEqual(str(caught.exception), "outside")
 
     def test_a_file_swapped_between_the_check_and_the_open_is_refused(self) -> None:
         other = self.outside / "secret_manifest.json"
@@ -304,7 +304,7 @@ class SendSummaryRework1Tests(unittest.TestCase):
         with mock.patch.object(render_guard.os, "open", side_effect=swapping_open):
             result = render_guard.summarize_sends(self.root)
         self.assertEqual(result["planned_total"], 0)
-        self.assertEqual([item["reason"] for item in result["unreadable"]], ["changed while it was being opened"])
+        self.assertEqual([item["reason"] for item in result["unreadable"]], ["changed"])
 
     def test_reading_is_capped_on_the_open_file_not_by_the_size_seen_before(self) -> None:
         grown = self.root / "grown_manifest.json"
@@ -312,7 +312,7 @@ class SendSummaryRework1Tests(unittest.TestCase):
         with mock.patch.object(render_guard, "SUMMARY_MAX_BYTES", 10):
             result = render_guard.summarize_sends(self.root)
         self.assertIn("grown_manifest.json", [item["file"] for item in result["unreadable"]])
-        self.assertTrue(any("larger than 10 bytes" in item["reason"] for item in result["unreadable"]))
+        self.assertTrue(any(item["reason"] == "too_large" for item in result["unreadable"]))
         sizes: list[int] = []
         real_fdopen = os.fdopen
 
@@ -492,7 +492,7 @@ class SendSummaryRework2Tests(unittest.TestCase):
             result = render_guard.summarize_sends(self.root)
         self.assertEqual(result["planned_total"], 0)
         self.assertEqual(result["manifest_count"], 0)
-        self.assertEqual([item["reason"] for item in result["unreadable"]], ["cannot confirm where the file is"])
+        self.assertEqual([item["reason"] for item in result["unreadable"]], ["unconfirmed_location"])
         self.assertIs(result["complete"], False)
 
     PLANNED_SHAPES: ClassVar[dict[str, tuple]] = {
@@ -587,17 +587,17 @@ class SendSummaryRework3Tests(unittest.TestCase):
     def test_a_folder_with_the_same_name_somewhere_else_is_outside(self) -> None:
         self.make("Root/x_manifest.json", 1)
         elsewhere = self.make("Other/Root/x_manifest.json", 2)
-        self.assertEqual(self.inside(elsewhere, self.base / "Root"), "resolves outside the folder")
+        self.assertEqual(self.inside(elsewhere, self.base / "Root"), "outside")
         sibling = self.make("Root2/x_manifest.json", 3)
-        self.assertEqual(self.inside(sibling, self.base / "Root"), "resolves outside the folder")
+        self.assertEqual(self.inside(sibling, self.base / "Root"), "outside")
         upper = self.make("ROOT_x/x_manifest.json", 4)
-        self.assertEqual(self.inside(upper, self.base / "Root"), "resolves outside the folder")
+        self.assertEqual(self.inside(upper, self.base / "Root"), "outside")
 
     def test_the_wrong_spelling_of_the_location_cannot_make_an_outside_file_inside(self) -> None:
         outside = self.make("Other/x_manifest.json", 2)
         self.make("Root/x_manifest.json", 1)
         spelled = str(self.base / "Root" / "x_manifest.json")  # the handle really belongs to the OTHER file
-        self.assertEqual(self.inside(outside, self.base / "Root", location=spelled), "changed while it was being opened")
+        self.assertEqual(self.inside(outside, self.base / "Root", location=spelled), "changed")
 
     def test_a_folder_the_system_cannot_tell_apart_is_refused(self) -> None:
         file = self.make("Root/x_manifest.json", 1)
@@ -606,7 +606,7 @@ class SendSummaryRework3Tests(unittest.TestCase):
         self.addCleanup(os.close, descriptor)
         with mock.patch.object(render_guard, "_handle_location", return_value=str(file)), self.assertRaises(ValueError) as caught:
             render_guard._require_inside(descriptor, os.fstat(descriptor), zero)
-        self.assertEqual(str(caught.exception), "cannot confirm which file this is")
+        self.assertEqual(str(caught.exception), "unconfirmed_file")
         self.assertFalse(render_guard._same_file(zero, os.stat(self.base)))
 
     def test_every_spelling_of_the_root_with_every_file_location_gives_the_same_answer(self) -> None:
@@ -627,7 +627,7 @@ class SendSummaryRework3Tests(unittest.TestCase):
                         if kind == "inside":
                             self.assertIsNone(reason)
                         else:
-                            self.assertEqual(reason, "resolves outside the folder")
+                            self.assertEqual(reason, "outside")
                         checked += 1
         self.assertGreaterEqual(checked, 12)
 
@@ -647,7 +647,7 @@ class SendSummaryRework3Tests(unittest.TestCase):
         (parent / "root" / "b_manifest.json").write_text(manifest(10), encoding="utf-8")
         self.assertEqual(render_guard.summarize_sends(parent / "Root")["planned_total"], 1)
         self.assertEqual(render_guard.summarize_sends(parent / "root")["planned_total"], 10)
-        self.assertEqual(self.inside(parent / "root" / "b_manifest.json", parent / "Root"), "resolves outside the folder")
+        self.assertEqual(self.inside(parent / "root" / "b_manifest.json", parent / "Root"), "outside")
         self.assertIsNone(self.inside(parent / "root" / "b_manifest.json", parent / "root"))
 
     def test_a_junction_or_link_pointing_outside_adds_nothing_in_any_root_spelling(self) -> None:
@@ -724,7 +724,7 @@ class SendSummaryRework4Tests(unittest.TestCase):
                     raise _failure
                 return real_stat(path, *args, **kwargs)
             with self.subTest(failure=type(failure).__name__), mock.patch.object(render_guard.os, "stat", side_effect=failing):
-                self.assertEqual(self.check(other, str(other)), "resolves outside the folder")
+                self.assertEqual(self.check(other, str(other)), "outside")
 
     def test_a_file_that_cannot_be_statted_by_its_location_is_a_read_failure_not_a_crash(self) -> None:
         real_stat = os.stat
@@ -734,7 +734,7 @@ class SendSummaryRework4Tests(unittest.TestCase):
                     raise _failure
                 return real_stat(path, *args, **kwargs)
             with self.subTest(failure=type(failure).__name__), mock.patch.object(render_guard.os, "stat", side_effect=failing):
-                self.assertEqual(self.check(self.file, str(self.file)), "cannot confirm where the file is")
+                self.assertEqual(self.check(self.file, str(self.file)), "unconfirmed_location")
 
     def test_one_unreachable_parent_does_not_stop_the_whole_summary(self) -> None:
         second = self.root / "sub"
@@ -767,7 +767,7 @@ class SendSummaryRework4Tests(unittest.TestCase):
         for location in locations:
             with self.subTest(location=location):
                 reason = self.check(self.other / "b_manifest.json", location)
-                self.assertIn(reason, ("resolves outside the folder", "cannot confirm where the file is", "changed while it was being opened"))
+                self.assertIn(reason, ("outside", "unconfirmed_location", "changed"))
 
     def test_every_extended_prefix_spelling_of_the_real_file_is_inside_or_cleanly_refused(self) -> None:
         if os.name != "nt":
@@ -778,7 +778,7 @@ class SendSummaryRework4Tests(unittest.TestCase):
         for text in spellings:
             with self.subTest(location=text):
                 reason = self.check(self.file, text)
-                self.assertIn(reason, (None, "cannot confirm where the file is"), reason)
+                self.assertIn(reason, (None, "unconfirmed_location"), reason)
         self.assertIsNone(self.check(self.file, "\\\\?\\" + str(self.file)))
 
     def test_the_summary_with_an_unreachable_share_root_does_not_raise(self) -> None:
@@ -988,6 +988,141 @@ class SendSummaryR052Rework1Tests(unittest.TestCase):
         code, text = self.run_main("--list-formats", "--limit", "5")
         self.assertEqual(code, 2)
         self.assertIn("--limit is only for --summarize-sends", text)
+
+
+class SendSummaryR052Rework2Tests(unittest.TestCase):
+    """R-052 rework 2, the invariant: the output (stdout + stderr) of --summarize-sends mode, abbreviations included,
+    holds no typed path and no exception text. Checked over many argument orders, in process and as the real command,
+    with Pillow missing, and with exceptions injected at the file-reading positions."""
+
+    MARK = "r052c_sentinel_xq7"
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(self._folder.name)
+        self.root = self.base / self.MARK
+        self.root.mkdir()
+        (self.root / "a_manifest.json").write_text(manifest(2), encoding="utf-8")
+        self.path = str(self.root)
+
+    def tokens(self) -> list[str]:
+        p = self.path
+        return ["--summarize-sends", "--summarize-send", "--su", "--summ", "--summarize-sends=" + p, "--summarize-send=" + p,
+                "--sum=" + p, "--limit", "--limit=" + p, "--lim", "--lim=" + p, "--init", "--list-formats", "--prepare", "--finalize",
+                "--preview-only", "--no-install", "--image", "--job", "--output", "--prompt", p, p + "/sub", "--" + self.MARK, "7"]
+
+    def argument_lists(self) -> list[list[str]]:
+        import itertools
+        import random
+        pool = self.tokens()
+        lists = [list(item) for size in (1, 2) for item in itertools.product(pool, repeat=size)]
+        chooser = random.Random(52)
+        lists += [[chooser.choice(pool) for _ in range(chooser.randint(3, 5))] for _ in range(1500)]
+        return [item for item in lists if render_guard.summary_mode(item)]
+
+    def in_process(self, args: list[str]) -> tuple[object, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "argv", [str(SCRIPT), *args]), contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            try:
+                code = render_guard.main()
+            except SystemExit as exit_:
+                code = exit_.code
+        return code, out.getvalue() + err.getvalue()
+
+    def test_summary_mode_includes_every_prefix_and_equals_form(self) -> None:
+        for token in ("--su", "--sum", "--summarize", "--summarize-send", "--summarize-sends", "--su=" + self.path, "--summarize-send=" + self.path):
+            self.assertTrue(render_guard.summary_mode(["x", token]), token)
+        for token in ("--s", "--size", "--style", "--source", "--init", "--limit", "--summarise-sends", "--summarize-sendsx", self.path):
+            self.assertFalse(render_guard.summary_mode(["x", token]), token)
+
+    def test_no_argument_order_prints_the_sentinel_in_process(self) -> None:
+        lists = self.argument_lists()
+        self.assertGreater(len(lists), 500)
+        refused = 0
+        for args in lists:
+            code, text = self.in_process(args)
+            self.assertNotIn(self.MARK, text, [a.replace(self.path, "<p>") for a in args])
+            self.assertNotIn("Traceback", text)
+            refused += code == 2
+        self.assertGreater(refused, 300)
+
+    def test_a_mistyped_or_abbreviated_option_is_refused_with_the_one_fixed_sentence(self) -> None:
+        for args in (["--summarize-send=" + self.path, "--list-formats"], ["--su", self.path, "--init"], ["--sum=" + self.path],
+                     ["--summarize-sends", self.path, "--summ=" + self.path], ["--summarize", self.path]):
+            code, text = self.in_process(args)
+            self.assertEqual(code, 2, args)
+            self.assertIn(render_guard.SUMMARY_SYNTAX, text)
+            self.assertNotIn(self.MARK, text)
+
+    def test_no_argument_order_prints_the_sentinel_when_pillow_is_missing(self) -> None:
+        import itertools
+        pool = [token for token in self.tokens() if token not in ("--prepare", "--finalize", "--preview-only", "--image", "--job", "--output", "--prompt")]
+        for size in (1, 2, 3):
+            for args in itertools.product(pool, repeat=size):
+                if not render_guard.summary_mode(list(args)):
+                    continue
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err), mock.patch.object(subprocess, "check_call", side_effect=AssertionError("pip must not run")):
+                    try:
+                        render_guard.ensure_pillow([str(SCRIPT), *args], module=MISSING)
+                        text = ""
+                    except SystemExit as exit_:
+                        text = str(exit_.code)
+                self.assertNotIn(self.MARK, err.getvalue() + text, args)
+
+    def test_no_argument_order_prints_the_sentinel_in_the_real_command(self) -> None:
+        import random
+        chooser = random.Random(53)
+        pool = self.tokens()
+        lists = [[chooser.choice(pool) for _ in range(chooser.randint(1, 4))] for _ in range(150)]
+        lists += [["--summarize-send=" + self.path, "--list-formats"], ["--su", self.path, "--init"], [self.path, "--summarize-sends", self.path]]
+        lists = [item for item in lists if render_guard.summary_mode(item)]
+        for args in lists:
+            result = run(*args)
+            self.assertNotIn(self.MARK, result.stdout + result.stderr, [a.replace(self.path, "<p>") for a in args])
+            self.assertNotIn("Traceback", result.stderr)
+
+    def test_a_reason_is_always_a_closed_code_whatever_the_exception_says(self) -> None:
+        errors = [ValueError(self.path), OSError(5, self.path, self.path), UnicodeError(self.path), RecursionError(self.path), MemoryError(self.path),
+                  KeyError(self.path), FileNotFoundError(2, "gone", self.path), render_guard.SummaryRefusal(self.path), RuntimeError(self.path),
+                  type("Odd", (ValueError,), {})(self.path), render_guard.ManifestProblem("outside")]
+        for error in errors:
+            with self.subTest(read=type(error).__name__), mock.patch.object(render_guard, "_read_manifest", side_effect=error):
+                result = render_guard.summarize_sends(self.root)
+                self.assertEqual(len(result["unreadable"]), 1)
+                self.assertIn(result["unreadable"][0]["reason"], render_guard.REASON_CODES)
+                self.assertNotIn(self.MARK, json.dumps(result))
+        for error in errors:
+            with self.subTest(parse=type(error).__name__), mock.patch.object(json, "loads", side_effect=error):
+                result = render_guard.summarize_sends(self.root)
+                self.assertEqual(len(result["unreadable"]), 1)
+                self.assertIn(result["unreadable"][0]["reason"], render_guard.REASON_CODES)
+                self.assertNotIn(self.MARK, json.dumps(result))
+
+    def test_the_command_output_for_unreadable_files_holds_codes_only(self) -> None:
+        (self.root / "bad_manifest.json").write_bytes(b"\xff\xfe{ not json")
+        (self.root / "list_manifest.json").write_text("[1]", encoding="utf-8")
+        (self.root / "deep_manifest.json").write_text("[" * 100000, encoding="utf-8")
+        (self.root / "huge_manifest.json").write_text('{"x": ' + "9" * 5000 + "}", encoding="utf-8")
+        result = run("--summarize-sends", self.path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertNotIn(self.MARK, result.stdout + result.stderr)
+        reasons = {item["file"]: item["reason"] for item in data["unreadable"]}
+        self.assertEqual(reasons["list_manifest.json"], "not_object")
+        self.assertEqual(reasons["bad_manifest.json"], "not_json")
+        self.assertIn(reasons["deep_manifest.json"], ("depth", "not_json"))
+        self.assertIn(reasons["huge_manifest.json"], ("not_json", "depth"))
+        self.assertTrue(set(reasons.values()) <= set(render_guard.REASON_CODES))
+
+    def test_the_source_never_turns_an_exception_into_summary_text(self) -> None:
+        import inspect
+        for function in (render_guard.summarize_sends, render_guard.reason_of, render_guard.run_summary):
+            source = inspect.getsource(function)
+            self.assertNotIn("str(exc)", source, function.__name__)
+            self.assertNotIn("repr(exc)", source, function.__name__)
+            self.assertNotIn("exc.args", source, function.__name__)
 
 
 if __name__ == "__main__":

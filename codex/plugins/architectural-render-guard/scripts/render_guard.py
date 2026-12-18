@@ -36,7 +36,7 @@ def closed_set_refused(argv: list[str]) -> str | None:
     tokens = list(argv[1:] if argv and not argv[0].startswith("-") else argv)
     if "--init" in tokens:
         return next((token for token in tokens if token not in ("--init", "--no-install", *CLOSED_SET_HELP)), None)
-    if not any(token == "--summarize-sends" or token.startswith("--summarize-sends=") for token in tokens):
+    if not summary_mode(tokens):  # also a mistyped prefix of the option: it is then refused as a token below
         return None
     expect_value = False
     for token in tokens:
@@ -53,6 +53,31 @@ def closed_set_refused(argv: list[str]) -> str | None:
     return None
 
 
+REASON_CODES = ("too_large", "not_regular", "changed", "outside", "unconfirmed_location", "unconfirmed_file",
+                "not_json", "not_object", "depth", "unreadable", "listing", "link", "other")
+
+
+class ManifestProblem(ValueError):
+    """Why one manifest file was not counted. Only a code from REASON_CODES: `unreadable[].reason` is always one of
+    these codes, never the text of an exception (that text can hold a path)."""
+
+    def __init__(self, code: str) -> None:
+        assert code in REASON_CODES, code
+        super().__init__(code)
+        self.code = code
+
+
+def reason_of(exc: BaseException) -> str:
+    """The closed code for any exception met while reading one file; the exception text is never used."""
+    if type(exc) is ManifestProblem:
+        return exc.code
+    if isinstance(exc, RecursionError):
+        return "depth"
+    if isinstance(exc, OSError):
+        return "unreadable"
+    return "other"
+
+
 class SummaryRefusal(ValueError):
     """A fixed sentence written for the user by --summarize-sends. Only this class may have its text printed;
     every other exception in that mode is named by its type only, because system or library text can hold a path."""
@@ -63,8 +88,20 @@ SUMMARY_SYNTAX = ("--summarize-sends takes only: --summarize-sends FOLDER [--lim
 
 
 def summary_mode(argv: list[str]) -> bool:
-    """True when the command line asks for --summarize-sends (also in the `--summarize-sends=value` form)."""
-    return any(token == "--summarize-sends" or token.startswith("--summarize-sends=") for token in argv)
+    """True when ANY token is --summarize-sends or a prefix of it (`--su` and longer, with or without `=value`): a
+    mistyped spelling counts as an attempt too. Abbreviations are never accepted (allow_abbrev=False), only refused."""
+    for token in argv:
+        name = token.partition("=")[0]
+        if len(name) >= 4 and "--summarize-sends".startswith(name):
+            return True
+    return False
+
+
+def summary_exit(prog: str = "render_guard.py") -> None:
+    """The ONE exit for every refusal in --summarize-sends mode (syntax, closed list, missing Pillow): one fixed
+    sentence on stderr and exit code 2. Nothing typed, no token and no value, is ever part of it."""
+    print(f"{prog}: error: {SUMMARY_SYNTAX}", file=sys.stderr)
+    raise SystemExit(2)
 
 
 class SummaryParser(argparse.ArgumentParser):
@@ -72,7 +109,7 @@ class SummaryParser(argparse.ArgumentParser):
 
     def error(self, message: str):
         if summary_mode(sys.argv):
-            self.exit(2, f"{self.prog}: error: {SUMMARY_SYNTAX}\n")
+            summary_exit(self.prog)
         super().error(message)
 
 
@@ -122,14 +159,14 @@ def _require_inside(descriptor: int, opened: os.stat_result, root_status: os.sta
     Walking up ends at a drive or share root, or at the first parent the system cannot stat: the folder was not reached."""
     location = _handle_location(descriptor)
     if location is None:
-        raise ValueError("cannot confirm where the file is")
+        raise ManifestProblem("unconfirmed_location")
     if not opened.st_ino or not root_status.st_ino:
-        raise ValueError("cannot confirm which file this is")
+        raise ManifestProblem("unconfirmed_file")
     named = _stat_or_none(location)
     if named is None:
-        raise ValueError("cannot confirm where the file is")
+        raise ManifestProblem("unconfirmed_location")
     if not _same_file(named, opened):
-        raise ValueError("changed while it was being opened")
+        raise ManifestProblem("changed")
     current = os.path.dirname(location)
     while True:
         status = _stat_or_none(current)
@@ -141,7 +178,7 @@ def _require_inside(descriptor: int, opened: os.stat_result, root_status: os.sta
         if parent == current:
             break
         current = parent
-    raise ValueError("resolves outside the folder")
+    raise ManifestProblem("outside")
 
 
 def limit_argument(value: str) -> int:
@@ -160,20 +197,20 @@ def _read_manifest(path: str, root_status: os.stat_result) -> bytes:
     and read at most SUMMARY_MAX_BYTES + 1 bytes. Raises OSError/ValueError with a short reason."""
     before = os.lstat(path)
     if _link_like(before) or not stat.S_ISREG(before.st_mode):
-        raise ValueError("not a regular file (link or special file)")
+        raise ManifestProblem("not_regular")
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     descriptor = os.open(path, flags)
     try:
         opened = os.fstat(descriptor)
         if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
-            raise ValueError("changed while it was being opened")
+            raise ManifestProblem("changed")
         _require_inside(descriptor, opened, root_status)
         with os.fdopen(descriptor, "rb", closefd=False) as handle:
             data = handle.read(SUMMARY_MAX_BYTES + 1)
     finally:
         os.close(descriptor)
     if len(data) > SUMMARY_MAX_BYTES:
-        raise ValueError(f"larger than {SUMMARY_MAX_BYTES} bytes")
+        raise ManifestProblem("too_large")
     return data
 
 
@@ -212,7 +249,7 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
             shown = "(a folder)"
         if shown.startswith(".."):
             shown = "(a folder)"
-        unreadable.append({"file": shown, "reason": f"folder cannot be listed ({type(error).__name__})"})
+        unreadable.append({"file": shown, "reason": "listing"})
 
     found: list[str] = []
     total_found = 0
@@ -227,7 +264,7 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
             if linked:
                 walk_problems += 1
                 shown = os.path.relpath(os.path.join(current, name), root).replace(os.sep, "/")
-                unreadable.append({"file": shown, "reason": "folder is a link or junction (not followed)"})
+                unreadable.append({"file": shown, "reason": "link"})
             else:
                 kept.append(name)
         directories[:] = kept
@@ -241,16 +278,20 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
     for path in found:
         relative = os.path.relpath(path, root).replace(os.sep, "/")
         try:
-            data = json.loads(_read_manifest(path, root_status).decode("utf-8-sig"))
-        except ValueError as exc:
-            reason = str(exc) if type(exc) is ValueError else f"cannot be read ({type(exc).__name__})"
-            unreadable.append({"file": relative, "reason": reason})
+            raw = _read_manifest(path, root_status)
+        except Exception as exc:  # noqa: BLE001 - mapped to a closed code; the text is never used
+            unreadable.append({"file": relative, "reason": reason_of(exc)})
             continue
-        except (OSError, RecursionError, MemoryError) as exc:
-            unreadable.append({"file": relative, "reason": f"cannot be read ({type(exc).__name__})"})
+        try:
+            data = json.loads(raw.decode("utf-8-sig"))
+        except RecursionError:
+            unreadable.append({"file": relative, "reason": "depth"})
+            continue
+        except Exception:  # noqa: BLE001 - bad bytes, bad JSON, huge numbers, memory: all "not_json"
+            unreadable.append({"file": relative, "reason": "not_json"})
             continue
         if not isinstance(data, dict):
-            unreadable.append({"file": relative, "reason": "not a JSON object"})
+            unreadable.append({"file": relative, "reason": "not_object"})
             continue
         counts["manifest_count"] += 1
         record = data.get("external_sends")
@@ -286,9 +327,8 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     refused = closed_set_refused(argv)
     if refused is not None:
         if summary_mode(argv):
-            print(f"error: {SUMMARY_SYNTAX}", file=sys.stderr)
-        else:
-            print(f"error: argument {refused}: not allowed here (--init takes only --no-install)", file=sys.stderr)
+            summary_exit()
+        print(f"error: argument {refused}: not allowed here (--init takes only --no-install)", file=sys.stderr)
         raise SystemExit(2)
     if "--init" not in argv or "--no-install" in argv or any(token in CLOSED_SET_HELP for token in argv):
         raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
