@@ -62,7 +62,7 @@ class PluginManifestTests(unittest.TestCase):
     def test_every_component_the_plugin_relies_on_exists(self) -> None:
         for relative in ("hooks/hooks.json", "hooks/renderboss-hint.mjs", "skills/renderboss/SKILL.md",
                          "agents/renderboss-reviewer.md", "scripts/render_guard.py", "scripts/builtin_guard.py",
-                         "scripts/retouch_check.py",
+                         "scripts/retouch_check.py", "scripts/render_gate.py",
                          "scripts/comfy_connector.py", "workflows/qwen-image-edit-2511.api.json",
                          "workflows/qwen-image-2512.api.json", "LICENSE", "NOTICE", "requirements.txt"):
             with self.subTest(path=relative):
@@ -340,7 +340,9 @@ class PackageContentTests(unittest.TestCase):
         total = sum(path.stat().st_size for path in self.files if path.is_file())
         # Size budget, not a safety check. 2026-12-18 R-056: raised from 2 MiB to 2.5 MiB because retouch_check.py
         # (33 KB) must exist once per edition (4 copies) plus its test (38 KB, 3 copies): +254 KB on 2,075,125 bytes.
-        self.assertLess(total, int(2.5 * 1024 * 1024))
+        # 2026-12-19 R-057: raised from 2.5 MiB to 3 MiB because render_gate.py (about 47 KB) must exist once per
+        # edition (4 copies) plus its test (about 49 KB, 3 copies): +375 KB on 2,462,000 bytes (measured 2,837,856).
+        self.assertLess(total, 3 * 1024 * 1024)
 
 
 if __name__ == "__main__":

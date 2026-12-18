@@ -305,6 +305,7 @@ class KeylessWorkflowTests(unittest.TestCase):
         self.assertEqual(listed, shipped)
         self.assertEqual(listed, own)
         self.assertIn("retouch_check.py", listed)
+        self.assertIn("render_gate.py", listed)  # R-057
 
     def test_plugin_folder_ships_no_readme_copies(self) -> None:
         # Codex hashes the whole installed plugin folder and compares it with the approved hook hash on every run,
@@ -329,6 +330,22 @@ class KeylessWorkflowTests(unittest.TestCase):
                                     encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
             self.assertEqual(helped.returncode, 0, helped.stderr)
             self.assertIn("compare", helped.stdout)
+            # R-057: the render gate, from the same folder, plus one minimal valid check of a drawn picture
+            self.assertTrue((plugin / "scripts/render_gate.py").is_file())
+            gate = subprocess.run([sys.executable, "-X", "utf8", "scripts/render_gate.py", "-h"], text=True,
+                                  encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
+            self.assertEqual(gate.returncode, 0, gate.stderr)
+            self.assertIn("check", gate.stdout)
+            work = Path(folder) / "gate-work"
+            work.mkdir()
+            from PIL import Image
+            Image.new("RGB", (64, 48), (200, 200, 200)).save(work / "a.png")
+            (work / "r.json").write_text('{"version": 1, "items": [{"id": "a", "original": "a.png"}]}', encoding="utf-8")
+            ran = subprocess.run([sys.executable, "-X", "utf8", "scripts/render_gate.py", "check", "--root", str(work),
+                                  "--requests", "r.json"], text=True, encoding="utf-8", capture_output=True,
+                                 check=False, cwd=str(plugin))
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            self.assertEqual(json.loads(ran.stdout)["run"], "ok")
             self.assertEqual(list(plugin.rglob("__pycache__")), [])
             self.assertFalse((plugin / "outputs").exists())
             with self.assertRaisesRegex(ValueError, "already exists"):

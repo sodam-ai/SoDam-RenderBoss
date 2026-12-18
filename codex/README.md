@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-18 · 현재 Release: `v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)` (플러그인 버전 `0.5.0+codex.20261218232231`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-19 · 현재 Release: `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (플러그인 버전 `0.6.0+codex.20261218180438`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.5.0+codex.20261218232231`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.6.0+codex.20261218180438`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -227,6 +227,22 @@ python scripts/retouch_check.py run --requests requests.json
 - 종료 코드: 0 정상(못 찾음, 또는 준비됨·확인 끝), 1 의심·준비 안 됨·단계 중단, 2 입력 거부나 실패, 3 비교하지 않음(두 그림의 크기나 비율이 다름).
 - 놓치는 경우가 있습니다(작은·중간 물체, 선이 없는 그림). 아주 센 빛 기울기와 강한 JPEG 재저장은 "의심"으로 나올 수 있습니다. 선이 없는 그림은 판정이 "못 찾음"이어도 노트에 `no_edges_to_judge`(윤곽 없음, 판정 근거 부족)가 붙으니 '문제 없음'으로 읽지 마세요. 판단 방법과 실제 실행 결과, 읽는 그림의 한도는 저장소 루트의 `CHANGELOG.md` 0.5.0 항목에 있습니다.
 
+### 렌더 확인 도구 (`scripts/render_gate.py`)
+
+만든 그림을 본 뒤 **눈으로 어디를 봐야 할지 알려 주는 참고 도구**입니다. 원본과 결과 그림의 크기를 기록하고, 크게 늘어났는지·가로세로 모양이 달라졌는지·같은 무늬가 반복되는지·빈 면이 많은지를 표시합니다. 표시일 뿐 판정이 아니고 어떤 것도 막지 않습니다. 그림을 만들거나 고치지 않고, 어떤 명령도 파일을 쓰지 않으며(`__pycache__` 도 만들지 않음), 외부 생성 서비스나 인터넷으로 아무것도 보내지 않고(코드가 네트워크 모듈을 쓰지 않음) 그림은 읽기만 합니다. 공유 폴더(UNC)나 원격 폴더 읽기는 운영체제가 처리하며, 이 PC에서 확인하지 못했습니다(미확인).
+
+```powershell
+python scripts/render_gate.py check --requests requests.json
+python scripts/render_gate.py review --template 3
+python scripts/render_gate.py review --record records.json
+```
+
+- `check` 는 요청 파일(`{"version": 1, "items": [{"id", "original", "result"(선택), "derived"(선택)}]}`, 항목 1~50개, `id` 는 검사에만 쓰고 결과에 다시 찍지 않으며 결과의 항목은 요청 목록 순번 1부터)의 항목마다 원본·결과 크기, 배율, 반복무늬·빈 면 점수, 만든 그림(`thumbnail`·`before_after`·`vertical_crop`, 항목당 최대 8개)의 실제 크기를 JSON 으로 냅니다. 표시는 `enlarged`(사진 방향 EXIF 대로 돌린 뒤 기본 1.25배를 **넘으면**, 정확히 1.25배는 표시 안 함, `--enlarge-limit` 1000~10000 숫자만), `aspect_changed`(모양 차이 2% 초과, 이때 배율은 계산 안 함), `result_is_original`(결과가 원본과 같은 내용), `…_grid_repeat`(반복무늬 500 이상, 8~64 픽셀 간격만 봄), `…_mostly_empty`(빈 면 700 이상; 힌트는 기준값 이상에서, 확대 표시만 한도를 넘을 때 뜸), `derived_mismatch`·`derived_missing`(만든 그림이 적은 크기와 다름·없음)입니다. 선언한 만든 그림이 없으면 읽지 못한 그림으로도 세어 종료 1 입니다. 사람이 찍혔는지는 판단하지 않고 `person` 은 언제나 `unknown` 입니다.
+- `review` 는 사람이나 다른 AI 가 본 결과를 **적어 둔 것을 규칙에 맞게 정리해 번호를 붙여 되돌려 줄 뿐**입니다(`item` 은 1~50의 정수로 `check` 결과의 항목 번호와 같은 번호, `--template N` 은 1~N번 빈 양식, 상태 `review_requested`·`review_recorded`·`human_confirmed`, 모델은 `claude codex antigravity gemini gpt other`, 판정은 `pass fail needs_eyes`, 한 번에 150줄까지). 기록은 입력한 값일 뿐이라 누가 봤는지 도구는 알 수 없고, 아무것도 저장하지 않으며, 어떤 판정도 아무것도 막지 않습니다.
+- 종료 코드: 0 모든 그림을 읽고 끝남(소견만 있으면 0), 1 어떤 그림을 못 읽음(없음·그림 아님·알파 없는 16비트 회색(`depth`)·CMYK(`color`) 거부·선언한 만든 그림이 없음 등, 그 항목만 문제로 적고 나머지는 계속 확인), 2 요청 거부나 실패(고정 문장 한 줄). 공통 옵션은 `--root`(작업 폴더, 기본 `.`, 그 아래 경로는 짧은 상대 경로)입니다. 공유(UNC)·원격 폴더 읽기는 운영체제가 처리하며 이 PC에서 미확인.
+- 한도: 요청 파일·출력 각 256 KiB, 파일 400개(요청 파일 포함), 그림 한 장 32 MiB, 한 명령 합계 512 MiB, 1200만 화소, 한 변 8~8192 픽셀, PNG·JPEG·WEBP 8비트 한 장짜리(16비트 PNG 중 알파 없는 회색(PNG 유형 0)만 거부하고, RGB·회색+알파·RGBA(유형 2·4·6)는 8비트로 낮춰 받는다. 알파 없는 16비트 회색과 정수·실수 그림은 `depth`, CMYK·YCbCr·LAB·HSV 는 `color` 로 거부).
+- 점수는 **참고용**이고 통과해도 안전하다는 뜻이 아닙니다. 빈 면 700 은 "눈으로 보세요" 힌트입니다(하얀 빈 그림도 약 886 이 나옵니다). Windows 밖에서 폴더를 지키는 방식(신원만 확인, 이동은 못 막음)은 실행해 확인하지 못했습니다(미확인). 눈으로 확인하세요.
+
 <a id="workflow"></a>
 ## 6. 작동 원리·워크플로우·아키텍처
 
@@ -331,6 +347,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.6.0 (2026-12-19, Release v0.6.0)</strong> 렌더 확인 도구 <code>scripts/render_gate.py</code> 를 더했습니다. 원본과 결과 그림의 크기를 기록하고 크게 늘어남·모양 변화·반복무늬·빈 면을 참고용으로 표시하며, 만든 그림(썸네일 등)의 실제 크기를 확인합니다. <code>review</code> 명령은 사람이나 다른 AI 의 검토 기록을 규칙에 맞게 정리할 뿐 저장하지도 막지도 않습니다. 점수는 참고용이라 표시(소견)만으로는 작업을 막지 않고 종료 코드도 안 바뀌며(못 읽은 그림이 있으면 종료 1), 통과해도 안전하다는 뜻이 아닙니다. 그림을 만들거나 고치지 않고 파일을 쓰지 않고 외부 생성 서비스나 인터넷으로 아무것도 보내지 않습니다. Codex판은 0.6.0 으로 올랐습니다.</p>
 <p><strong>0.5.0 (2026-12-18, Release v0.5.0)</strong> 보정 확인 도구 <code>scripts/retouch_check.py</code> 를 더했습니다. 보정 전후 그림을 견주어 건물 모양(선)이 바뀐 것 같으면 "의심"으로 표시합니다. 결과는 의심 표시일 뿐 판정이 아닙니다. 그림을 만들거나 고치지 않고, 어떤 명령도 파일을 쓰지 않습니다(파이썬이 남기는 컴파일 캐시 <code>__pycache__</code> 도 만들지 않습니다). 외부 생성 서비스나 다른 곳으로 보내지 않으며 그림은 읽기만 합니다(네트워크 공유 폴더를 작업 폴더로 쓸 수 있고, 거기서는 읽기만 합니다). 결과는 화면에 JSON 한 줄로 나오며, 필요하면 화면 내용을 직접 저장하세요. 놓치는 경우가 있고(작은·중간 물체, 선이 없는 그림), 아주 센 빛 기울기와 강한 JPEG 재저장은 "의심"으로 나올 수 있습니다. 다른 도구의 아이디어만 참고했고 코드는 복사하지 않았다는 것이 개발자의 설명입니다. 자세한 내용은 저장소 루트의 CHANGELOG 에 있습니다.</p>
 <p><strong>0.4.4 (2026-12-18, Release v0.4.4)</strong> --summarize-sends 가 시작 폴더의 신원을 읽지 못해 종료 2 로 끝날 때, 오류 문구에 입력한 경로를 그대로 보여 주지 않습니다. 원인과 다음 행동(폴더가 있는지·열 수 있는지 확인하고 다시 시도)만 말합니다. 다른 시스템 오류도 오류 종류 이름만 보여 줍니다(--summarize-sends 한정, 다른 동작의 오류 문구는 그대로). 안내: 하드링크는 링크로 보지 않으므로, 폴더 안에 놓인 하드링크 파일은 폴더 밖 파일과 같은 파일이어도 범위 안으로 세어집니다. 심볼릭 링크와 정션은 그대로 따라가지 않습니다. 옵션 문법 오류(경로를 옵션 앞에 둠, --limit 에 경로를 줌 등)도 허용되는 형태만 알려 주고 입력한 값은 보여 주지 않으며, 도구가 직접 쓴 고정 문구만 그대로 보이고 그 밖의 오류는 오류 종류 이름만 보입니다. 범위는 한 줄로 정합니다: render_guard 의 인자 오류는 입력값을 되풀이하지 않고(고정 안내 문구와 옵션 이름만 출력), 합산 모드는 추가로 예외 원문도 없습니다. 다른 모드의 인자 오류 문구도 같은 고정 안내로 바뀝니다. 실행 중 결과 출력(정리 경고, 결과 JSON, pip 실패 문구)은 이번 범위 밖입니다. 명령줄에 --summarize-sends 또는 그 앞부분(--su 이상)이 있으면 모든 거절이 같은 고정 문구 하나로 나가고, 약어는 거절만 합니다. unreadable[].reason 은 닫힌 코드(too_large, not_regular, changed, outside, unconfirmed_location, unconfirmed_file, not_json, not_object, depth, unreadable, listing, link, other)만 씁니다.</p>
 <p><strong>0.4.3 (2026-12-18, Release v0.4.3)</strong> <code>--summarize-sends &lt;폴더&gt; [--limit N]</code> 을 더했습니다. 읽기 전용으로 폴더 아래 <code>*manifest*.json</code> 의 외부 전송 계획 합계, "unknown" 개수, manifest 개수, 읽지 못한 파일을 JSON 으로 출력하고, 아무것도 전송·생성·실행하지 않습니다. 옵션 조합은 닫힌 목록이며 <code>--init</code> 은 <code>--no-install</code> 외 옵션과 함께 쓰면 설치 전에 종료 2입니다. 안내 훅 파일은 바뀌지 않았습니다.</p>
