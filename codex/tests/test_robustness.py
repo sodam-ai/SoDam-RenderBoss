@@ -4,6 +4,7 @@ and a rejected job must leave no half-written result behind."""
 from __future__ import annotations
 
 import argparse
+import contextlib
 import errno
 import importlib.util
 import json
@@ -243,33 +244,40 @@ class NoHalfResultTests(unittest.TestCase):
             self.assertIn("Preview failed: injected", result["errors"])
             self.assertEqual(target.read_bytes() if target.exists() else None, b"other preview")
 
+    @staticmethod
+    def full_disk_for(suffix: str) -> object:
+        """Stand-in for track_write: the file of this name takes a partial write, then the disk is full."""
+        real = render_guard.track_write
+
+        class Partial:
+            def __init__(self, handle: object) -> None:
+                self.handle = handle
+
+            def write(self, data: bytes) -> int:
+                self.handle.write(bytes(data[:10]))  # a partial file, then the disk is full
+                raise OSError("injected")
+
+            def __getattr__(self, name: str) -> object:
+                return getattr(self.handle, name)
+
+        @contextlib.contextmanager
+        def tracked(path: Path, claims: dict):
+            with real(path, claims) as handle:
+                yield Partial(handle) if path.name.endswith(suffix) else handle
+
+        return patch.object(render_guard, "track_write", tracked)
+
     def test_manifest_that_cannot_be_written_leaves_nothing_behind(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             _, args = self.prepared(root)
-            real = Path.write_text
-
-            def full_disk(path: Path, text: str, *more: object, **options: object) -> int:
-                if path.name.endswith("_manifest.json"):
-                    real(path, text[:10], encoding="utf-8")  # a partial file, then the disk is full
-                    raise OSError("injected")
-                return real(path, text, *more, **options)
-
-            self.assert_fails_cleanly_then_retries(root, args, patch.object(Path, "write_text", full_disk))
+            self.assert_fails_cleanly_then_retries(root, args, self.full_disk_for("_manifest.json"))
 
     def test_final_picture_that_cannot_be_written_leaves_nothing_behind(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             _, args = self.prepared(root)
-            real = Image.Image.save
-
-            def full_disk(image: Image.Image, target: object, *more: object, **options: object) -> None:
-                if str(target).endswith("_gpt.png"):
-                    Path(str(target)).write_bytes(b"partial")
-                    raise OSError("injected")
-                real(image, target, *more, **options)
-
-            self.assert_fails_cleanly_then_retries(root, args, patch.object(Image.Image, "save", full_disk))
+            self.assert_fails_cleanly_then_retries(root, args, self.full_disk_for("_gpt.png"))
 
     def test_files_another_run_creates_meanwhile_are_never_overwritten_or_removed(self) -> None:
         # Two finalizes of one job can both pass the "does it exist" checks. The one that arrives second must

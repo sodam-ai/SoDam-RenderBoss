@@ -16,7 +16,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
 1. **준비**:
    `python "<render_guard.py>" --prepare --image "원본" [참조…] [--ref-role 용도 …] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir outputs/renderboss --prefix 이름`
    (새 이미지는 `python "<render_guard.py>" --prepare --prompt "…" --aspect-ratio 16:9 --out-dir outputs/renderboss --prefix 이름`, 경로는 항상 큰따옴표로 감쌉니다) → `outputs/renderboss/<prefix>_attempt1_job.json` 이 생깁니다. 같은 `--prefix` 와 `--attempt` 는 다시 쓸 수 없습니다(덮어쓰기 방지). 재시도는 `--attempt 2` 를 씁니다.
-   참조 이미지를 쓰면 `--ref-role`(조명 `lighting`·분위기 `mood`·재질 `material`)을 참조 수만큼 순서대로 함께 줍니다(기본 권장; 필요하면 `--ref-take`·`--ref-avoid`·`--ref-source`·`--ref-license` 도 같은 수로. 이 메모들은 기록(job·manifest)용이라 생성 지시문에는 들어가지 않습니다). 옵션을 빼면 옛 문구(외벽 디테일·구도까지 허용)로 돌아가므로 형태·카메라가 참조를 따라갈 수 있습니다. 건물·창·랜드마크 위치를 고정하고 싶으면 `--landmarks 파일`(한 줄에 `이름: x=12.5%, y=40%`, 원본 1번 화면 기준 %)을 줍니다. 원본을 고치는 지시문에는 기본으로 "중립광(원본 광원 방향 유지), 배경·스카이라인·물가·가짜 반사 추가 금지, 형태·비율·카메라 고정" 문구가 들어갑니다(참조 이미지가 조명·분위기를 정하면 중립광 줄만 바뀝니다).
+   참조 이미지를 쓰면 `--ref-role`(조명 `lighting`·분위기 `mood`·재질 `material`)을 참조 수만큼 순서대로 함께 줍니다(기본 권장; 필요하면 `--ref-take`·`--ref-avoid`·`--ref-source`·`--ref-license` 도 같은 수로. 이 메모들은 기록(job·manifest)용이라 생성 지시문에는 들어가지 않습니다). 옵션을 빼면 옛 문구(외벽 디테일·구도까지 허용)로 돌아가므로 형태·카메라가 참조를 따라갈 수 있습니다. 건물·창·랜드마크 위치를 고정하고 싶으면 `--landmarks 파일`(한 줄에 `이름: x=12.5%, y=40%`, 원본 1번 화면 기준 %, 패딩 여백은 세지 않음)을 줍니다. 5단계에서 패딩이 붙는 원본에는 쓰지 마세요. 원본을 고치는 지시문에는 기본으로 "중립광(원본 광원 방향 유지), 배경·스카이라인·물가·가짜 반사 추가 금지, 형태·비율·카메라 고정" 문구가 들어갑니다(참조 이미지가 조명·분위기를 정하면 중립광 줄만 바뀝니다).
 2. **비율 맞추기**:
    - **편집일 때**: `python "<agy_ratio.py>" pad --image "원본" --out "outputs/renderboss/<prefix>_agy_input.png"` 를 실행해 지원 비율 캔버스와 `outputs/renderboss/<prefix>_agy_input.pad.json` 을 만들고, 출력 JSON의 `ratio_name` 을 기록합니다.
    - **새 이미지일 때**: 7개 지원 비율(`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`)만 사용합니다. 사용자가 다른 비율(예: `21:9`, `4:5`)을 요청하면 지원하지 않음을 알리고 가장 가까운 지원 비율을 사용자가 고르게 합니다.
@@ -41,7 +41,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
      - (a) 다시 생성(`--attempt 2`)
      - (b) 마스크 없는 새 작업을 준비해 그 작업을 마무리(전체 재그리기 결과, 눈 검수 전용)
 7. **마무리**:
-   `python "<render_guard.py>" --finalize --job "outputs/renderboss/<prefix>_attempt1_job.json" --output "outputs/renderboss/<prefix>_agy_result.png"` (새 이미지는 생성된 PNG 경로 사용, 재시도면 해당 attempt의 job 경로 사용). 그림을 그린 도구 이름은 `--engine "도구 이름"`으로 줍니다(안 주면 manifest 의 `engine` 은 `unknown`). manifest 에는 `engine`·`prompt`(지시문 파일 경로와 SHA-256)·`external_sends`(이 작업에서 생성 도구에 넘긴 이미지 수: 원본 1 + 참조 + 마스크)가 남고, 결과 크기가 원본과 다르면 `source_comparison` 과 함께 원본 크기에 맞춘 비교본 `…_compare.png`(비율을 유지해 맞추고 늘리지 않으며 회색 여백·빨간 테두리·글자로 표시, 원본은 덮어쓰지 않음)가 만들어집니다.
+   `python "<render_guard.py>" --finalize --job "outputs/renderboss/<prefix>_attempt1_job.json" --output "outputs/renderboss/<prefix>_agy_result.png"` (새 이미지는 생성된 PNG 경로 사용, 재시도면 해당 attempt의 job 경로 사용). 그림을 그린 도구 이름은 `--engine "도구 이름"`으로 줍니다(안 주면 manifest 의 `engine` 은 `unknown`). 5단계 복원을 거쳤다면 그 출력의 `generated`(예: `1344x756`)를 `--generated-size 1344x756` 으로 함께 줍니다(안 주면 생성 크기는 `unknown`, 비교본 없음). manifest 에는 `engine`·`prompt`(지시문 파일 경로와 준비 파일의 SHA-256, 실제 전달 내용의 증거는 아님)·`external_sends`(준비 때의 계획 `planned` 와 항상 `unknown` 인 `actual`, 전송 사실로 보고하지 않습니다)가 남고, 생성기가 낸 크기(`generated_size`)가 원본과 다르면 `source_comparison`(최종 저장 크기 `final_size` 와 구분)과 함께 복원 전 결과를 원본 크기에 맞춘 비교본 `…_compare.png`(비율을 유지해 맞추고 늘리지 않으며 회색 여백·빨간 테두리·글자로 표시, 원본은 덮어쓰지 않음)가 만들어집니다.
    - 종료코드가 0이 아니면 `errors` 를 숨기지 말고 그대로 보고합니다.
 8. **검수 (결함 우선, 칭찬 금지)**:
    원본과 결과를 나란히 열어 항목마다 **Pass / Fail** 과 **위치**를 적습니다.

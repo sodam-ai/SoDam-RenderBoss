@@ -471,6 +471,7 @@ def run_job(job_path: Path, client: ComfyClient, seed: int | None = None, steps:
                              f"{working[0]}x{working[1]}; nothing was saved")
     _write_atomic(raw_path, data)  # from here on nothing may depend on the server: a failure would block retries
     job["engine"] = _savable(f"ComfyUI {version} / {chosen_unet}")
+    job["planned_external_sends"] = 0  # the server is checked to be on this PC (loopback): nothing is planned to leave it
     job["generation"] = {"backend": "comfyui", "workflow": "qwen-image-edit-2511" if edit else "qwen-image-2512",
                          "unet": _savable(chosen_unet), "seed": values["seed"], "steps": steps,
                          "working_size": list(working), "raw_output": str(raw_path.resolve()),

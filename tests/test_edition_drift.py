@@ -47,15 +47,17 @@ SAME = (
 # options, references[] in job.json and manifest); edition labels and defaults still differ, so only the pins moved.
 # 2026-12-18: R-047 all three editions got the same reviewed change (--engine, --landmarks, standard realism wording in edit prompts; manifest engine, prompt,
 # external_sends and source_comparison with a fitted compare file); edition labels and defaults still differ, so only the pins moved.
+# 2026-12-18: R-047 rework 1: same reviewed change in all three (read limits for prompt and landmark files, planned-not-actual external_sends,
+# generated_size apart from final_size, normalised roles, claimed files written through the open file); edition labels and defaults still differ, so only the pins moved.
 PINNED = {
-    "scripts/render_guard.py": "04ceef7eccce466d1c2a974725b78fd1dcf15eb7246a2f65c7134ca84d07e0b8",
-    "codex/scripts/render_guard.py": "fb12642727d54ddada020c3fe91ad1ecb3b8d1f916cc95e72f313b0b3220b7af",
-    "scripts/builtin_guard.py": "5e380ebc0e7d0330322ef2af42f994d511d24c2ae394db1a0c4a4af26ff16bfb",
-    "codex/scripts/builtin_guard.py": "224e0de87cf6a1509f5495ce5f45bf9c68a441bf9540587e638b566141d7022d",
+    "scripts/render_guard.py": "1b8ac934f7666ff43e3049c4fc40388177dfb217536b3fb5fc23d15fdf3096df",
+    "codex/scripts/render_guard.py": "5e9b51a25f5d53b56679a05c86676cbcc04673e4a80699352edc8994d88e0892",
+    "scripts/builtin_guard.py": "c8126cbb6f6cb52d48cded8dc8bed0e7ee1a4571aa90527acf25c6c840edbdb5",
+    "codex/scripts/builtin_guard.py": "1d5bdddf3f38d162b4d6e12a077ae09406ef9e386c369b83de9e4976b0d4b50e",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "a5b6eb90830e7d11a713f025b9640fced5b8b4310f5ebec5b1a3dd6d6e0a20f3",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "f2c43797297c8fedb37ddf9241990baaa6fc92214dff595e1260e825435909fe",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "6614ff5b6a828baac4fd6f3e20111e1159f85fa73fca6ffaa67df68bde4e63ed",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "1b26cb763a6b04bb11a231c556659dbf0b53d712d7bd9d4dad306ab9d749a2e4",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

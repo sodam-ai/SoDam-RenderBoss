@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -14,6 +16,7 @@ from PIL import Image
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "render_guard.py"
 DEFAULT_ENGINE = "unknown"
+OUTPUT_FILE_IS_RAW = True  # False in the Antigravity edition: its output file is restored first, so the raw size is unknown
 RISKY = ("--dangerously", "bypass", "--yolo", "--full-auto", "danger-full-access", "approval_policy")
 
 
@@ -52,6 +55,11 @@ class ManifestPromptTests(unittest.TestCase):
         manifest = self.root / "out" / f"{prefix}_attempt1_manifest.json"
         return done, json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
 
+    @staticmethod
+    def reported(width: int, height: int) -> tuple[str, ...]:
+        """Tell --finalize the size the generator really produced (needed in the Antigravity edition)."""
+        return ("--generated-size", f"{width}x{height}")
+
     def test_manifest_has_engine_prompt_and_external_sends(self) -> None:
         self.assertEqual(self.prepare(["source.png", "ref_a.png"], "--ref-role", "lighting").returncode, 0)
         done, manifest = self.finalize("same.png", "--engine", "Mock generator 1")
@@ -61,8 +69,12 @@ class ManifestPromptTests(unittest.TestCase):
         self.assertEqual(manifest["prompt"]["file"], str(prompt_file))
         self.assertEqual(manifest["prompt"]["sha256"], hashlib.sha256(prompt_file.read_bytes()).hexdigest())
         self.assertEqual(manifest["prompt_file"], str(prompt_file))
-        self.assertIs(type(manifest["external_sends"]), int)
-        self.assertEqual(manifest["external_sends"], 2)
+        self.assertIn("prepared", manifest["prompt"]["basis"])
+        self.assertIn("not proof", manifest["prompt"]["basis"])
+        sends = manifest["external_sends"]
+        self.assertEqual((sends["planned"], sends["actual"]), (2, "unknown"))
+        self.assertIn("planned", sends["basis"])
+        self.assertEqual(self.job()["planned_external_sends"], 2)
 
     def test_engine_is_unknown_not_the_placeholder_when_not_given(self) -> None:
         self.assertEqual(self.prepare(["source.png"]).returncode, 0)
@@ -70,7 +82,7 @@ class ManifestPromptTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(manifest["engine"], DEFAULT_ENGINE)
         self.assertNotIn("not yet recorded", json.dumps(manifest))
-        self.assertEqual(manifest["external_sends"], 1)
+        self.assertEqual(manifest["external_sends"]["planned"], 1)
 
     def test_engine_given_at_prepare_reaches_the_job_and_manifest(self) -> None:
         self.assertEqual(self.prepare(["source.png"], "--engine", "Mock at prepare").returncode, 0)
@@ -87,15 +99,26 @@ class ManifestPromptTests(unittest.TestCase):
         mask.save(self.root / "mask.png")
         self.assertEqual(self.prepare(["source.png"], "--mask", str(self.root / "mask.png")).returncode, 0)
         done, manifest = self.finalize("same.png")
-        self.assertEqual(manifest["external_sends"], 2, done.stderr)
+        self.assertEqual(manifest["external_sends"]["planned"], 2, done.stderr)
+
+    def test_a_job_without_a_planned_count_records_unknown_not_zero(self) -> None:
+        self.assertEqual(self.prepare(["source.png"]).returncode, 0)
+        job = self.job()
+        del job["planned_external_sends"]
+        self.job_path().write_text(json.dumps(job), encoding="utf-8")
+        done, manifest = self.finalize("same.png")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(manifest["external_sends"]["planned"], "unknown")
+        self.assertEqual(manifest["external_sends"]["actual"], "unknown")
 
     def test_other_size_writes_a_fitted_comparison_and_keeps_the_original(self) -> None:
         before = (self.root / "source.png").read_bytes()
         self.assertEqual(self.prepare(["source.png"]).returncode, 0)
-        done, manifest = self.finalize("smaller.png")
+        done, manifest = self.finalize("smaller.png", *self.reported(1344, 756))
         self.assertEqual(done.returncode, 0, done.stderr)
         info = manifest["source_comparison"]
-        self.assertEqual((info["original_size"], info["output_size"]), ([1600, 900], [1344, 756]))
+        self.assertEqual((info["original_size"], info["generated_size"], info["final_size"]), ([1600, 900], [1344, 756], [1344, 756]))
+        self.assertNotIn("output_size", info)
         self.assertTrue(info["size_differs"])
         self.assertEqual(info["aspect_ratio_difference_pct"], 0.0)
         compare = Path(info["compare_file"])
@@ -106,7 +129,7 @@ class ManifestPromptTests(unittest.TestCase):
 
     def test_other_ratio_is_fitted_with_bars_not_stretched(self) -> None:
         self.assertEqual(self.prepare(["source.png"]).returncode, 0)
-        done, manifest = self.finalize("square.png")
+        done, manifest = self.finalize("square.png", *self.reported(900, 900))
         self.assertEqual(done.returncode, 2, "an output with another ratio keeps failing the ratio check")
         info = manifest["source_comparison"]
         self.assertLess(info["aspect_ratio_difference_pct"], -40)
@@ -119,9 +142,9 @@ class ManifestPromptTests(unittest.TestCase):
 
     def test_same_size_has_no_comparison(self) -> None:
         self.assertEqual(self.prepare(["source.png"]).returncode, 0)
-        done, manifest = self.finalize("same.png")
+        done, manifest = self.finalize("same.png", *self.reported(1600, 900))
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertFalse(manifest["source_comparison"]["size_differs"])
+        self.assertIs(manifest["source_comparison"]["size_differs"], False)
         self.assertIsNone(manifest["source_comparison"]["compare_file"])
         self.assertEqual(list((self.root / "out").glob("*_compare.png")), [])
 
@@ -143,9 +166,19 @@ class ManifestPromptTests(unittest.TestCase):
         self.assertEqual(self.prepare(["source.png", "ref_a.png"], "--ref-role", "lighting").returncode, 0)
         text = self.prompt()
         self.assertNotIn("neutral color temperature", text)
+        self.assertNotIn("stated above", text)  # the reference roles come after this line, so it must not point upward
         self.assertIn("Do not add a background", text)
         self.assertEqual(self.prepare(["source.png", "ref_a.png"], "--ref-role", "material", prefix="m").returncode, 0)
         self.assertIn("neutral color temperature", self.prompt("m"))
+
+    def test_role_case_is_normalised_before_the_light_line_is_chosen(self) -> None:
+        self.assertEqual(self.prepare(["source.png", "ref_a.png"], "--ref-role", "MOOD").returncode, 0)
+        self.assertNotIn("neutral color temperature", self.prompt())
+        self.assertIn("image 2 = mood", self.prompt())
+        self.assertEqual(self.prepare(["source.png", "ref_a.png"], "--ref-role", "Material", prefix="m").returncode, 0)
+        self.assertIn("neutral color temperature", self.prompt("m"))
+        self.assertEqual(self.prepare(["source.png", "ref_a.png"], "--ref-role", "Lighting, Material", prefix="lm").returncode, 0)
+        self.assertNotIn("neutral color temperature", self.prompt("lm"))
 
     def test_generation_prompt_does_not_forbid_a_background(self) -> None:
         self.assertEqual(run("--prepare", "--prompt", "a library", "--out-dir", str(self.root / "out"), "--prefix", "g", "--no-preview").returncode, 0)
@@ -163,6 +196,8 @@ class ManifestPromptTests(unittest.TestCase):
         done = self.prepare(["source.png"], "--landmarks", str(self.root / "lm.txt"))
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.job()["landmarks"][0], {"name": "Tower A left edge", "x_pct": 12.5, "y_pct": 40.0})
+        self.assertIn("Landmark positions in the original image 1", self.prompt())
+        self.assertIn("not counting any padding bars", self.prompt())
         self.assertIn("Tower A left edge x=12.5% y=40%", self.prompt())
         self.assertIn("Podium roof x=50% y=71.2%", self.prompt())
 
@@ -175,6 +210,102 @@ class ManifestPromptTests(unittest.TestCase):
         done = run("--prepare", "--prompt", "a library", "--landmarks", str(self.root / "ok.txt"),
                    "--out-dir", str(self.root / "out"), "--prefix", "gl", "--no-preview")
         self.assertEqual(done.returncode, 2, "--landmarks needs an original image")
+
+    def test_big_linked_or_folder_landmarks_are_refused_before_reading(self) -> None:
+        (self.root / "big.txt").write_text("Tower: x=1%, y=2%\n" + "# pad\n" * 20000, encoding="utf-8")
+        self.assertGreater((self.root / "big.txt").stat().st_size, 64 * 1024)
+        big = self.prepare(["source.png"], "--landmarks", str(self.root / "big.txt"), prefix="big")
+        self.assertEqual(big.returncode, 2)
+        self.assertIn("larger than", big.stderr)
+        folder = self.prepare(["source.png"], "--landmarks", str(self.root), prefix="dir")
+        self.assertEqual(folder.returncode, 2)
+        (self.root / "ok.txt").write_text("Tower: x=1%, y=2%\n", encoding="utf-8")
+        try:
+            os.symlink(self.root / "ok.txt", self.root / "link.txt")
+        except (OSError, NotImplementedError):
+            return  # this account may not create links; the size and folder checks above still ran
+        linked = self.prepare(["source.png"], "--landmarks", str(self.root / "link.txt"), prefix="lnk")
+        self.assertEqual(linked.returncode, 2)
+        self.assertIn("plain file", linked.stderr)
+
+    def test_prompt_outside_the_job_folder_or_too_big_is_not_read(self) -> None:
+        self.assertEqual(self.prepare(["source.png"]).returncode, 0)
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        outside = elsewhere / "p.txt"
+        outside.write_text("secret", encoding="utf-8")
+        job = self.job()
+        job["prompt_file"] = str(outside)
+        self.job_path().write_text(json.dumps(job), encoding="utf-8")
+        done, manifest = self.finalize("same.png")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIsNone(manifest["prompt"]["sha256"])
+        self.assertIn("inside", manifest["prompt"]["note"])
+        self.assertEqual(self.prepare(["source.png"], prefix="v").returncode, 0)
+        huge = Path(self.job("v")["prompt_file"])
+        huge.write_text("x" * (64 * 1024 + 1), encoding="utf-8")
+        done, manifest = self.finalize("same.png", prefix="v")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIsNone(manifest["prompt"]["sha256"])
+        self.assertIn("larger than", manifest["prompt"]["note"])
+
+    def test_masked_job_keeps_the_generated_size_apart_from_the_final_size(self) -> None:
+        Image.new("RGBA", (1600, 900), (0, 0, 0, 0)).save(self.root / "mask.png")
+        self.assertEqual(self.prepare(["source.png"], "--mask", str(self.root / "mask.png")).returncode, 0)
+        done, manifest = self.finalize("smaller.png", *self.reported(1344, 756))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        info = manifest["source_comparison"]
+        self.assertEqual((info["generated_size"], info["final_size"]), ([1344, 756], [1600, 900]))
+        self.assertIs(info["size_differs"], True, "compositing back to the original size must not hide the real size")
+        with Image.open(info["compare_file"]) as file:
+            self.assertEqual(file.size, (1600, 900))
+
+    def test_generated_size_is_unknown_when_it_cannot_be_told_and_never_a_false_match(self) -> None:
+        self.assertEqual(self.prepare(["source.png"]).returncode, 0)
+        done, manifest = self.finalize("same.png")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        info = manifest["source_comparison"]
+        if OUTPUT_FILE_IS_RAW:
+            self.assertEqual((info["generated_size"], info["generated_size_basis"]), ([1600, 900], "output_file"))
+        else:
+            self.assertEqual((info["generated_size"], info["size_differs"], info["generated_size_basis"]), ("unknown", "unknown", "unknown"))
+            self.assertIn("--generated-size", info["compare_note"])
+        self.assertEqual(list((self.root / "out").glob("*_compare.png")), [])
+
+    def test_reported_generated_size_beats_a_restored_output_file(self) -> None:
+        # the file was restored to the original size afterwards (as the Antigravity unpad step does), so the file alone says "same"
+        self.assertEqual(self.prepare(["source.png"]).returncode, 0)
+        done, manifest = self.finalize("same.png", *self.reported(1344, 756))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        info = manifest["source_comparison"]
+        self.assertEqual((info["generated_size"], info["generated_size_basis"], info["final_size"]), ([1344, 756], "reported", [1600, 900]))
+        self.assertIs(info["size_differs"], True)
+        self.assertIsNone(info["compare_file"], "a compare file needs the generator's own result")
+        self.assertIn("not the generator's own result", info["compare_note"])
+        self.assertEqual(list((self.root / "out").glob("*_compare.png")), [])
+
+    def test_a_claimed_file_is_written_through_the_same_open_file_and_a_swap_is_refused(self) -> None:
+        sys.path.insert(0, str(SCRIPT.parent))
+        try:
+            spec = importlib.util.spec_from_file_location("render_guard_r047_probe", SCRIPT)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+        finally:
+            sys.path.remove(str(SCRIPT.parent))
+        target = self.root / "claimed.bin"
+        with module.claimed_outputs([target]) as claims:
+            with module.track_write(target, claims) as handle:
+                handle.write(b"data")
+                self.assertTrue(os.path.samestat(os.fstat(handle.fileno()), target.stat()))
+            self.assertEqual(target.read_bytes(), b"data")
+        swapped = self.root / "swapped.bin"
+        other = self.root / "other.bin"
+        other.write_bytes(b"theirs")
+        with self.assertRaises(OSError), module.claimed_outputs([swapped]) as claims:
+            other.replace(swapped)
+            with module.track_write(swapped, claims) as handle:
+                handle.write(b"mine")
+        self.assertEqual(swapped.read_bytes(), b"theirs", "data must never reach a file that replaced the claimed one")
 
     def test_without_landmarks_nothing_is_added(self) -> None:
         self.assertEqual(self.prepare(["source.png"]).returncode, 0)

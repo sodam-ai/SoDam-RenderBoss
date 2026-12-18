@@ -76,9 +76,10 @@ Before running image generation, Antigravity asks for confirmation once (stating
 
 ## Size record and comparison file
 
-- `--finalize` writes `engine` (pass it like `--engine "Antigravity"`; `unknown` when not given), `prompt` (instruction file path and SHA-256), `external_sends` (images handed to the generator) and `source_comparison` into `*_manifest.json`.
-- When the result size differs from the original (for example a 1600x900 input comes back as 1344x756) it also writes a comparison file `<name>_compare.png` **fitted to the original size with the aspect ratio kept**. It is never stretched; unused areas are gray and the picture gets a red border and a "COMPARE ONLY" label. The original is never overwritten, and nothing is written when the sizes match.
-- Edit instructions carry standard realism wording by default (neutral light that keeps the light direction of the original, no added background, skyline, waterfront or reflections, building form, proportions and camera fixed). The optional `--landmarks file` (one `name: x=12.5%, y=40%` per line) pins landmark positions.
+- `--finalize` writes `engine` (pass it like `--engine "Antigravity"`; `unknown` when not given), `prompt` (instruction file path and the SHA-256 of the prepared file, not proof of what was received), `external_sends` (the **planned** count `planned` from prepare time; `actual` is always `unknown`) and `source_comparison` into `*_manifest.json`.
+- A file that went through the restore step (`agy_ratio.py unpad`) looks like the original size, so pass the `generated` value that step prints (for example `1344x756`) as `--generated-size 1344x756`. Without it the generated size is recorded as `unknown` and no comparison file is written.
+- When the size the generator produced differs from the original (for example a 1600x900 input comes back as 1344x756) it also writes a comparison file `<name>_compare.png`, made from the unrestored result and **fitted to the original size with the aspect ratio kept**. It is never stretched; unused areas are gray and the picture gets a red border and a "COMPARE ONLY" label. The original is never overwritten, and nothing is written when the sizes match.
+- Edit instructions carry standard realism wording by default (neutral light that keeps the light direction of the original, no added background, skyline, waterfront or reflections, building form, proportions and camera fixed). The optional `--landmarks file` (one `name: x=12.5%, y=40%` per line, percent of the original) pins landmark positions. Do not use it on an original that gets padded (padding bars are not counted in the percentages).
 
 ## Updating
 

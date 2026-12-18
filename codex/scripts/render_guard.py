@@ -61,14 +61,19 @@ PREVIEW_QUALITY = 72
 
 @contextlib.contextmanager
 def track_write(path: Path, claims: dict):
-    # The writer opens the path itself. Keep the original file open so a replacement cannot supply its metadata.
+    """Open a claimed output for writing and hand the open file to the writer.
+
+    The file is opened once and checked against the claim through that same open file; the writer then writes into
+    it, so nothing reopens the path after the check and a swapped-in file can never receive the data.
+    """
     created, claims[path] = claims[path], None
-    with path.open("rb") as handle:
+    with path.open("r+b") as handle:
         if not builtin_guard.same_output(created, os.fstat(handle.fileno())):
             raise OSError(f"Cannot identify claimed output: {path}")
         try:
-            yield
+            yield handle
         finally:
+            handle.flush()
             claims[path] = os.fstat(handle.fileno())
 
 
@@ -88,8 +93,11 @@ def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claim
             ).convert("RGB")
         else:
             image = image.convert("RGB")
-        with track_write(destination, claimed) if claimed is not None else contextlib.nullcontext():
+        if claimed is None:
             image.save(destination, "JPEG", quality=quality, optimize=True)
+        else:
+            with track_write(destination, claimed) as handle:
+                image.save(handle, "JPEG", quality=quality, optimize=True)
     return destination.resolve()
 
 
@@ -195,13 +203,24 @@ def comparison_image(generated: Image.Image, original: tuple[int, int]) -> Image
     return canvas.convert("RGB")
 
 
-def source_comparison(job: dict, output_size: tuple[int, int]) -> dict | None:
+# Edition fact: whether the file given to --finalize is the generator's own result. The Antigravity flow restores the
+# original size first (unpad), so there the generator's real size is unknown unless --generated-size reports it.
+OUTPUT_FILE_IS_RAW = True
+
+
+def source_comparison(job: dict, generated_size: tuple[int, int] | None, final_size: tuple[int, int], basis: str) -> dict | None:
+    """Sizes kept apart: the original, what the generator produced (None = unknown) and what is finally saved."""
     if not job["images"]:
         return None
     original = builtin_guard.dimensions(Path(job["images"][0]))
-    return {"original_size": list(original), "output_size": list(output_size),
-            "aspect_ratio_difference_pct": round((output_size[0] / output_size[1]) / (original[0] / original[1]) * 100 - 100, 2),
-            "size_differs": output_size != original, "compare_file": None, "method": SIZE_METHOD}
+    known = generated_size is not None
+    return {"original_size": list(original),
+            "generated_size": list(generated_size) if known else "unknown",
+            "generated_size_basis": basis,
+            "final_size": list(final_size),
+            "aspect_ratio_difference_pct": round((generated_size[0] / generated_size[1]) / (original[0] / original[1]) * 100 - 100, 2) if known else "unknown",
+            "size_differs": generated_size != original if known else "unknown",
+            "compare_file": None, "method": SIZE_METHOD}
 
 
 def finalize(args: argparse.Namespace) -> dict:
@@ -264,6 +283,14 @@ def finalize(args: argparse.Namespace) -> dict:
     with Image.open(args.output) as file:
         generated = ImageOps.exif_transpose(file).convert("RGBA")
     raw_size = generated.size
+    raw_generated = generated  # what the generator drew, before any local mask compositing
+    reported = builtin_guard.parse_pixel_size(getattr(args, "generated_size", None))
+    if reported:
+        generated_size, size_basis = reported, "reported"
+    elif OUTPUT_FILE_IS_RAW:
+        generated_size, size_basis = raw_size, "output_file"
+    else:
+        generated_size, size_basis = None, "unknown"
     mask_applied = False
     if job.get("mask_reference"):
         primary_path = Path(job["images"][0])
@@ -279,17 +306,22 @@ def finalize(args: argparse.Namespace) -> dict:
         generated = generated.resize(primary.size, Image.Resampling.LANCZOS)
         generated = Image.composite(generated, primary, ImageOps.invert(alpha))
         mask_applied = True
-    comparison = source_comparison(job, generated.size)
-    need_compare = bool(comparison and comparison["size_differs"])
+    comparison = source_comparison(job, generated_size, generated.size, size_basis)
+    need_compare = bool(comparison and comparison["size_differs"] is True and generated_size == raw_size)
+    if comparison and not need_compare and comparison["size_differs"] is not False:
+        comparison["compare_note"] = (
+            "compare file not made: the generated size is unknown; pass --generated-size WxH (the size the generator "
+            "produced, before any restore)" if generated_size is None else
+            "compare file not made: the output file is not the generator's own result (its size differs from --generated-size)")
     if not args.no_preview:
         preview_target.parent.mkdir(parents=True, exist_ok=True)
     with claimed_outputs([destination, manifest_path] + ([compare_target] if need_compare else []) +
                          ([] if args.no_preview else [preview_target])) as claims:
-        with track_write(destination, claims):
-            generated.save(destination, "PNG")
+        with track_write(destination, claims) as handle:
+            generated.save(handle, "PNG")
         if need_compare:
-            with track_write(compare_target, claims):
-                comparison_image(generated, tuple(comparison["original_size"])).save(compare_target, "PNG")
+            with track_write(compare_target, claims) as handle:
+                comparison_image(raw_generated, tuple(comparison["original_size"])).save(handle, "PNG")
             comparison["compare_file"] = str(compare_target.resolve())
         width, height = generated.size
         ratio = job["target_aspect_ratio"]
@@ -328,8 +360,8 @@ def finalize(args: argparse.Namespace) -> dict:
             "requested_size_pass": size_pass,
             "mask_applied_locally": mask_applied,
             "prompt_file": job["prompt_file"],
-            "prompt": builtin_guard.prompt_record(job["prompt_file"]),
-            "external_sends": builtin_guard.count_external_sends(job),
+            "prompt": builtin_guard.prompt_record(job["prompt_file"], args.job.parent),
+            "external_sends": builtin_guard.external_sends_record(job),
             **({"source_comparison": comparison} if comparison else {}),
             "outputs": {"gpt": str(destination.resolve())},
             "previews": {"gpt": str(result_preview)} if result_preview else {},
@@ -338,8 +370,8 @@ def finalize(args: argparse.Namespace) -> dict:
                       ([f"Preview failed: {preview_error}"] if preview_error else []),
             "semantic_review": "pending_visual_inspection",
         }
-        with track_write(manifest_path, claims):
-            manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        with track_write(manifest_path, claims) as handle:
+            handle.write(json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8"))
     return {"manifest_file": str(manifest_path.resolve()), **manifest}
 
 
@@ -375,6 +407,7 @@ def main() -> int:
     parser.add_argument("--job", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--engine", default=None, help="Name of the tool that drew the picture, recorded in the job (--prepare) or manifest (--finalize); unknown when not given")
+    parser.add_argument("--generated-size", default=None, help="WIDTHxHEIGHT the generator itself produced, before any restore to the original size (the Antigravity unpad step prints it); used for the size comparison")
     parser.add_argument("--landmarks", type=Path, help="Optional text file, one landmark per line: name: x=12.5%%, y=40%% (percent of image 1); kept fixed in the edit instruction")
     parser.add_argument("--no-install", action="store_true")
     args = parser.parse_args()

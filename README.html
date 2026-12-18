@@ -1287,7 +1287,7 @@ claude plugin validate .</code></pre>
 </tr>
 <tr>
 <td data-label="항목">시험 개수의 두 가지 기준</td>
-<td data-label="내용">위 개수(228 · 134 · 84)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
+<td data-label="내용">위 개수(236 · 142 · 92)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
 </tr>
 <tr>
 <td data-label="항목">코드 검사</td>
@@ -1328,10 +1328,10 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <summary><strong>Claude Code판 0.4.0 · Codex판 0.4.0 · Antigravity판 0.3.0</strong> (2026-12-18, Release v0.4.0) 작업 기록 확장과 실사화 표준 지시문</summary>
 
 <ul>
-<li>작업 기록(<code>*_manifest.json</code>)에 키 3개를 더했습니다(기존 키는 그대로). <code>engine</code> 은 실제로 그림을 그린 도구 이름이며 <code>--engine "도구 이름"</code> 으로 주고(<code>--prepare</code> 때 줘도 작업 파일을 거쳐 이어집니다), 모르면 <code>unknown</code> 입니다. 예전처럼 "generator not yet recorded" 문구가 남지 않습니다(Codex판 기본값은 <code>Codex built-in image_gen</code>). <code>prompt</code> 는 지시문 파일 경로와 SHA-256, <code>external_sends</code> 는 이 작업에서 생성 도구에 넘긴 이미지 수(원본 1 + 참조 + 마스크가 있으면 1)를 정수로 적습니다. 작업 파일의 이미지 목록에서 세어 적는 값이며 따로 늘릴 수 없습니다.</li>
-<li>세 판의 <code>--finalize</code> 가 <code>source_comparison</code>(원본 크기·결과 크기·비율 차이 %·비교본 경로)을 기록합니다. 결과 크기가 원본과 다르면 <code>&lt;이름&gt;_compare.png</code> 비교본을 자동으로 만듭니다. 결과를 원본 크기 안에 <strong>비율을 유지해 맞추고</strong>(늘리지 않음) 남는 곳은 회색, 그림 둘레는 빨간 테두리, 위쪽에 "COMPARE ONLY" 글자를 넣어 진짜 결과로 오해하지 않게 했습니다. 원본은 덮어쓰지 않고, 크기가 같으면 비교본을 만들지 않습니다. 새 의존 없이 이미 쓰는 Pillow로 만듭니다. Antigravity판 안내에는 마무리 때 <code>--engine</code> 을 주는 것과 이 기록을 적었습니다.</li>
+<li>작업 기록(<code>*_manifest.json</code>)에 키 3개를 더했습니다(기존 키는 그대로). <code>engine</code> 은 실제로 그림을 그린 도구 이름이며 <code>--engine "도구 이름"</code> 으로 주고(<code>--prepare</code> 때 줘도 작업 파일을 거쳐 이어집니다), 모르면 <code>unknown</code> 입니다. 예전처럼 "generator not yet recorded" 문구가 남지 않습니다(Codex판 기본값은 <code>Codex built-in image_gen</code>). <code>prompt</code> 는 지시문 파일의 경로와 SHA-256입니다. 준비해 둔 파일의 해시일 뿐 생성 도구가 실제로 받은 내용의 증거는 아니며(<code>basis</code> 에 적음), 작업 폴더 안의 64KB 이하 일반 파일만 읽고 그 밖이면 해시 없이 <code>note</code> 만 남깁니다. <code>external_sends</code> 는 사실이 아니라 <strong>준비 때의 계획</strong>입니다: <code>{basis, planned, actual}</code> 로 적고, <code>planned</code> 는 <code>--prepare</code> 때 센 값(원본 1 + 참조 + 마스크가 있으면 1. ComfyUI 연결기가 그린 작업은 이 PC 밖으로 나가지 않으므로 0)이며 작업 파일에 값이 없으면 <code>unknown</code>, <code>actual</code> 은 이 도구가 실제 전송을 볼 수 없으므로 항상 <code>unknown</code> 입니다.</li>
+<li>세 판의 <code>--finalize</code> 가 <code>source_comparison</code>(원본 크기·생성기가 낸 크기 <code>generated_size</code>·최종 저장 크기 <code>final_size</code>·비율 차이 %·비교본 경로)을 기록합니다. 결과 크기가 원본과 다르면 <code>&lt;이름&gt;_compare.png</code> 비교본을 자동으로 만듭니다. 결과를 원본 크기 안에 <strong>비율을 유지해 맞추고</strong>(늘리지 않음) 남는 곳은 회색, 그림 둘레는 빨간 테두리, 위쪽에 "COMPARE ONLY" 글자를 넣어 진짜 결과로 오해하지 않게 했습니다. 원본은 덮어쓰지 않고, 크기가 같으면 비교본을 만들지 않습니다. 마스크 합성이나 크기 복원을 마친 뒤의 크기가 아니라 <strong>생성기가 실제로 낸 크기</strong>로 비교하고 비교본도 복원 전 결과로 만들며, 그 크기를 알 수 없으면(Antigravity판은 복원한 파일을 넘기므로) <code>unknown</code> 으로 적고 거짓으로 "같음"이라 하지 않습니다. <code>--generated-size 가로x세로</code>(복원 단계 출력의 <code>generated</code>)를 주면 그 값을 씁니다. 새 의존 없이 이미 쓰는 Pillow로 만듭니다. Antigravity판 안내에는 마무리 때 <code>--engine</code> 을 주는 것과 이 기록을 적었습니다.</li>
 <li>원본을 고치는 지시문에 실사화 표준 문구가 기본으로 들어갑니다: 중립광(색온도 중립, 원본 광원 방향 유지), 배경·스카이라인·먼 건물·물가·가짜 숲 반사 등 원본에 없는 반사 추가 금지, 건물 형태·비율·층수·창·카메라 고정(요청에 적은 변경은 예외). <code>--ref-role</code> 에 <code>lighting</code>·<code>mood</code> 가 있거나 용도 없는 참고 이미지가 있으면 중립광 줄만 "참고 용도 안에서만"으로 바뀝니다. 새 이미지 만들기 지시문에는 들어가지 않습니다.</li>
-<li>선택 옵션 <code>--landmarks 파일</code>: 한 줄에 <code>이름: x=12.5%, y=40%</code>(원본 1번 화면의 가로·세로 %)를 적으면 job 의 <code>landmarks</code> 에 기록하고 지시문에 "이 위치를 그대로 두라"는 줄로 넣습니다(최대 40줄, 형식이 다르거나 0~100%를 벗어나면 거절, 원본 이미지 없이는 쓸 수 없음). 옵션을 주지 않으면 이전과 같습니다. 위 <code>--ref-role</code> 동작은 그대로입니다.</li>
+<li>선택 옵션 <code>--landmarks 파일</code>: 한 줄에 <code>이름: x=12.5%, y=40%</code>(원본 1번 화면의 가로·세로 %이며 덧댄 패딩 여백은 세지 않습니다. Antigravity 에서는 패딩 없이 지원 비율인 원본에만 쓰세요)를 적으면 job 의 <code>landmarks</code> 에 기록하고 지시문에 "이 위치를 그대로 두라"는 줄로 넣습니다(64KB 이하 일반 파일만 읽고, 최대 40줄, 형식이 다르거나 0~100%를 벗어나면 거절, 원본 이미지 없이는 쓸 수 없음). 옵션을 주지 않으면 이전과 같습니다. 위 <code>--ref-role</code> 동작은 그대로입니다.</li>
 <li>Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</li>
 </ul>
 </details>

@@ -9,6 +9,7 @@ import json
 import math
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -369,25 +370,65 @@ def resolve_engine(job: dict, override: str | None, fallback: str = "unknown") -
     return fallback
 
 
-def prompt_record(prompt_file: str) -> dict:
-    """The instruction used for this job: its file and a SHA-256 of that file's bytes (null when it cannot be read)."""
-    path = Path(prompt_file)
+MAX_SMALL_FILE = 64 * 1024
+
+
+def read_small_file(path: Path, what: str, inside: Path | None = None) -> bytes:
+    """Read a small plain file: no link, no folder or device, at most 64 KB, and under `inside` when that is given.
+
+    The checks come before any read, so a huge or special file is never pulled into memory.
+    """
     try:
-        data = path.read_bytes()
-    except OSError:
-        return {"file": prompt_file, "sha256": None, "bytes": None}
-    return {"file": prompt_file, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+        info = path.lstat()
+    except OSError as exc:
+        raise ValueError(f"{what} cannot be read: {path}") from exc
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError(f"{what} must be a plain file, not a link or folder: {path}")
+    if info.st_size > MAX_SMALL_FILE:
+        raise ValueError(f"{what} is larger than {MAX_SMALL_FILE} bytes: {path}")
+    if inside is not None:
+        try:
+            path.resolve().relative_to(inside.resolve())
+        except ValueError as exc:
+            raise ValueError(f"{what} must be inside {inside}: {path}") from exc
+    try:
+        with path.open("rb") as handle:
+            data = handle.read(MAX_SMALL_FILE + 1)
+    except OSError as exc:
+        raise ValueError(f"{what} cannot be read: {path}") from exc
+    if len(data) > MAX_SMALL_FILE:
+        raise ValueError(f"{what} is larger than {MAX_SMALL_FILE} bytes: {path}")
+    return data
 
 
-def count_external_sends(job: dict) -> int:
-    """Images handed to the generator for this job: the original, each reference, and the mask when there is one."""
-    return len(job["images"]) + (1 if job.get("mask_reference") else 0)
+def prompt_record(prompt_file: str, job_dir: Path) -> dict:
+    """The prepared instruction file and a SHA-256 of its bytes.
+
+    This is the hash of the file kept next to the job, not proof of what the generator received. Only a plain file
+    inside the job folder is read; anything else is recorded with a null hash and a note.
+    """
+    record = {"file": prompt_file, "sha256": None, "bytes": None,
+              "basis": "prepared prompt file; not proof of what the generator received"}
+    try:
+        data = read_small_file(Path(prompt_file), "Prompt file", job_dir)
+    except ValueError as exc:
+        return {**record, "note": str(exc)}
+    return {**record, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+
+
+def external_sends_record(job: dict) -> dict:
+    """What was planned at --prepare. This tool never sees what a generator was really sent, so `actual` is unknown."""
+    planned = job.get("planned_external_sends")
+    return {"basis": "planned at --prepare; not evidence of what was sent",
+            "planned": planned if type(planned) is int and planned >= 0 else "unknown",
+            "actual": "unknown"}
 
 
 def parse_landmarks(path: Path) -> list[dict]:
-    """Read `name: x=12.5%, y=40%` lines (percent of the frame of image 1). Anything else is refused."""
+    """Read `name: x=12.5%, y=40%` lines (percent of the original image 1). Anything else is refused."""
     items: list[dict] = []
-    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+    text = read_small_file(path, "Landmarks file").decode("utf-8-sig")
+    for number, line in enumerate(text.splitlines(), 1):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -407,16 +448,17 @@ def parse_landmarks(path: Path) -> list[dict]:
 
 def standard_lines(args: argparse.Namespace, landmarks: list[dict] | None) -> list[str]:
     """Fixed realism wording for edits: neutral light, nothing added, form and camera kept."""
-    roles = " ".join(getattr(args, "ref_role", None) or [])
-    reference_sets_light = len(args.image) > 1 and (not roles or "lighting" in roles or "mood" in roles)
+    records = build_references(args)  # roles already lower-cased and merged, the same words the instruction uses
+    roles = {role for item in records for role in item["purpose"]}
+    reference_sets_light = len(args.image) > 1 and (not records or bool(roles & {"lighting", "mood"}))
     lines = [
-        "Keep the light direction of image 1; follow the lighting or mood of a reference only as stated above." if reference_sets_light
+        "Keep the light direction of image 1; a reference may guide lighting or mood only where the reference roles below or the requested style above say so." if reference_sets_light
         else "Lighting: neutral light with a neutral color temperature; keep the light direction of image 1. No dramatic, colored or added light sources unless requested above.",
         "Do not add a background, skyline, distant buildings, water or waterfront, forest or tree reflections, or any reflection that image 1 does not already show, unless requested above.",
         "Keep fixed: building form, proportions, floor count, windows and camera view of image 1. Do not change the buildings or windows.",
     ]
     if landmarks:
-        lines.append("Landmark positions in image 1 (percent of frame width x and height y); keep each where it is: " +
+        lines.append("Landmark positions in the original image 1 (percent of its width x and height y, not counting any padding bars added around it); keep each where it is: " +
                      "; ".join(f"{item['name']} x={item['x_pct']:g}% y={item['y_pct']:g}%" for item in landmarks) + ".")
     return lines
 
@@ -521,6 +563,7 @@ def prepare(args: argparse.Namespace) -> dict:
         "api_key_required": False,
         "images": [str(path.resolve()) for path in args.image],
         "mask_reference": str(args.mask.resolve()) if args.mask else None,
+        "planned_external_sends": len(args.image) + (1 if args.mask else 0),
         **({"references": references} if references else {}),
         **({"landmarks": landmarks} if landmarks else {}),
         "target_aspect_ratio": ratio,

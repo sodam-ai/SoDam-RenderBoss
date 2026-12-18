@@ -385,6 +385,7 @@ class RunJobTests(unittest.TestCase):
             self.assertIn("ComfyUI", saved["engine"])
             self.assertEqual(saved["generation"]["seed"], 123)
             self.assertEqual(saved["review_status"], "generated_pending_finalize")
+            self.assertEqual(saved["planned_external_sends"], 0, "a local server: nothing is planned to leave this PC")
             self.assertNotIn("127.0.0.1", job.read_text(encoding="utf-8"))
 
     def test_generation_uses_requested_ratio(self) -> None:

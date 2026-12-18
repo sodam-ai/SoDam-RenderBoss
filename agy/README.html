@@ -392,19 +392,27 @@ requested composition 허용"도 호환을 위해 그대로입니다.</li>
 <ul>
 <li><code>--finalize</code> 는 <code>*_manifest.json</code> 에
 <code>engine</code>(<code>--engine "Antigravity"</code> 처럼 줍니다. 안
-주면 <code>unknown</code>)·<code>prompt</code>(지시문 파일 경로와
-SHA-256)·<code>external_sends</code>(생성 도구에 넘긴 이미지
-수)·<code>source_comparison</code> 을 남깁니다.</li>
-<li>결과 크기가 원본과 다르면(예: 1600x900 입력이 1344x756 으로 나옴)
-원본 크기에 <strong>비율을 유지해 맞춘</strong> 비교본
-<code>&lt;이름&gt;_compare.png</code> 를 함께 만듭니다. 늘리지 않으며
-남는 곳은 회색, 그림 둘레는 빨간 테두리와 "COMPARE ONLY" 글자로
+주면 <code>unknown</code>)·<code>prompt</code>(지시문 파일 경로와 준비
+파일의 SHA-256, 실제 전달 내용의 증거는
+아님)·<code>external_sends</code>(준비 때의 <strong>계획</strong> 값
+<code>planned</code>, 실제는 항상
+<code>unknown</code>)·<code>source_comparison</code> 을 남깁니다.</li>
+<li>복원(<code>agy_ratio.py unpad</code>)을 거친 파일은 크기가 원본과
+같아 보이므로, 복원 출력의 <code>generated</code>(예:
+<code>1344x756</code>)를 <code>--generated-size 1344x756</code> 으로
+함께 주세요. 안 주면 생성 크기는 <code>unknown</code> 으로 적히고
+비교본은 만들지 않습니다.</li>
+<li>생성기가 낸 크기가 원본과 다르면(예: 1600x900 입력이 1344x756 으로
+나옴) 복원 전 결과를 원본 크기에 <strong>비율을 유지해 맞춘</strong>
+비교본 <code>&lt;이름&gt;_compare.png</code> 를 함께 만듭니다. 늘리지
+않으며 남는 곳은 회색, 그림 둘레는 빨간 테두리와 "COMPARE ONLY" 글자로
 표시합니다. 원본은 덮어쓰지 않고, 크기가 같으면 만들지 않습니다.</li>
 <li>원본을 고치는 지시문에는 실사화 표준 문구(중립광·원본 광원 방향
 유지, 배경·스카이라인·물가·가짜 반사 추가 금지, 형태·비율·카메라 고정)가
 기본으로 들어갑니다. 선택 옵션 <code>--landmarks 파일</code>(한 줄에
-<code>이름: x=12.5%, y=40%</code>)로 랜드마크 위치를 고정할 수
-있습니다.</li>
+<code>이름: x=12.5%, y=40%</code>, 원본 기준 %)로 랜드마크 위치를 고정할
+수 있습니다. 이미지가 패딩되는 원본에는 쓰지 마세요(패딩 여백은 % 에
+포함되지 않습니다).</li>
 </ul>
 <h2 id="업데이트">업데이트</h2>
 <ol type="1">

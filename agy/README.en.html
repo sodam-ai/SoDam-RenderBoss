@@ -402,22 +402,34 @@ file</h2>
 <ul>
 <li><code>--finalize</code> writes <code>engine</code> (pass it like
 <code>--engine "Antigravity"</code>; <code>unknown</code> when not
-given), <code>prompt</code> (instruction file path and SHA-256),
-<code>external_sends</code> (images handed to the generator) and
-<code>source_comparison</code> into <code>*_manifest.json</code>.</li>
-<li>When the result size differs from the original (for example a
-1600x900 input comes back as 1344x756) it also writes a comparison file
-<code>&lt;name&gt;_compare.png</code> <strong>fitted to the original
-size with the aspect ratio kept</strong>. It is never stretched; unused
-areas are gray and the picture gets a red border and a "COMPARE ONLY"
-label. The original is never overwritten, and nothing is written when
-the sizes match.</li>
+given), <code>prompt</code> (instruction file path and the SHA-256 of
+the prepared file, not proof of what was received),
+<code>external_sends</code> (the <strong>planned</strong> count
+<code>planned</code> from prepare time; <code>actual</code> is always
+<code>unknown</code>) and <code>source_comparison</code> into
+<code>*_manifest.json</code>.</li>
+<li>A file that went through the restore step
+(<code>agy_ratio.py unpad</code>) looks like the original size, so pass
+the <code>generated</code> value that step prints (for example
+<code>1344x756</code>) as <code>--generated-size 1344x756</code>.
+Without it the generated size is recorded as <code>unknown</code> and no
+comparison file is written.</li>
+<li>When the size the generator produced differs from the original (for
+example a 1600x900 input comes back as 1344x756) it also writes a
+comparison file <code>&lt;name&gt;_compare.png</code>, made from the
+unrestored result and <strong>fitted to the original size with the
+aspect ratio kept</strong>. It is never stretched; unused areas are gray
+and the picture gets a red border and a "COMPARE ONLY" label. The
+original is never overwritten, and nothing is written when the sizes
+match.</li>
 <li>Edit instructions carry standard realism wording by default (neutral
 light that keeps the light direction of the original, no added
 background, skyline, waterfront or reflections, building form,
 proportions and camera fixed). The optional
 <code>--landmarks file</code> (one <code>name: x=12.5%, y=40%</code> per
-line) pins landmark positions.</li>
+line, percent of the original) pins landmark positions. Do not use it on
+an original that gets padded (padding bars are not counted in the
+percentages).</li>
 </ul>
 <h2 id="updating">Updating</h2>
 <ol type="1">
