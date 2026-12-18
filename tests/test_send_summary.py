@@ -1221,7 +1221,8 @@ class SendSummaryR052Rework3Tests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertNotIn(self.MARK, result.stderr)
         self.assertIn("--aspect-ratio", result.stderr)
-        self.assertIn("'16:9'", result.stderr)
+        last_line = result.stderr.strip().splitlines()[-1]  # the quoting of the choices differs between Python versions
+        self.assertRegex(last_line, r"choose from .*16:9")
         self.assertIn("<value>", result.stderr)
         result = run("--attempt=" + self.MARK + "x", "--list-formats")
         self.assertNotIn(self.MARK, result.stderr)
