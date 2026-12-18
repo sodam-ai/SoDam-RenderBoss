@@ -104,13 +104,58 @@ def summary_exit(prog: str = "render_guard.py") -> None:
     raise SystemExit(2)
 
 
-class SummaryParser(argparse.ArgumentParser):
-    """argparse echoes the values it rejects; in --summarize-sends mode it says only the allowed shape instead."""
+ARGUMENT_ERROR_FIXED = "the command line is not valid (the values typed are not repeated here); run with --help to see the options"
+VALUE_MASK = "<value>"
+_QUOTED = re.compile(r"""('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")""")
+
+
+def scrub_arguments(message: str, tokens: list[str], keep: set[str]) -> str | None:
+    """The argparse message with everything the user typed replaced by `<value>`, or None when that cannot be made
+    sure. Kept as they are: the parser's own option names and choices (`keep`). Every token of the command line is
+    masked (`--limit=X` becomes `--limit=<value>`, the part after `=` is masked wherever it shows up), and so is every
+    quoted piece that is not one of `keep` (argparse repeats a rejected value in quotes). Safety first: if a typed
+    piece of 3 or more characters is still there afterwards, None is returned and the caller says a fixed sentence."""
+    safe: dict[str, str] = {}
+    pieces: set[str] = set()
+    for token in tokens:
+        if token in keep or not token:
+            continue
+        name, equals, value = token.partition("=")
+        safe[token] = f"{name}={VALUE_MASK}" if equals and name in keep else VALUE_MASK
+        if equals and value:
+            pieces.add(value)
+        for spelling in (token.replace("/", "\\"), token.replace("\\", "/"), os.path.normpath(token), os.path.abspath(token)):
+            safe.setdefault(spelling, VALUE_MASK)  # the same path spelled the way a later message may print it
+    outside_order = sorted([*safe, *pieces], key=len, reverse=True)
+    parts = _QUOTED.split(message)
+    for index, part in enumerate(parts):
+        if index % 2:  # a quoted piece: argparse repeats a rejected value this way
+            parts[index] = part if part[1:-1] in keep else f"'{VALUE_MASK}'"
+            continue
+        for typed in outside_order:
+            replacement = safe.get(typed, VALUE_MASK)
+            parts[index] = part = re.sub(r"(?<![\w<-])" + re.escape(typed) + r"(?![\w>-])", lambda _m, r=replacement: r, part)
+    result = "".join(parts)
+    stripped = result.replace(VALUE_MASK, "")
+    if any(len(typed) >= 3 and typed in stripped for typed in outside_order):
+        return None
+    return result
+
+
+class SafeParser(argparse.ArgumentParser):
+    """No argument error of this program repeats what the user typed. In --summarize-sends mode (a convenience that
+    gives the most exact sentence) one fixed sentence is printed; in every other case the message that argparse made is
+    passed through scrub_arguments, which masks every typed value, or replaced by one fixed sentence."""
 
     def error(self, message: str):
         if summary_mode(sys.argv):
             summary_exit(self.prog)
-        super().error(message)
+        keep = {"-h"}
+        for action in self._actions:
+            keep.update(action.option_strings)
+            keep.update(str(choice) for choice in (action.choices or ()))
+        safe = scrub_arguments(message, sys.argv[1:], keep)
+        super().error(ARGUMENT_ERROR_FIXED if safe is None else safe)
 
 
 def folder_argument(value: str) -> Path:
@@ -189,7 +234,7 @@ def limit_argument(value: str) -> int:
     try:
         return int(value)
     except ValueError:
-        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}") from None
+        raise argparse.ArgumentTypeError("the value must be a whole number") from None
 
 
 def _read_manifest(path: str, root_status: os.stat_result) -> bytes:
@@ -328,7 +373,8 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     if refused is not None:
         if summary_mode(argv):
             summary_exit()
-        print(f"error: argument {refused}: not allowed here (--init takes only --no-install)", file=sys.stderr)
+        shown = refused if refused in ("--init", "--no-install", "--summarize-sends", "--limit", *CLOSED_SET_HELP) else VALUE_MASK
+        print(f"error: argument {shown}: not allowed here (--init takes only --no-install)", file=sys.stderr)
         raise SystemExit(2)
     if "--init" not in argv or "--no-install" in argv or any(token in CLOSED_SET_HELP for token in argv):
         raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
@@ -725,7 +771,7 @@ def run_summary(parser: argparse.ArgumentParser, args: argparse.Namespace) -> di
 
 
 def main() -> int:
-    parser = SummaryParser(description=__doc__, allow_abbrev=False)
+    parser = SafeParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_mutually_exclusive_group(required=True)
     for name in ("init", "list-formats", "preview-only", "prepare", "finalize"):
         actions.add_argument(f"--{name}", action="store_true")

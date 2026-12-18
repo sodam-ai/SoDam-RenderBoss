@@ -862,11 +862,13 @@ class SendSummaryR052Tests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("needs an existing folder", text)
 
-    def test_other_actions_keep_their_system_error_text(self) -> None:
+    def test_other_actions_keep_the_cause_of_their_system_error_but_not_the_quoted_value(self) -> None:
         with mock.patch.object(render_guard, "finalize", side_effect=OSError(5, "Access is denied", self.MARK)):
             code, text = self.run_main("--finalize", "--job", "j", "--output", "o")
         self.assertEqual(code, 2)
-        self.assertIn(self.MARK, text)
+        self.assertIn("Access is denied", text)
+        self.assertIn("[Errno 5]", text)
+        self.assertNotIn(self.MARK, text)
 
     def test_a_hard_link_to_a_file_outside_is_counted_as_inside(self) -> None:
         outside = self.base / "outside_manifest.json"
@@ -1019,7 +1021,7 @@ class SendSummaryR052Rework2Tests(unittest.TestCase):
         lists = [list(item) for size in (1, 2) for item in itertools.product(pool, repeat=size)]
         chooser = random.Random(52)
         lists += [[chooser.choice(pool) for _ in range(chooser.randint(3, 5))] for _ in range(1500)]
-        return [item for item in lists if render_guard.summary_mode(item)]
+        return lists
 
     def in_process(self, args: list[str]) -> tuple[object, str]:
         out, err = io.StringIO(), io.StringIO()
@@ -1060,10 +1062,8 @@ class SendSummaryR052Rework2Tests(unittest.TestCase):
         pool = [token for token in self.tokens() if token not in ("--prepare", "--finalize", "--preview-only", "--image", "--job", "--output", "--prompt")]
         for size in (1, 2, 3):
             for args in itertools.product(pool, repeat=size):
-                if not render_guard.summary_mode(list(args)):
-                    continue
                 err = io.StringIO()
-                with contextlib.redirect_stderr(err), mock.patch.object(subprocess, "check_call", side_effect=AssertionError("pip must not run")):
+                with contextlib.redirect_stderr(err), mock.patch.object(subprocess, "check_call", side_effect=subprocess.CalledProcessError(1, "pip")):
                     try:
                         render_guard.ensure_pillow([str(SCRIPT), *args], module=MISSING)
                         text = ""
@@ -1077,7 +1077,6 @@ class SendSummaryR052Rework2Tests(unittest.TestCase):
         pool = self.tokens()
         lists = [[chooser.choice(pool) for _ in range(chooser.randint(1, 4))] for _ in range(150)]
         lists += [["--summarize-send=" + self.path, "--list-formats"], ["--su", self.path, "--init"], [self.path, "--summarize-sends", self.path]]
-        lists = [item for item in lists if render_guard.summary_mode(item)]
         for args in lists:
             result = run(*args)
             self.assertNotIn(self.MARK, result.stdout + result.stderr, [a.replace(self.path, "<p>") for a in args])
@@ -1123,6 +1122,121 @@ class SendSummaryR052Rework2Tests(unittest.TestCase):
             self.assertNotIn("str(exc)", source, function.__name__)
             self.assertNotIn("repr(exc)", source, function.__name__)
             self.assertNotIn("exc.args", source, function.__name__)
+
+
+class SendSummaryR052Rework3Tests(unittest.TestCase):
+    """R-052 rework 3: no argument error of render_guard repeats what was typed, in EVERY mode. The guarantee is the
+    parser itself (SafeParser / scrub_arguments), not a guess whether the command line is a summary attempt, so
+    these tests build their command lines without asking summary_mode()."""
+
+    MARK = "r052d_sentinel_zk4"
+    NAMES = ("summarize-sends", "limit", "init", "list-formats", "prepare", "finalize", "preview-only", "image", "job", "output",
+             "prompt", "no-install", "size", "aspect-ratio", "resolution", "attempt", "out-dir", "mask")
+    OTHERS = ("--init", "--list-formats", "--prepare", "--finalize", "--preview-only", "--no-install")
+    HYPHENS = ("\u2010", "\u2011", "\u2012", "\u2013", "\u2014", "\u2015", "\u2212", "\ufe63", "\uff0d")
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(self._folder.name)
+        self.root = self.base / self.MARK
+        self.root.mkdir()
+        (self.root / "a_manifest.json").write_text(manifest(2), encoding="utf-8")
+        self.path = str(self.root)
+
+    def spellings(self, name: str) -> list[str]:
+        full = "--" + name
+        found = {full[:end] for end in range(1, len(full) + 1)}          # every prefix, one letter included
+        found |= {full.upper(), full.title(), "-" + name, "-" + name[0], "-" + name[0].upper(), "---" + name, name, "--" + name + "x", "--" + name[:-1]}
+        for hyphen in self.HYPHENS:
+            found |= {hyphen * 2 + name, hyphen + "-" + name, "-" + hyphen + name, "--" + name.replace("-", hyphen), hyphen + name}
+        return sorted(found)
+
+    def command_lines(self) -> list[list[str]]:
+        path, lines = self.path, []
+        for name in self.NAMES:
+            for spelled in self.spellings(name):
+                lines += [[spelled + "=" + path], [spelled, path], [path, spelled], [spelled + "=" + path, "--list-formats"],
+                          ["--", spelled, path], [spelled, "--", path], [spelled + " " + path], [path, path, spelled + "=" + path]]
+                lines += [[other, spelled + "=" + path] for other in self.OTHERS[:3]]
+        lines += [[token, path] for token in self.OTHERS] + [[path, token, path] for token in self.OTHERS]
+        lines += [[a, path, b, path] for a in self.OTHERS for b in self.OTHERS if a != b]
+        return lines
+
+    def in_process(self, args: list[str]) -> str:
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "argv", [str(SCRIPT), *args]), contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            try:
+                render_guard.main()
+            except SystemExit:
+                pass
+        return out.getvalue() + err.getvalue()
+
+    def test_the_variants_are_not_filtered_by_summary_mode_and_include_ones_it_misses(self) -> None:
+        lines = self.command_lines()
+        self.assertGreater(len(lines), 5000)
+        missed = [item for item in lines if not render_guard.summary_mode(item)]
+        self.assertGreater(len(missed), 3000)  # most of the lines are NOT recognized as summary attempts
+
+    def test_no_command_line_prints_the_sentinel_in_process(self) -> None:
+        for args in self.command_lines():
+            text = self.in_process(args)
+            self.assertNotIn(self.MARK, text, [a.replace(self.path, "<p>") for a in args])
+            self.assertNotIn("Traceback", text)
+
+    def test_no_command_line_prints_the_sentinel_in_the_real_command(self) -> None:
+        import random
+        lines = self.command_lines()
+        chooser = random.Random(54)
+        sample = chooser.sample(lines, 120)
+        for must in ([render_guard_name + "=" + self.path] for render_guard_name in ("--s", "--S", "\u2010\u2010summarize-sends", "-s", "\u2212\u2212summarize-sends")):
+            sample.append(must)
+        for args in sample:
+            result = run(*args)
+            self.assertNotIn(self.MARK, result.stdout + result.stderr, [a.replace(self.path, "<p>") for a in args])
+            self.assertNotIn("Traceback", result.stderr)
+
+    def test_the_reported_variants_are_refused_without_the_value(self) -> None:
+        for token in ("--s", "--SUMMARIZE-SENDS", "\u2010\u2010summarize-sends", "--summarize\u2010sends"):
+            result = run(token + "=" + self.path)
+            self.assertEqual(result.returncode, 2, token)
+            self.assertNotIn(self.MARK, result.stdout + result.stderr, token)
+            self.assertNotIn(self.path, result.stdout + result.stderr, token)
+
+    def test_the_missing_pillow_check_masks_every_variant(self) -> None:
+        for args in self.command_lines()[::7]:
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), mock.patch.object(subprocess, "check_call", side_effect=subprocess.CalledProcessError(1, "pip")):
+                try:
+                    render_guard.ensure_pillow([str(SCRIPT), *args], module=MISSING)
+                    text = ""
+                except SystemExit as exit_:
+                    text = str(exit_.code)
+            self.assertNotIn(self.MARK, err.getvalue() + text, args)
+
+    def test_option_names_and_choices_stay_visible_so_the_message_still_helps(self) -> None:
+        result = run("--list-formats", "--limit", "5")
+        self.assertIn("--limit is only for --summarize-sends", result.stderr)
+        result = run("--aspect-ratio", "bogus" + self.MARK, "--list-formats")
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn(self.MARK, result.stderr)
+        self.assertIn("--aspect-ratio", result.stderr)
+        self.assertIn("'16:9'", result.stderr)
+        self.assertIn("<value>", result.stderr)
+        result = run("--attempt=" + self.MARK + "x", "--list-formats")
+        self.assertNotIn(self.MARK, result.stderr)
+        self.assertIn("--attempt", result.stderr)
+
+    def test_scrub_arguments_masks_tokens_equals_values_quotes_and_falls_back_when_unsure(self) -> None:
+        keep = {"--limit", "--init", "auto", "-h"}
+        scrub = render_guard.scrub_arguments
+        self.assertEqual(scrub("unrecognized arguments: C:\\x\\y --init", ["C:\\x\\y", "--init"], keep), "unrecognized arguments: <value> --init")
+        self.assertEqual(scrub("argument --limit: invalid value: 'C:\\\\x'", ["--limit=C:\\x"], keep), "argument --limit: invalid value: '<value>'")
+        self.assertEqual(scrub("ambiguous option: --su=/p/q could match --a, --b", ["--su=/p/q"], keep), "ambiguous option: <value> could match --a, --b")
+        self.assertEqual(scrub("invalid choice: 'zz' (choose from 'auto')", [], keep), "invalid choice: '<value>' (choose from 'auto')")
+        self.assertEqual(scrub('odd "quoted \\"x" end', [], keep), "odd '<value>' end")
+        self.assertEqual(scrub("--limit=abc is odd", ["--limit=abc"], keep), "--limit=<value> is odd")
+        self.assertIsNone(scrub("glued<value>-secretpath here", ["secretpath"], keep))
 
 
 if __name__ == "__main__":
