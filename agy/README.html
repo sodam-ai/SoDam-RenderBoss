@@ -243,8 +243,8 @@
 문서</a> · <a href="README.en.html">English HTML</a> · <a
 href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
 <blockquote>
-<p>상태: 현재 Release <strong>v0.4.4</strong> (Antigravity
-<strong>0.3.2</strong>, 2026-12-18).</p>
+<p>상태: 현재 Release <strong>v0.5.0</strong> (Antigravity
+<strong>0.4.0</strong>, 2026-12-18).</p>
 </blockquote>
 <table>
 <thead>
@@ -256,12 +256,12 @@ href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>현재 Release</td>
-<td><code>v0.4.4 — 외부 전송 합산 오류 문구에서 입력 경로 제거 (Claude 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2)</code>
+<td><code>v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)</code>
 (2026-12-18)</td>
 </tr>
 <tr>
 <td>AGY 매니페스트 버전</td>
-<td><code>0.3.2</code>
+<td><code>0.4.0</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -416,6 +416,37 @@ requested composition 허용"도 호환을 위해 그대로입니다.</li>
 <code>이름: x=12.5%, y=40%</code>, 원본 기준 %)로 랜드마크 위치를 고정할
 수 있습니다. 이미지가 패딩되는 원본에는 쓰지 마세요(패딩 여백은 % 에
 포함되지 않습니다).</li>
+</ul>
+<h2 id="보정-확인-도구">보정 확인 도구</h2>
+<p><code>retouch_check.py</code> 는 보정 전 그림과 보정 후 그림을 견주어
+건물 모양(선)이 바뀐 것 같은지 알려 줍니다. 결과는 "형상 바뀜 의심"
+표시일 뿐 판정이 아니며 눈으로 보는 확인을 대신하지 않습니다. 그림을
+만들거나 고치지 않고 네트워크도 쓰지 않으며, 쓰는 파일은
+<code>--report</code> 로 지정한 새 <code>.json</code> 하나뿐입니다. 다른
+도구의 아이디어만 참고했고 코드는 복사하지 않았다는 것이 개발자의
+설명입니다.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;플러그인 폴더&gt;/scripts/retouch_check.py&quot;</span> <span class="fu">compare</span> <span class="op">--</span>original before<span class="op">.</span><span class="fu">png</span> <span class="op">--</span>result after<span class="op">.</span><span class="fu">png</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;플러그인 폴더&gt;/scripts/retouch_check.py&quot;</span> preflight <span class="op">--</span>requests requests<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;플러그인 폴더&gt;/scripts/retouch_check.py&quot;</span> run <span class="op">--</span>requests requests<span class="op">.</span><span class="fu">json</span></span></code></pre></div>
+<ul>
+<li><code>compare</code> 는
+<code>--edge-limit</code>·<code>--area-limit</code>(0~1000, 천분율
+숫자만, 기본 150·100)을 받고 결과를 JSON 한 줄로 냅니다.
+<code>preflight</code>·<code>run</code> 은 요청 최대 50개의 묶음을
+확인만 하며 아무것도 만들지 않습니다. 공통 옵션은
+<code>--root</code>(기본 <code>.</code>)와 <code>--report</code>(새
+<code>.json</code> 하나만, 이미 있으면 거부)입니다.</li>
+<li>묶음 요청의 비율은 이 판이 지원하는
+7종(<code>1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9</code>)만 받습니다.
+<code>4:5</code> 같은 다른 비율은 요청 목록을 거부합니다(종료 2).</li>
+<li>종료 코드: 0 정상(못 찾음, 또는 준비됨·확인 끝), 1 의심·준비 안
+됨·단계 중단, 2 입력 거부나 실패, 3 비교하지 않음(두 그림의 크기나
+비율이 다름).</li>
+<li>놓치는 경우가 있습니다(작은·중간 물체, 선이 없는 그림). 아주 센 빛
+기울기와 강한 JPEG 재저장은 "의심"으로 나올 수 있습니다. 판단 방법과
+실제 실행 결과, 읽는 그림의 한도는 저장소 루트의
+<code>CHANGELOG.md</code> 0.5.0 항목에 있습니다.</li>
 </ul>
 <h2 id="승인은-사용자가-한-번">승인은 사용자가 한 번</h2>
 <p>Antigravity 의 그림 생성은 사용자가 agy 화면에서 <strong>한 번

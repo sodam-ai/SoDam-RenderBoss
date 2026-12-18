@@ -243,8 +243,8 @@
 href="README.en.html">English HTML</a> · <a href="../README.en.md">Other
 Editions (Claude Code · Codex)</a></p>
 <blockquote>
-<p>Status: Current Release <strong>v0.4.4</strong> (Antigravity
-<strong>0.3.2</strong>, 2026-12-18).</p>
+<p>Status: Current Release <strong>v0.5.0</strong> (Antigravity
+<strong>0.4.0</strong>, 2026-12-18).</p>
 </blockquote>
 <table>
 <thead>
@@ -256,12 +256,12 @@ Editions (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>Current Release</td>
-<td><code>v0.4.4 — 외부 전송 합산 오류 문구에서 입력 경로 제거 (Claude 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2)</code>
+<td><code>v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)</code>
 (2026-12-18)</td>
 </tr>
 <tr>
 <td>AGY manifest version</td>
-<td><code>0.3.2</code>
+<td><code>0.4.0</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -433,6 +433,39 @@ proportions and camera fixed). The optional
 line, percent of the original) pins landmark positions. Do not use it on
 an original that gets padded (padding bars are not counted in the
 percentages).</li>
+</ul>
+<h2 id="retouch-check-tool">Retouch check tool</h2>
+<p><code>retouch_check.py</code> compares the picture before retouching
+with the picture after and tells you whether the building shape (its
+lines) seems to have changed. The result is only a "shape change
+suspected" mark, not a verdict, and it does not replace looking at the
+picture yourself. It does not create or edit pictures and does not use
+the network; the only file it writes is the new <code>.json</code> named
+by <code>--report</code>. The developer states that only ideas from
+other tools were used as a reference and no code was copied.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;plugin folder&gt;/scripts/retouch_check.py&quot;</span> <span class="fu">compare</span> <span class="op">--</span>original before<span class="op">.</span><span class="fu">png</span> <span class="op">--</span>result after<span class="op">.</span><span class="fu">png</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;plugin folder&gt;/scripts/retouch_check.py&quot;</span> preflight <span class="op">--</span>requests requests<span class="op">.</span><span class="fu">json</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;plugin folder&gt;/scripts/retouch_check.py&quot;</span> run <span class="op">--</span>requests requests<span class="op">.</span><span class="fu">json</span></span></code></pre></div>
+<ul>
+<li><code>compare</code> accepts <code>--edge-limit</code> and
+<code>--area-limit</code> (0..1000, plain per-mille numbers, defaults
+150 and 100) and prints one JSON line. <code>preflight</code> and
+<code>run</code> only check a batch of up to 50 requests and create
+nothing. Common options are <code>--root</code> (default <code>.</code>)
+and <code>--report</code> (one new <code>.json</code> only; refused if
+it exists).</li>
+<li>Batch requests accept only the 7 ratios this edition supports
+(<code>1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9</code>). Any other ratio such
+as <code>4:5</code> makes the request list refused (exit 2).</li>
+<li>Exit codes: 0 normal (not found, or ready / check finished), 1
+suspected, not ready or a step stopped, 2 input refused or failed, 3 not
+compared (the two pictures differ in size or ratio).</li>
+<li>It can miss changes (small or medium objects, pictures with no
+lines). A very strong light gradient and strong JPEG re-saving can come
+out as "suspected". How it decides, the real run results and the picture
+limits are in the 0.5.0 entry of <code>CHANGELOG.en.md</code> at the
+repository root.</li>
 </ul>
 <h2 id="the-user-approves-once">The user approves once</h2>
 <p>Picture generation in Antigravity needs the user to <strong>approve

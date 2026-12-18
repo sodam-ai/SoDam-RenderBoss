@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-18 · 현재 Release: `v0.4.4 — 외부 전송 합산 오류 문구에서 입력 경로 제거 (Claude 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2)` (플러그인 버전 `0.4.4+codex.20261218170210`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-18 · 현재 Release: `v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)` (플러그인 버전 `0.5.0+codex.20261218232231`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.4.4+codex.20261218170210`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.5.0+codex.20261218232231`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -212,6 +212,20 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 | `--summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 `complete` 가 false 입니다(`--limit N` 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). planned 는 0 이상 1,000,000 이하 정수만 합산하고 그 밖의 값은 미확인 수로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2입니다. |
 
 `--list-formats`의 원래 GPT 참고 크기(`2K 16:9`는 `2752×1536`)는 **내장 도구의 출력 보증값이 아닙니다**. `--size 2752x1536`을 입력하면 실제 결과가 다를 때 실패를 알려줄 뿐입니다. 결과 JSON의 `raw_output_dimensions`, `aspect_ratio_pass`, `requested_size_pass`, `errors`, `semantic_review`를 확인하세요. `requested_size_pass: null`은 `--size`를 지정하지 않아 검사 대상이 없다는 뜻입니다.
+
+### 보정 확인 도구 (`scripts/retouch_check.py`)
+
+보정 전 그림과 보정 후 그림을 견주어 건물 모양(선)이 바뀐 것 같은지 알려 줍니다. 결과는 "형상 바뀜 의심" 표시일 뿐 판정이 아니며 눈으로 보는 확인을 대신하지 않습니다. 그림을 만들거나 고치지 않고 네트워크도 쓰지 않으며, 쓰는 파일은 `--report` 로 지정한 새 `.json` 하나뿐입니다. 다른 도구의 아이디어만 참고했고 코드는 복사하지 않았다는 것이 개발자의 설명입니다.
+
+```powershell
+python scripts/retouch_check.py compare --original before.png --result after.png
+python scripts/retouch_check.py preflight --requests requests.json
+python scripts/retouch_check.py run --requests requests.json
+```
+
+- `compare` 는 `--edge-limit`·`--area-limit`(0~1000, 천분율 숫자만, 기본 150·100)을 받고, 결과를 JSON 한 줄로 냅니다. `preflight`·`run` 은 요청 최대 50개의 묶음을 확인만 하며 아무것도 만들지 않습니다. 공통 옵션은 `--root`(기본 `.`)와 `--report`(새 `.json` 하나만, 이미 있으면 거부)입니다.
+- 종료 코드: 0 정상(못 찾음, 또는 준비됨·확인 끝), 1 의심·준비 안 됨·단계 중단, 2 입력 거부나 실패, 3 비교하지 않음(두 그림의 크기나 비율이 다름).
+- 놓치는 경우가 있습니다(작은·중간 물체, 선이 없는 그림). 아주 센 빛 기울기와 강한 JPEG 재저장은 "의심"으로 나올 수 있습니다. 판단 방법과 실제 실행 결과, 읽는 그림의 한도는 저장소 루트의 `CHANGELOG.md` 0.5.0 항목에 있습니다.
 
 <a id="workflow"></a>
 ## 6. 작동 원리·워크플로우·아키텍처
@@ -317,6 +331,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.5.0 (2026-12-18, Release v0.5.0)</strong> 보정 확인 도구 <code>scripts/retouch_check.py</code> 를 더했습니다. 보정 전후 그림을 견주어 건물 모양(선)이 바뀐 것 같으면 "의심"으로 표시합니다. 결과는 의심 표시일 뿐 판정이 아닙니다. 그림을 만들거나 고치지 않고 네트워크도 쓰지 않으며, 쓰는 파일은 <code>--report</code> 로 지정한 새 <code>.json</code> 하나뿐입니다. 놓치는 경우가 있고(작은·중간 물체, 선이 없는 그림), 아주 센 빛 기울기와 강한 JPEG 재저장은 "의심"으로 나올 수 있습니다. 다른 도구의 아이디어만 참고했고 코드는 복사하지 않았다는 것이 개발자의 설명입니다. 자세한 내용은 저장소 루트의 CHANGELOG 에 있습니다.</p>
 <p><strong>0.4.4 (2026-12-18, Release v0.4.4)</strong> --summarize-sends 가 시작 폴더의 신원을 읽지 못해 종료 2 로 끝날 때, 오류 문구에 입력한 경로를 그대로 보여 주지 않습니다. 원인과 다음 행동(폴더가 있는지·열 수 있는지 확인하고 다시 시도)만 말합니다. 다른 시스템 오류도 오류 종류 이름만 보여 줍니다(--summarize-sends 한정, 다른 동작의 오류 문구는 그대로). 안내: 하드링크는 링크로 보지 않으므로, 폴더 안에 놓인 하드링크 파일은 폴더 밖 파일과 같은 파일이어도 범위 안으로 세어집니다. 심볼릭 링크와 정션은 그대로 따라가지 않습니다. 옵션 문법 오류(경로를 옵션 앞에 둠, --limit 에 경로를 줌 등)도 허용되는 형태만 알려 주고 입력한 값은 보여 주지 않으며, 도구가 직접 쓴 고정 문구만 그대로 보이고 그 밖의 오류는 오류 종류 이름만 보입니다. 범위는 한 줄로 정합니다: render_guard 의 인자 오류는 입력값을 되풀이하지 않고(고정 안내 문구와 옵션 이름만 출력), 합산 모드는 추가로 예외 원문도 없습니다. 다른 모드의 인자 오류 문구도 같은 고정 안내로 바뀝니다. 실행 중 결과 출력(정리 경고, 결과 JSON, pip 실패 문구)은 이번 범위 밖입니다. 명령줄에 --summarize-sends 또는 그 앞부분(--su 이상)이 있으면 모든 거절이 같은 고정 문구 하나로 나가고, 약어는 거절만 합니다. unreadable[].reason 은 닫힌 코드(too_large, not_regular, changed, outside, unconfirmed_location, unconfirmed_file, not_json, not_object, depth, unreadable, listing, link, other)만 씁니다.</p>
 <p><strong>0.4.3 (2026-12-18, Release v0.4.3)</strong> <code>--summarize-sends &lt;폴더&gt; [--limit N]</code> 을 더했습니다. 읽기 전용으로 폴더 아래 <code>*manifest*.json</code> 의 외부 전송 계획 합계, "unknown" 개수, manifest 개수, 읽지 못한 파일을 JSON 으로 출력하고, 아무것도 전송·생성·실행하지 않습니다. 옵션 조합은 닫힌 목록이며 <code>--init</code> 은 <code>--no-install</code> 외 옵션과 함께 쓰면 설치 전에 종료 2입니다. 안내 훅 파일은 바뀌지 않았습니다.</p>
 <p><strong>0.4.1 (2026-12-18, Release v0.4.1)</strong> <code>--generated-size</code> 로 알려 준 생성 크기가 원본 크기와 같으면 비교본을 만들지 않고 <code>source_comparison.compare_note</code> 에 "알려 준 값일 뿐 확인하지 않았다, 확인하려면 <code>--generated-image</code>" 를 남깁니다(패딩·복원을 거쳤어도 크기가 우연히 같을 수 있음). 시험 코드의 닫지 않은 파일 핸들도 정리했습니다. 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인하세요.</p>

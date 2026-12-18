@@ -2,12 +2,12 @@
 
 [한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.4.4** (Antigravity **0.3.2**, 2026-12-18).
+> Status: Current Release **v0.5.0** (Antigravity **0.4.0**, 2026-12-18).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.4.4 — 외부 전송 합산 오류 문구에서 입력 경로 제거 (Claude 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2)` (2026-12-18) |
-| AGY manifest version | `0.3.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)` (2026-12-18) |
+| AGY manifest version | `0.4.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -80,6 +80,21 @@ Before running image generation, Antigravity asks for confirmation once (stating
 - A file that went through the restore step (`agy_ratio.py unpad`) looks like the original size, so also pass the generator's picture that went into the restore (`…_agy_raw.png`) as `--generated-image`. Its size is recorded as the generated size and the comparison file is drawn from it. Without it the generated size is `unknown` and no comparison file is written (`compare_note`); `--generated-size` alone records the size only and the comparison file is omitted as "generated image not provided".
 - When the size the generator produced differs from the original (for example a 1600x900 input comes back as 1344x756) it also writes a comparison file `<name>_compare.png`, made from the unrestored result and **fitted to the original size with the aspect ratio kept**. It is never stretched; unused areas are gray and the picture gets a red border and a "COMPARE ONLY" label. The original is never overwritten, and nothing is written when the sizes match.
 - Edit instructions carry standard realism wording by default (neutral light that keeps the light direction of the original, no added background, skyline, waterfront or reflections, building form, proportions and camera fixed). The optional `--landmarks file` (one `name: x=12.5%, y=40%` per line, percent of the original) pins landmark positions. Do not use it on an original that gets padded (padding bars are not counted in the percentages).
+
+## Retouch check tool
+
+`retouch_check.py` compares the picture before retouching with the picture after and tells you whether the building shape (its lines) seems to have changed. The result is only a "shape change suspected" mark, not a verdict, and it does not replace looking at the picture yourself. It does not create or edit pictures and does not use the network; the only file it writes is the new `.json` named by `--report`. The developer states that only ideas from other tools were used as a reference and no code was copied.
+
+```powershell
+python "<plugin folder>/scripts/retouch_check.py" compare --original before.png --result after.png
+python "<plugin folder>/scripts/retouch_check.py" preflight --requests requests.json
+python "<plugin folder>/scripts/retouch_check.py" run --requests requests.json
+```
+
+- `compare` accepts `--edge-limit` and `--area-limit` (0..1000, plain per-mille numbers, defaults 150 and 100) and prints one JSON line. `preflight` and `run` only check a batch of up to 50 requests and create nothing. Common options are `--root` (default `.`) and `--report` (one new `.json` only; refused if it exists).
+- Batch requests accept only the 7 ratios this edition supports (`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`). Any other ratio such as `4:5` makes the request list refused (exit 2).
+- Exit codes: 0 normal (not found, or ready / check finished), 1 suspected, not ready or a step stopped, 2 input refused or failed, 3 not compared (the two pictures differ in size or ratio).
+- It can miss changes (small or medium objects, pictures with no lines). A very strong light gradient and strong JPEG re-saving can come out as "suspected". How it decides, the real run results and the picture limits are in the 0.5.0 entry of `CHANGELOG.en.md` at the repository root.
 
 ## The user approves once
 
