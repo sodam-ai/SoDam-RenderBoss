@@ -86,6 +86,26 @@ def make_link(test: unittest.TestCase, link: Path, target: Path) -> None:
     test.skipTest("이 환경에서는 심볼릭 링크를 만들 권한이 없습니다.")
 
 
+def when_released(action) -> None:
+    """Run a test's setup step `action()`, waiting out a short hold by another program on a just-written file.
+
+    On Windows a virus scanner or indexer can hold a new file open, without delete sharing, for a few
+    milliseconds after it is closed; moving or deleting it then fails with WinError 5 or 32. Only that error is
+    waited out, for at most 10 seconds. Any other error, or a hold that does not end, still fails the test.
+    """
+    import time
+
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            action()
+            return
+        except PermissionError as error:
+            if getattr(error, "winerror", None) not in (5, 32) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.02)
+
+
 class AgyRatioTests(unittest.TestCase):
     def test_pad_unpad_round_trip_preserves_exact_original_pixels(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -396,7 +416,7 @@ class AgyRatioTests(unittest.TestCase):
                 handle.write(b"first-run")
                 first_stat = os.fstat(handle.fileno())
 
-            target.unlink()
+            when_released(target.unlink)
             target.write_bytes(b"second-different-file")
 
             agy_ratio._unlink_if_same_file(target, first_stat)

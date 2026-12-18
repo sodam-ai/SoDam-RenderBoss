@@ -77,6 +77,26 @@ def run(script: Path, *args: object, env: dict | None = None) -> subprocess.Comp
                           env={**os.environ, **env} if env else None)
 
 
+def replace_when_released(source, target) -> None:
+    """source.replace(target), waiting out a short hold by another program on a just-written file.
+
+    On Windows a virus scanner or indexer can hold a new file open, without delete sharing, for a few
+    milliseconds after it is closed; the replace then fails with WinError 5 or 32. Only that error is waited
+    out, for at most 10 seconds. Any other error, or a hold that does not end, still fails the test.
+    """
+    import time
+
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            source.replace(target)
+            return
+        except PermissionError as error:
+            if getattr(error, "winerror", None) not in (5, 32) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.02)
+
+
 class CleanFailureTests(unittest.TestCase):
     def assert_clean_failure(self, process: subprocess.CompletedProcess[str]) -> None:
         self.assertEqual(process.returncode, 2, process.stderr)
@@ -349,7 +369,7 @@ class NoHalfResultTests(unittest.TestCase):
                 changed.write_bytes(b"changed")
                 other = root / "other"
                 other.touch()
-                other.replace(replaced)
+                replace_when_released(other, replaced)
                 raise OSError("injected")
             self.assertTrue(replaced.exists())
             self.assertEqual(changed.read_bytes(), b"changed")
@@ -364,7 +384,7 @@ class NoHalfResultTests(unittest.TestCase):
             def fail_preview(*args, **kwargs):
                 other = root / "other.jpg"
                 other.write_bytes(b"other preview")
-                other.replace(target)
+                replace_when_released(other, target)
                 raise OSError("injected")
 
             with patch.object(render_guard, "preview", fail_preview):

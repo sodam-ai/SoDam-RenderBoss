@@ -47,6 +47,26 @@ def run_main(home: Path) -> tuple[int, str]:
     return code, output.getvalue()
 
 
+def when_released(action) -> None:
+    """Run a test's setup step `action()`, waiting out a short hold by another program on a just-written file.
+
+    On Windows a virus scanner or indexer can hold a new file open, without delete sharing, for a few
+    milliseconds after it is closed; moving or deleting it then fails with WinError 5 or 32. Only that error is
+    waited out, for at most 10 seconds. Any other error, or a hold that does not end, still fails the test.
+    """
+    import time
+
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            action()
+            return
+        except PermissionError as error:
+            if getattr(error, "winerror", None) not in (5, 32) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.02)
+
+
 class PluginContentHashTests(unittest.TestCase):
     def test_hash_changes_when_a_file_changes_or_is_renamed(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -57,7 +77,7 @@ class PluginContentHashTests(unittest.TestCase):
             (root / "NOTICE").write_text("notice!\n", encoding="utf-8")
             changed = trust.plugin_content_hash(root)
             self.assertNotEqual(before, changed)
-            (root / "NOTICE").rename(root / "NOTICE2")
+            when_released(lambda: (root / "NOTICE").rename(root / "NOTICE2"))
             self.assertNotEqual(changed, trust.plugin_content_hash(root))
 
     def test_hash_ignores_cache_and_virtualenv_entries(self) -> None:
@@ -171,7 +191,7 @@ class MainTests(unittest.TestCase):
 
             build_codex_home(home)
             for item in sorted((home / "plugins").rglob("*"), reverse=True):
-                item.unlink() if item.is_file() else item.rmdir()
+                when_released(item.unlink if item.is_file() else item.rmdir)
             self.assertEqual(run_main(home)[0], 2)
 
     def test_unreadable_install_exits_with_unknown_instead_of_crashing(self) -> None:
