@@ -1,0 +1,745 @@
+"""Tests of scripts/retouch_check.py (the same file runs in the Claude, Codex and Antigravity editions).
+
+Only pictures drawn here are used. Nothing is generated, sent or installed. The output of the program is checked
+for what it must never contain: a path, a file name or anything typed.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import warnings
+from pathlib import Path
+from unittest import mock
+
+from PIL import Image, ImageDraw
+
+HERE = Path(__file__).resolve().parents[1]
+SCRIPT_DIR = HERE / "scripts" if (HERE / "scripts" / "retouch_check.py").is_file() else \
+    HERE / "plugins" / "sodam-renderboss" / "scripts"
+SCRIPT = SCRIPT_DIR / "retouch_check.py"
+sys.path.insert(0, str(SCRIPT_DIR))
+_spec = importlib.util.spec_from_file_location("retouch_check_under_test", SCRIPT)
+mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mod)
+import builtin_guard  # the sibling of the script, found through SCRIPT_DIR
+
+SECRET = "SECRETNAME"
+
+
+def scene(shift: int = 0, dot: bool = False, dark: int = 0, size=(320, 180)) -> Image.Image:
+    picture = Image.new("RGB", size, (255 - dark, 255 - dark, 255 - dark))
+    pen = ImageDraw.Draw(picture)
+    pen.rectangle((40 + shift, 40, 200 + shift, 140), outline=(0, 0, 0), width=4)
+    if dot:
+        pen.rectangle((250, 20, 252, 22), fill=(0, 0, 0))
+    return picture
+
+
+def snapshot(folder: Path) -> list:
+    found = []
+    for base, folders, files in os.walk(folder):
+        for name in sorted(folders + files):
+            path = Path(base) / name
+            found.append((path.relative_to(folder).as_posix(), path.stat().st_size if path.is_file() else -1))
+    return sorted(found)
+
+
+def make_link(link: Path, target: Path) -> bool:
+    try:
+        if os.name == "nt":
+            done = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)],
+                                  capture_output=True, check=False)
+            return done.returncode == 0
+        os.symlink(target, link, target_is_directory=True)
+        return True
+    except OSError:
+        return False
+
+
+class Base(unittest.TestCase):
+    def setUp(self) -> None:
+        holder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(holder.cleanup)
+        self.parent = Path(holder.name).resolve()
+        self.root = self.parent / "work"
+        self.root.mkdir()
+        (self.root / "in").mkdir()
+
+    def save(self, name: str, picture: Image.Image, **options) -> str:
+        picture.save(self.root / name, **options)
+        return name
+
+    def run_cli(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-B", "-X", "utf8", str(SCRIPT), *args], capture_output=True,
+                              text=True, encoding="utf-8", check=False)
+
+    def compare(self, original: str, result: str, *more: str) -> subprocess.CompletedProcess:
+        return self.run_cli("compare", "--root", str(self.root), "--original", original, "--result", result, *more)
+
+    def call(self, argv: list[str]) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = mod.main(argv)
+            except SystemExit as stop:
+                code = stop.code
+        return code, out.getvalue(), err.getvalue()
+
+    def assert_fixed_refusal(self, done: subprocess.CompletedProcess, code: str | None = None) -> None:
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+        for text in (SECRET, str(self.parent), self.parent.name, "Traceback"):
+            self.assertNotIn(text, done.stderr)
+        self.assertTrue(done.stderr.startswith("retouch_check.py: error: "))
+        if code is not None:
+            self.assertIn(mod.SENTENCES[code], done.stderr)
+
+    def requests(self, items: list[dict] | str, name: str = "requests.json") -> str:
+        text = items if isinstance(items, str) else json.dumps({"version": 1, "requests": items})
+        (self.root / name).write_text(text, encoding="utf-8")
+        return name
+
+    def good_batch(self) -> list[dict]:
+        self.save("in/a.png", scene())
+        self.save("in/b.png", scene(shift=10))
+        return [{"name": "a", "input": "in/a.png", "ratio": "16:9", "out_dir": "out/a"},
+                {"name": "b", "input": "in/b.png", "ratio": "16:9", "out_dir": "out/b"}]
+
+    def batch(self, command: str, name: str) -> subprocess.CompletedProcess:
+        return self.run_cli(command, "--root", str(self.root), "--requests", name)
+
+
+class CompareVerdictTests(Base):
+    def test_same_picture_in_two_files_is_fine(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene())
+        done = self.compare("a.png", "b.png")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        answer = json.loads(done.stdout)
+        self.assertEqual(answer["verdict"], "no_shape_change_found")
+        self.assertTrue(answer["same_bytes"])
+        self.assertEqual(answer["metrics"]["edge_changed"], 0)
+
+    def test_lighting_change_alone_is_not_a_shape_change(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene(dark=70))
+        done = self.compare("a.png", "b.png")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        metrics = json.loads(done.stdout)["metrics"]
+        self.assertTrue(metrics["area_over_limit"])
+        self.assertFalse(metrics["edge_over_limit"])
+
+    def test_moved_lines_are_suspected(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene(shift=60))
+        done = self.compare("a.png", "b.png")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        answer = json.loads(done.stdout)
+        self.assertEqual(answer["verdict"], "shape_change_suspected")
+        self.assertTrue(answer["metrics"]["edge_over_limit"])
+
+    def test_added_object_on_a_plain_wall_is_suspected(self) -> None:
+        self.save("a.png", Image.new("RGB", (320, 180), "white"))
+        added = Image.new("RGB", (320, 180), "white")
+        ImageDraw.Draw(added).rectangle((100, 50, 220, 130), fill=(10, 10, 10))
+        self.save("b.png", added)
+        self.assertEqual(self.compare("a.png", "b.png").returncode, 1)
+
+    def test_a_tiny_change_stays_under_the_limit(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene(dot=True))
+        done = self.compare("a.png", "b.png")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertGreater(json.loads(done.stdout)["metrics"]["edge_changed"], 0)
+
+    def test_limits_zero_and_thousand(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene(dot=True))
+        self.assertEqual(self.compare("a.png", "b.png", "--edge-limit", "0").returncode, 1)
+        self.save("c.png", scene(shift=60))
+        self.assertEqual(self.compare("a.png", "c.png", "--edge-limit", "1000", "--area-limit", "1000").returncode, 0)
+
+    def test_limit_boundary_equal_passes_and_one_more_exceeds(self) -> None:
+        for limit, whole in ((0, 5), (1, 1000), (150, 1000), (150, 2000), (999, 1000), (1000, 7)):
+            at = limit * whole // 1000
+            if at * 1000 != limit * whole:
+                continue
+            with self.subTest(limit=limit, whole=whole):
+                self.assertFalse(mod.exceeds(at, whole, limit))
+                self.assertTrue(mod.exceeds(at + 1, whole, limit))
+        self.assertFalse(mod.exceeds(150, 1000, 150))
+        self.assertTrue(mod.exceeds(151, 1000, 150))
+        self.assertFalse(mod.exceeds(0, 0, 0))
+
+    def test_decision_table(self) -> None:
+        self.assertEqual(mod.decide(0, 0, 0, 100, 150, 100), (False, False, False))
+        self.assertEqual(mod.decide(151, 1000, 0, 1000, 150, 100), (True, False, True))
+        self.assertEqual(mod.decide(150, 1000, 0, 1000, 150, 100), (False, False, False))
+        self.assertEqual(mod.decide(0, 1000, 999, 1000, 150, 100), (False, True, False))  # lighting only
+        self.assertEqual(mod.decide(76, 1000, 999, 1000, 150, 100), (False, True, True))  # area + over half the edges
+        self.assertEqual(mod.decide(75, 1000, 999, 1000, 150, 100), (False, True, False))  # exactly half is not over
+        self.assertEqual(mod.decide(5, 0, 999, 1000, 150, 100), (False, True, False))  # no edges at all
+
+    def test_whole_difference_is_the_whole_picture(self) -> None:
+        self.save("a.png", Image.new("RGB", (64, 64), "black"))
+        self.save("b.png", Image.new("RGB", (64, 64), "white"))
+        done = self.compare("a.png", "b.png")
+        self.assertEqual(json.loads(done.stdout)["metrics"]["area_change_per_mille"], 1000)
+
+    def test_limits_must_be_whole_numbers_up_to_1000(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene())
+        for bad in ("-1", "1001", "1.5", "nan", "inf", "1e3", "", " 5", "٣", "99999999999999999999"):
+            with self.subTest(value=bad):
+                done = self.compare("a.png", "b.png", "--edge-limit", bad)
+                self.assertEqual(done.returncode, 2)
+                self.assertNotIn(bad.strip() or "x", done.stderr.replace("--edge-limit", "").replace("options", ""))
+
+
+class CompareSizeAndKindTests(Base):
+    def test_different_size_is_not_compared(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene(size=(320, 200)))
+        done = self.compare("a.png", "b.png")
+        self.assertEqual(done.returncode, 3)
+        answer = json.loads(done.stdout)
+        self.assertEqual((answer["verdict"], answer["reason"], answer["metrics"]), ("not_compared", "ratio_differs", None))
+
+    def test_same_ratio_other_size_says_size_differs(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene(size=(640, 360)))
+        done = self.compare("a.png", "b.png")
+        self.assertEqual(done.returncode, 3)
+        self.assertEqual(json.loads(done.stdout)["reason"], "size_differs")
+
+    def test_exif_rotation_is_applied_before_the_size_is_compared(self) -> None:
+        exif = Image.Exif()
+        exif[0x0112] = 6
+        self.save("a.jpg", scene(size=(40, 20)), exif=exif, quality=95)
+        self.save("b.png", Image.new("RGB", (20, 40), "white"))
+        done = self.compare("a.jpg", "b.png")
+        self.assertIn(done.returncode, (0, 1), done.stderr)
+        self.assertEqual(json.loads(done.stdout)["original"]["width"], 20)
+
+    def test_alpha_and_icc_are_noted(self) -> None:
+        translucent = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        self.save("a.png", translucent, icc_profile=b"x" * 128)
+        self.save("b.png", Image.new("RGB", (64, 64), "white"))
+        done = self.compare("a.png", "b.png")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        answer = json.loads(done.stdout)
+        self.assertEqual(sorted(answer["notes"]), ["alpha_differs", "icc_differs"])
+        self.assertEqual(answer["metrics"]["area_changed"], 0)  # a clear picture is laid over white
+
+    def test_refused_kinds_have_fixed_sentences(self) -> None:
+        self.save("good.png", scene())
+        cases = {
+            "format": lambda: Image.new("P", (64, 64)).save(self.root / "k.gif"),
+            "frames": lambda: Image.new("RGB", (64, 64), "red").save(
+                self.root / "k.png", save_all=True, append_images=[Image.new("RGB", (64, 64), "blue")]),
+            "depth": lambda: Image.new("I;16", (64, 64)).save(self.root / "k.png"),
+            "color": lambda: Image.new("CMYK", (64, 64)).save(self.root / "k.jpg"),
+            "image_size": lambda: Image.new("RGB", (4, 4)).save(self.root / "k.png"),
+        }
+        names = {"format": "k.gif", "frames": "k.png", "depth": "k.png", "color": "k.jpg", "image_size": "k.png"}
+        for code, make in cases.items():
+            with self.subTest(code=code):
+                make()
+                self.assert_fixed_refusal(self.compare(names[code], "good.png"), code)
+                self.assert_fixed_refusal(self.compare("good.png", names[code]), code)
+
+    def test_too_many_pixels_and_too_wide_pictures_are_refused(self) -> None:
+        Image.new("1", (4000, 4000)).save(self.root / "big.png")  # a tiny file with 16 million pixels
+        Image.new("1", (9000, 8)).save(self.root / "wide.png")
+        self.save("good.png", scene())
+        self.assert_fixed_refusal(self.compare("big.png", "good.png"), "image_size")
+        self.assert_fixed_refusal(self.compare("wide.png", "good.png"), "image_size")
+
+    def test_damaged_pictures_are_refused(self) -> None:
+        noisy = Image.frombytes("RGB", (200, 200), os.urandom(200 * 200 * 3))
+        self.save("noisy.png", noisy)
+        data = (self.root / "noisy.png").read_bytes()
+        (self.root / "cut.png").write_bytes(data[: len(data) // 2])
+        (self.root / "empty.png").write_bytes(b"")
+        (self.root / "text.png").write_bytes(b"not a picture " + SECRET.encode())
+        self.save("good.png", scene())
+        for name in ("cut.png", "empty.png", "text.png"):
+            with self.subTest(name=name):
+                self.assert_fixed_refusal(self.compare(name, "good.png"), "unreadable")
+
+    def test_a_file_over_the_size_limit_is_refused(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene())
+        with mock.patch.object(mod, "MAX_IMAGE_BYTES", 100):
+            code, out, err = self.call(["compare", "--root", str(self.root), "--original", "a.png", "--result", "b.png"])
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn(mod.SENTENCES["too_large"], err)
+
+    def test_a_pillow_warning_or_failure_is_one_fixed_refusal(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene())
+
+        def warns(*_args, **_kwargs):
+            warnings.warn(f"{SECRET} in a warning")
+            raise AssertionError("not reached")
+
+        with mock.patch.object(mod.Image, "open", warns):
+            code, out, err = self.call(["compare", "--root", str(self.root), "--original", "a.png", "--result", "b.png"])
+        self.assertEqual((code, out), (2, ""))
+        self.assertNotIn(SECRET, err)
+        self.assertIn(mod.SENTENCES["unreadable"], err)
+
+    def test_only_one_file_name_is_not_compared_with_itself(self) -> None:
+        self.save("a.png", scene())
+        self.assert_fixed_refusal(self.compare("a.png", "a.png"), "same_file")
+
+
+class BoundaryTests(Base):
+    def test_unsafe_paths_are_refused_without_echo(self) -> None:
+        self.save("a.png", scene())
+        outside = self.parent / f"{SECRET}.png"
+        scene().save(outside)
+        absolute = str(outside)
+        for bad in (f"..\\{SECRET}.png", f"../{SECRET}.png", absolute, f"/{SECRET}.png", f"C:{SECRET}.png",
+                    f"{SECRET}.png ", f"{SECRET}.", "CON.png", f"{SECRET}:stream", f"{SECRET}\x01", "", ".", f"a/../{SECRET}.png",
+                    f"sub//{SECRET}.png", "x" * 300):
+            with self.subTest(path=bad):
+                self.assert_fixed_refusal(self.compare(bad, "a.png"))
+
+    def test_missing_folder_and_special_inputs_are_refused(self) -> None:
+        self.save("a.png", scene())
+        (self.root / "folder.png").mkdir()
+        self.assert_fixed_refusal(self.compare(f"{SECRET}.png", "a.png"), "not_file")
+        self.assert_fixed_refusal(self.compare("folder.png", "a.png"), "not_file")
+        self.assert_fixed_refusal(self.compare("a.png/more.png", "a.png"), "not_file")
+
+    def test_a_second_name_for_the_same_file_is_refused(self) -> None:
+        self.save("a.png", scene())
+        os.link(self.root / "a.png", self.root / "b.png")
+        self.assert_fixed_refusal(self.compare("a.png", "b.png"), "not_file")
+
+    def test_links_and_junctions_are_never_followed(self) -> None:
+        outside = self.parent / "elsewhere"
+        outside.mkdir()
+        scene().save(outside / "a.png")
+        if not make_link(self.root / "linked", outside):
+            self.skipTest("this system cannot make a directory link")
+        self.save("good.png", scene())
+        self.assert_fixed_refusal(self.compare("linked/a.png", "good.png"), "link")
+        self.assert_fixed_refusal(self.compare("good.png", "linked/a.png"), "link")
+
+    def test_a_linked_work_folder_or_parent_is_refused(self) -> None:
+        real = self.parent / "real"
+        (real / "sub").mkdir(parents=True)
+        scene().save(real / "sub" / "a.png")
+        scene().save(real / "sub" / "b.png")
+        link = self.parent / "alias"
+        if not make_link(link, real):
+            self.skipTest("this system cannot make a directory link")
+        for root in (link, link / "sub"):
+            with self.subTest(root=root.name):
+                done = self.run_cli("compare", "--root", str(root), "--original", "a.png", "--result", "b.png")
+                self.assert_fixed_refusal(done, "root")
+        done = self.run_cli("compare", "--root", str(real / "sub"), "--original", "a.png", "--result", "b.png")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assert_fixed_refusal(self.run_cli("compare", "--root", str(real / "missing"), "--original", "a.png",
+                                               "--result", "b.png"), "root")
+
+    def test_a_path_swapped_while_it_is_read_is_caught(self) -> None:
+        self.save("a.png", scene())
+        outside = self.parent / "outside.png"
+        scene(shift=5).save(outside)
+        root, status = mod.check_root(str(self.root))
+        real_open = os.open
+
+        def swap_then_open(path, flags, *more):
+            descriptor = real_open(path, flags, *more)
+            if str(path).endswith("a.png") and not (flags & os.O_WRONLY):
+                os.close(descriptor)  # the file under the name is replaced by another one before the check
+                descriptor = real_open(outside, flags, *more)
+            return descriptor
+
+        with mock.patch.object(mod.os, "open", swap_then_open), self.assertRaises(mod.Refusal) as caught:
+            mod.read_inside(root, status, "a.png", 1_000_000)
+        self.assertIn(caught.exception.code, ("changed", "outside"))
+
+
+    def test_the_boundary_is_checked_again_after_reading(self) -> None:
+        self.save("a.png", scene())
+        root, status = mod.check_root(str(self.root))
+        real = mod.require_inside
+        calls = []
+
+        def second_time_fails(descriptor, opened, root_status):
+            calls.append(1)
+            if len(calls) == 2:
+                raise mod.Refusal("outside")
+            return real(descriptor, opened, root_status)
+
+        with mock.patch.object(mod, "require_inside", second_time_fails), self.assertRaises(mod.Refusal) as caught:
+            mod.read_inside(root, status, "a.png", 1_000_000)
+        self.assertEqual((len(calls), caught.exception.code), (2, "outside"))
+
+
+class ReportTests(Base):
+    def setUp(self) -> None:
+        super().setUp()
+        self.save("a.png", scene())
+        self.save("b.png", scene(shift=60))
+        (self.root / "reports").mkdir()
+
+    def test_report_equals_the_screen_and_has_no_path(self) -> None:
+        done = self.compare("a.png", "b.png", "--report", "reports/check.json")
+        self.assertEqual(done.returncode, 1)
+        written = (self.root / "reports" / "check.json").read_text(encoding="ascii")
+        self.assertEqual(written, done.stdout)
+        for text in (str(self.parent), "reports", "a.png", "b.png", "work"):
+            self.assertNotIn(text, written)
+        self.assertEqual(sorted(p.name for p in (self.root / "reports").iterdir()), ["check.json"])
+
+    def test_an_existing_file_is_never_overwritten(self) -> None:
+        for target in ("reports/check.json", "a.png", "reports/CHECK.JSON"):
+            (self.root / "reports" / "check.json").write_text("mine", encoding="utf-8")
+            before = (self.root / "a.png").read_bytes()
+            with self.subTest(target=target):
+                done = self.compare("a.png", "b.png", "--report", target)
+                self.assert_fixed_refusal(done, "report_exists" if target.endswith((".json", ".JSON")) else "report_path")
+                self.assertEqual((self.root / "reports" / "check.json").read_text(encoding="utf-8"), "mine")
+                self.assertEqual((self.root / "a.png").read_bytes(), before)
+            (self.root / "reports" / "check.json").unlink()
+
+    def test_unsafe_report_places_are_refused(self) -> None:
+        for bad in ("../x.json", "missing/x.json", "reports/x.txt", "reports/.json", "x.json/", "reports", "C:/x.json"):
+            with self.subTest(path=bad):
+                before = snapshot(self.parent)
+                self.assert_fixed_refusal(self.compare("a.png", "b.png", "--report", bad))
+                self.assertEqual(snapshot(self.parent), before)
+
+    def test_a_failed_write_leaves_nothing_behind(self) -> None:
+        before = snapshot(self.root)
+        for name, patched in (("fsync", mock.patch.object(mod.os, "fsync", side_effect=OSError(SECRET))),
+                              ("link", mock.patch.object(mod.os, "link", side_effect=OSError(SECRET)))):
+            with self.subTest(step=name), patched:
+                code, out, err = self.call(["compare", "--root", str(self.root), "--original", "a.png",
+                                            "--result", "b.png", "--report", "reports/x.json"])
+            self.assertEqual((code, out), (2, ""))
+            self.assertIn(mod.SENTENCES["report_failed"], err)
+            self.assertNotIn(SECRET, err)
+            self.assertEqual(snapshot(self.root), before)
+
+    def test_a_report_made_between_check_and_publish_wins(self) -> None:
+        real_link = os.link
+
+        def late(source, target):
+            Path(target).write_text("theirs", encoding="utf-8")
+            return real_link(source, target)
+
+        before = snapshot(self.root)
+        with mock.patch.object(mod.os, "link", late):
+            code, out, err = self.call(["compare", "--root", str(self.root), "--original", "a.png",
+                                        "--result", "b.png", "--report", "reports/x.json"])
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn(mod.SENTENCES["report_exists"], err)
+        self.assertEqual((self.root / "reports" / "x.json").read_text(encoding="utf-8"), "theirs")
+        self.assertEqual(sorted(name for name, _ in snapshot(self.root)), sorted(name for name, _ in before) + ["reports/x.json"])
+
+
+class PreflightTests(Base):
+    def test_a_good_batch_is_ready_and_writes_nothing(self) -> None:
+        name = self.requests(self.good_batch())
+        before = snapshot(self.parent)
+        done = self.batch("preflight", name)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        answer = json.loads(done.stdout)
+        self.assertEqual((answer["ready"], answer["problems"], answer["requests"]), (True, [], 2))
+        self.assertEqual(snapshot(self.parent), before)
+        for text in (str(self.parent), "in/a.png", "out/a"):
+            self.assertNotIn(text, done.stdout)
+
+    def test_one_bad_request_stops_the_whole_batch_and_lists_every_problem(self) -> None:
+        batch = self.good_batch()
+        (self.root / "out" / "b").mkdir(parents=True)
+        (self.root / "out" / "b" / "old.png").write_bytes(b"x")
+        batch.append({"name": "c", "input": "in/none.png", "ratio": "16:9", "out_dir": "out/c"})
+        batch.append({"name": "d", "input": "in/a.png", "ratio": "1:1", "out_dir": "out/d"})
+        name = self.requests(batch)
+        before = snapshot(self.parent)
+        done = self.batch("preflight", name)
+        self.assertEqual(done.returncode, 1)
+        answer = json.loads(done.stdout)
+        self.assertFalse(answer["ready"])
+        found = {item["request"]: item["codes"] for item in answer["problems"]}
+        self.assertEqual(found[2], ["out_not_empty"])
+        self.assertEqual(found[3], ["not_file"])
+        self.assertEqual(found[4], ["duplicate_input", "ratio_mismatch"])
+        self.assertNotIn(1, found)
+        self.assertEqual(snapshot(self.parent), before)
+
+    def test_output_folder_rules(self) -> None:
+        batch = self.good_batch()[:1]
+        (self.root / "out").mkdir()
+        for label, prepare, code in (
+            ("file", lambda: (self.root / "out" / "a").write_bytes(b"x"), "out_not_directory"),
+            ("hidden file", lambda: ((self.root / "out" / "a").mkdir(), (self.root / "out" / "a" / ".hidden").write_bytes(b"")),
+             "out_not_empty"),
+        ):
+            with self.subTest(case=label):
+                prepare()
+                done = self.batch("preflight", self.requests(batch))
+                self.assertEqual(json.loads(done.stdout)["problems"][0]["codes"], [code])
+                if (self.root / "out" / "a").is_dir():
+                    for item in (self.root / "out" / "a").iterdir():
+                        item.unlink()
+                    (self.root / "out" / "a").rmdir()
+                else:
+                    (self.root / "out" / "a").unlink()
+        (self.root / "out" / "a").mkdir()
+        self.assertEqual(self.batch("preflight", self.requests(batch)).returncode, 0)  # empty folder is fine
+
+    def test_overlapping_aliased_and_inside_outputs(self) -> None:
+        base = self.good_batch()
+        cases = {
+            "same": [base[0], {**base[1], "out_dir": "out/a"}],
+            "case": [base[0], {**base[1], "out_dir": "OUT/A"}],
+            "nested": [base[0], {**base[1], "out_dir": "out/a/inner"}],
+            "backslash": [base[0], {**base[1], "out_dir": "out\\a\\inner"}],
+            "holds input": [base[0], {**base[1], "out_dir": "in"}],
+            "twice": [base[0], {**base[0], "name": "again", "out_dir": "out/z"}],
+        }
+        wanted = {"same": "outputs_overlap", "case": "outputs_overlap", "nested": "outputs_overlap",
+                  "backslash": "outputs_overlap", "holds input": "input_inside_output", "twice": "duplicate_input"}
+        for label, batch in cases.items():
+            with self.subTest(case=label):
+                done = self.batch("preflight", self.requests(batch))
+                self.assertEqual(done.returncode, 1, done.stdout)
+                codes = {code for item in json.loads(done.stdout)["problems"] for code in item["codes"]}
+                self.assertIn(wanted[label], codes)
+
+    def test_the_same_output_folder_through_two_names_is_found_by_identity(self) -> None:
+        batch = self.good_batch()
+        (self.root / "out" / "a").mkdir(parents=True)
+        batch[1]["out_dir"] = "out/a"
+        codes = {c for item in json.loads(self.batch("preflight", self.requests(batch)).stdout)["problems"]
+                 for c in item["codes"]}
+        self.assertIn("duplicate_output", codes)
+
+    def test_input_and_output_below_a_link_are_problems(self) -> None:
+        outside = self.parent / "elsewhere"
+        outside.mkdir()
+        if not make_link(self.root / "linked", outside):
+            self.skipTest("this system cannot make a directory link")
+        batch = self.good_batch()[:1]
+        batch[0]["out_dir"] = "linked/out"
+        done = self.batch("preflight", self.requests(batch))
+        self.assertEqual(json.loads(done.stdout)["problems"][0]["codes"], ["out_link"])
+        self.assertEqual(list(outside.iterdir()), [])
+
+    def test_ratio_list_comes_from_the_edition(self) -> None:
+        expected = getattr(builtin_guard, "AGY_SUPPORTED_RATIOS", builtin_guard.RATIOS)
+        self.assertEqual(mod.RATIOS, tuple(expected))
+        self.save("in/a.png", scene())
+        for ratio in mod.RATIOS:
+            with self.subTest(ratio=ratio):
+                code, _out, _err = self.call(["preflight", "--root", str(self.root), "--requests", self.requests(
+                    [{"name": "a", "input": "in/a.png", "ratio": ratio, "out_dir": "out/a"}])])
+                self.assertIn(code, (0, 1))  # accepted by the list (the picture itself may not fit the ratio)
+        for ratio in ("7:5", "16:9 ", "16/9", "auto", ""):
+            with self.subTest(ratio=ratio):
+                self.assert_fixed_refusal(self.batch("preflight", self.requests(
+                    [{"name": "a", "input": "in/a.png", "ratio": ratio, "out_dir": "out/a"}])), "requests")
+
+    def test_ratio_tolerance_is_in_integers(self) -> None:
+        self.assertTrue(mod.ratio_fits((1600, 900), "16:9"))
+        self.assertTrue(mod.ratio_fits((1632, 900), "16:9"))  # exactly 2 percent wider
+        self.assertFalse(mod.ratio_fits((1633, 900), "16:9"))
+        self.assertFalse(mod.ratio_fits((900, 1600), "16:9"))
+
+
+class RequestFileTests(Base):
+    def refused(self, text: str) -> None:
+        self.save("in/a.png", scene())
+        self.assert_fixed_refusal(self.batch("preflight", self.requests(text)), "requests")
+
+    def good(self, **change) -> dict:
+        return {"name": "a", "input": "in/a.png", "ratio": "16:9", "out_dir": "out/a", **change}
+
+    def doc(self, requests, version=1, **extra) -> str:
+        return json.dumps({"version": version, "requests": requests, **extra})
+
+    def test_schema_is_closed(self) -> None:
+        good = self.good()
+        for label, text in {
+            "empty list": self.doc([]),
+            "version 2": self.doc([good], version=2),
+            "version true": self.doc([good], version=True),
+            "version text": self.doc([good], version="1"),
+            "unknown top key": self.doc([good], extra=1),
+            "unknown request key": self.doc([{**good, "extra": "x"}]),
+            "missing key": self.doc([{k: v for k, v in good.items() if k != "ratio"}]),
+            "number value": self.doc([{**good, "ratio": 1}]),
+            "duplicate name": self.doc([good, self.good(name="a", out_dir="out/b")]),
+            "bad name": self.doc([self.good(name="Bad Name")]),
+            "name starts with dash": self.doc([self.good(name="-a")]),
+            "too many": self.doc([self.good(name=f"r{n}", out_dir=f"o/{n}") for n in range(51)]),
+            "long path": self.doc([self.good(input="a/" * 200)]),
+            "not an object": "[1]",
+            "not json": "{" + SECRET,
+            "nan": '{"version": NaN, "requests": []}',
+            "float": '{"version": 1.0, "requests": []}',
+            "big number": '{"version": 1' + "0" * 400 + ', "requests": []}',
+            "duplicate key": '{"version": 1, "version": 1, "requests": []}',
+            "deep": "[" * 5000 + "]" * 5000,
+            "bad utf8": None,
+        }.items():
+            with self.subTest(case=label):
+                if text is None:
+                    self.save("in/a.png", scene())
+                    (self.root / "requests.json").write_bytes(b'{"version": 1, "requests": \xff\xfe}')
+                    self.assert_fixed_refusal(self.batch("preflight", "requests.json"), "requests")
+                else:
+                    self.refused(text)
+
+    def test_oversized_request_file_is_refused_by_the_read_limit(self) -> None:
+        text = self.doc([self.good()]) + " " * (mod.MAX_REQUEST_BYTES + 10)
+        self.save("in/a.png", scene())
+        self.assert_fixed_refusal(self.batch("preflight", self.requests(text)), "too_large")
+
+    def test_request_file_is_read_inside_the_root_like_a_picture(self) -> None:
+        (self.parent / "outside.json").write_text(self.doc([self.good()]), encoding="utf-8")
+        self.assert_fixed_refusal(self.batch("preflight", "../outside.json"), "path")
+        self.assert_fixed_refusal(self.batch("preflight", "missing.json"), "not_file")
+
+    def test_fifty_requests_are_accepted(self) -> None:
+        many = []
+        for number in range(50):
+            self.save(f"in/p{number}.png", scene(shift=number))
+            many.append(self.good(name=f"r{number}", input=f"in/p{number}.png", out_dir=f"out/{number}"))
+        done = self.batch("preflight", self.requests(many))
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+
+class RunTests(Base):
+    def test_a_good_batch_is_walked_in_order_without_writing(self) -> None:
+        name = self.requests(self.good_batch())
+        before = snapshot(self.parent)
+        done = self.batch("run", name)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        answer = json.loads(done.stdout)
+        self.assertEqual([step["request"] for step in answer["steps"]], [1, 2])
+        self.assertEqual({step["state"] for step in answer["steps"]}, {"checked"})
+        self.assertIsNone(answer["stopped_at"])
+        self.assertIn("nothing was generated", answer["note"])
+        self.assertNotIn("success", done.stdout.lower())
+        self.assertNotIn("reserved", done.stdout.lower())
+        self.assertEqual(snapshot(self.parent), before)
+
+    def test_a_bad_batch_never_starts(self) -> None:
+        batch = self.good_batch()
+        batch[1]["input"] = "in/none.png"
+        done = self.batch("run", self.requests(batch))
+        self.assertEqual(done.returncode, 1)
+        answer = json.loads(done.stdout)
+        self.assertEqual((answer["steps"], answer["stopped_at"], answer["codes"]), ([], 0, ["not_file"]))
+
+    def test_each_step_is_checked_again_and_the_first_problem_stops_without_retry(self) -> None:
+        name = self.requests(self.good_batch())
+        real = mod.check_request
+        calls = []
+
+        def changing(root, status, request):
+            calls.append(request["name"])
+            codes, size, input_id, output_id = real(root, status, request)
+            if len(calls) == 4:  # the second request, checked again right before its own step
+                codes = codes | {"not_empty_now"}
+            return codes, size, input_id, output_id
+
+        with mock.patch.object(mod, "check_request", changing):
+            code, out, _err = self.call(["run", "--root", str(self.root), "--requests", name])
+        answer = json.loads(out)
+        self.assertEqual(code, 1)
+        self.assertEqual((answer["stopped_at"], answer["codes"], [s["request"] for s in answer["steps"]]),
+                         (2, ["not_empty_now"], [1]))
+        self.assertEqual(calls, ["a", "b", "a", "b"])  # two for the batch gate, two for the steps: no retry
+
+    def test_a_folder_that_fills_up_before_its_step_stops_the_walk(self) -> None:
+        name = self.requests(self.good_batch())
+        real = mod.check_request
+        seen = []
+
+        def fill_second_folder(root, status, request):
+            seen.append(request["name"])
+            if len(seen) == 3:  # request 1, checked again right before its step: request 2's folder fills up
+                (Path(root) / "out" / "b").mkdir(parents=True)
+                (Path(root) / "out" / "b" / "late.png").write_bytes(b"x")
+            return real(root, status, request)
+
+        with mock.patch.object(mod, "check_request", fill_second_folder):
+            code, out, _err = self.call(["run", "--root", str(self.root), "--requests", name])
+        answer = json.loads(out)
+        self.assertEqual((code, answer["stopped_at"], answer["codes"]), (1, 2, ["out_not_empty"]))
+
+
+class FixedExitTests(Base):
+    def test_usage_errors_never_repeat_what_was_typed(self) -> None:
+        for args in (["--" + SECRET], ["compare", "--" + SECRET, "x"], ["compare", SECRET], [SECRET],
+                     ["compare", "--original"], ["compare", "--root", SECRET], ["preflight"], [],
+                     ["compare", "--edge-limit", SECRET, "--original", "a", "--result", "b"],
+                     ["compare", "--orig", "a", "--result", "b"]):
+            with self.subTest(args=args):
+                done = self.run_cli(*args)
+                self.assertEqual(done.returncode, 2)
+                self.assertNotIn(SECRET, done.stdout + done.stderr)
+                self.assertIn(mod.USAGE_SENTENCE, done.stderr)
+                self.assertNotIn("Traceback", done.stderr)
+
+    def test_help_lists_examples_and_exit_codes_for_every_command(self) -> None:
+        for args in ([], ["compare"], ["preflight"], ["run"]):
+            done = self.run_cli(*args, "--help")
+            self.assertEqual(done.returncode, 0)
+            self.assertIn("usage: retouch_check.py", done.stdout)
+        top = self.run_cli("--help").stdout
+        for text in ("compare", "preflight", "run", "Exit code:", "examples:", "requests.json"):
+            self.assertIn(text, top)
+
+    def test_every_other_exit_is_the_same_one(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene())
+        for label, patched in (("interrupt", mock.patch.object(mod, "execute", side_effect=KeyboardInterrupt)),
+                               ("failure", mock.patch.object(mod, "execute", side_effect=RuntimeError(SECRET))),
+                               ("memory", mock.patch.object(mod, "compare", side_effect=MemoryError(SECRET))),
+                               ("recursion", mock.patch.object(mod, "compare", side_effect=RecursionError(SECRET)))):
+            with self.subTest(case=label), patched:
+                code, out, err = self.call(["compare", "--root", str(self.root), "--original", "a.png", "--result", "b.png"])
+            self.assertEqual((code, out), (2, ""))
+            self.assertNotIn(SECRET, err)
+            self.assertTrue(err.startswith("retouch_check.py: error: "))
+            self.assertEqual(err.count("\n"), 1)
+
+    def test_a_missing_pillow_is_one_fixed_sentence(self) -> None:
+        folder = self.parent / "bare"
+        folder.mkdir()
+        (folder / "retouch_check.py").write_bytes(SCRIPT.read_bytes())
+        (folder / "builtin_guard.py").write_text("raise ImportError('x')\n", encoding="utf-8")
+        done = subprocess.run([sys.executable, "-B", "-I", str(folder / "retouch_check.py"), "--help"],
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 2)
+        self.assertNotIn("Traceback", done.stderr)
+
+    def test_main_leaves_the_global_warning_filters_alone(self) -> None:
+        before = list(warnings.filters)
+        self.save("a.png", scene())
+        self.save("b.png", scene(shift=60))
+        self.call(["compare", "--root", str(self.root), "--original", "a.png", "--result", "b.png"])
+        self.assertEqual(warnings.filters, before)
+
+
+if __name__ == "__main__":
+    unittest.main()

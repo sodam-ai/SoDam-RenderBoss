@@ -27,6 +27,10 @@ SAME = (
     ("requirements.txt", "codex/requirements.txt", f"{CODEX_PLUGIN}/requirements.txt",
      f"{AGY_PLUGIN}/requirements.txt"),
     ("codex/hooks/renderboss-hint-core.mjs", f"{AGY_PLUGIN}/hooks/renderboss-hint-core.mjs"),
+    # R-056: retouch_check.py has no edition wording or default folder (the allowed ratios come from the sibling
+    # builtin_guard.py), so the four copies are byte-identical by design.
+    ("scripts/retouch_check.py", "codex/scripts/retouch_check.py", f"{CODEX_PLUGIN}/scripts/retouch_check.py",
+     f"{AGY_PLUGIN}/scripts/retouch_check.py"),
 )
 
 # Differ on purpose. Reason: the Claude edition names "the tool the user chose" and writes to outputs/renderboss,
