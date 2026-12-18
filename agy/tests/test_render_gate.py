@@ -987,6 +987,38 @@ class ReviewTests(Base):
                 self.assertTrue(done.stderr.startswith("render_gate.py: error: the command line"), done.stderr)
                 self.assertNotIn("review:", done.stderr.split("options:")[0])
 
+    def test_the_label_follows_the_command_argparse_chose_in_every_combination(self) -> None:
+        # command x prefix x bad part. The expected label is not read from the first word: it is "review" exactly
+        # when argparse reaches the review command with that prefix (`--root X` belongs behind the command, so in
+        # front of it the command is never chosen).
+        bad_parts = {
+            "review": [["--zzbogus"], ["--root"], ["--template"], ["--template", "2", "--record", "zzr.json"],
+                       ["zzstranger"], ["--template", "2", "--zzbogus"], ["--root", "zzx", "--zzbogus"],
+                       ["--template", "2", "zzstranger"]],
+            "check": [["--zzbogus"], ["--root"], ["--requests"], ["zzstranger"],
+                      ["--requests", "zzr.json", "--zzbogus"], ["--requests", "zzr.json", "--enlarge-limit"]],
+            None: [["--zzbogus"], ["zzstranger"], []],
+        }
+        prefixes = {"none": [], "dashes": ["--"], "root": ["--root", "zzx"]}
+        count = 0
+        for command, parts in bad_parts.items():
+            for prefix in prefixes.values():
+                for part in parts:
+                    argv = [*prefix, *([command] if command else []), *part]
+                    with self.subTest(argv=argv):
+                        code, out, err = self.call(argv)
+                        count += 1
+                        self.assertEqual((code, out), (2, ""), err)
+                        # the oracle is argparse itself: the same prefix with a good review part must run
+                        # (Python 3.10 does not take a leading `--` before a command, later versions do)
+                        reachable = command == "review" and self.call([*prefix, "review", "--template", "1"])[0] == 0
+                        head = "render_gate.py: error: " + ("review: " if reachable else "")
+                        self.assertTrue(err.startswith(head + "the command line is not valid"), err)
+                        if not reachable:  # unchanged wording: no "review:" anywhere before the options line
+                            self.assertNotIn("review:", err.split("options:")[0])
+                        self.assertNotIn("zz", err)  # nothing typed is repeated
+        self.assertGreaterEqual(count, 3 * 3 * 3)
+
     def test_the_review_command_writes_nothing(self) -> None:
         name = self.records([self.good()])
         before = snapshot(self.parent)

@@ -942,26 +942,38 @@ The empty-area hint: cells without edge detail; the picture border counts as det
 """
 
 
-class LabelledParser(SafeParser):
-    """Not a copied class: the same fixed argument error, with "review: " in front for the review command."""
+class ChosenCommand(argparse._SubParsersAction):
+    """Not a copied class. argparse calls this the moment it has chosen the command, before the chosen sub-parser
+    reads the rest, so this is the one place that learns the command (nothing re-reads the command line)."""
 
-    label = ""
+    def __call__(self, parser, namespace, values, option_string=None):
+        if values and values[0] in self._name_parser_map:
+            parser.chosen["command"] = values[0]
+        super().__call__(parser, namespace, values, option_string)
+
+
+class LabelledParser(SafeParser):
+    """Not a copied class: the same fixed argument error for every parser of the program, with "review: " in front
+    when the chosen command is review (whichever parser, the top one or the review one, reports the error)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.chosen = {"command": None}  # replaced by the top parser's dict in build_parser (one shared dict)
+        self.register("action", "parsers", ChosenCommand)
 
     def error(self, message: str):
+        label = "review: " if self.chosen["command"] == "review" else ""
         names = " ".join(sorted(self._option_string_actions))
-        print(f"{PROGRAM_NAME}: error: {self.label}{USAGE_SENTENCE}\n{PROGRAM_NAME}: options: {names}", file=sys.stderr)
+        print(f"{PROGRAM_NAME}: error: {label}{USAGE_SENTENCE}\n{PROGRAM_NAME}: options: {names}", file=sys.stderr)
         raise SystemExit(2)
 
 
-def build_parser(review_run: bool = False) -> argparse.ArgumentParser:
-    """review_run: the command line starts with `review`, so an error of the top parser (unknown option, which
-    argparse reports there) is labelled too."""
+def build_parser() -> argparse.ArgumentParser:
     parser = LabelledParser(prog=PROGRAM_NAME, description=__doc__, epilog=EXAMPLES, allow_abbrev=False,
                             formatter_class=argparse.RawDescriptionHelpFormatter)
-    if review_run:
-        parser.label = "review: "
     commands = parser.add_subparsers(dest="command", required=True, parser_class=LabelledParser)
     sub = commands.add_parser("check", help="check the pictures of a request list (read only)", allow_abbrev=False)
+    sub.chosen = parser.chosen
     sub.add_argument("--root", default=".", help="the work folder: any folder, a network folder included (default: "
                      "the current folder). Only the paths below it must be short relative paths. "
                      "Reading a shared (UNC) or remote folder is done by the operating system and has not been "
@@ -972,7 +984,7 @@ def build_parser(review_run: bool = False) -> argparse.ArgumentParser:
                           "(default 1250 = 1.25 times)")
     review = commands.add_parser("review", help="a frame for, or a check of, the other-eyes review records",
                                  allow_abbrev=False)
-    review.label = "review: "
+    review.chosen = parser.chosen
     review.add_argument("--root", default=".", help="the work folder (used only with --record)")
     which = review.add_mutually_exclusive_group(required=True)
     which.add_argument("--record", help="the record list you typed (relative path to a .json file): checked and "
@@ -1012,8 +1024,7 @@ def main(argv: list[str] | None = None) -> int:
         warnings.simplefilter("error")
         label = ""
         try:
-            words = sys.argv[1:] if argv is None else argv
-            args = build_parser(review_run=words[:1] == ["review"]).parse_args(words)
+            args = build_parser().parse_args(argv)
             label = "review: " if args.command == "review" else ""
             return execute(args)
         except Refusal as refusal:
