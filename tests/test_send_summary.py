@@ -688,6 +688,112 @@ class SendSummaryRework3Tests(unittest.TestCase):
                 self.assertLess(number, 1, "only a number that summarize_sends refuses may get through")
 
 
+class SendSummaryRework4Tests(unittest.TestCase):
+    """RB-R-051-4: climbing the parents never raises; an unreachable parent means "folder not reached" (Python 3.10 on UNC)."""
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(os.path.realpath(self._folder.name))
+        self.root = self.base / "Root"
+        self.root.mkdir()
+        self.file = self.root / "a_manifest.json"
+        self.file.write_text(manifest(1), encoding="utf-8")
+        self.other = self.base / "Other"
+        self.other.mkdir()
+        (self.other / "b_manifest.json").write_text(manifest(2), encoding="utf-8")
+
+    def check(self, file: Path, location: str, root: Path | None = None) -> str | None:
+        descriptor = open_file(file)
+        try:
+            with mock.patch.object(render_guard, "_handle_location", return_value=location):
+                render_guard._require_inside(descriptor, os.fstat(descriptor), os.stat(root or self.root))
+        except ValueError as exc:
+            return str(exc)
+        finally:
+            os.close(descriptor)
+        return None
+
+    def test_a_parent_that_cannot_be_statted_ends_the_climb_as_outside_for_every_kind_of_error(self) -> None:
+        other = self.other / "b_manifest.json"
+        real_stat = os.stat
+        for failure in (OSError(161, "bad path"), FileNotFoundError(2, "gone"), PermissionError(13, "denied"), NotADirectoryError(20, "no"),
+                        ValueError("embedded null"), OSError(1005, "unrecognized volume")):
+            def failing(path, *args, _failure=failure, **kwargs):
+                if str(path) == str(self.other):
+                    raise _failure
+                return real_stat(path, *args, **kwargs)
+            with self.subTest(failure=type(failure).__name__), mock.patch.object(render_guard.os, "stat", side_effect=failing):
+                self.assertEqual(self.check(other, str(other)), "resolves outside the folder")
+
+    def test_a_file_that_cannot_be_statted_by_its_location_is_a_read_failure_not_a_crash(self) -> None:
+        real_stat = os.stat
+        for failure in (OSError(161, "bad path"), ValueError("embedded null")):
+            def failing(path, *args, _failure=failure, **kwargs):
+                if str(path) == str(self.file):
+                    raise _failure
+                return real_stat(path, *args, **kwargs)
+            with self.subTest(failure=type(failure).__name__), mock.patch.object(render_guard.os, "stat", side_effect=failing):
+                self.assertEqual(self.check(self.file, str(self.file)), "cannot confirm where the file is")
+
+    def test_one_unreachable_parent_does_not_stop_the_whole_summary(self) -> None:
+        second = self.root / "sub"
+        second.mkdir()
+        (second / "c_manifest.json").write_text(manifest(4), encoding="utf-8")
+        real_stat = os.stat
+        calls = {"count": 0}
+
+        def failing(path, *args, **kwargs):
+            if str(path).endswith("sub") and calls["count"] == 0:
+                calls["count"] += 1
+                raise OSError(161, "bad path")
+            return real_stat(path, *args, **kwargs)
+
+        with mock.patch.object(render_guard.os, "stat", side_effect=failing):
+            result = render_guard.summarize_sends(self.root)
+        self.assertEqual(result["planned_total"], 1)
+        self.assertEqual(result["manifest_count"], 1)
+        self.assertEqual([item["file"] for item in result["unreadable"]], ["sub/c_manifest.json"])
+        self.assertIs(result["complete"], False)
+
+    def test_locations_that_end_at_a_drive_root_or_a_share_root_end_the_climb(self) -> None:
+        locations = [str(self.other / "b_manifest.json"), os.path.splitdrive(str(self.other))[0] + os.sep + "nothing_here_manifest.json"]
+        if os.name == "nt":
+            drive, tail = os.path.splitdrive(str(self.other))
+            share = "\\\\localhost\\" + drive[0] + "$"
+            locations += ["\\\\?\\" + str(self.other / "b_manifest.json"), "\\\\?\\UNC\\localhost\\" + drive[0] + "$" + tail + "\\b_manifest.json",
+                          share + tail + "\\b_manifest.json", "\\\\?\\UNC\\localhost\\" + drive[0] + "$\\b_manifest.json",
+                          "\\\\?\\UNC\\localhost\\b_manifest.json", "\\\\?\\UNC\\b_manifest.json", "\\\\?\\C:\\b_manifest.json", "\\\\?\\b_manifest.json"]
+        for location in locations:
+            with self.subTest(location=location):
+                reason = self.check(self.other / "b_manifest.json", location)
+                self.assertIn(reason, ("resolves outside the folder", "cannot confirm where the file is", "changed while it was being opened"))
+
+    def test_every_extended_prefix_spelling_of_the_real_file_is_inside_or_cleanly_refused(self) -> None:
+        if os.name != "nt":
+            self.skipTest("extended prefixes exist on Windows only")
+        drive, tail = os.path.splitdrive(str(self.file))
+        spellings = ["\\\\?\\" + str(self.file), "\\\\?\\" + str(self.file).replace("\\", "/"), "\\\\?\\UNC\\localhost\\" + drive[0] + "$" + tail,
+                     "\\\\localhost\\" + drive[0] + "$" + tail, str(self.file).upper(), str(self.file).lower()]
+        for text in spellings:
+            with self.subTest(location=text):
+                reason = self.check(self.file, text)
+                self.assertIn(reason, (None, "cannot confirm where the file is"), reason)
+        self.assertIsNone(self.check(self.file, "\\\\?\\" + str(self.file)))
+
+    def test_the_summary_with_an_unreachable_share_root_does_not_raise(self) -> None:
+        if os.name != "nt":
+            self.skipTest("share paths exist on Windows only")
+        drive, tail = os.path.splitdrive(str(self.root))
+        for text in ("\\\\?\\UNC\\localhost\\" + drive[0] + "$" + tail, "\\\\localhost\\" + drive[0] + "$" + tail, "\\\\?\\" + str(self.root)):
+            with self.subTest(root=text):
+                try:
+                    result = render_guard.summarize_sends(Path(text))
+                except ValueError:
+                    continue  # the share cannot be opened on this machine: a clean refusal
+                self.assertEqual(result["planned_total"], 1, result["unreadable"])
+                self.assertEqual(result["unreadable"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

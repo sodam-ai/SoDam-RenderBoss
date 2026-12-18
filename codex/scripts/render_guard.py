@@ -86,23 +86,39 @@ def _same_file(first: os.stat_result, second: os.stat_result) -> bool:
     return bool(first.st_ino) and os.path.samestat(first, second)
 
 
+def _stat_or_none(path: str) -> os.stat_result | None:
+    """os.stat that answers None instead of raising: some Python versions raise WinError 161 above an extended UNC share."""
+    try:
+        return os.stat(path)
+    except (OSError, ValueError):
+        return None
+
+
 def _require_inside(descriptor: int, opened: os.stat_result, root_status: os.stat_result) -> None:
-    """The open file must have the folder (by identity) among its parents; no path text is ever compared."""
+    """The open file must have the folder (by identity) among its parents; no path text is ever compared.
+    Walking up ends at a drive or share root, or at the first parent the system cannot stat: the folder was not reached."""
     location = _handle_location(descriptor)
     if location is None:
         raise ValueError("cannot confirm where the file is")
     if not opened.st_ino or not root_status.st_ino:
         raise ValueError("cannot confirm which file this is")
-    if not _same_file(os.stat(location), opened):
+    named = _stat_or_none(location)
+    if named is None:
+        raise ValueError("cannot confirm where the file is")
+    if not _same_file(named, opened):
         raise ValueError("changed while it was being opened")
     current = os.path.dirname(location)
     while True:
-        if _same_file(os.stat(current), root_status):
+        status = _stat_or_none(current)
+        if status is None:
+            break
+        if _same_file(status, root_status):
             return
         parent = os.path.dirname(current)
         if parent == current:
-            raise ValueError("resolves outside the folder")
+            break
         current = parent
+    raise ValueError("resolves outside the folder")
 
 
 def limit_argument(value: str) -> int:
