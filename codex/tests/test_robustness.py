@@ -207,10 +207,11 @@ class NoHalfResultTests(unittest.TestCase):
                 self.assertRaisesRegex(OSError, "unknown"),
                 render_guard.claimed_outputs([path]) as claims,
                 patch.object(os, "fstat", side_effect=OSError("unknown")),
-                render_guard.track_write(path, claims),
             ):
+                render_guard.write_claimed(path, claims, b"data")
                 self.fail("should not write to an unidentified output")
             self.assertTrue(path.exists())
+            self.assertEqual(path.read_bytes(), b"")
 
     def test_rollback_preserves_replaced_and_changed_claims(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -243,33 +244,61 @@ class NoHalfResultTests(unittest.TestCase):
             self.assertIn("Preview failed: injected", result["errors"])
             self.assertEqual(target.read_bytes() if target.exists() else None, b"other preview")
 
+    @staticmethod
+    def disk_fails(suffix: str, step: str) -> object:
+        """The file whose name ends with `suffix` takes a partial write ("write") or fails at flush ("flush")."""
+        real_open = Path.open
+
+        class Failing:
+            def __init__(self, handle: object) -> None:
+                self.handle = handle
+
+            def __enter__(self) -> object:
+                self.handle.__enter__()
+                return self
+
+            def __exit__(self, *error: object) -> object:
+                return self.handle.__exit__(*error)
+
+            def write(self, data: bytes) -> int:
+                if step == "write":
+                    self.handle.write(bytes(data[:10]))  # a partial file, then the disk is full
+                    raise OSError("injected")
+                return self.handle.write(data)
+
+            def flush(self) -> None:
+                if step == "flush":
+                    raise OSError("injected")  # the data went out, but its status is unknown
+                self.handle.flush()
+
+            def __getattr__(self, name: str) -> object:
+                return getattr(self.handle, name)
+
+        def opened(path: Path, mode: str = "r", *more: object, **options: object) -> object:
+            handle = real_open(path, mode, *more, **options)
+            return Failing(handle) if mode == "r+b" and path.name.endswith(suffix) else handle
+
+        return patch.object(Path, "open", opened)
+
+    def test_output_that_cannot_be_written_or_flushed_leaves_nothing_behind_and_retries(self) -> None:
+        for suffix in ("_manifest.json", "_gpt.png"):
+            for step in ("write", "flush"):
+                with self.subTest(file=suffix, step=step), tempfile.TemporaryDirectory() as folder:
+                    root = Path(folder)
+                    _, args = self.prepared(root)
+                    self.assert_fails_cleanly_then_retries(root, args, self.disk_fails(suffix, step))
+
     def test_manifest_that_cannot_be_written_leaves_nothing_behind(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             _, args = self.prepared(root)
-            real = Path.write_text
-
-            def full_disk(path: Path, text: str, *more: object, **options: object) -> int:
-                if path.name.endswith("_manifest.json"):
-                    real(path, text[:10], encoding="utf-8")  # a partial file, then the disk is full
-                    raise OSError("injected")
-                return real(path, text, *more, **options)
-
-            self.assert_fails_cleanly_then_retries(root, args, patch.object(Path, "write_text", full_disk))
+            self.assert_fails_cleanly_then_retries(root, args, self.disk_fails("_manifest.json", "write"))
 
     def test_final_picture_that_cannot_be_written_leaves_nothing_behind(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             _, args = self.prepared(root)
-            real = Image.Image.save
-
-            def full_disk(image: Image.Image, target: object, *more: object, **options: object) -> None:
-                if str(target).endswith("_gpt.png"):
-                    Path(str(target)).write_bytes(b"partial")
-                    raise OSError("injected")
-                real(image, target, *more, **options)
-
-            self.assert_fails_cleanly_then_retries(root, args, patch.object(Image.Image, "save", full_disk))
+            self.assert_fails_cleanly_then_retries(root, args, self.disk_fails("_gpt.png", "write"))
 
     def test_files_another_run_creates_meanwhile_are_never_overwritten_or_removed(self) -> None:
         # Two finalizes of one job can both pass the "does it exist" checks. The one that arrives second must

@@ -243,8 +243,8 @@
 문서</a> · <a href="README.en.html">English HTML</a> · <a
 href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
 <blockquote>
-<p>상태: 현재 Release <strong>v0.3.0</strong> (Antigravity
-<strong>0.2.0</strong>, 2026-12-17).</p>
+<p>상태: 현재 Release <strong>v0.4.0</strong> (Antigravity
+<strong>0.3.0</strong>, 2026-12-18).</p>
 </blockquote>
 <table>
 <thead>
@@ -256,12 +256,12 @@ href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>현재 Release</td>
-<td><code>v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)</code>
-(2026-12-17)</td>
+<td><code>v0.4.0 — 매니페스트 엔진·지시문 기록, AGY 크기 비교본, 실사화 표준 지시문 (Claude 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0)</code>
+(2026-12-18)</td>
 </tr>
 <tr>
 <td>AGY 매니페스트 버전</td>
-<td><code>0.2.0</code>
+<td><code>0.3.0</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -388,6 +388,35 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="
 동작합니다(지시문·작업 파일 그대로). 이때 지시문의 "facade details,
 requested composition 허용"도 호환을 위해 그대로입니다.</li>
 </ul>
+<h2 id="크기-기록과-비교본">크기 기록과 비교본</h2>
+<ul>
+<li><code>--finalize</code> 는 <code>*_manifest.json</code> 에
+<code>engine</code>(<code>--engine "Antigravity"</code> 처럼 줍니다. 안
+주면 <code>unknown</code>)·<code>prompt</code>(지시문 파일 경로와 준비
+파일의 SHA-256, 실제 전달 내용의 증거는
+아님)·<code>external_sends</code>(준비 때의 <strong>계획</strong> 값
+<code>planned</code>, 실제는 항상
+<code>unknown</code>)·<code>source_comparison</code> 을 남깁니다.</li>
+<li>복원(<code>agy_ratio.py unpad</code>)을 거친 파일은 크기가 원본과
+같아 보이므로, 복원에 넣은 생성기 그림(<code>…_agy_raw.png</code>)을
+<code>--generated-image</code> 로 함께 주세요. 그 크기를 생성 크기로
+기록하고 비교본도 그 그림으로 만듭니다. 안 주면 생성 크기는
+<code>unknown</code> 으로 적히고 비교본은 만들지
+않으며(<code>compare_note</code>), <code>--generated-size</code> 만 주면
+크기만 기록하고 비교본은 "generated image not provided" 로
+생략합니다.</li>
+<li>생성기가 낸 크기가 원본과 다르면(예: 1600x900 입력이 1344x756 으로
+나옴) 복원 전 결과를 원본 크기에 <strong>비율을 유지해 맞춘</strong>
+비교본 <code>&lt;이름&gt;_compare.png</code> 를 함께 만듭니다. 늘리지
+않으며 남는 곳은 회색, 그림 둘레는 빨간 테두리와 "COMPARE ONLY" 글자로
+표시합니다. 원본은 덮어쓰지 않고, 크기가 같으면 만들지 않습니다.</li>
+<li>원본을 고치는 지시문에는 실사화 표준 문구(중립광·원본 광원 방향
+유지, 배경·스카이라인·물가·가짜 반사 추가 금지, 형태·비율·카메라 고정)가
+기본으로 들어갑니다. 선택 옵션 <code>--landmarks 파일</code>(한 줄에
+<code>이름: x=12.5%, y=40%</code>, 원본 기준 %)로 랜드마크 위치를 고정할
+수 있습니다. 이미지가 패딩되는 원본에는 쓰지 마세요(패딩 여백은 % 에
+포함되지 않습니다).</li>
+</ul>
 <h2 id="업데이트">업데이트</h2>
 <ol type="1">
 <li><p><code>https://github.com/sodam-ai/SoDam-RenderBoss</code>에서
@@ -406,7 +435,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="
 "업데이트"를 하므로, 돌아갈 릴리스의 설치기를 같은 프로젝트 폴더에
 실행하면 됩니다. <strong>과거 시험(2026-12-17, 이번 0.2.0
 이전):</strong> 임시 프로젝트 폴더에서 0.1.7을 설치한 뒤 v0.2.7(0.1.6)의
-설치기로 되돌리고 제거까지 실제로 실행해 확인했습니다. 현재판 0.2.0에서
+설치기로 되돌리고 제거까지 실제로 실행해 확인했습니다. 현재판 0.3.0에서
 0.1.7(v0.2.8)로 되돌리는 조합은 <strong>아직 확인하지
 않았습니다(미확인)</strong>.</p>
 <ol type="1">
@@ -421,7 +450,7 @@ href="https://github.com/sodam-ai/SoDam-RenderBoss/releases">Releases
 <li><p>그 릴리스 폴더에서 먼저 미리보기를 실행합니다. "업데이트 대상 …
 (버전 0.1.6)"과 복사 예정 파일 목록이 나옵니다. 괄호의 버전은 설치되어
 있는 버전이 아니라 되돌아갈 릴리스 설치기의 버전(예에서는 0.1.6)입니다.
-위 예의 이 단계는 0.1.7 → 0.1.6 교체를 미리 보여 주며, 0.2.0 → 0.1.7
+위 예의 이 단계는 0.1.7 → 0.1.6 교체를 미리 보여 주며, 0.3.0 → 0.1.7
 교체는 같은 방식이지만 실제로 돌려 보지 않았습니다.</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;내 프로젝트 폴더&gt;&quot;</span> <span class="at">--dry-run</span></span></code></pre></div></li>
@@ -436,10 +465,10 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="
 않고 거절하며 그 파일 목록을 보여 줍니다. 그럴 때는 1단계의 백업을 믿고
 목록을 먼저 확인하세요. 다시 최신으로 올릴 때는 최신 릴리스의 설치기를
 같은 방식으로 실행합니다.</p>
-<p><strong>확인하지 못한 것:</strong> 0.1.7 ↔︎ 0.1.6 외의 버전 조합(0.2.0
-→ 0.1.7 포함), 돌아간 뒤 실제 Antigravity 대화에서의 동작, Antigravity가
-폴더 신뢰를 다시 묻는지 여부. 이 판에는 Codex판 같은 훅 재승인 절차가 이
-문서에 없습니다.</p>
+<p><strong>확인하지 못한 것:</strong> 0.1.7 ↔︎ 0.1.6 외의 버전
+조합(0.3.0·0.2.0 → 0.1.7 포함), 돌아간 뒤 실제 Antigravity 대화에서의
+동작, Antigravity가 폴더 신뢰를 다시 묻는지 여부. 이 판에는 Codex판 같은
+훅 재승인 절차가 이 문서에 없습니다.</p>
 <h2 id="제거">제거</h2>
 <div class="sourceCode" id="cb7"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> agy/install.py <span class="at">--project</span> <span class="st">&quot;&lt;내 프로젝트 폴더&gt;&quot;</span> <span class="at">--uninstall</span></span></code></pre></div>

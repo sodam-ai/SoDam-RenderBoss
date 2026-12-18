@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import importlib.util
+import io
 import json
 import math
 import os
@@ -47,7 +48,7 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
 
 
 ensure_pillow()
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 try:
     from . import builtin_guard
@@ -59,17 +60,45 @@ PREVIEW_EDGE = 960
 PREVIEW_QUALITY = 72
 
 
-@contextlib.contextmanager
-def track_write(path: Path, claims: dict):
-    # The writer opens the path itself. Keep the original file open so a replacement cannot supply its metadata.
-    created, claims[path] = claims[path], None
-    with path.open("rb") as handle:
-        if not builtin_guard.same_output(created, os.fstat(handle.fileno())):
-            raise OSError(f"Cannot identify claimed output: {path}")
+class Written(tuple):
+    """Claim of a file this run has started to write: only its identity (device and file number) is kept, because a
+    failed write leaves the size and time unknown. Cleanup then removes that very file and nothing else."""
+
+
+def remove_claimed(path: Path, claim: object) -> None:
+    if isinstance(claim, Written):
         try:
-            yield
-        finally:
-            claims[path] = os.fstat(handle.fileno())
+            if os.path.samestat(claim[0], path.lstat()):
+                path.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            print(f"warning: could not check or remove {path}", file=sys.stderr)
+    else:
+        builtin_guard.remove_if_unchanged(path, claim)
+
+
+def write_claimed(path: Path, claims: dict, data: bytes) -> None:
+    """Write `data` into a claimed output with one write on one open file.
+
+    The file is opened once and identified through that open file; the identity is kept before the write, so any
+    failure afterwards (write, flush, a later check) removes only this same file and a retry stays possible.
+    """
+    created, claims[path] = claims[path], None  # until the file is identified, a failure must not remove anything
+    with path.open("r+b") as handle:
+        info = os.fstat(handle.fileno())
+        if not builtin_guard.same_output(created, info):
+            raise OSError(f"Cannot identify claimed output: {path}")
+        claims[path] = Written((info,))
+        handle.write(data)
+        handle.flush()
+        claims[path] = os.fstat(handle.fileno())
+
+
+def encoded(image: Image.Image, fmt: str, **options: object) -> bytes:
+    buffer = io.BytesIO()
+    image.save(buffer, fmt, **options)
+    return buffer.getvalue()
 
 
 def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claimed: dict | None = None) -> Path:
@@ -88,8 +117,10 @@ def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claim
             ).convert("RGB")
         else:
             image = image.convert("RGB")
-        with track_write(destination, claimed) if claimed is not None else contextlib.nullcontext():
+        if claimed is None:
             image.save(destination, "JPEG", quality=quality, optimize=True)
+        else:
+            write_claimed(destination, claimed, encoded(image, "JPEG", quality=quality, optimize=True))
     return destination.resolve()
 
 
@@ -117,7 +148,7 @@ def claimed_outputs(claim: list):
         yield mine
     except BaseException:
         for path in reversed(mine):
-            builtin_guard.remove_if_unchanged(path, mine[path])
+            remove_claimed(path, mine[path])
         raise
 
 
@@ -175,6 +206,46 @@ def prepare(args: argparse.Namespace) -> dict:
     return {"job_file": str(job_path), **job}
 
 
+SIZE_METHOD = "output fitted inside the original size; aspect ratio kept, never stretched"
+
+
+def comparison_image(generated: Image.Image, original: tuple[int, int]) -> Image.Image:
+    """The output scaled to fit inside the original's size on gray, marked so nobody takes it for the real result."""
+    width, height = original
+    scale = min(width / generated.width, height / generated.height)
+    fitted = generated.resize((max(1, round(generated.width * scale)), max(1, round(generated.height * scale))),
+                              Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", original, (128, 128, 128, 255))
+    left, top = (width - fitted.width) // 2, (height - fitted.height) // 2
+    canvas.alpha_composite(fitted.convert("RGBA"), (left, top))
+    draw = ImageDraw.Draw(canvas)
+    if fitted.size != original:
+        draw.rectangle((left, top, left + fitted.width - 1, top + fitted.height - 1), outline=(255, 0, 0, 255), width=3)
+    draw.text((8, 8), f"COMPARE ONLY, FITTED NOT STRETCHED: output {generated.width}x{generated.height} in original {width}x{height}",
+              fill=(255, 255, 0, 255))
+    return canvas.convert("RGB")
+
+
+# Edition fact: whether the file given to --finalize is the generator's own result. The Antigravity flow restores the
+# original size first (unpad), so there the generator's real size is unknown unless --generated-size reports it.
+OUTPUT_FILE_IS_RAW = True
+
+
+def source_comparison(job: dict, generated_size: tuple[int, int] | None, final_size: tuple[int, int], basis: str) -> dict | None:
+    """Sizes kept apart: the original, what the generator produced (None = unknown) and what is finally saved."""
+    if not job["images"]:
+        return None
+    original = builtin_guard.dimensions(Path(job["images"][0]))
+    known = generated_size is not None
+    return {"original_size": list(original),
+            "generated_size": list(generated_size) if known else "unknown",
+            "generated_size_basis": basis,
+            "final_size": list(final_size),
+            "aspect_ratio_difference_pct": round((generated_size[0] / generated_size[1]) / (original[0] / original[1]) * 100 - 100, 2) if known else "unknown",
+            "size_differs": generated_size != original if known else "unknown",
+            "compare_file": None, "method": SIZE_METHOD}
+
+
 def finalize(args: argparse.Namespace) -> dict:
     job = builtin_guard.parse_job(args.job.read_text(encoding="utf-8"))
     if not isinstance(job, dict):
@@ -224,6 +295,7 @@ def finalize(args: argparse.Namespace) -> dict:
         raise ValueError(
             "Output or manifest already exists; run --prepare with a new --attempt and pass the new --job"
         )
+    compare_target = destination.with_name(destination.stem.removesuffix("_gpt") + "_compare.png")
     preview_target = (destination.parent / "_previews" /
                       f"{destination.stem}_preview.jpg")
     if not args.no_preview and preview_target.exists():
@@ -234,6 +306,23 @@ def finalize(args: argparse.Namespace) -> dict:
     with Image.open(args.output) as file:
         generated = ImageOps.exif_transpose(file).convert("RGBA")
     raw_size = generated.size
+    compare_source = generated  # what the generator drew, before any local mask compositing
+    reported = builtin_guard.parse_pixel_size(getattr(args, "generated_size", None))
+    generated_image = getattr(args, "generated_image", None)
+    if generated_image is not None:
+        if not generated_image.is_file():
+            raise ValueError(f"--generated-image does not exist: {generated_image}")
+        with Image.open(generated_image) as file:
+            compare_source = ImageOps.exif_transpose(file).convert("RGBA")
+        if reported and reported != compare_source.size:
+            raise ValueError("--generated-size does not match --generated-image; give only the image")
+        generated_size, size_basis = compare_source.size, "generated_image"
+    elif reported:
+        generated_size, size_basis = reported, "reported"
+    elif OUTPUT_FILE_IS_RAW:
+        generated_size, size_basis = raw_size, "output_file"
+    else:
+        generated_size, size_basis = None, "unknown"
     mask_applied = False
     if job.get("mask_reference"):
         primary_path = Path(job["images"][0])
@@ -249,11 +338,25 @@ def finalize(args: argparse.Namespace) -> dict:
         generated = generated.resize(primary.size, Image.Resampling.LANCZOS)
         generated = Image.composite(generated, primary, ImageOps.invert(alpha))
         mask_applied = True
+    comparison = source_comparison(job, generated_size, generated.size, size_basis)
+    if comparison and generated_image is not None:
+        comparison["generated_image"] = str(generated_image.resolve())
+    need_compare = bool(comparison and comparison["size_differs"] is True and
+                        (generated_image is not None or generated_size == raw_size))
+    if comparison and not need_compare and comparison["size_differs"] is not False:
+        comparison["compare_note"] = (
+            "compare file not made: the generated size is unknown; pass --generated-image (the generator's own PNG, "
+            "before any restore)" if generated_size is None else
+            "compare file not made: generated image not provided; pass --generated-image (the generator's own PNG, "
+            "before any restore)")
     if not args.no_preview:
         preview_target.parent.mkdir(parents=True, exist_ok=True)
-    with claimed_outputs([destination, manifest_path] + ([] if args.no_preview else [preview_target])) as claims:
-        with track_write(destination, claims):
-            generated.save(destination, "PNG")
+    with claimed_outputs([destination, manifest_path] + ([compare_target] if need_compare else []) +
+                         ([] if args.no_preview else [preview_target])) as claims:
+        write_claimed(destination, claims, encoded(generated, "PNG"))
+        if need_compare:
+            write_claimed(compare_target, claims, encoded(comparison_image(compare_source, tuple(comparison["original_size"])), "PNG"))
+            comparison["compare_file"] = str(compare_target.resolve())
         width, height = generated.size
         ratio = job["target_aspect_ratio"]
         ratio_pass = abs(math.log((width / height) / builtin_guard.expected_ratio(job))) <= 0.03
@@ -266,7 +369,10 @@ def finalize(args: argparse.Namespace) -> dict:
                                          args.preview_max_edge, args.preview_quality, claimed=claims)
             except (ValueError, OSError) as exc:
                 preview_error = str(exc)
-                builtin_guard.remove_if_unchanged(preview_target, claims.pop(preview_target))
+                remove_claimed(preview_target, claims.pop(preview_target))
+        engine = builtin_guard.resolve_engine(job, getattr(args, "engine", None), "Codex built-in image_gen")
+        if engine == "Codex built-in image_gen tool":  # the job default keeps its old manifest name
+            engine = "Codex built-in image_gen"
         manifest = {
             "mode": job["mode"],
             "input_images": job["images"],
@@ -274,7 +380,7 @@ def finalize(args: argparse.Namespace) -> dict:
             "mask": job["mask_reference"],
             **({"references": job["references"]} if job.get("references") else {}),
             "attempt": job.get("attempt", 1),
-            "engine": "Codex built-in image_gen",
+            "engine": engine,
             "api_key_required": False,
             "output_geometry": {"aspect_ratio": ratio,
                                 "resolution_requested": job["requested_resolution"],
@@ -288,6 +394,9 @@ def finalize(args: argparse.Namespace) -> dict:
             "requested_size_pass": size_pass,
             "mask_applied_locally": mask_applied,
             "prompt_file": job["prompt_file"],
+            "prompt": builtin_guard.prompt_record(job["prompt_file"], args.job.parent),
+            "external_sends": builtin_guard.external_sends_record(job),
+            **({"source_comparison": comparison} if comparison else {}),
             "outputs": {"gpt": str(destination.resolve())},
             "previews": {"gpt": str(result_preview)} if result_preview else {},
             "errors": (["Output aspect ratio differs from target"] if not ratio_pass else []) +
@@ -295,8 +404,7 @@ def finalize(args: argparse.Namespace) -> dict:
                       ([f"Preview failed: {preview_error}"] if preview_error else []),
             "semantic_review": "pending_visual_inspection",
         }
-        with track_write(manifest_path, claims):
-            manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        write_claimed(manifest_path, claims, json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8"))
     return {"manifest_file": str(manifest_path.resolve()), **manifest}
 
 
@@ -331,6 +439,10 @@ def main() -> int:
     parser.add_argument("--no-preview", action="store_true")
     parser.add_argument("--job", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--engine", default=None, help="Name of the tool that drew the picture, recorded in the job (--prepare) or manifest (--finalize); unknown when not given")
+    parser.add_argument("--generated-size", default=None, help="WIDTHxHEIGHT the generator itself produced, before any restore to the original size (the Antigravity unpad step prints it); used for the size comparison")
+    parser.add_argument("--generated-image", type=Path, default=None, help="The generator's own PNG before any restore to the original size (for the Antigravity flow: the file given to unpad); its size and picture are used for the size comparison")
+    parser.add_argument("--landmarks", type=Path, help="Optional text file, one landmark per line: name: x=12.5%%, y=40%% (percent of image 1); kept fixed in the edit instruction")
     parser.add_argument("--no-install", action="store_true")
     args = parser.parse_args()
     try:

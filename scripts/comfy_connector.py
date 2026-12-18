@@ -62,6 +62,13 @@ class ComfyOffline(ConnectorError):
     """No ComfyUI answered at the configured address."""
 
 
+def is_loopback_host(host: str) -> bool:
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:  # not an IP literal: only the name "localhost" is accepted
+        return host == "localhost"
+
+
 def validate_base_url(url: str, allow_remote: bool = False) -> str:
     if not isinstance(url, str) or not url.strip():
         raise ValueError("ComfyUI address is empty")
@@ -81,10 +88,7 @@ def validate_base_url(url: str, allow_remote: bool = False) -> str:
     host = parsed.hostname
     if not host:
         raise ValueError("ComfyUI address has no host")
-    try:
-        loopback = ipaddress.ip_address(host).is_loopback
-    except ValueError:  # not an IP literal: only the name "localhost" is accepted
-        loopback = host == "localhost"
+    loopback = is_loopback_host(host)
     if not loopback and not allow_remote:
         raise ValueError("Only this PC (127.0.0.1 / localhost) is allowed; building images must not leave "
                          "the machine. Use --allow-remote only if you accept that.")
@@ -165,6 +169,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 class ComfyClient:
     def __init__(self, base_url: str, timeout: float = 30, allow_remote: bool = False) -> None:
         self.base = validate_base_url(base_url, allow_remote)
+        self.is_local = is_loopback_host(urlparse(self.base).hostname or "")
         self.timeout = timeout
         self.client_id = uuid.uuid4().hex
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
@@ -471,6 +476,10 @@ def run_job(job_path: Path, client: ComfyClient, seed: int | None = None, steps:
                              f"{working[0]}x{working[1]}; nothing was saved")
     _write_atomic(raw_path, data)  # from here on nothing may depend on the server: a failure would block retries
     job["engine"] = _savable(f"ComfyUI {version} / {chosen_unet}")
+    # A loopback server keeps everything on this PC: nothing is planned to leave it. A remote one (--allow-remote)
+    # receives every image of this call (the mask is not uploaded); a client that cannot say where it is stays unknown.
+    local = getattr(client, "is_local", None)
+    job["planned_external_sends"] = "unknown" if local is None else 0 if local else len(job["images"])
     job["generation"] = {"backend": "comfyui", "workflow": "qwen-image-edit-2511" if edit else "qwen-image-2512",
                          "unet": _savable(chosen_unet), "seed": values["seed"], "steps": steps,
                          "working_size": list(working), "raw_output": str(raw_path.resolve()),

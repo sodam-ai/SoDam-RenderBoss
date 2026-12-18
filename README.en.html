@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.html">한국어</a> · <a href="README.html">Korean HTML</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.</strong> The plugin does not handle any image-generation API key.</p>
 <blockquote>
-<p>Status: Current Release <strong>v0.3.0</strong> (Claude 0.3.0 · Codex <code>0.3.0+codex.20261217212210</code> · Antigravity 0.2.0, 2026-12-17). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
+<p>Status: Current Release <strong>v0.4.0</strong> (Claude 0.4.0 · Codex <code>0.4.0+codex.20261218121658</code> · Antigravity 0.3.0, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
 </blockquote>
 <p><strong>Three editions — pick the one for the AI tool you use.</strong></p>
 <table>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="Item">Version</td>
-<td data-label="Details">Current Release <code>v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)</code> (2026-12-17, Codex <code>0.3.0+codex.20261217212210</code>)</td>
+<td data-label="Details">Current Release <code>v0.4.0 — 매니페스트 엔진·지시문 기록, AGY 크기 비교본, 실사화 표준 지시문 (Claude 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0)</code> (2026-12-18, Codex <code>0.4.0+codex.20261218121658</code>)</td>
 </tr>
 <tr>
 <td data-label="Item">Tested environment</td>
@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 212 · <code>codex/</code> 118 · <code>agy/</code> 68. All passed on Windows with Python 3.14.7 on 2026-12-17, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 212 · <code>codex/</code> 118 · <code>agy/</code> 68. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -1283,11 +1283,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 212 · <code>codex/</code> 118 · <code>agy/</code> 68. All passed on Windows with Python 3.14.7 on 2026-12-17, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 212 · <code>codex/</code> 118 · <code>agy/</code> 68. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Two kinds of test counts</td>
-<td data-label="Details">The counts above (212 · 118 · 68) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
+<td data-label="Details">The counts above (240 · 145 · 94) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
@@ -1323,7 +1323,19 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>The files used are in <code>docs/readme-html/</code>: <code>template.html</code> (the look), <code>links.lua</code> (turns README.md links into README.html links), and <code>ko.yaml</code> / <code>en.yaml</code> (the title and short guide texts).</p>
 <h2 id="15-update-summary">15. Update summary</h2>
 <p>Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.</p>
-<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.3.0.</p>
+<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.4.0.</p>
+<details>
+<summary><strong>Claude Code 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0</strong> (2026-12-18, Release v0.4.0) Richer manifest and standard realism instruction</summary>
+
+<ul>
+<li>The manifest (<code>*_manifest.json</code>) gets three new keys; existing keys are unchanged. <code>engine</code> is the name of the tool that really drew the picture, given with <code>--engine "tool name"</code> (also accepted at <code>--prepare</code> and carried through the job file); when unknown it is <code>unknown</code>. The old "generator not yet recorded" text is no longer left behind (the Codex edition defaults to <code>Codex built-in image_gen</code>). <code>prompt</code> holds the instruction file path and its SHA-256. That is the hash of the prepared file, not proof of what the generator received (stated in <code>basis</code>); only a plain file of at most 64 KB inside the job folder is read, otherwise the hash is left empty with a <code>note</code>. <code>external_sends</code> is a <strong>plan made at prepare time</strong>, not a fact: it is written as <code>{basis, planned, actual}</code>. <code>planned</code> is the count taken at <code>--prepare</code> (the original, each reference, plus one for a mask; for a job drawn by the ComfyUI connector it is 0 only when the server is on this PC (loopback), the number of images uploaded in that call for an <code>--allow-remote</code> server, and <code>unknown</code> when that cannot be told) or <code>unknown</code> when the job file has no value, and <code>actual</code> is always <code>unknown</code> because this tool cannot see what was really sent.</li>
+<li><code>--finalize</code> in all three editions records <code>source_comparison</code> (original size, the size the generator produced as <code>generated_size</code>, the final saved size as <code>final_size</code>, aspect-ratio difference in %, comparison file path). When the output size differs from the original it also writes <code>&lt;name&gt;_compare.png</code>: the result <strong>fitted inside the original size with its aspect ratio kept</strong> (never stretched), gray where nothing is left, a red border around the picture and a "COMPARE ONLY" label so nobody mistakes it for the real result. The original is never overwritten, and no comparison is written when the sizes match. The comparison uses the size the generator really produced, not the size after mask compositing or a restore, and the comparison file is made from that unrestored result; when that size cannot be known (the Antigravity edition is given a restored file) it is recorded as <code>unknown</code> and never falsely as "same". Pass <code>--generated-image restore-input.png</code> (the generator's own picture, before the restore) and its size is used and the comparison file is drawn from it; the restored file is only the final save. <code>--generated-size WIDTHxHEIGHT</code> alone is recorded but makes no comparison file and leaves "generated image not provided" in <code>compare_note</code>. It uses Pillow, which is already required, so there is no new dependency. The Antigravity guide now tells you to pass <code>--engine</code> at finalize and describes this record.</li>
+<li>Edit instructions carry standard realism wording by default: neutral light (neutral color temperature, light direction of image 1 kept), no added background, skyline, distant buildings, waterfront or forest reflections or any reflection the original does not show, and building form, proportions, floor count, windows and camera fixed (changes named in the request are the exception). If <code>--ref-role</code> includes <code>lighting</code> or <code>mood</code>, or a reference has no role, only the neutral-light line changes to "within the reference purpose only". Generation instructions for brand-new images do not get it.</li>
+<li>Optional <code>--landmarks file</code>: one <code>name: x=12.5%, y=40%</code> line per landmark (percent of the width and height of the original image 1, not counting any padding bars added around it; in Antigravity use it only on an original that already has a supported ratio and needs no padding). They are recorded as <code>landmarks</code> in the job and put into the instruction as "keep each where it is" (a plain file of at most 64 KB, at most 40 lines; a wrong format or a value outside 0..100 is refused; needs an original image). Without the option nothing changes. The <code>--ref-role</code> behavior above is unchanged.</li>
+<li>The Codex plugin scripts changed, so approve the hint hook once more after updating.</li>
+</ul>
+</details>
+
 <details>
 <summary><strong>Claude Code 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0</strong> (2026-12-17, Release v0.3.0) Purpose for reference images</summary>
 

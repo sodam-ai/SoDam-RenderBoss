@@ -385,7 +385,22 @@ class RunJobTests(unittest.TestCase):
             self.assertIn("ComfyUI", saved["engine"])
             self.assertEqual(saved["generation"]["seed"], 123)
             self.assertEqual(saved["review_status"], "generated_pending_finalize")
+            self.assertEqual(saved["planned_external_sends"], 0, "a local server: nothing is planned to leave this PC")
             self.assertNotIn("127.0.0.1", job.read_text(encoding="utf-8"))
+
+    def test_planned_sends_follow_where_the_server_is(self) -> None:
+        self.assertTrue(cc.ComfyClient("http://127.0.0.1:8188").is_local)
+        self.assertFalse(cc.ComfyClient("http://192.168.0.5:8188", allow_remote=True).is_local)
+        for label, local, expected in (("loopback", True, 0), ("remote", False, 1), ("client cannot say", None, "unknown")):
+            with self.subTest(server=label), tempfile.TemporaryDirectory() as folder, MockComfy() as mock:
+                root = Path(folder)
+                source = root / "building.png"
+                make_building(source)
+                job = prepare_job(root, image=source)
+                client = cc.ComfyClient(mock.base, timeout=5)
+                client.is_local = local  # the mock listens on loopback; this stands in for --allow-remote
+                cc.run_job(job, client, seed=1, steps=4)
+                self.assertEqual(json.loads(job.read_text(encoding="utf-8"))["planned_external_sends"], expected)
 
     def test_generation_uses_requested_ratio(self) -> None:
         with tempfile.TemporaryDirectory() as folder, MockComfy() as mock:
