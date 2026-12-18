@@ -31,6 +31,9 @@ SAME = (
     # builtin_guard.py), so the four copies are byte-identical by design.
     ("scripts/retouch_check.py", "codex/scripts/retouch_check.py", f"{CODEX_PLUGIN}/scripts/retouch_check.py",
      f"{AGY_PLUGIN}/scripts/retouch_check.py"),
+    # R-057: render_gate.py is a read-only check with no edition wording: the four copies are byte-identical.
+    ("scripts/render_gate.py", "codex/scripts/render_gate.py", f"{CODEX_PLUGIN}/scripts/render_gate.py",
+     f"{AGY_PLUGIN}/scripts/render_gate.py"),
 )
 
 # Differ on purpose. Reason: the Claude edition names "the tool the user chose" and writes to outputs/renderboss,

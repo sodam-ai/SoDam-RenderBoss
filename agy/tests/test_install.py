@@ -132,6 +132,10 @@ class InstallerTests(unittest.TestCase):
             helped = subprocess.run([sys.executable, "-X", "utf8", "scripts/retouch_check.py", "-h"], text=True,
                                     encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
             self.assertEqual(helped.returncode, 0, helped.stderr)
+            self.assertIn("scripts/render_gate.py", marker["files"])  # R-057: the render gate is installed too
+            gate = subprocess.run([sys.executable, "-X", "utf8", "scripts/render_gate.py", "-h"], text=True,
+                                  encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
+            self.assertEqual(gate.returncode, 0, gate.stderr)
             self.assertFalse(any("__pycache__" in k or k.endswith(".pyc") for k in marker["files"]))
 
             # 두 번째 실행 -> 안전 업데이트
