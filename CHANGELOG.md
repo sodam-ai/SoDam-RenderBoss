@@ -4,9 +4,18 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.4.3 (2026-12-18, Release v0.4.3)
+
+Codex `0.4.3+codex.20261218153959` · Antigravity 0.3.2 · 현재 Release: `v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)` (2026-12-18)
+
+- `render_guard.py --summarize-sends <폴더> [--limit N]` 을 더했습니다(Claude·Codex판). 읽기 전용으로 폴더 아래 `*manifest*.json` 의 외부 전송 계획 합계, "unknown" 개수, manifest 개수, 읽지 못한 파일을 JSON 으로 출력하고, `--limit` 을 넘으면 경고만 더합니다(종료 코드 0). 아무것도 전송·생성·실행하지 않습니다.
+- 옵션 조합을 닫힌 목록으로 정했습니다. `--summarize-sends` 는 `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2이고, `--init` 은 `--no-install` 외 옵션과 함께 쓰면 설치 전에 종료 2입니다. 설치 전 검증과 설치 후 검증은 한 함수(`closed_set_refused`)를 같이 쓰며, 시험은 파서의 실제 옵션 목록에서 자동으로 모든 조합을 만듭니다. 약어 옵션은 받지 않습니다.
+- 문서에 "플러그인을 갱신한 뒤에는 새 세션(Claude 데스크톱은 새 대화)을 시작해야 새 버전이 적용됩니다" 안내를 더했습니다.
+- Antigravity판은 코드가 바뀌지 않아 0.3.2 그대로입니다. Codex판은 `render_guard.py` 만 바뀌었고 안내 훅 파일은 그대로입니다.
+
 ## Claude Code 0.4.2 (2026-12-18, Release v0.4.2)
 
-Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.2 · 현재 Release: `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18)
+Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.2 · Release: `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18)
 
 - Antigravity판 `render_guard.py` 에 `--print-agy-handoff --job <작업 파일>` 추가: 작업 폴더, 사용자가 직접 여는 `agy` 대화형 시작 안내, 붙여넣을 문장(원본=1번·참고=2번 이후, 1장 생성, 저장 경로), 끝난 뒤 `--finalize` 명령을 출력만 합니다. agy 를 실행하지 않고 승인을 대신 누르지 않으며 승인 우회 옵션도 출력하지 않습니다. 원본 수정은 패딩(`agy_ratio.py pad`) → 1번=패딩 파일·비율·회색 여백 유지 문장 → `unpad`·`check`(실패 시 finalize 금지) → `--finalize` 순서로 안내하고, 명령은 Windows PowerShell 작은따옴표 인용과 인자 목록(`argv`)으로 줍니다. `--init` 을 다른 동작과 함께 주면 Pillow 설치를 시도하기 전에 거절합니다. 모두 시험으로 고정했습니다.
 - Antigravity README 에 "승인은 사용자가 한 번" 절을 더하고 실제 생성 자동 시험이 없음을 그대로 적었습니다. SKILL 에는 agy 화면에서 사용자의 승인을 기다리라는 안내를 더했습니다.

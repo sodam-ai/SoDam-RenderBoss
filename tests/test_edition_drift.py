@@ -58,9 +58,14 @@ SAME = (
 # 2026-12-18: R-050 rework 2: Antigravity render_guard.py only (one build_parser() with allow_abbrev=False replaces the hand scan of argv; ensure_pillow parses first and only a valid standalone --init may start pip).
 # 2026-12-18: R-050 rework 3: Antigravity render_guard.py only (--init is a closed set: parse_arguments() refuses any other option except --no-install, judged on the parsed result against defaults, before and after Pillow is installed).
 # 2026-12-18: R-050 rework 4: Antigravity render_guard.py only (the --init closed set reads the raw argv tokens: with the exact token --init only --init, --no-install and -h/--help may appear; one shared function before and after the Pillow install; the default-value comparison is gone).
+# 2026-12-18: R-051: Claude and Codex render_guard.py got the same reviewed change (--summarize-sends read-only manifest summary, closed_set_refused shared before and after the Pillow install, allow_abbrev=False); the Antigravity render_guard.py is unchanged on purpose.
+# 2026-12-18: R-051 rework 1: Claude and Codex render_guard.py only, the same change (--summarize-sends does not follow links or junctions, checks the open handle, caps the read, reports listing errors and complete=false, refuses an empty folder, survives deep JSON); the Antigravity render_guard.py is unchanged.
+# 2026-12-18: R-051 rework 2: Claude and Codex render_guard.py only, the same change (one normalize_path and one containment comparison for the root and the open file, an unknown file location is a read failure, planned counts above 1,000,000 are unknown); the Antigravity render_guard.py is unchanged.
+# 2026-12-18: R-051 rework 3: Claude and Codex render_guard.py only, the same change (path-text comparison and normalize_path removed: an open file is inside the folder when the folder is among its parents by file identity; --limit digits are counted on the text); the Antigravity render_guard.py is unchanged.
+# 2026-12-18: R-051 rework 4: Claude and Codex render_guard.py only, the same change (climbing the parents uses a stat that answers None on OSError/ValueError, so a parent above an extended UNC share on Python 3.10 means folder not reached); the Antigravity render_guard.py is unchanged.
 PINNED = {
-    "scripts/render_guard.py": "e4e9d2c57f0508b29e568bae126c9eb7eed3df10d216c59d2fc42471c2a2f23e",
-    "codex/scripts/render_guard.py": "348d1aa6f9efeea3d9615669068d3eaf70acc46646c72bbc5d7bdac9ebdcf980",
+    "scripts/render_guard.py": "dcb05e52ab7ad67db9ad0329ac80e46c7cdcabd54dd6a60a9b6605fafc1f0dd0",
+    "codex/scripts/render_guard.py": "59d76ae38413da32380e1de4787272826246ed592fa068e5233d9b846c30fdd5",
     "scripts/builtin_guard.py": "c8126cbb6f6cb52d48cded8dc8bed0e7ee1a4571aa90527acf25c6c840edbdb5",
     "codex/scripts/builtin_guard.py": "1d5bdddf3f38d162b4d6e12a077ae09406ef9e386c369b83de9e4976b0d4b50e",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",

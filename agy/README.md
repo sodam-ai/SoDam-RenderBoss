@@ -2,11 +2,11 @@
 
 [English](README.en.md) · [HTML 문서](README.html) · [English HTML](README.en.html) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
-> 상태: 현재 Release **v0.4.2** (Antigravity **0.3.2**, 2026-12-18).
+> 상태: 현재 Release **v0.4.3** (Antigravity **0.3.2**, 2026-12-18).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18) |
+| 현재 Release | `v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)` (2026-12-18) |
 | AGY 매니페스트 버전 | `0.3.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 작업공간 플러그인**입니다.
@@ -103,6 +103,8 @@ Antigravity 의 그림 생성은 사용자가 agy 화면에서 **한 번 승인*
    ```
 
 설치기는 `.renderboss-install.json`의 해시를 확인하므로, 사용자가 플러그인 폴더 안의 파일을 직접 수정했거나 새 파일을 추가한 경우에는 덮어쓰지 않고 거절합니다.
+
+설치기를 다시 실행한 뒤에는 새 대화를 시작해야 새 버전이 적용됩니다.
 
 ## 이전 버전으로 돌아가기
 

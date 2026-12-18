@@ -4,7 +4,7 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: 현재 Release **v0.4.2** (Claude 0.4.2 · Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.2, 2026-12-18). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.4.3** (Claude 0.4.3 · Codex `0.4.3+codex.20261218153959` · Antigravity 0.3.2, 2026-12-18). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
@@ -83,9 +83,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18, Codex `0.4.1+codex.20261218140226`) |
+| 버전 | 현재 Release `v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)` (2026-12-18, Codex `0.4.3+codex.20261218153959`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 241개 · `codex/` 146개 · `agy/` 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 283개 · `codex/` 188개 · `agy/` 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -204,7 +204,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 | 하려는 일 | 명령 | 비고 |
 |---|---|---|
-| 업데이트 | `claude plugin update sodam-renderboss` | 적용하려면 Claude Code를 다시 시작합니다. 새 버전이 나와야(버전 번호가 올라가야) 업데이트가 적용됩니다. 이미 최신이면 "already at the latest version"이라고 나옵니다. |
+| 업데이트 | `claude plugin update sodam-renderboss` | 적용하려면 Claude Code를 다시 시작합니다. 플러그인을 갱신한 뒤에는 새 세션(Claude 데스크톱은 새 대화)을 시작해야 새 버전이 적용됩니다. 새 버전이 나와야(버전 번호가 올라가야) 업데이트가 적용됩니다. 이미 최신이면 "already at the latest version"이라고 나옵니다. |
 | 잠시 끄기 | `claude plugin disable sodam-renderboss` | 안내 훅도 함께 꺼집니다. |
 | 다시 켜기 | `claude plugin enable sodam-renderboss` | |
 | 제거 | `claude plugin uninstall sodam-renderboss` | 플러그인만 지웁니다. 등록한 마켓(출처)은 남습니다. 마켓 등록까지 지우려면 `claude plugin marketplace remove sodam-renderboss-marketplace` 를 따로 실행하세요. |
@@ -372,6 +372,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 |---|---|
 | `python scripts/render_guard.py --init` | 점검(Pillow 확인, 없으면 설치). `--no-install` 로 설치 방지 |
 | `python scripts/render_guard.py --list-formats` | 지원 비율·해상도와 기본값 출력 |
+| `python scripts/render_guard.py --summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 `complete` 가 false 입니다(`--limit N` 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). planned 는 0 이상 1,000,000 이하 정수만 합산하고 그 밖의 값은 미확인 수로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2입니다. |
 | `python scripts/render_guard.py --prepare --image "원본" [참조…] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir 폴더 --prefix 이름` | 편집용 작업지시서 만들기(편집은 `--locked-subject` 와 `--style` 또는 `--prompt` 필요) |
 | `python scripts/render_guard.py --prepare --prompt "…" --aspect-ratio 16:9 --out-dir 폴더 --prefix 이름` | 새 이미지용 작업지시서 만들기 |
 | `--prepare` 에 덧붙일 수 있는 설명 | `--edit-area "…"`(고칠 부분), `--keep-text "…"`(그대로 보여야 하는 간판 글자), `--extra "…"`(추가 요구), `--avoid "…"`(피할 것) |
@@ -582,8 +583,8 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 241개 · `codex/` 146개 · `agy/` 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
-| 시험 개수의 두 가지 기준 | 위 개수(241 · 146 · 110)는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
+| 단위 시험 | 저장소 루트 283개 · `codex/` 188개 · `agy/` 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 시험 개수의 두 가지 기준 | 위 개수(283 · 188 · 110)는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
 | 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
@@ -608,7 +609,17 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.4.2까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.4.3까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.4.3 · Codex판 0.4.3 · Antigravity판 0.3.2</strong> (2026-12-18, Release v0.4.3) 외부 전송 수 합산 도구</summary>
+
+- `render_guard.py --summarize-sends <폴더> [--limit N]` 을 더했습니다(Claude·Codex판). 읽기 전용으로 폴더 아래 `*manifest*.json` 의 외부 전송 계획 합계, "unknown" 개수, manifest 개수, 읽지 못한 파일을 JSON 으로 출력하고, `--limit` 을 넘으면 경고만 더합니다(종료 코드 0). 아무것도 전송·생성·실행하지 않습니다.
+- 옵션 조합을 닫힌 목록으로 정했습니다. `--summarize-sends` 는 `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2이고, `--init` 은 `--no-install` 외 옵션과 함께 쓰면 설치 전에 종료 2입니다. 설치 전 검증과 설치 후 검증은 한 함수(`closed_set_refused`)를 같이 쓰며, 시험은 파서의 실제 옵션 목록에서 자동으로 모든 조합을 만듭니다. 약어 옵션은 받지 않습니다.
+- 문서에 "플러그인을 갱신한 뒤에는 새 세션(Claude 데스크톱은 새 대화)을 시작해야 새 버전이 적용됩니다" 안내를 더했습니다.
+- Antigravity판은 코드가 바뀌지 않아 0.3.2 그대로입니다. Codex판은 `render_guard.py` 만 바뀌었고 안내 훅 파일은 그대로입니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.4.2 · Codex판 0.4.1 · Antigravity판 0.3.2</strong> (2026-12-18, Release v0.4.2) Antigravity 승인 안내 출력</summary>

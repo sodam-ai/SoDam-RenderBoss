@@ -17,9 +17,236 @@ import math
 import os
 import re
 import site
+import stat
 import subprocess
 import sys
 from pathlib import Path
+
+SUMMARY_DEFAULT_LIMIT = 1000
+SUMMARY_MAX_BYTES = 1_000_000
+SUMMARY_LIMIT_DIGITS = 4300  # counted on the text of --limit, whatever int_max_str_digits is set to
+SUMMARY_PLANNED_MAX = 1_000_000  # a planned count above this is not believable: counted as unknown, never summed
+CLOSED_SET_HELP = ("-h", "--help")
+
+
+def closed_set_refused(argv: list[str]) -> str | None:
+    """Closed allow-lists read from the raw argument tokens, the same before and after Pillow is installed.
+    With the exact token `--init` only `--init`, `--no-install` and `-h/--help` may appear. With `--summarize-sends`
+    only `--summarize-sends <folder>`, `--limit <number>`, `--no-install` and `-h/--help` may appear (also in the
+    `--flag=value` form). Anything else is returned (to be refused with exit code 2). `argv[0]` is the program."""
+    tokens = list(argv[1:] if argv and not argv[0].startswith("-") else argv)
+    if "--init" in tokens:
+        return next((token for token in tokens if token not in ("--init", "--no-install", *CLOSED_SET_HELP)), None)
+    if not any(token == "--summarize-sends" or token.startswith("--summarize-sends=") for token in tokens):
+        return None
+    expect_value = False
+    for token in tokens:
+        if expect_value:
+            expect_value = False
+            if token.startswith("--"):
+                return token
+            continue
+        name, equals, _ = token.partition("=")
+        if name in ("--summarize-sends", "--limit"):
+            expect_value = not equals
+        elif token not in ("--no-install", *CLOSED_SET_HELP):
+            return token
+    return None
+
+
+def folder_argument(value: str) -> Path:
+    """The folder given to --summarize-sends: an empty or blank value is refused before it can become `.`."""
+    if not value.strip():
+        raise argparse.ArgumentTypeError("a folder is required (the value is empty)")
+    return Path(value)
+
+
+def _link_like(status: os.stat_result) -> bool:
+    """True for symbolic links and for Windows reparse points (directory junctions, mount points)."""
+    return stat.S_ISLNK(status.st_mode) or bool(getattr(status, "st_file_attributes", 0) & 0x400)
+
+
+def _handle_location(descriptor: int) -> str | None:
+    """The raw path the OPEN file really has (final path of the handle), or None when this system cannot tell."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            import msvcrt
+            buffer = ctypes.create_unicode_buffer(32768)
+            handle = ctypes.c_void_p(msvcrt.get_osfhandle(descriptor))
+            length = ctypes.windll.kernel32.GetFinalPathNameByHandleW(handle, buffer, len(buffer), 0)
+            return buffer.value if 0 < length < len(buffer) else None
+        proc = f"/proc/self/fd/{descriptor}"
+        return os.readlink(proc) if os.path.exists(proc) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _same_file(first: os.stat_result, second: os.stat_result) -> bool:
+    """File identity (device + index), never a path string. A zero index means the system cannot tell: not the same."""
+    return bool(first.st_ino) and os.path.samestat(first, second)
+
+
+def _stat_or_none(path: str) -> os.stat_result | None:
+    """os.stat that answers None instead of raising: some Python versions raise WinError 161 above an extended UNC share."""
+    try:
+        return os.stat(path)
+    except (OSError, ValueError):
+        return None
+
+
+def _require_inside(descriptor: int, opened: os.stat_result, root_status: os.stat_result) -> None:
+    """The open file must have the folder (by identity) among its parents; no path text is ever compared.
+    Walking up ends at a drive or share root, or at the first parent the system cannot stat: the folder was not reached."""
+    location = _handle_location(descriptor)
+    if location is None:
+        raise ValueError("cannot confirm where the file is")
+    if not opened.st_ino or not root_status.st_ino:
+        raise ValueError("cannot confirm which file this is")
+    named = _stat_or_none(location)
+    if named is None:
+        raise ValueError("cannot confirm where the file is")
+    if not _same_file(named, opened):
+        raise ValueError("changed while it was being opened")
+    current = os.path.dirname(location)
+    while True:
+        status = _stat_or_none(current)
+        if status is None:
+            break
+        if _same_file(status, root_status):
+            return
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        current = parent
+    raise ValueError("resolves outside the folder")
+
+
+def limit_argument(value: str) -> int:
+    """`--limit`: the digits are counted here, so the answer does not depend on Python's int_max_str_digits setting."""
+    digits = value.strip().lstrip("+-")
+    if len(digits) > SUMMARY_LIMIT_DIGITS:
+        raise argparse.ArgumentTypeError(f"the number has more than {SUMMARY_LIMIT_DIGITS} digits")
+    try:
+        return int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}") from None
+
+
+def _read_manifest(path: str, root_status: os.stat_result) -> bytes:
+    """Open one file without following a link, check on the OPEN handle that it is a regular file inside the root,
+    and read at most SUMMARY_MAX_BYTES + 1 bytes. Raises OSError/ValueError with a short reason."""
+    before = os.lstat(path)
+    if _link_like(before) or not stat.S_ISREG(before.st_mode):
+        raise ValueError("not a regular file (link or special file)")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    descriptor = os.open(path, flags)
+    try:
+        opened = os.fstat(descriptor)
+        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+            raise ValueError("changed while it was being opened")
+        _require_inside(descriptor, opened, root_status)
+        with os.fdopen(descriptor, "rb", closefd=False) as handle:
+            data = handle.read(SUMMARY_MAX_BYTES + 1)
+    finally:
+        os.close(descriptor)
+    if len(data) > SUMMARY_MAX_BYTES:
+        raise ValueError(f"larger than {SUMMARY_MAX_BYTES} bytes")
+    return data
+
+
+def summarize_sends(folder: Path, limit: int | None = None) -> dict:
+    """Read-only: add up `external_sends` of the *manifest*.json files below a folder. Nothing is sent, created, run
+    or changed. Links and junctions below the folder are not followed, every file is checked on its open handle and
+    read with a size cap, and anything not read is listed; `complete` is false when the numbers may be partial."""
+    limit = SUMMARY_DEFAULT_LIMIT if limit is None else limit
+    if limit < 1:
+        raise ValueError("--limit must be 1 or more")
+    if not str(folder).strip():
+        raise ValueError("--summarize-sends needs a folder (the value is empty)")
+    given = Path(folder)
+    try:
+        if _link_like(os.lstat(given)) or not given.is_dir():
+            raise ValueError
+    except (OSError, ValueError):
+        raise ValueError("--summarize-sends needs an existing folder (not a link)") from None
+    root = os.path.realpath(given)  # links above the folder are resolved once; everything below must stay inside
+    root_status = os.stat(root)
+    if not root_status.st_ino:
+        raise ValueError("--summarize-sends cannot tell this folder apart from others on this file system")
+    unreadable: list[dict] = []
+    walk_problems = 0
+
+    def walk_error(error: OSError) -> None:
+        nonlocal walk_problems
+        walk_problems += 1
+        name = getattr(error, "filename", None)
+        try:
+            shown = os.path.relpath(name, root).replace(os.sep, "/")
+        except (TypeError, ValueError):
+            shown = "(a folder)"
+        if shown.startswith(".."):
+            shown = "(a folder)"
+        unreadable.append({"file": shown, "reason": f"folder cannot be listed ({type(error).__name__})"})
+
+    found: list[str] = []
+    total_found = 0
+    for current, directories, files in os.walk(root, followlinks=False, onerror=walk_error):
+        kept = []
+        for name in sorted(directories):
+            try:
+                linked = _link_like(os.lstat(os.path.join(current, name)))
+            except OSError as exc:
+                walk_error(exc)
+                continue
+            if linked:
+                walk_problems += 1
+                shown = os.path.relpath(os.path.join(current, name), root).replace(os.sep, "/")
+                unreadable.append({"file": shown, "reason": "folder is a link or junction (not followed)"})
+            else:
+                kept.append(name)
+        directories[:] = kept
+        for name in sorted(files):
+            if name.lower().endswith(".json") and "manifest" in name.lower():
+                total_found += 1
+                if len(found) < limit:
+                    found.append(os.path.join(current, name))
+    counts = {"manifest_count": 0, "planned_total": 0, "planned_unknown_count": 0, "actual_unknown_count": 0,
+              "actual_other_count": 0, "no_record_count": 0}
+    for path in found:
+        relative = os.path.relpath(path, root).replace(os.sep, "/")
+        try:
+            data = json.loads(_read_manifest(path, root_status).decode("utf-8-sig"))
+        except ValueError as exc:
+            reason = str(exc) if type(exc) is ValueError else f"cannot be read ({type(exc).__name__})"
+            unreadable.append({"file": relative, "reason": reason})
+            continue
+        except (OSError, RecursionError, MemoryError) as exc:
+            unreadable.append({"file": relative, "reason": f"cannot be read ({type(exc).__name__})"})
+            continue
+        if not isinstance(data, dict):
+            unreadable.append({"file": relative, "reason": "not a JSON object"})
+            continue
+        counts["manifest_count"] += 1
+        record = data.get("external_sends")
+        if not isinstance(record, dict):
+            counts["no_record_count"] += 1
+            continue
+        planned = record.get("planned")
+        if type(planned) is int and 0 <= planned <= SUMMARY_PLANNED_MAX:
+            counts["planned_total"] += planned
+        else:
+            counts["planned_unknown_count"] += 1
+        counts["actual_unknown_count" if record.get("actual") == "unknown" else "actual_other_count"] += 1
+    warnings = []
+    if total_found > limit:
+        warnings.append(f"limit reached: {total_found} manifest files found, only the first {limit} found were read")
+    if walk_problems:
+        warnings.append(f"{walk_problems} folder(s) could not be listed or were links; their manifests are not counted")
+    complete = not warnings and not unreadable  # unreadable files are listed; their numbers are left out
+    return {"ok": True, "read_only": True, "complete": complete,
+            "basis": "planned numbers come from --prepare; they are not evidence of what was sent",
+            **counts, "manifests_found": total_found, "limit": limit, "unreadable": unreadable, "warnings": warnings}
 
 
 def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
@@ -31,7 +258,11 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     argv = sys.argv if argv is None else argv
     if importlib.util.find_spec(module) is not None:
         return
-    if "--init" not in argv or "--no-install" in argv:
+    refused = closed_set_refused(argv)
+    if refused is not None:
+        print(f"error: argument {refused}: not allowed here (--init takes only --no-install)", file=sys.stderr)
+        raise SystemExit(2)
+    if "--init" not in argv or "--no-install" in argv or any(token in CLOSED_SET_HELP for token in argv):
         raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
     try:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--user", "Pillow>=10,<13"])
@@ -411,10 +642,12 @@ def finalize(args: argparse.Namespace) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_mutually_exclusive_group(required=True)
     for name in ("init", "list-formats", "preview-only", "prepare", "finalize"):
         actions.add_argument(f"--{name}", action="store_true")
+    actions.add_argument("--summarize-sends", type=folder_argument, metavar="FOLDER", help="Read-only: add up external_sends of the *manifest*.json files below FOLDER")
+    parser.add_argument("--limit", type=limit_argument, default=None, help="With --summarize-sends: read at most this many manifest files (default 1000); more only adds a warning")
     parser.add_argument("--image", type=Path, nargs="+", default=[])
     parser.add_argument("--mask", type=Path)
     parser.add_argument("--prompt", default="")
@@ -446,9 +679,16 @@ def main() -> int:
     parser.add_argument("--generated-image", type=Path, default=None, help="The generator's own PNG before any restore to the original size (for the Antigravity flow: the file given to unpad); its size and picture are used for the size comparison")
     parser.add_argument("--landmarks", type=Path, help="Optional text file, one landmark per line: name: x=12.5%%, y=40%% (percent of image 1); kept fixed in the edit instruction")
     parser.add_argument("--no-install", action="store_true")
+    refused = closed_set_refused(sys.argv)
+    if refused is not None:
+        parser.error(f"argument {refused}: not allowed here (--init takes only --no-install; --summarize-sends takes only --limit and --no-install)")
     args = parser.parse_args()
+    if args.limit is not None and args.summarize_sends is None:
+        parser.error("--limit is only for --summarize-sends")
     try:
-        if args.init:
+        if args.summarize_sends is not None:
+            result = summarize_sends(args.summarize_sends, args.limit)
+        elif args.init:
             skill_present = (Path(__file__).resolve().parents[1] /
                              "skills/renderboss/SKILL.md").is_file()
             result = {"skill_file_exists": skill_present,

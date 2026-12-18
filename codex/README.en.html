@@ -26,7 +26,7 @@ details { padding: .8rem 1rem; border: 1px solid #cbd5df; border-radius: 8px; } 
 <!-- BEGIN_MARKDOWN_RENDER -->
 <h1>SoDam RenderBoss Codex edition</h1>
 <blockquote>
-<p>Documentation date: 2026-12-18 · Current Release: <code>v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)</code> (plugin version <code>0.4.1+codex.20261218140226</code>) · folder <code>codex/</code> of <code>sodam-ai/SoDam-RenderBoss</code></p>
+<p>Documentation date: 2026-12-18 · Current Release: <code>v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)</code> (plugin version <code>0.4.3+codex.20261218153959</code>) · folder <code>codex/</code> of <code>sodam-ai/SoDam-RenderBoss</code></p>
 </blockquote>
 <p>This plugin helps you create or edit architectural images with <strong>Codex's built-in image generation tool</strong>. It prepares instructions to preserve the building and records checks on the result. <strong>You do not need a user API key or Gemini.</strong> You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.</p>
 <p><strong>Repository:</strong> The distribution target for this keyless edition is the public repository <a href="https://github.com/sodam-ai/SoDam-RenderBoss"><code>sodam-ai/SoDam-RenderBoss</code></a>. The Codex edition is in codex/. The earlier upstream project <a href="https://github.com/m174460635/architectural-render-guard">m174460635/architectural-render-guard</a> is a different edition that requires an API key.</p>
@@ -153,7 +153,7 @@ git status --short
 <tr>
 <td>Check installation</td>
 <td><code>codex plugin list -m architectural-render-guard</code></td>
-<td>Shows <code>installed, enabled</code> and the version (for example <code>0.4.1+codex.20261218140226</code>).</td>
+<td>Shows <code>installed, enabled</code> and the version (for example <code>0.4.3+codex.20261218153959</code>).</td>
 </tr>
 <tr>
 <td>See registered marketplaces</td>
@@ -177,7 +177,7 @@ git status --short
 </tr>
 </tbody>
 </table>
-<p><strong>Updating.</strong> After refreshing the list with <code>marketplace upgrade</code>, check with <code>codex plugin list -m architectural-render-guard</code> that the new version is shown. This CLI's help has no separate <code>update</code> command for an installed plugin. Running <code>codex plugin add</code> again for the same plugin installs it again under the same name (checked with a local marketplace). Whether <code>upgrade</code> plus <code>add</code> really turns the installed copy into a newer GitHub version was <strong>not verified</strong>, because no newer version existed during the isolated test. After updating you may need to reapprove the hint hook as described in 3-2.</p>
+<p><strong>Updating.</strong> After refreshing the list with <code>marketplace upgrade</code>, check with <code>codex plugin list -m architectural-render-guard</code> that the new version is shown. This CLI's help has no separate <code>update</code> command for an installed plugin. Running <code>codex plugin add</code> again for the same plugin installs it again under the same name (checked with a local marketplace). Whether <code>upgrade</code> plus <code>add</code> really turns the installed copy into a newer GitHub version was <strong>not verified</strong>, because no newer version existed during the isolated test. After updating you may need to reapprove the hint hook as described in 3-2. After you update the plugin, start a new session (a new conversation in Claude Desktop) for the new version to take effect.</p>
 <p><strong>Removing completely.</strong> Run plugin removal first and marketplace removal second (this order was checked), then check the list again with <code>codex plugin list -m architectural-render-guard</code>.</p>
 <pre><code class="language-powershell">codex plugin remove architectural-render-guard@architectural-render-guard
 codex plugin marketplace remove architectural-render-guard
@@ -297,6 +297,10 @@ codex plugin add architectural-render-guard@architectural-render-guard-keyless-l
 <tr>
 <td><code>--init --no-install</code>, <code>--list-formats</code></td>
 <td>Local readiness / supported ratios and reference sizes.</td>
+</tr>
+<tr>
+<td><code>--summarize-sends &lt;folder&gt; [--limit N]</code></td>
+<td>Read-only: walks the folder for <code>*manifest*.json</code>, and prints as JSON the total of planned external sends, how many actual results are "unknown", how many manifests there are and which files could not be read (<code>complete</code> is false when the numbers may be partial, for example after a link or an access error; <code>--limit N</code>, default 1000; above it only a warning field is added and the exit code stays 0). Only a planned value that is an integer from 0 to 1,000,000 is summed; any other value is counted as unknown. It sends, generates and runs nothing and never touches the original images. With any option other than <code>--limit</code> and <code>--no-install</code> it exits 2.</td>
 </tr>
 </tbody>
 </table>
@@ -476,6 +480,7 @@ codex plugin add architectural-render-guard@architectural-render-guard-keyless-l
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.4.3 (2026-12-18, Release v0.4.3)</strong> Added <code>--summarize-sends &lt;folder&gt; [--limit N]</code>. Read-only: it prints as JSON the planned external-send total, the "unknown" count, the manifest count and unreadable files from <code>*manifest*.json</code> under the folder, and sends, generates and runs nothing. The option combinations are a closed list; <code>--init</code> exits 2 before installing with any option other than <code>--no-install</code>. The hint hook files are unchanged.</p>
 <p><strong>0.4.1 (2026-12-18, Release v0.4.1)</strong> When the generated size given with <code>--generated-size</code> equals the original size, no comparison file is made and <code>source_comparison.compare_note</code> says the value is only as reported and unchecked; pass <code>--generated-image</code> to check it (the sizes can match by chance even after padding and restoring). Also closed an unclosed file handle in the test code. The plugin scripts changed, so reapprove the hint hook once after updating.</p>
 <p><strong>0.4.0 (2026-12-18, Release v0.4.0)</strong> The manifest (<code>*_manifest.json</code>) gets <code>engine</code> (the tool name given with <code>--engine</code>, default <code>Codex built-in image_gen</code>), <code>prompt</code> (instruction file path and the SHA-256 of the prepared file, not proof of what was received) and <code>external_sends</code> (the <strong>planned</strong> count <code>planned</code> from prepare time: original, references, mask; <code>actual</code> is always <code>unknown</code>). When the size the generator produced (<code>generated_size</code>, kept apart from the final saved <code>final_size</code>) differs from the original it records <code>source_comparison</code> and writes a comparison file made from the unrestored result (pass the generator's own PNG with <code>--generated-image</code> if the output file was restored), <code>&lt;name&gt;_compare.png</code> fitted to the original size with the aspect ratio kept (never stretched, the original is never overwritten, nothing is written when the sizes match). Edit instructions now carry standard realism wording by default (neutral light that keeps the light direction of the original, no added background, skyline, waterfront or reflections, building form, proportions and camera fixed), and the optional <code>--landmarks file</code> (<code>name: x=12.5%, y=40%</code>, percent of the original, at most 64 KB) pins landmark positions. Without the options existing keys and behavior are unchanged. The plugin scripts changed, so approve the hint hook once more after updating.</p>
 <p><strong>0.3.0 (2026-12-17, Release v0.3.0)</strong> Added <code>--ref-role</code> to give each reference image a purpose (<code>lighting</code>, <code>mood</code>, <code>material</code>; <code>color</code> is read as <code>material</code>). A reference is then used only for that purpose, building form, camera and layout come from the original (image 1), and text or instructions inside reference images are treated as data. <code>camera</code> and <code>form</code> are ignored with a warning and recorded in <code>purposes_ignored</code>; a reference with only such purposes is refused. <code>--finalize</code> checks again that <code>references</code> matches the real inputs. The job file and manifest record <code>references</code> (source and license default to <code>[미확인]</code>). Without the option nothing changes. The plugin scripts changed, so approve the hint hook once more after updating.</p>
