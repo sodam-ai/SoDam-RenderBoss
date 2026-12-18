@@ -917,6 +917,16 @@ class ReviewTests(Base):
                 self.assertEqual(item["problems"], problems)
                 self.assertEqual(item["original"] is None, bool(problems))
 
+    def test_the_two_fixed_help_sentences_are_in_the_top_and_check_help_whole(self) -> None:
+        sixteen = ("Of 16-bit PNG files, only gray without alpha (PNG type 0) is rejected; RGB, gray with alpha and "
+                   "RGBA (types 2, 4 and 6) are reduced to 8-bit and accepted.")
+        remote = "Reading a shared (UNC) or remote folder is done by the operating system and has not been tried on this PC."
+        top = " ".join(self.run_cli("--help").stdout.split())
+        check = " ".join(self.run_cli("check", "--help").stdout.split())
+        self.assertIn(sixteen, top)
+        self.assertIn(remote, check)
+        self.assertNotIn("16-bit grey, integer and float pictures are refused", top)
+
     def test_the_help_does_not_claim_more_about_the_network_than_is_true(self) -> None:
         text = self.run_cli("--help").stdout
         self.assertIn("uses no network module", text)

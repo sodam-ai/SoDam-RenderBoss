@@ -442,7 +442,7 @@ A **reference tool that tells you where to look by eye** after a picture is made
 | `python scripts/render_gate.py review --template 3` | Give the number of items N (1 to 50, digits only) and it prints a blank record form in the "review requested" state for items 1 to N |
 | `python scripts/render_gate.py review --record records.json` | Checks that the review records you typed follow the rules, numbers them, and prints them back |
 
-`--root` (the work folder, default `.`) can be any folder (a link does not work; a shared (UNC) or remote folder is read by the operating system and was not checked on this PC (unverified)); every other path below it must be a short relative path (no drive letter, server name or `..`). The request file looks like this (`version` is 1, 1 to 50 items, `id` uses lowercase letters, digits, `-` and `_` up to 32 characters, `result` and `derived` are optional). The `id` is used only for checking and for finding duplicates and is never printed back; in the result an item is called by its number in the request list (from 1):
+`--root` (the work folder, default `.`) can be any folder (a link does not work); every other path below it must be a short relative path (no drive letter, server name or `..`). Reading a shared (UNC) or remote folder is done by the operating system and has not been tried on this PC. The request file looks like this (`version` is 1, 1 to 50 items, `id` uses lowercase letters, digits, `-` and `_` up to 32 characters, `result` and `derived` are optional). The `id` is used only for checking and for finding duplicates and is never printed back; in the result an item is called by its number in the request list (from 1):
 
 ```json
 {"version": 1, "items": [
@@ -468,7 +468,7 @@ Scores and marks (findings) alone do not change the exit code. An item with any 
 | Exit code | Meaning |
 |---|---|
 | 0 | All pictures were read. Marks such as `enlarged` alone still give 0 |
-| 1 | Some picture could not be read (missing, not a picture, refused such as 16-bit grey (`depth`) or CMYK (`color`), path rule broken, a declared derived picture is missing, etc.). Only that item is marked as a problem; the others are still checked. `derived_missing` is both a finding and a problem, so it gives 1 |
+| 1 | Some picture could not be read (missing, not a picture, refused such as 16-bit grey without alpha (`depth`) or CMYK (`color`), path rule broken, a declared derived picture is missing, etc.). Only that item is marked as a problem; the others are still checked. `derived_missing` is both a finding and a problem, so it gives 1 |
 | 2 | The request was refused or failed (one fixed sentence; the typed values are not repeated), for example a wrong request file or a limit exceeded |
 
 `review` only **tidies up what someone typed** according to the rules. One record has four fields: `item` (the item number, an integer 1 to 50; use the same number as in the `check` result), `state`, `model` (who) and `verdict`.
@@ -481,7 +481,7 @@ Scores and marks (findings) alone do not change the exit code. An item with any 
 
 Up to 150 records per run; the same item, state and model cannot be written twice. The tool numbers the records (`review_id`) from 1 and refuses numbers you type. **A record is only what was typed.** The tool cannot know who looked, or whether anyone did; it stores nothing, and no verdict blocks anything.
 
-Limits: the request file and the output are 256 KiB each, up to 400 files per run counting the request file, 32 MiB per picture, 512 MiB per command in total, 12 million pixels, each side 8 to 8192 pixels, and single-frame 8-bit PNG, JPEG and WEBP pictures are read; a 16-bit RGB, RGBA or grey+alpha PNG is accepted and reduced to 8 bits. A 16-bit grey PNG without alpha and integer or float pictures are refused for the reason `depth`; CMYK, YCbCr, LAB and HSV pictures are refused for the reason `color`. For a result picture the reasons are `result_depth` and `result_color`; for the original they are `original_depth` and `original_color`. A path is at most 240 characters.
+Limits: the request file and the output are 256 KiB each, up to 400 files per run counting the request file, 32 MiB per picture, 512 MiB per command in total, 12 million pixels, each side 8 to 8192 pixels, and single-frame 8-bit PNG, JPEG and WEBP pictures are read. Of 16-bit PNG files, only gray without alpha (PNG type 0) is rejected; RGB, gray with alpha and RGBA (types 2, 4 and 6) are reduced to 8-bit and accepted. Integer and float pictures and the 16-bit grey PNG without alpha are refused for the reason `depth`; CMYK, YCbCr, LAB and HSV pictures are refused for the reason `color`. For a result picture the reasons are `result_depth` and `result_color`; for the original they are `original_depth` and `original_color`. A path is at most 240 characters.
 
 **Limits you should know**
 
@@ -705,7 +705,7 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.6.0
 
 - Added the new tool `scripts/render_gate.py`. It records the size of the original and the result, marks a large enlargement (`enlarged`), a shape change (`aspect_changed`), a repeat pattern and a mostly empty picture as a reference, and checks the real size of derived pictures (thumbnail, before/after, vertical crop) ([8.6](#86-render_gatepy-render-check)).
 - The `review` command tidies the review records that a person or another AI typed (requested, recorded, human confirmed), numbers them and shows them. In the result an item is called by its number in the request list (from 1); the typed item name is not printed back. A record is only what was typed; nothing is stored and nothing is blocked.
-- The scores are for reference, so a mark (finding) alone never blocks the work or changes the exit code, and passing does not mean safe. A picture that could not be read (a missing declared derived picture included) gives exit 1. A 16-bit RGB, RGBA or grey+alpha PNG is reduced to 8 bits; a 16-bit grey PNG without alpha is refused as `depth` and CMYK and similar as `color`. It does not create or edit pictures, writes no file, sends nothing to an image-generation service or the internet, and only reads pictures. Whether a person appears is not judged (`unknown`).
+- The scores are for reference, so a mark (finding) alone never blocks the work or changes the exit code, and passing does not mean safe. A picture that could not be read (a missing declared derived picture included) gives exit 1. Of 16-bit PNG files, only gray without alpha (PNG type 0) is rejected; RGB, gray with alpha and RGBA (types 2, 4 and 6) are reduced to 8-bit and accepted. The reasons are `depth` for the 16-bit grey PNG without alpha and `color` for CMYK and similar. It does not create or edit pictures, writes no file, sends nothing to an image-generation service or the internet, and only reads pictures. Whether a person appears is not judged (`unknown`).
 - All three editions use the same file. The Antigravity edition moves to 0.5.0.
 - See the [CHANGELOG](CHANGELOG.en.md) for details (the marks' rules, real run results, limits).
 

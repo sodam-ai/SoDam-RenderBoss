@@ -7,13 +7,14 @@
           limit), and look at the real files of the derived pictures (thumbnail, before/after, vertical crop).
 
 review   Print a frame for the "other eyes" review records (--template), or check a record list you typed
-          (--record) and print it back with a tool-assigned number per record. Nothing is stored anywhere.
+          (--record) and print it back with a tool-assigned number per record. Nothing is stored by this program.
 
 The empty-area hint counts 8x8 cells without any edge detail, and the edge filter also sees the picture border, so
 even a completely blank picture shows about 886 per mille, never 1000; the level 700 is a hint level for that.
 
-Pictures: PNG, JPEG or WEBP, one frame, 8 bits per colour. A 16-bit RGB PNG is accepted and reduced to 8 bits by
-Pillow before it is looked at; 16-bit grey, integer and float pictures are refused. A hint is raised AT its level or
+Pictures: PNG, JPEG or WEBP, one frame, 8 bits per colour.
+Of 16-bit PNG files, only gray without alpha (PNG type 0) is rejected; RGB, gray with alpha and RGBA (types 2, 4 and 6) are reduced to 8-bit and accepted.
+Integer and float pictures are refused too. A hint is raised AT its level or
 above (a score of exactly 500 per mille for a grid, 700 for empty area); an enlargement only ABOVE its limit.
 The items are named in the answer by their NUMBER (their place in the request list, from 1); a typed id is checked
 but never printed back, and the review records use the same numbers.
@@ -933,7 +934,9 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True, parser_class=SafeParser)
     sub = commands.add_parser("check", help="check the pictures of a request list (read only)", allow_abbrev=False)
     sub.add_argument("--root", default=".", help="the work folder: any folder, a network folder included (default: "
-                     "the current folder). Only the paths below it must be short relative paths")
+                     "the current folder). Only the paths below it must be short relative paths. "
+                     "Reading a shared (UNC) or remote folder is done by the operating system and has not been "
+                     "tried on this PC.")
     sub.add_argument("--requests", required=True, help="the request list (relative path to a .json file)")
     sub.add_argument("--enlarge-limit", type=limit_argument, default=DEFAULT_ENLARGE_LIMIT,
                      help="x1000, 1000..10000: a result larger than this times the original is flagged "
