@@ -483,9 +483,9 @@ shape changed, whether the same pattern repeats and whether much of it
 is empty. It only marks; it never judges and it blocks nothing. It does
 not create or edit pictures, no command writes any file (not even
 <code>__pycache__</code>), nothing is sent to an image-generation
-service or anywhere else (the code has no network part), and it only
-reads pictures. Reading only on a network share (UNC) was not run and
-checked on this PC (unverified).</p>
+service or the internet (the code uses no network module), and it only
+reads pictures. Reading from a shared (UNC) or remote folder is done by
+the operating system and was not checked on this PC (unverified).</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;plugin folder&gt;/scripts/render_gate.py&quot;</span> check <span class="op">--</span>requests requests<span class="op">.</span><span class="fu">json</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;plugin folder&gt;/scripts/render_gate.py&quot;</span> review <span class="op">--</span>template <span class="dv">3</span></span>
@@ -525,17 +525,20 @@ for items 1 to N; states <code>review_requested</code>,
 what was typed, so the tool cannot know who looked; it stores nothing
 and no verdict blocks anything.</li>
 <li>Exit codes: 0 all pictures were read (marks alone give 0), 1 some
-picture could not be read (missing, not a picture, 16-bit grey refused,
-a declared derived picture missing, etc.; only that item is marked as a
-problem; the others are still checked), 2 the request was refused or
-failed (one fixed sentence). The only common option is
-<code>--root</code> (the work folder, default <code>.</code>; paths
-below it must be short relative paths).</li>
+picture could not be read (missing, not a picture, 16-bit grey
+(<code>depth</code>) or CMYK (<code>color</code>) refused, a declared
+derived picture missing, etc.; only that item is marked as a problem;
+the others are still checked), 2 the request was refused or failed (one
+fixed sentence). The only common option is <code>--root</code> (the work
+folder, default <code>.</code>; paths below it must be short relative
+paths).</li>
 <li>Limits: the request file and the output 256 KiB each, 400 files (the
 request file included), 32 MiB per picture, 512 MiB per command, 12
 million pixels, each side 8 to 8192 pixels, single-frame 8-bit PNG, JPEG
-or WEBP (a 16-bit RGB PNG is reduced to 8 bits; 16-bit grey, integer and
-float pictures are refused).</li>
+or WEBP (a 16-bit RGB, RGBA or grey+alpha PNG is reduced to 8 bits; a
+16-bit grey PNG without alpha and integer or float pictures are refused
+as <code>depth</code>; CMYK, YCbCr, LAB and HSV as
+<code>color</code>).</li>
 <li>The scores are <strong>for reference only</strong>, and passing does
 not mean safe. The empty-area level 700 is a "please look" hint (even a
 completely white picture scores about 886). How folders are held on
