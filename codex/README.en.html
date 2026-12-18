@@ -26,7 +26,7 @@ details { padding: .8rem 1rem; border: 1px solid #cbd5df; border-radius: 8px; } 
 <!-- BEGIN_MARKDOWN_RENDER -->
 <h1>SoDam RenderBoss Codex edition</h1>
 <blockquote>
-<p>Documentation date: 2026-12-18 · Current Release: <code>v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)</code> (plugin version <code>0.4.1+codex.20261218140226</code>) · folder <code>codex/</code> of <code>sodam-ai/SoDam-RenderBoss</code></p>
+<p>Documentation date: 2026-12-18 · Current Release: <code>v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)</code> (plugin version <code>0.4.3+codex.20261218153959</code>) · folder <code>codex/</code> of <code>sodam-ai/SoDam-RenderBoss</code></p>
 </blockquote>
 <p>This plugin helps you create or edit architectural images with <strong>Codex's built-in image generation tool</strong>. It prepares instructions to preserve the building and records checks on the result. <strong>You do not need a user API key or Gemini.</strong> You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.</p>
 <p><strong>Repository:</strong> The distribution target for this keyless edition is the public repository <a href="https://github.com/sodam-ai/SoDam-RenderBoss"><code>sodam-ai/SoDam-RenderBoss</code></a>. The Codex edition is in codex/. The earlier upstream project <a href="https://github.com/m174460635/architectural-render-guard">m174460635/architectural-render-guard</a> is a different edition that requires an API key.</p>
@@ -153,7 +153,7 @@ git status --short
 <tr>
 <td>Check installation</td>
 <td><code>codex plugin list -m architectural-render-guard</code></td>
-<td>Shows <code>installed, enabled</code> and the version (for example <code>0.4.1+codex.20261218140226</code>).</td>
+<td>Shows <code>installed, enabled</code> and the version (for example <code>0.4.3+codex.20261218153959</code>).</td>
 </tr>
 <tr>
 <td>See registered marketplaces</td>
@@ -300,7 +300,7 @@ codex plugin add architectural-render-guard@architectural-render-guard-keyless-l
 </tr>
 <tr>
 <td><code>--summarize-sends &lt;folder&gt; [--limit N]</code></td>
-<td>Read-only: walks the folder for <code>*manifest*.json</code>, and prints as JSON the total of planned external sends, how many actual results are "unknown", how many manifests there are and which files could not be read (<code>--limit N</code>, default 1000; above it only a warning field is added and the exit code stays 0). It sends, generates and runs nothing and never touches the original images. With any option other than <code>--limit</code> and <code>--no-install</code> it exits 2.</td>
+<td>Read-only: walks the folder for <code>*manifest*.json</code>, and prints as JSON the total of planned external sends, how many actual results are "unknown", how many manifests there are and which files could not be read (<code>complete</code> is false when the numbers may be partial, for example after a link or an access error; <code>--limit N</code>, default 1000; above it only a warning field is added and the exit code stays 0). It sends, generates and runs nothing and never touches the original images. With any option other than <code>--limit</code> and <code>--no-install</code> it exits 2.</td>
 </tr>
 </tbody>
 </table>

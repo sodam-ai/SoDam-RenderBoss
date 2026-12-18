@@ -209,7 +209,7 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 | `--preview-only --image PATH` | 생성 없이 입력 JPEG 미리보기만 만듭니다. |
 | `--preview-max-edge`, `--preview-quality`, `--no-preview` | 미리보기 크기·품질 조정 또는 생략. |
 | `--init --no-install`, `--list-formats` | 로컬 준비 상태 / 지원 비율과 참고 크기 확인. |
-| `--summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력합니다(`--limit N` 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2입니다. |
+| `--summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 `complete` 가 false 입니다(`--limit N` 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2입니다. |
 
 `--list-formats`의 원래 GPT 참고 크기(`2K 16:9`는 `2752×1536`)는 **내장 도구의 출력 보증값이 아닙니다**. `--size 2752x1536`을 입력하면 실제 결과가 다를 때 실패를 알려줄 뿐입니다. 결과 JSON의 `raw_output_dimensions`, `aspect_ratio_pass`, `requested_size_pass`, `errors`, `semantic_review`를 확인하세요. `requested_size_pass: null`은 `--size`를 지정하지 않아 검사 대상이 없다는 뜻입니다.
 

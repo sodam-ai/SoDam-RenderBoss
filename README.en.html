@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 249 · <code>codex/</code> 154 · <code>agy/</code> 110. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 260 · <code>codex/</code> 165 · <code>agy/</code> 110. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -843,7 +843,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="Command"><code>python scripts/render_guard.py --summarize-sends &lt;folder&gt; [--limit N]</code></td>
-<td data-label="What it does">Read-only: walks the folder for <code>*manifest*.json</code>, and prints as JSON the total of planned external sends, how many actual results are "unknown", how many manifests there are and which files could not be read (<code>--limit N</code>, default 1000; above it only a warning field is added and the exit code stays 0). It sends, generates and runs nothing and never touches the original images. With any option other than <code>--limit</code> and <code>--no-install</code> it exits 2.</td>
+<td data-label="What it does">Read-only: walks the folder for <code>*manifest*.json</code>, and prints as JSON the total of planned external sends, how many actual results are "unknown", how many manifests there are and which files could not be read (<code>complete</code> is false when the numbers may be partial, for example after a link or an access error; <code>--limit N</code>, default 1000; above it only a warning field is added and the exit code stays 0). It sends, generates and runs nothing and never touches the original images. With any option other than <code>--limit</code> and <code>--no-install</code> it exits 2.</td>
 </tr>
 <tr>
 <td data-label="Command"><code>python scripts/render_guard.py --prepare --image "original" [references…] [--mask "mask"] --locked-subject "…" --style "…" --out-dir folder --prefix name</code></td>
@@ -1287,11 +1287,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 249 · <code>codex/</code> 154 · <code>agy/</code> 110. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 260 · <code>codex/</code> 165 · <code>agy/</code> 110. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Two kinds of test counts</td>
-<td data-label="Details">The counts above (249 · 154 · 110) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
+<td data-label="Details">The counts above (260 · 165 · 110) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>

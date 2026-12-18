@@ -26,7 +26,7 @@ details { padding: .8rem 1rem; border: 1px solid #cbd5df; border-radius: 8px; } 
 <!-- BEGIN_MARKDOWN_RENDER -->
 <h1>SoDam RenderBoss Codex판</h1>
 <blockquote>
-<p>문서 기준: 2026-12-18 · 현재 Release: <code>v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)</code> (플러그인 버전 <code>0.4.1+codex.20261218140226</code>) · <code>sodam-ai/SoDam-RenderBoss</code>의 <code>codex/</code> 폴더</p>
+<p>문서 기준: 2026-12-18 · 현재 Release: <code>v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)</code> (플러그인 버전 <code>0.4.3+codex.20261218153959</code>) · <code>sodam-ai/SoDam-RenderBoss</code>의 <code>codex/</code> 폴더</p>
 </blockquote>
 <p>이 플러그인은 <strong>Codex의 내장 이미지 생성 도구</strong>로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. <strong>사용자 API 키와 Gemini는 필요하지 않습니다.</strong> 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.</p>
 <p><strong>저장소:</strong> 이 무키 버전의 배포 대상은 공개 저장소 <a href="https://github.com/sodam-ai/SoDam-RenderBoss"><code>sodam-ai/SoDam-RenderBoss</code></a>입니다. Codex판은 codex/ 폴더에 있습니다. 이전 원본 프로젝트 <a href="https://github.com/m174460635/architectural-render-guard">m174460635/architectural-render-guard</a>는 API 키가 필요한 다른 판입니다.</p>
@@ -153,7 +153,7 @@ git status --short
 <tr>
 <td>설치 상태 확인</td>
 <td><code>codex plugin list -m architectural-render-guard</code></td>
-<td><code>installed, enabled</code>와 버전(예: <code>0.4.1+codex.20261218140226</code>)이 나옵니다.</td>
+<td><code>installed, enabled</code>와 버전(예: <code>0.4.3+codex.20261218153959</code>)이 나옵니다.</td>
 </tr>
 <tr>
 <td>등록된 마켓 보기</td>
@@ -300,7 +300,7 @@ codex plugin add architectural-render-guard@architectural-render-guard-keyless-l
 </tr>
 <tr>
 <td><code>--summarize-sends &lt;폴더&gt; [--limit N]</code></td>
-<td>폴더 아래의 <code>*manifest*.json</code> 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력합니다(<code>--limit N</code> 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, <code>--limit</code>·<code>--no-install</code> 외 옵션과 함께 쓰면 종료 2입니다.</td>
+<td>폴더 아래의 <code>*manifest*.json</code> 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 <code>complete</code> 가 false 입니다(<code>--limit N</code> 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, <code>--limit</code>·<code>--no-install</code> 외 옵션과 함께 쓰면 종료 2입니다.</td>
 </tr>
 </tbody>
 </table>

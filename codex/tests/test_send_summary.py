@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -223,6 +224,181 @@ class SendSummaryTests(unittest.TestCase):
                 self.assertEqual(calls, 0)
                 self.assertIn("Pillow is missing", str(outcome))
         self.assertEqual(self.pillow_missing("--init", "--summarize-sends", str(self.root)), (2, 0))
+
+
+def make_junction(link: Path, target: Path) -> bool:
+    """A real Windows directory junction (mklink /J); False where it cannot be made."""
+    if os.name != "nt":
+        return False
+    done = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True, check=False)
+    return done.returncode == 0 and link.exists()
+
+
+class SendSummaryRework1Tests(unittest.TestCase):
+    """RB-R-051-1: links and junctions, listing errors, empty folder values, deep JSON, read cap, README versions."""
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(self._folder.name)
+        self.root = self.base / "root"
+        self.outside = self.base / "outside"
+        self.root.mkdir()
+        self.outside.mkdir()
+        (self.outside / "secret_manifest.json").write_text(manifest(50), encoding="utf-8")
+        (self.root / "inside_manifest.json").write_text(manifest(1), encoding="utf-8")
+
+    def test_a_junction_below_the_folder_is_not_followed(self) -> None:
+        if not make_junction(self.root / "jun", self.outside):
+            self.skipTest("directory junctions cannot be made here")
+        result = render_guard.summarize_sends(self.root)
+        self.assertEqual(result["planned_total"], 1, "the manifest behind the junction was not counted")
+        self.assertEqual(result["manifest_count"], 1)
+        self.assertIn("jun", [item["file"] for item in result["unreadable"]])
+        self.assertIs(result["complete"], False)
+        self.assertTrue(result["warnings"])
+        self.assertTrue((self.outside / "secret_manifest.json").is_file(), "the other folder was not touched")
+
+    def test_a_symbolic_link_to_a_folder_is_not_followed(self) -> None:
+        try:
+            os.symlink(self.outside, self.root / "sym", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("symbolic links cannot be made here")
+        result = render_guard.summarize_sends(self.root)
+        self.assertEqual(result["planned_total"], 1)
+        self.assertIs(result["complete"], False)
+
+    def test_a_link_above_the_folder_is_resolved_and_the_root_itself_as_a_link_is_refused(self) -> None:
+        real_parent = self.base / "real_parent"
+        (real_parent / "child").mkdir(parents=True)
+        (real_parent / "child" / "x_manifest.json").write_text(manifest(4), encoding="utf-8")
+        via = self.base / "via"
+        made = make_junction(via, real_parent)
+        if not made:
+            try:
+                os.symlink(real_parent, via, target_is_directory=True)
+                made = True
+            except (OSError, NotImplementedError):
+                self.skipTest("links cannot be made here")
+        result = render_guard.summarize_sends(via / "child")
+        self.assertEqual(result["planned_total"], 4)
+        self.assertEqual(result["manifests_found"], 1)
+        with self.assertRaises(ValueError):
+            render_guard.summarize_sends(via)
+        self.assertEqual(run("--summarize-sends", str(via)).returncode, 2)
+
+    def test_a_file_that_really_lives_outside_the_folder_is_not_read(self) -> None:
+        with mock.patch.object(render_guard, "_handle_location", return_value=str(self.outside / "secret_manifest.json")):
+            result = render_guard.summarize_sends(self.root)
+        self.assertEqual(result["planned_total"], 0)
+        self.assertEqual([item["reason"] for item in result["unreadable"]], ["resolves outside the folder"])
+        self.assertIs(result["complete"], False)
+
+    def test_a_file_swapped_between_the_check_and_the_open_is_refused(self) -> None:
+        other = self.outside / "secret_manifest.json"
+        real_open = os.open
+
+        def swapping_open(path, flags, *args, **kwargs):
+            return real_open(str(other), flags, *args, **kwargs)
+
+        with mock.patch.object(render_guard.os, "open", side_effect=swapping_open):
+            result = render_guard.summarize_sends(self.root)
+        self.assertEqual(result["planned_total"], 0)
+        self.assertEqual([item["reason"] for item in result["unreadable"]], ["changed while it was being opened"])
+
+    def test_reading_is_capped_on_the_open_file_not_by_the_size_seen_before(self) -> None:
+        grown = self.root / "grown_manifest.json"
+        grown.write_bytes(b" " * 50)
+        with mock.patch.object(render_guard, "SUMMARY_MAX_BYTES", 10):
+            result = render_guard.summarize_sends(self.root)
+        self.assertIn("grown_manifest.json", [item["file"] for item in result["unreadable"]])
+        self.assertTrue(any("larger than 10 bytes" in item["reason"] for item in result["unreadable"]))
+        sizes: list[int] = []
+        real_fdopen = os.fdopen
+
+        def watching_fdopen(descriptor, *args, **kwargs):
+            handle = real_fdopen(descriptor, *args, **kwargs)
+            real_read = handle.read
+            handle.read = lambda size=-1: (sizes.append(size), real_read(size))[1]
+            return handle
+
+        with mock.patch.object(render_guard.os, "fdopen", side_effect=watching_fdopen):
+            render_guard.summarize_sends(self.root)
+        self.assertTrue(sizes)
+        self.assertTrue(all(size == render_guard.SUMMARY_MAX_BYTES + 1 for size in sizes), sizes)
+
+    def test_a_folder_that_cannot_be_listed_is_reported_and_the_result_is_marked_incomplete(self) -> None:
+        def fake_walk(top, topdown=True, onerror=None, followlinks=False):
+            if onerror is not None:
+                onerror(PermissionError(13, "Access is denied", str(Path(top) / "locked")))
+            yield str(top), [], ["inside_manifest.json"]
+
+        with mock.patch.object(render_guard.os, "walk", fake_walk):
+            result = render_guard.summarize_sends(self.root)
+        self.assertEqual(result["planned_total"], 1)
+        self.assertIs(result["complete"], False)
+        self.assertEqual([item["file"] for item in result["unreadable"]], ["locked"])
+        self.assertTrue(any("could not be listed" in text for text in result["warnings"]))
+
+    def test_a_complete_summary_says_so(self) -> None:
+        result = render_guard.summarize_sends(self.root)
+        self.assertIs(result["complete"], True)
+        self.assertEqual(result["warnings"], [])
+
+    def test_an_empty_or_blank_folder_value_is_refused_before_it_becomes_the_current_folder(self) -> None:
+        for args in (["--summarize-sends="], ["--summarize-sends", ""], ["--summarize-sends", "   "], ["--summarize-sends=  "],
+                     ["--summarize-sends", "", "--limit", "3"], ["--summarize-sends=", "--no-install"]):
+            with self.subTest(args=args):
+                done = subprocess.run([sys.executable, "-B", "-X", "utf8", str(SCRIPT), *args], capture_output=True, text=True,
+                                      encoding="utf-8", cwd=self.root, check=False)
+                self.assertEqual(done.returncode, 2, done.stdout)
+                self.assertNotIn("Traceback", done.stderr)
+                self.assertNotIn("manifest_count", done.stdout, "the current folder was not read")
+        for value in ("", "  ", "\t"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                render_guard.summarize_sends(Path(value) if value.strip() else value)  # type: ignore[arg-type]
+        for args in (["--summarize-sends", str(self.root), "--limit="], ["--summarize-sends", str(self.root), "--limit", ""]):
+            with self.subTest(args=args):
+                self.assertEqual(run(*args).returncode, 2)
+
+    def test_very_deep_or_odd_json_is_listed_and_the_rest_is_still_counted(self) -> None:
+        (self.root / "deep_manifest.json").write_text("[" * 20000 + "]" * 20000, encoding="utf-8")
+        (self.root / "deep_object_manifest.json").write_text('{"a":' * 30000 + "1" + "}" * 30000, encoding="utf-8")
+        self.assertLess((self.root / "deep_manifest.json").stat().st_size, 100_000)
+        (self.root / "bad_bytes_manifest.json").write_bytes(b"\xff\xfe\x00{")
+        result = render_guard.summarize_sends(self.root)
+        self.assertEqual(result["planned_total"], 1)
+        listed = {item["file"] for item in result["unreadable"]}
+        self.assertTrue({"deep_manifest.json", "deep_object_manifest.json", "bad_bytes_manifest.json"} <= listed)
+        done = run("--summarize-sends", str(self.root))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        for failure in (RecursionError("deep"), MemoryError(), ValueError("odd")):
+            with self.subTest(failure=type(failure).__name__), mock.patch.object(render_guard.json, "loads", side_effect=failure):
+                result = render_guard.summarize_sends(self.root)
+                self.assertEqual(result["manifest_count"], 0)
+                self.assertGreaterEqual(len(result["unreadable"]), 1)
+
+    def test_every_readme_and_changelog_names_the_current_versions(self) -> None:
+        repo = next(p for p in Path(render_guard.__file__).resolve().parents if (p / ".claude-plugin").is_dir())
+        claude = json.loads((repo / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+        codex = json.loads((repo / "codex" / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+        docs = [repo / name for name in ("README.md", "README.en.md", "README.html", "README.en.html", "CHANGELOG.md", "CHANGELOG.en.md")]
+        docs += [repo / "codex" / name for name in ("README.md", "README.en.md", "README.html", "README.en.html")]
+        docs += [repo / "agy" / name for name in ("README.md", "README.en.md", "README.html", "README.en.html")]
+        self.assertEqual(len(docs), 14)
+        release = re.compile(r"Release[^v\n]{0,16}(v\d+\.\d+\.\d+)")
+        codex_version = re.compile(r"\d+\.\d+\.\d+\+codex\.\d{14}")
+        for doc in docs:
+            with self.subTest(doc=doc.relative_to(repo).as_posix()):
+                text = doc.read_text(encoding="utf-8")
+                first = release.search(text)
+                self.assertIsNotNone(first)
+                self.assertEqual(first.group(1), f"v{claude}", "the first Release named is not the current one")
+                if doc.parent.name == "codex" or doc.name.startswith("CHANGELOG"):
+                    found = codex_version.search(text)
+                    self.assertIsNotNone(found)
+                    self.assertEqual(found.group(0), codex, "the first Codex version named is not the current one")
 
 
 if __name__ == "__main__":

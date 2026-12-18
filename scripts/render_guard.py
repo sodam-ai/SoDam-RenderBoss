@@ -52,39 +52,131 @@ def closed_set_refused(argv: list[str]) -> str | None:
     return None
 
 
+def folder_argument(value: str) -> Path:
+    """The folder given to --summarize-sends: an empty or blank value is refused before it can become `.`."""
+    if not value.strip():
+        raise argparse.ArgumentTypeError("a folder is required (the value is empty)")
+    return Path(value)
+
+
+def _link_like(status: os.stat_result) -> bool:
+    """True for symbolic links and for Windows reparse points (directory junctions, mount points)."""
+    return stat.S_ISLNK(status.st_mode) or bool(getattr(status, "st_file_attributes", 0) & 0x400)
+
+
+def _inside(path: str, root: str) -> bool:
+    try:
+        return os.path.commonpath([os.path.normcase(path), os.path.normcase(root)]) == os.path.normcase(root)
+    except ValueError:
+        return False
+
+
+def _handle_location(descriptor: int) -> str | None:
+    """Where the OPEN file really is (final path of the handle), or None when this system cannot tell."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            import msvcrt
+            buffer = ctypes.create_unicode_buffer(32768)
+            handle = ctypes.c_void_p(msvcrt.get_osfhandle(descriptor))
+            length = ctypes.windll.kernel32.GetFinalPathNameByHandleW(handle, buffer, len(buffer), 0)
+            if not 0 < length < len(buffer):
+                return None
+            text = buffer.value
+            if text.startswith("\\\\?\\UNC\\"):
+                text = "\\\\" + text[8:]
+            elif text.startswith("\\\\?\\"):
+                text = text[4:]
+            return os.path.realpath(text)
+        proc = f"/proc/self/fd/{descriptor}"
+        return os.path.realpath(proc) if os.path.exists(proc) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _read_manifest(path: str, root: str) -> bytes:
+    """Open one file without following a link, check on the OPEN handle that it is a regular file inside the root,
+    and read at most SUMMARY_MAX_BYTES + 1 bytes. Raises OSError/ValueError with a short reason."""
+    before = os.lstat(path)
+    if _link_like(before) or not stat.S_ISREG(before.st_mode):
+        raise ValueError("not a regular file (link or special file)")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    descriptor = os.open(path, flags)
+    try:
+        opened = os.fstat(descriptor)
+        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+            raise ValueError("changed while it was being opened")
+        location = _handle_location(descriptor)
+        if location is not None and not _inside(location, root):
+            raise ValueError("resolves outside the folder")
+        with os.fdopen(descriptor, "rb", closefd=False) as handle:
+            data = handle.read(SUMMARY_MAX_BYTES + 1)
+    finally:
+        os.close(descriptor)
+    if len(data) > SUMMARY_MAX_BYTES:
+        raise ValueError(f"larger than {SUMMARY_MAX_BYTES} bytes")
+    return data
+
+
 def summarize_sends(folder: Path, limit: int | None = None) -> dict:
     """Read-only: add up `external_sends` of the *manifest*.json files below a folder. Nothing is sent, created, run
-    or changed; symbolic links and big files are listed as unreadable, never followed or read."""
+    or changed. Links and junctions below the folder are not followed, every file is checked on its open handle and
+    read with a size cap, and anything not read is listed; `complete` is false when the numbers may be partial."""
     limit = SUMMARY_DEFAULT_LIMIT if limit is None else limit
     if limit < 1:
         raise ValueError("--limit must be 1 or more")
-    root = Path(folder)
-    if root.is_symlink() or not root.is_dir():
-        raise ValueError("--summarize-sends needs an existing folder (not a link)")
-    found: list[Path] = []
+    if not str(folder).strip():
+        raise ValueError("--summarize-sends needs a folder (the value is empty)")
+    given = Path(folder)
+    try:
+        if _link_like(os.lstat(given)) or not given.is_dir():
+            raise ValueError
+    except (OSError, ValueError):
+        raise ValueError("--summarize-sends needs an existing folder (not a link)") from None
+    root = os.path.realpath(given)  # links above the folder are resolved once; everything below must stay inside
+    unreadable: list[dict] = []
+    walk_problems = 0
+
+    def walk_error(error: OSError) -> None:
+        nonlocal walk_problems
+        walk_problems += 1
+        name = getattr(error, "filename", None)
+        shown = os.path.relpath(name, root).replace(os.sep, "/") if isinstance(name, str) and _inside(os.path.realpath(name), root) else "(a folder)"
+        unreadable.append({"file": shown, "reason": f"folder cannot be listed ({type(error).__name__})"})
+
+    found: list[str] = []
     total_found = 0
-    for current, directories, files in os.walk(root, followlinks=False):
-        directories.sort()
+    for current, directories, files in os.walk(root, followlinks=False, onerror=walk_error):
+        kept = []
+        for name in sorted(directories):
+            try:
+                linked = _link_like(os.lstat(os.path.join(current, name)))
+            except OSError as exc:
+                walk_error(exc)
+                continue
+            if linked:
+                walk_problems += 1
+                shown = os.path.relpath(os.path.join(current, name), root).replace(os.sep, "/")
+                unreadable.append({"file": shown, "reason": "folder is a link or junction (not followed)"})
+            else:
+                kept.append(name)
+        directories[:] = kept
         for name in sorted(files):
             if name.lower().endswith(".json") and "manifest" in name.lower():
                 total_found += 1
                 if len(found) < limit:
-                    found.append(Path(current) / name)
+                    found.append(os.path.join(current, name))
     counts = {"manifest_count": 0, "planned_total": 0, "planned_unknown_count": 0, "actual_unknown_count": 0,
               "actual_other_count": 0, "no_record_count": 0}
-    unreadable: list[dict] = []
     for path in found:
-        relative = path.relative_to(root).as_posix()
+        relative = os.path.relpath(path, root).replace(os.sep, "/")
         try:
-            status = path.lstat()
-            if not stat.S_ISREG(status.st_mode):
-                unreadable.append({"file": relative, "reason": "not a regular file (link or special file)"})
-                continue
-            if status.st_size > SUMMARY_MAX_BYTES:
-                unreadable.append({"file": relative, "reason": f"larger than {SUMMARY_MAX_BYTES} bytes"})
-                continue
-            data = json.loads(path.read_bytes().decode("utf-8-sig"))
-        except (OSError, ValueError) as exc:
+            data = json.loads(_read_manifest(path, root).decode("utf-8-sig"))
+        except ValueError as exc:
+            reason = str(exc) if type(exc) is ValueError else f"cannot be read ({type(exc).__name__})"
+            unreadable.append({"file": relative, "reason": reason})
+            continue
+        except (OSError, RecursionError, MemoryError) as exc:
             unreadable.append({"file": relative, "reason": f"cannot be read ({type(exc).__name__})"})
             continue
         if not isinstance(data, dict):
@@ -104,7 +196,11 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
     warnings = []
     if total_found > limit:
         warnings.append(f"limit reached: {total_found} manifest files found, only the first {limit} found were read")
-    return {"ok": True, "read_only": True, "basis": "planned numbers come from --prepare; they are not evidence of what was sent",
+    if walk_problems:
+        warnings.append(f"{walk_problems} folder(s) could not be listed or were links; their manifests are not counted")
+    complete = not warnings and not unreadable  # unreadable files are listed; their numbers are left out
+    return {"ok": True, "read_only": True, "complete": complete,
+            "basis": "planned numbers come from --prepare; they are not evidence of what was sent",
             **counts, "manifests_found": total_found, "limit": limit, "unreadable": unreadable, "warnings": warnings}
 
 
@@ -505,7 +601,7 @@ def main() -> int:
     actions = parser.add_mutually_exclusive_group(required=True)
     for name in ("init", "list-formats", "preview-only", "prepare", "finalize"):
         actions.add_argument(f"--{name}", action="store_true")
-    actions.add_argument("--summarize-sends", type=Path, metavar="FOLDER", help="Read-only: add up external_sends of the *manifest*.json files below FOLDER")
+    actions.add_argument("--summarize-sends", type=folder_argument, metavar="FOLDER", help="Read-only: add up external_sends of the *manifest*.json files below FOLDER")
     parser.add_argument("--limit", type=int, default=None, help="With --summarize-sends: read at most this many manifest files (default 1000); more only adds a warning")
     parser.add_argument("--image", type=Path, nargs="+", default=[])
     parser.add_argument("--mask", type=Path)
