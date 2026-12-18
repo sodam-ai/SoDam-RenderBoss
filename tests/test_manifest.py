@@ -337,7 +337,9 @@ class PackageContentTests(unittest.TestCase):
 
     def test_plugin_package_is_small(self) -> None:
         total = sum(path.stat().st_size for path in self.files if path.is_file())
-        self.assertLess(total, 2 * 1024 * 1024)
+        # Size budget, not a safety check. 2026-12-18 R-056: raised from 2 MiB to 2.5 MiB because retouch_check.py
+        # (33 KB) must exist once per edition (4 copies) plus its test (38 KB, 3 copies): +254 KB on 2,075,125 bytes.
+        self.assertLess(total, int(2.5 * 1024 * 1024))
 
 
 if __name__ == "__main__":
