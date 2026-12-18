@@ -85,7 +85,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 |---|---|
 | 버전 | 현재 Release `v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)` (2026-12-18, Codex `0.4.3+codex.20261218153959`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 260개 · `codex/` 165개 · `agy/` 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 271개 · `codex/` 176개 · `agy/` 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -372,7 +372,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 |---|---|
 | `python scripts/render_guard.py --init` | 점검(Pillow 확인, 없으면 설치). `--no-install` 로 설치 방지 |
 | `python scripts/render_guard.py --list-formats` | 지원 비율·해상도와 기본값 출력 |
-| `python scripts/render_guard.py --summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 `complete` 가 false 입니다(`--limit N` 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2입니다. |
+| `python scripts/render_guard.py --summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 `complete` 가 false 입니다(`--limit N` 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). planned 는 0 이상 1,000,000 이하 정수만 합산하고 그 밖의 값은 미확인 수로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2입니다. |
 | `python scripts/render_guard.py --prepare --image "원본" [참조…] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir 폴더 --prefix 이름` | 편집용 작업지시서 만들기(편집은 `--locked-subject` 와 `--style` 또는 `--prompt` 필요) |
 | `python scripts/render_guard.py --prepare --prompt "…" --aspect-ratio 16:9 --out-dir 폴더 --prefix 이름` | 새 이미지용 작업지시서 만들기 |
 | `--prepare` 에 덧붙일 수 있는 설명 | `--edit-area "…"`(고칠 부분), `--keep-text "…"`(그대로 보여야 하는 간판 글자), `--extra "…"`(추가 요구), `--avoid "…"`(피할 것) |
@@ -583,8 +583,8 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 260개 · `codex/` 165개 · `agy/` 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
-| 시험 개수의 두 가지 기준 | 위 개수(260 · 165 · 110)는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
+| 단위 시험 | 저장소 루트 271개 · `codex/` 176개 · `agy/` 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 시험 개수의 두 가지 기준 | 위 개수(271 · 176 · 110)는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
 | 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |

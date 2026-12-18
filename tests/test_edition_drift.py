@@ -60,9 +60,10 @@ SAME = (
 # 2026-12-18: R-050 rework 4: Antigravity render_guard.py only (the --init closed set reads the raw argv tokens: with the exact token --init only --init, --no-install and -h/--help may appear; one shared function before and after the Pillow install; the default-value comparison is gone).
 # 2026-12-18: R-051: Claude and Codex render_guard.py got the same reviewed change (--summarize-sends read-only manifest summary, closed_set_refused shared before and after the Pillow install, allow_abbrev=False); the Antigravity render_guard.py is unchanged on purpose.
 # 2026-12-18: R-051 rework 1: Claude and Codex render_guard.py only, the same change (--summarize-sends does not follow links or junctions, checks the open handle, caps the read, reports listing errors and complete=false, refuses an empty folder, survives deep JSON); the Antigravity render_guard.py is unchanged.
+# 2026-12-18: R-051 rework 2: Claude and Codex render_guard.py only, the same change (one normalize_path and one containment comparison for the root and the open file, an unknown file location is a read failure, planned counts above 1,000,000 are unknown); the Antigravity render_guard.py is unchanged.
 PINNED = {
-    "scripts/render_guard.py": "8a8304d21047600ef426fac141e8a13f5c01e0f41ba3138da5a4f31746f063d0",
-    "codex/scripts/render_guard.py": "0961fb29acc079f00ed1d0ddb322c0d814e5121ce19e31dd5ca40f671ada62eb",
+    "scripts/render_guard.py": "b3504de52f6f554e55ce9a20eab403ee141b9ebbcf9a1e0f40d941ce847f4adf",
+    "codex/scripts/render_guard.py": "77b8d0d1c7d65651f18fe0a45a1ff4217ecc0f53819462ca34f9d88fc0cb2248",
     "scripts/builtin_guard.py": "c8126cbb6f6cb52d48cded8dc8bed0e7ee1a4571aa90527acf25c6c840edbdb5",
     "codex/scripts/builtin_guard.py": "1d5bdddf3f38d162b4d6e12a077ae09406ef9e386c369b83de9e4976b0d4b50e",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",

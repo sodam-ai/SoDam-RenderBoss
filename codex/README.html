@@ -300,7 +300,7 @@ codex plugin add architectural-render-guard@architectural-render-guard-keyless-l
 </tr>
 <tr>
 <td><code>--summarize-sends &lt;폴더&gt; [--limit N]</code></td>
-<td>폴더 아래의 <code>*manifest*.json</code> 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 <code>complete</code> 가 false 입니다(<code>--limit N</code> 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, <code>--limit</code>·<code>--no-install</code> 외 옵션과 함께 쓰면 종료 2입니다.</td>
+<td>폴더 아래의 <code>*manifest*.json</code> 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 <code>complete</code> 가 false 입니다(<code>--limit N</code> 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). planned 는 0 이상 1,000,000 이하 정수만 합산하고 그 밖의 값은 미확인 수로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, <code>--limit</code>·<code>--no-install</code> 외 옵션과 함께 쓰면 종료 2입니다.</td>
 </tr>
 </tbody>
 </table>

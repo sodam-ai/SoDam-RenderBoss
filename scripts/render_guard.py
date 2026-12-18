@@ -24,6 +24,7 @@ from pathlib import Path
 
 SUMMARY_DEFAULT_LIMIT = 1000
 SUMMARY_MAX_BYTES = 1_000_000
+SUMMARY_PLANNED_MAX = 1_000_000  # a planned count above this is not believable: counted as unknown, never summed
 CLOSED_SET_HELP = ("-h", "--help")
 
 
@@ -64,15 +65,27 @@ def _link_like(status: os.stat_result) -> bool:
     return stat.S_ISLNK(status.st_mode) or bool(getattr(status, "st_file_attributes", 0) & 0x400)
 
 
-def _inside(path: str, root: str) -> bool:
+def normalize_path(text: str) -> str:
+    """The ONE way a path is turned into something comparable: Windows extended prefixes (`\\\\?\\`, `\\\\?\\UNC\\`) are
+    dropped, links and 8.3 names are resolved, and case is folded where the system ignores it."""
+    if os.name == "nt":
+        if text.startswith("\\\\?\\UNC\\"):
+            text = "\\\\" + text[8:]
+        elif text.startswith(("\\\\?\\", "\\\\.\\")):
+            text = text[4:]
+    return os.path.normcase(os.path.realpath(text))
+
+
+def _contained(key: str, root_key: str) -> bool:
+    """The ONE boundary comparison: both arguments come from normalize_path."""
     try:
-        return os.path.commonpath([os.path.normcase(path), os.path.normcase(root)]) == os.path.normcase(root)
+        return os.path.commonpath([key, root_key]) == root_key
     except ValueError:
         return False
 
 
 def _handle_location(descriptor: int) -> str | None:
-    """Where the OPEN file really is (final path of the handle), or None when this system cannot tell."""
+    """The raw path the OPEN file really has (final path of the handle), or None when this system cannot tell."""
     try:
         if os.name == "nt":
             import ctypes
@@ -80,21 +93,14 @@ def _handle_location(descriptor: int) -> str | None:
             buffer = ctypes.create_unicode_buffer(32768)
             handle = ctypes.c_void_p(msvcrt.get_osfhandle(descriptor))
             length = ctypes.windll.kernel32.GetFinalPathNameByHandleW(handle, buffer, len(buffer), 0)
-            if not 0 < length < len(buffer):
-                return None
-            text = buffer.value
-            if text.startswith("\\\\?\\UNC\\"):
-                text = "\\\\" + text[8:]
-            elif text.startswith("\\\\?\\"):
-                text = text[4:]
-            return os.path.realpath(text)
+            return buffer.value if 0 < length < len(buffer) else None
         proc = f"/proc/self/fd/{descriptor}"
-        return os.path.realpath(proc) if os.path.exists(proc) else None
+        return os.readlink(proc) if os.path.exists(proc) else None
     except (OSError, ValueError, AttributeError):
         return None
 
 
-def _read_manifest(path: str, root: str) -> bytes:
+def _read_manifest(path: str, root_key: str) -> bytes:
     """Open one file without following a link, check on the OPEN handle that it is a regular file inside the root,
     and read at most SUMMARY_MAX_BYTES + 1 bytes. Raises OSError/ValueError with a short reason."""
     before = os.lstat(path)
@@ -107,7 +113,9 @@ def _read_manifest(path: str, root: str) -> bytes:
         if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
             raise ValueError("changed while it was being opened")
         location = _handle_location(descriptor)
-        if location is not None and not _inside(location, root):
+        if location is None:
+            raise ValueError("cannot confirm where the file is")
+        if not _contained(normalize_path(location), root_key):
             raise ValueError("resolves outside the folder")
         with os.fdopen(descriptor, "rb", closefd=False) as handle:
             data = handle.read(SUMMARY_MAX_BYTES + 1)
@@ -134,6 +142,7 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
     except (OSError, ValueError):
         raise ValueError("--summarize-sends needs an existing folder (not a link)") from None
     root = os.path.realpath(given)  # links above the folder are resolved once; everything below must stay inside
+    root_key = normalize_path(root)
     unreadable: list[dict] = []
     walk_problems = 0
 
@@ -141,7 +150,7 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
         nonlocal walk_problems
         walk_problems += 1
         name = getattr(error, "filename", None)
-        shown = os.path.relpath(name, root).replace(os.sep, "/") if isinstance(name, str) and _inside(os.path.realpath(name), root) else "(a folder)"
+        shown = os.path.relpath(name, root).replace(os.sep, "/") if isinstance(name, str) and _contained(normalize_path(name), root_key) else "(a folder)"
         unreadable.append({"file": shown, "reason": f"folder cannot be listed ({type(error).__name__})"})
 
     found: list[str] = []
@@ -171,7 +180,7 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
     for path in found:
         relative = os.path.relpath(path, root).replace(os.sep, "/")
         try:
-            data = json.loads(_read_manifest(path, root).decode("utf-8-sig"))
+            data = json.loads(_read_manifest(path, root_key).decode("utf-8-sig"))
         except ValueError as exc:
             reason = str(exc) if type(exc) is ValueError else f"cannot be read ({type(exc).__name__})"
             unreadable.append({"file": relative, "reason": reason})
@@ -188,7 +197,7 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
             counts["no_record_count"] += 1
             continue
         planned = record.get("planned")
-        if type(planned) is int and planned >= 0:
+        if type(planned) is int and 0 <= planned <= SUMMARY_PLANNED_MAX:
             counts["planned_total"] += planned
         else:
             counts["planned_unknown_count"] += 1

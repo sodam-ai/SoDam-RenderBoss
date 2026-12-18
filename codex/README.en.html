@@ -300,7 +300,7 @@ codex plugin add architectural-render-guard@architectural-render-guard-keyless-l
 </tr>
 <tr>
 <td><code>--summarize-sends &lt;folder&gt; [--limit N]</code></td>
-<td>Read-only: walks the folder for <code>*manifest*.json</code>, and prints as JSON the total of planned external sends, how many actual results are "unknown", how many manifests there are and which files could not be read (<code>complete</code> is false when the numbers may be partial, for example after a link or an access error; <code>--limit N</code>, default 1000; above it only a warning field is added and the exit code stays 0). It sends, generates and runs nothing and never touches the original images. With any option other than <code>--limit</code> and <code>--no-install</code> it exits 2.</td>
+<td>Read-only: walks the folder for <code>*manifest*.json</code>, and prints as JSON the total of planned external sends, how many actual results are "unknown", how many manifests there are and which files could not be read (<code>complete</code> is false when the numbers may be partial, for example after a link or an access error; <code>--limit N</code>, default 1000; above it only a warning field is added and the exit code stays 0). Only a planned value that is an integer from 0 to 1,000,000 is summed; any other value is counted as unknown. It sends, generates and runs nothing and never touches the original images. With any option other than <code>--limit</code> and <code>--no-install</code> it exits 2.</td>
 </tr>
 </tbody>
 </table>
