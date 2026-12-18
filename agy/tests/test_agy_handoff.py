@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import inspect
+import io
 import json
 import os
 import shutil
@@ -209,7 +211,8 @@ class AgyHandoffTests(unittest.TestCase):
         module = load_module()
         with mock.patch.object(module.subprocess, "check_call", side_effect=subprocess.CalledProcessError(1, ["pip"])) as pip:
             try:
-                module.ensure_pillow(["render_guard.py", *argv], module="r050_no_such_module")
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    module.ensure_pillow(["render_guard.py", *argv], module="r050_no_such_module")
                 outcome = None
             except SystemExit as exc:
                 outcome = exc.code
@@ -250,13 +253,25 @@ class AgyHandoffTests(unittest.TestCase):
                 if good is None:
                     good = "7" if action.type is int else "v"
                 values = [[good], ["not-a-valid-value"]]
+                if action.default not in (None, []):
+                    values.append([str(action.default)])  # the default value given explicitly
             for value in values:
                 with self.subTest(option=flag, value=value):
                     for order in (["--init", flag, *value], [flag, *value, "--init"]):
                         outcome, calls = self.missing_pillow(*order)
                         self.assertEqual((outcome, calls), (2, 0))
                         checked += 1
-        self.assertGreater(checked, 100)
+                    if len(value) == 1 and flag.startswith("--"):
+                        outcome, calls = self.missing_pillow(f"{flag}={value[0]}", "--init")
+                        self.assertEqual((outcome, calls), (2, 0), "the --option=value form too")
+                        checked += 1
+        self.assertGreater(checked, 150)
+        for argv in (["--init", "--aspect-ratio", "auto"], ["--resolution=2K", "--init"], ["--init", "--attempt", "1"],
+                     ["--init", "--attempt=1"], ["--init", "stray"], ["--init", "--no-install", "--prefix", "render_guard"]):
+            with self.subTest(explicit_default=argv):
+                self.assertEqual(self.missing_pillow(*argv), (2, 0))
+        outcome, calls = self.missing_pillow("--init", "--help")
+        self.assertEqual((outcome, calls), (0, 0), "--help is answered by argparse, pip never starts")
         outcome, calls = self.missing_pillow("--init")
         self.assertEqual(calls, 1)
         outcome, calls = self.missing_pillow("--init", "--no-install")

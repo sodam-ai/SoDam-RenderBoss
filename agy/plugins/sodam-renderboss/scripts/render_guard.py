@@ -68,19 +68,25 @@ def build_parser(guard: object = None) -> argparse.ArgumentParser:
     return parser
 
 
+INIT_ALLOWED_TOKENS = ("--init", "--no-install", "-h", "--help")
+
+
+def init_tokens_refused(argv: list[str]) -> str | None:
+    """The closed allow-list for --init, read from the raw argument tokens (the same check before and after Pillow
+    is installed). When the exact token `--init` is present, only `--init`, `--no-install` and `-h/--help` may
+    appear; any other token (option, `--x=y`, value or positional, also one equal to a default) is refused."""
+    if "--init" not in argv:
+        return None
+    return next((token for token in argv if token not in INIT_ALLOWED_TOKENS), None)
+
+
 def parse_arguments(argv: list[str], guard: object = None) -> tuple[argparse.ArgumentParser, argparse.Namespace]:
-    """Parse once, the same way before and after Pillow is installed. `--init` is a closed set: besides `--init`
-    itself only `--no-install` may be given; any other argument (right or wrong value) is refused with exit code 2.
-    Judged on the parsed result against each option's default, so a new option is covered automatically."""
+    """Parse once, the same way before and after Pillow is installed (see init_tokens_refused)."""
     parser = build_parser(guard)
-    args = parser.parse_args(argv)
-    if args.init:
-        for action in parser._actions:
-            if action.dest in ("help", "init", "no_install"):
-                continue
-            if getattr(args, action.dest) != action.default:
-                parser.error(f"argument {action.option_strings[0]}: not allowed with argument --init (only --no-install may follow it)")
-    return parser, args
+    refused = init_tokens_refused(argv)
+    if refused is not None:
+        parser.error(f"argument {refused}: not allowed with argument --init (only --no-install may follow it)")
+    return parser, parser.parse_args(argv)
 
 
 def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
