@@ -163,14 +163,36 @@ class MainTests(unittest.TestCase):
             self.assertEqual(code, 1, text)
             self.assertIn("WITHDRAWN", text)
             self.assertIn(trust.NOTE_SCREEN, text)
-            self.assertIn("Trusted 로 보일 수 있습니다", text)
-            self.assertIn("/hooks", text)
-            self.assertIn("알 수 없어 비교하지 않습니다", text)
+            self.assertIn(trust.WITHDRAWN_LINE, text)
+            self.assertIn("훅 정의 해시(trusted_hash)로 판단되고 이 스크립트는 그 계산법을 몰라 비교하지 않습니다", text)
+            self.assertIn("먼저 새 Codex 세션에서 /hooks 를 열어", text)
+            self.assertIn("'modified/검토 필요'로 보일 때만 이 플러그인 훅 하나만 다시 승인하세요", text)
             # both differ: same verdict and exit code, the note is printed once
             config.write_text(config.read_text(encoding="utf-8").replace("sha256:bbbb", "sha256:cccc"), encoding="utf-8")
             code, text = run_main(home)
             self.assertEqual(code, 1, text)
             self.assertEqual(text.count(trust.NOTE_SCREEN), 1)
+
+    def test_the_wording_no_longer_claims_the_hook_is_skipped_or_orders_a_reapproval_first(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            plugin = build_codex_home(home)
+            code, trusted = run_main(home)
+            self.assertEqual(code, 0, trusted)
+            self.assertIn(trust.TRUSTED_LINE, trusted)
+            self.assertIn("폴더 지문", trusted)
+            self.assertNotIn(trust.NOTE_SCREEN, trusted)  # no extra guidance line when trusted
+            self.assertEqual(len(trusted.splitlines()), 4)
+            (plugin / "NOTICE").write_text("edited after approval\n", encoding="utf-8")
+            code, text = run_main(home)
+            self.assertEqual(code, 1, text)
+            for claim in ("건너뛰어", "안내 문구가 붙지 않습니다", "설치본이 승인된 내용과 다릅니다"):
+                self.assertNotIn(claim, text)
+            lines = text.splitlines()
+            first = next(index for index, line in enumerate(lines) if line.startswith("WITHDRAWN"))
+            self.assertEqual(lines[first], trust.WITHDRAWN_LINE)
+            self.assertEqual(lines[first + 1], trust.NOTE_SCREEN)  # the check comes before any re-approval order
+            self.assertLess(trust.NOTE_SCREEN.index("확인하고"), trust.NOTE_SCREEN.index("다시 승인"))
 
     def test_every_hook_entry_must_match(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

@@ -942,10 +942,25 @@ The empty-area hint: cells without edge detail; the picture border counts as det
 """
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = SafeParser(prog=PROGRAM_NAME, description=__doc__, epilog=EXAMPLES, allow_abbrev=False,
-                        formatter_class=argparse.RawDescriptionHelpFormatter)
-    commands = parser.add_subparsers(dest="command", required=True, parser_class=SafeParser)
+class LabelledParser(SafeParser):
+    """Not a copied class: the same fixed argument error, with "review: " in front for the review command."""
+
+    label = ""
+
+    def error(self, message: str):
+        names = " ".join(sorted(self._option_string_actions))
+        print(f"{PROGRAM_NAME}: error: {self.label}{USAGE_SENTENCE}\n{PROGRAM_NAME}: options: {names}", file=sys.stderr)
+        raise SystemExit(2)
+
+
+def build_parser(review_run: bool = False) -> argparse.ArgumentParser:
+    """review_run: the command line starts with `review`, so an error of the top parser (unknown option, which
+    argparse reports there) is labelled too."""
+    parser = LabelledParser(prog=PROGRAM_NAME, description=__doc__, epilog=EXAMPLES, allow_abbrev=False,
+                            formatter_class=argparse.RawDescriptionHelpFormatter)
+    if review_run:
+        parser.label = "review: "
+    commands = parser.add_subparsers(dest="command", required=True, parser_class=LabelledParser)
     sub = commands.add_parser("check", help="check the pictures of a request list (read only)", allow_abbrev=False)
     sub.add_argument("--root", default=".", help="the work folder: any folder, a network folder included (default: "
                      "the current folder). Only the paths below it must be short relative paths. "
@@ -957,6 +972,7 @@ def build_parser() -> argparse.ArgumentParser:
                           "(default 1250 = 1.25 times)")
     review = commands.add_parser("review", help="a frame for, or a check of, the other-eyes review records",
                                  allow_abbrev=False)
+    review.label = "review: "
     review.add_argument("--root", default=".", help="the work folder (used only with --record)")
     which = review.add_mutually_exclusive_group(required=True)
     which.add_argument("--record", help="the record list you typed (relative path to a .json file): checked and "
@@ -996,7 +1012,8 @@ def main(argv: list[str] | None = None) -> int:
         warnings.simplefilter("error")
         label = ""
         try:
-            args = build_parser().parse_args(argv)
+            words = sys.argv[1:] if argv is None else argv
+            args = build_parser(review_run=words[:1] == ["review"]).parse_args(words)
             label = "review: " if args.command == "review" else ""
             return execute(args)
         except Refusal as refusal:

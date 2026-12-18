@@ -969,6 +969,24 @@ class ReviewTests(Base):
         self.assertNotIn("review", bad.stderr)
         self.assertIn("also review_requested", self.run_cli("--help").stdout)
 
+    def test_every_argument_error_of_review_says_review_and_check_does_not(self) -> None:
+        for argv in (["review"], ["review", "--template"], ["review", "--record"], ["review", "--bogus"],
+                     ["review", "--template", "2", "--bogus"],
+                     ["review", "--template", "2", "--record", "r.json"], ["review", "--root"], ["review", "x"]):
+            with self.subTest(argv=argv):
+                done = self.run_cli(*argv)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertEqual(done.stdout, "")
+                self.assertTrue(done.stderr.startswith("render_gate.py: error: review: "), done.stderr)
+                self.assertIn(mod.USAGE_SENTENCE, done.stderr)
+                self.assertNotIn("bogus", done.stderr.replace("options:", ""))
+        for argv in (["check"], ["check", "--bogus"], ["check", "--requests"], [], ["--bogus"]):
+            with self.subTest(argv=argv):
+                done = self.run_cli(*argv)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertTrue(done.stderr.startswith("render_gate.py: error: the command line"), done.stderr)
+                self.assertNotIn("review:", done.stderr.split("options:")[0])
+
     def test_the_review_command_writes_nothing(self) -> None:
         name = self.records([self.good()])
         before = snapshot(self.parent)

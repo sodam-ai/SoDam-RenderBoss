@@ -16,7 +16,7 @@ confirm in a new Codex session before re-approving.
 The Codex screen (``/hooks``) judges a hook by its definition hash (``trusted_hash``), not by this folder
 fingerprint. This script does not know how Codex computes that hash and does not guess it, so it never compares it:
 when the folder fingerprint differs but the hook definition did not change, the screen can still show "Trusted"
-while this script reports WITHDRAWN. The WITHDRAWN output says so; confirm in a new session with ``/hooks``.
+while this script reports WITHDRAWN. The WITHDRAWN output says so and does not claim that the hook is skipped; confirm in a new session with ``/hooks``.
 
 If several version folders exist, only the most recently modified one is checked.
 Needs Python 3.11+ (``tomllib``).
@@ -43,9 +43,11 @@ SKIPPED_NAMES = frozenset({"__pycache__", ".venv"})
 SKIPPED_SUFFIXES = (".pyc", ".egg-info")
 
 
-NOTE_SCREEN = ("참고: 이 판정은 폴더 지문(trusted_content_hash)만 기준입니다. Codex 화면(/hooks)은 훅 정의 해시(trusted_hash)로 "
-               "판단하며, 이 스크립트는 그 계산법을 알 수 없어 비교하지 않습니다(추측하지 않음). 훅 정의가 안 바뀌었으면 "
-               "화면에는 Trusted 로 보일 수 있습니다. 새 세션에서 /hooks 로 확인하세요.")
+WITHDRAWN_LINE = "WITHDRAWN: 설치본의 폴더 지문이 승인 기록의 지문과 다릅니다(이 스크립트는 폴더 지문만 비교합니다)."
+NOTE_SCREEN = ("Codex 의 실제 승인 상태는 훅 정의 해시(trusted_hash)로 판단되고 이 스크립트는 그 계산법을 몰라 비교하지 않습니다. "
+               "먼저 새 Codex 세션에서 /hooks 를 열어 이 플러그인 훅이 Trusted 인지 확인하고, 'modified/검토 필요'로 보일 때만 "
+               "이 플러그인 훅 하나만 다시 승인하세요.")
+TRUSTED_LINE = "TRUSTED: 설치본의 폴더 지문이 승인 기록과 같고 훅이 꺼져 있지 않습니다(실제 /hooks 상태는 새 세션에서 확인)."
 
 
 def plugin_content_hash(root: Path) -> str:
@@ -176,9 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     for reason in reasons:
         print(f"  - {reason}")
     if withdrawn:
-        print("WITHDRAWN: 설치본이 승인된 내용과 다릅니다. 훅이 건너뛰어져 안내 문구가 붙지 않습니다. "
-              "새 Codex 세션에서 /hooks 로 이 플러그인 훅만 다시 승인하세요.")
-    if withdrawn:
+        print(WITHDRAWN_LINE)
         print(NOTE_SCREEN)
     if reasons:
         print("DISABLED: 훅이 꺼져 있어 안내 문구가 붙지 않습니다. 설정에서 다시 켜세요(/hooks).")
@@ -187,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     if unverifiable:
         print("UNKNOWN: 승인 지문이 없는 훅 항목이 있어 전부 확인하지 못했습니다. 새 Codex 세션에서 /hooks 로 확인하세요.")
         return 2
-    print("TRUSTED: 설치본이 승인된 내용과 같고 훅이 꺼져 있지 않습니다. 실제 안내 문구는 새 대화에서 확인하세요.")
+    print(TRUSTED_LINE)
     return 0
 
 
