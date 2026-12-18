@@ -21,6 +21,73 @@ import subprocess
 import sys
 from pathlib import Path
 
+PREVIEW_EDGE = 960
+PREVIEW_QUALITY = 72
+
+
+def build_parser(guard: object = None) -> argparse.ArgumentParser:
+    """The one command-line definition. `guard` (builtin_guard) is only needed for the choice lists, so the same
+    parser can also run before Pillow is installed. Abbreviated option names are not accepted."""
+    roles = guard.REFERENCE_ROLES if guard else ()
+    ratios = guard.RATIOS if guard else None
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    actions = parser.add_mutually_exclusive_group(required=True)
+    for name in ("init", "list-formats", "preview-only", "prepare", "finalize", "print-agy-handoff"):
+        actions.add_argument(f"--{name}", action="store_true")
+    parser.add_argument("--image", type=Path, nargs="+", default=[])
+    parser.add_argument("--mask", type=Path)
+    parser.add_argument("--prompt", default="")
+    parser.add_argument("--locked-subject", default="")
+    parser.add_argument("--style", default="")
+    parser.add_argument("--edit-area", default="")
+    parser.add_argument("--keep-text", default="")
+    parser.add_argument("--extra", default="")
+    parser.add_argument("--avoid", default="")
+    for name, text in (("role", "purpose of one reference image (lighting, mood, material; color means material): " + ", ".join(roles)),
+                       ("take", "what to take from that reference (optional)"),
+                       ("avoid", "what not to copy from that reference (optional)"),
+                       ("source", "where that reference came from (optional, default: the unconfirmed marker)"),
+                       ("license", "usage terms of that reference (optional, default: the unconfirmed marker)")):
+        parser.add_argument(f"--ref-{name}", action="append", default=[], help=f"Repeat once per reference image, in order: {text}")
+    parser.add_argument("--aspect-ratio", choices=("auto", *ratios) if ratios else None, default="auto")
+    parser.add_argument("--resolution", choices=("native", "1K", "2K"), default="2K")
+    parser.add_argument("--size", default=None, help="Pixel-size override (original GPT syntax); checked after generation, not guaranteed")
+    parser.add_argument("--out-dir", type=Path, default=Path("outputs/renderboss"))
+    parser.add_argument("--prefix", default="render_guard")
+    parser.add_argument("--attempt", type=int, default=1)
+    parser.add_argument("--preview-max-edge", type=int, default=PREVIEW_EDGE)
+    parser.add_argument("--preview-quality", type=int, default=PREVIEW_QUALITY)
+    parser.add_argument("--no-preview", action="store_true")
+    parser.add_argument("--job", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--engine", default=None, help="Name of the tool that drew the picture, recorded in the job (--prepare) or manifest (--finalize); unknown when not given")
+    parser.add_argument("--generated-size", default=None, help="WIDTHxHEIGHT the generator itself produced, before any restore to the original size (the Antigravity unpad step prints it); used for the size comparison")
+    parser.add_argument("--generated-image", type=Path, default=None, help="The generator's own PNG before any restore to the original size (for the Antigravity flow: the file given to unpad); its size and picture are used for the size comparison")
+    parser.add_argument("--landmarks", type=Path, help="Optional text file, one landmark per line: name: x=12.5%%, y=40%% (percent of image 1); kept fixed in the edit instruction")
+    parser.add_argument("--no-install", action="store_true")
+    return parser
+
+
+INIT_ALLOWED_TOKENS = ("--init", "--no-install", "-h", "--help")
+
+
+def init_tokens_refused(argv: list[str]) -> str | None:
+    """The closed allow-list for --init, read from the raw argument tokens (the same check before and after Pillow
+    is installed). When the exact token `--init` is present, only `--init`, `--no-install` and `-h/--help` may
+    appear; any other token (option, `--x=y`, value or positional, also one equal to a default) is refused."""
+    if "--init" not in argv:
+        return None
+    return next((token for token in argv if token not in INIT_ALLOWED_TOKENS), None)
+
+
+def parse_arguments(argv: list[str], guard: object = None) -> tuple[argparse.ArgumentParser, argparse.Namespace]:
+    """Parse once, the same way before and after Pillow is installed (see init_tokens_refused)."""
+    parser = build_parser(guard)
+    refused = init_tokens_refused(argv)
+    if refused is not None:
+        parser.error(f"argument {refused}: not allowed with argument --init (only --no-install may follow it)")
+    return parser, parser.parse_args(argv)
+
 
 def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     """Make Pillow importable, or stop with one short message (never a traceback).
@@ -31,7 +98,10 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     argv = sys.argv if argv is None else argv
     if importlib.util.find_spec(module) is not None:
         return
-    if "--init" not in argv or "--no-install" in argv:
+    # One parse, before anything is installed: argparse decides the combination of options. Only a valid --init
+    # without --no-install may install; every other path (including a refused combination) never starts pip.
+    _, args = parse_arguments(argv[1:])
+    if not args.init or args.no_install:
         raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
     try:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--user", "Pillow>=10,<13"])
@@ -57,8 +127,6 @@ except ImportError:
     import builtin_guard
 
 
-PREVIEW_EDGE = 960
-PREVIEW_QUALITY = 72
 
 
 class Written(tuple):
@@ -410,43 +478,101 @@ def finalize(args: argparse.Namespace) -> dict:
     return {"manifest_file": str(manifest_path.resolve()), **manifest}
 
 
+def quoted(value: object) -> str:
+    """Text for the agy chat: double quotes, so Korean and spaced paths stay in one piece."""
+    text = str(value)
+    if any(ch in text for ch in '"\r\n\0'):
+        raise ValueError(f"Cannot print a safe command for this path (quote or line break in it): {text!r}")
+    return f'"{text}"'
+
+
+def ps(value: object) -> str:
+    """One word for Windows PowerShell: single quotes are literal there, so $ and backticks are not interpreted.
+
+    A single quote inside is written twice. PowerShell also treats the curly single quotes as quotes, so they are doubled too.
+    """
+    text = str(value)
+    if any(ch in text for ch in '"\r\n\0'):
+        raise ValueError(f"Cannot print a safe command for this path (quote or line break in it): {text!r}")
+    for ch in "'\u2018\u2019\u201a\u201b":
+        text = text.replace(ch, ch * 2)
+    return f"'{text}'"
+
+
+def agy_handoff(args: argparse.Namespace) -> dict:
+    """Only describes what the user does next. It never starts agy or any other program and never sends anything."""
+    if not args.job:
+        raise ValueError("--print-agy-handoff requires --job")
+    job = builtin_guard.parse_job(args.job.read_text(encoding="utf-8"))
+    if not isinstance(job, dict) or not isinstance(job.get("prompt_file"), str) or not isinstance(job.get("images"), list) \
+            or job.get("mode") not in ("generation", "edit") or not all(isinstance(item, str) for item in job["images"]) \
+            or job.get("target_aspect_ratio") not in builtin_guard.AGY_SUPPORTED_RATIOS:
+        raise ValueError("Job file is not a RenderBoss job (needs mode, images, a supported target_aspect_ratio and prompt_file)")
+    job_path = args.job.resolve()
+    folder = job_path.parent
+    base = job_path.name[:-len("_job.json")] if job_path.name.endswith("_job.json") else job_path.stem
+    images = job["images"]
+    editing = job["mode"] == "edit" and bool(images)
+    ratio = job["target_aspect_ratio"]
+    raw = folder / f"{base}_agy_raw.png"
+    padded = folder / f"{base}_agy_input.png"
+    pad_info = folder / f"{base}_agy_input.pad.json"
+    result = folder / f"{base}_agy_result.png"
+    final = result if editing else raw
+    me = Path(__file__).resolve()
+    ratio_tool = me.with_name("agy_ratio.py")
+    mask = job.get("mask_reference")
+    # Every command is given twice: as one Windows PowerShell line (single quotes, literal) and as an argument list.
+    commands: list[dict] = []
+
+    def add(name: str, argv: list[str]) -> None:
+        commands.append({"name": name, "powershell": "python " + " ".join(
+            item if item.startswith("--") or item in ("pad", "unpad", "check") else ps(item) for item in argv[1:]), "argv": argv})
+
+    if editing:
+        add("pad", ["python", str(ratio_tool), "pad", "--image", images[0], "--out", str(padded)])
+        add("unpad", ["python", str(ratio_tool), "unpad", "--result", str(raw), "--pad-info", str(pad_info), "--out", str(result)])
+        add("check", ["python", str(ratio_tool), "check", "--original", images[0], "--candidate", str(result),
+                      *(["--mask", mask] if isinstance(mask, str) else [])])
+        add("finalize", ["python", str(me), "--finalize", "--job", str(job_path), "--output", str(result), "--generated-image", str(raw)])
+        sources = (f"1번 이미지는 패딩한 원본 {quoted(padded)}" +
+                   "".join(f", {number}번 이미지는 참고 {quoted(path)}" for number, path in enumerate(images[1:], 2)))
+        conditions = (f"비율은 {ratio}, same framing, no zoom, no crop, no shift, keep the gray borders "
+                      "(같은 구도, 확대·자르기·이동 금지, 회색 여백 유지).")
+    else:
+        add("finalize", ["python", str(me), "--finalize", "--job", str(job_path), "--output", str(raw)])
+        sources = "원본 이미지 없이 새로 그리기"
+        conditions = f"비율은 {ratio}."
+    paste = (f"{quoted(job['prompt_file'])} 파일의 지시문을 그대로 따라 이미지를 정확히 1장만 만들어 주세요. "
+             f"{sources}. {conditions} 결과는 {quoted(raw)} 로 저장해 주세요.")
+    steps: list[str] = []
+    if editing:
+        steps.append("원본에 회색 여백을 붙입니다: 명령 'pad' 를 실행하고, 출력 JSON 의 ratio_name 을 확인합니다(위 붙여넣을 문장의 비율과 같아야 하며, 다르면 ratio_name 을 씁니다).")
+    steps.append(f"터미널(Windows PowerShell)에서 `Set-Location -LiteralPath {ps(folder)}` 로 작업 폴더에 간 뒤 직접 `agy` 를 실행해 대화형 화면을 엽니다(이 도구는 agy 를 실행하지 않습니다).")
+    steps.append("'붙여넣을 문장'을 붙여 넣습니다. agy 가 도구 사용 승인을 물으면 화면에서 직접 한 번 승인합니다. 이 도구는 승인을 대신 누르지 않고, 승인 우회 옵션도 쓰지 않습니다.")
+    if editing:
+        steps.append("결과가 저장되면 명령 'unpad' 로 원래 크기로 복원합니다. 종료코드 3이면 이미지 도구가 비율을 지키지 않은 것이니 finalize 하지 말고 사용자에게 알린 뒤 다시 생성합니다.")
+        steps.append("명령 'check' 로 정렬을 확인합니다." + (" 마스크를 썼고 종료코드가 4(정렬 실패)이면 finalize 하지 말고 사용자에게 결과를 보여 주고 다시 생성할지 정합니다." if mask else ""))
+    steps.append("명령 'finalize' 를 실행합니다(비율·기록 검수). 결과는 눈으로 확인하기 전까지 semantic_review: pending_visual_inspection 입니다.")
+    return {"agy_handoff": {
+        "runs_agy": False,
+        "shell": "Windows PowerShell (single quotes keep $ and backticks literal; the argv lists work in any shell)",
+        "work_folder": str(folder),
+        "open_command": "agy",
+        "paste_text": paste,
+        "input_file": str(padded) if editing else None,
+        "generated_file": str(raw),
+        "final_file": str(final),
+        "commands": commands,
+        "finalize_command": commands[-1]["powershell"],
+        "finalize_argv": commands[-1]["argv"],
+        "approval": "사용자가 agy 화면에서 생성 1건을 한 번 승인합니다",
+        "steps": [f"{number}. {text}" for number, text in enumerate(steps, 1)],
+    }, "ok": True}
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    actions = parser.add_mutually_exclusive_group(required=True)
-    for name in ("init", "list-formats", "preview-only", "prepare", "finalize"):
-        actions.add_argument(f"--{name}", action="store_true")
-    parser.add_argument("--image", type=Path, nargs="+", default=[])
-    parser.add_argument("--mask", type=Path)
-    parser.add_argument("--prompt", default="")
-    parser.add_argument("--locked-subject", default="")
-    parser.add_argument("--style", default="")
-    parser.add_argument("--edit-area", default="")
-    parser.add_argument("--keep-text", default="")
-    parser.add_argument("--extra", default="")
-    parser.add_argument("--avoid", default="")
-    for name, text in (("role", "purpose of one reference image (lighting, mood, material; color means material): " + ", ".join(builtin_guard.REFERENCE_ROLES)),
-                       ("take", "what to take from that reference (optional)"),
-                       ("avoid", "what not to copy from that reference (optional)"),
-                       ("source", "where that reference came from (optional, default: the unconfirmed marker)"),
-                       ("license", "usage terms of that reference (optional, default: the unconfirmed marker)")):
-        parser.add_argument(f"--ref-{name}", action="append", default=[], help=f"Repeat once per reference image, in order: {text}")
-    parser.add_argument("--aspect-ratio", choices=("auto", *builtin_guard.RATIOS), default="auto")
-    parser.add_argument("--resolution", choices=("native", "1K", "2K"), default="2K")
-    parser.add_argument("--size", default=None, help="Pixel-size override (original GPT syntax); checked after generation, not guaranteed")
-    parser.add_argument("--out-dir", type=Path, default=Path("outputs/renderboss"))
-    parser.add_argument("--prefix", default="render_guard")
-    parser.add_argument("--attempt", type=int, default=1)
-    parser.add_argument("--preview-max-edge", type=int, default=PREVIEW_EDGE)
-    parser.add_argument("--preview-quality", type=int, default=PREVIEW_QUALITY)
-    parser.add_argument("--no-preview", action="store_true")
-    parser.add_argument("--job", type=Path)
-    parser.add_argument("--output", type=Path)
-    parser.add_argument("--engine", default=None, help="Name of the tool that drew the picture, recorded in the job (--prepare) or manifest (--finalize); unknown when not given")
-    parser.add_argument("--generated-size", default=None, help="WIDTHxHEIGHT the generator itself produced, before any restore to the original size (the Antigravity unpad step prints it); used for the size comparison")
-    parser.add_argument("--generated-image", type=Path, default=None, help="The generator's own PNG before any restore to the original size (for the Antigravity flow: the file given to unpad); its size and picture are used for the size comparison")
-    parser.add_argument("--landmarks", type=Path, help="Optional text file, one landmark per line: name: x=12.5%%, y=40%% (percent of image 1); kept fixed in the edit instruction")
-    parser.add_argument("--no-install", action="store_true")
-    args = parser.parse_args()
+    parser, args = parse_arguments(sys.argv[1:], builtin_guard)
     try:
         if args.init:
             skill_present = (Path(__file__).resolve().parents[1] /
@@ -504,6 +630,8 @@ def main() -> int:
             }
         elif args.prepare:
             result = prepare(args)
+        elif args.print_agy_handoff:
+            result = agy_handoff(args)
         else:
             if not args.job or not args.output:
                 raise ValueError("--finalize requires --job and --output")

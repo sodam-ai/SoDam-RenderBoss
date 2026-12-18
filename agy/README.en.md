@@ -2,12 +2,12 @@
 
 [한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.4.1** (Antigravity **0.3.1**, 2026-12-18).
+> Status: Current Release **v0.4.2** (Antigravity **0.3.2**, 2026-12-18).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)` (2026-12-18) |
-| AGY manifest version | `0.3.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18) |
+| AGY manifest version | `0.3.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -80,6 +80,18 @@ Before running image generation, Antigravity asks for confirmation once (stating
 - A file that went through the restore step (`agy_ratio.py unpad`) looks like the original size, so also pass the generator's picture that went into the restore (`…_agy_raw.png`) as `--generated-image`. Its size is recorded as the generated size and the comparison file is drawn from it. Without it the generated size is `unknown` and no comparison file is written (`compare_note`); `--generated-size` alone records the size only and the comparison file is omitted as "generated image not provided".
 - When the size the generator produced differs from the original (for example a 1600x900 input comes back as 1344x756) it also writes a comparison file `<name>_compare.png`, made from the unrestored result and **fitted to the original size with the aspect ratio kept**. It is never stretched; unused areas are gray and the picture gets a red border and a "COMPARE ONLY" label. The original is never overwritten, and nothing is written when the sizes match.
 - Edit instructions carry standard realism wording by default (neutral light that keeps the light direction of the original, no added background, skyline, waterfront or reflections, building form, proportions and camera fixed). The optional `--landmarks file` (one `name: x=12.5%, y=40%` per line, percent of the original) pins landmark positions. Do not use it on an original that gets padded (padding bars are not counted in the percentages).
+
+## The user approves once
+
+Picture generation in Antigravity needs the user to **approve once** on the agy screen. This plugin never clicks the approval for them, never uses an option that skips approval, and never starts agy itself.
+
+1. Make the job file with `--prepare`.
+2. Run `python "<render_guard.py>" --print-agy-handoff --job "<job file>"`. It prints the work folder, the command to open (`agy`), the sentence to paste and the commands to run in order (it only prints; it runs and saves nothing). The commands are for **Windows PowerShell**: paths are wrapped in single quotes (a `'` inside is doubled to `''`) so `$` and backticks pass through literally, and the same commands are also given as argument lists (`argv`). Paths containing a double quote or a line break are refused.
+3. For an **edit of an existing picture**, first run the printed `agy_ratio.py pad` command to make `<name>_agy_input.png` (the original with gray borders) and check `ratio_name`. A new-picture job is not padded; only the ratio is stated.
+4. The user opens a terminal (Windows PowerShell), goes to the work folder, opens `agy`, pastes the sentence and approves on the screen when agy asks. For an edit, the sentence names the **padded file** as image 1 together with the ratio name and "same framing, no zoom, no crop, no shift, keep the gray borders".
+5. Once the picture is saved, an edit first runs `agy_ratio.py unpad` (exit code 3 = ratio not kept) and `check` (with a mask, exit code 4 = alignment failed). If either fails, do not `--finalize`; generate again. If both pass, run the printed `--finalize` command to check the ratio and the record.
+
+**Not verified:** real picture generation in Antigravity has no automated test (it uses the subscription and needs the user's approval). Only the printed handoff is covered by unit tests, and one real generation has not been demonstrated yet.
 
 ## Updating
 

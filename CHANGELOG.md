@@ -4,9 +4,17 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.4.2 (2026-12-18, Release v0.4.2)
+
+Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.2 · 현재 Release: `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18)
+
+- Antigravity판 `render_guard.py` 에 `--print-agy-handoff --job <작업 파일>` 추가: 작업 폴더, 사용자가 직접 여는 `agy` 대화형 시작 안내, 붙여넣을 문장(원본=1번·참고=2번 이후, 1장 생성, 저장 경로), 끝난 뒤 `--finalize` 명령을 출력만 합니다. agy 를 실행하지 않고 승인을 대신 누르지 않으며 승인 우회 옵션도 출력하지 않습니다. 원본 수정은 패딩(`agy_ratio.py pad`) → 1번=패딩 파일·비율·회색 여백 유지 문장 → `unpad`·`check`(실패 시 finalize 금지) → `--finalize` 순서로 안내하고, 명령은 Windows PowerShell 작은따옴표 인용과 인자 목록(`argv`)으로 줍니다. `--init` 을 다른 동작과 함께 주면 Pillow 설치를 시도하기 전에 거절합니다. 모두 시험으로 고정했습니다.
+- Antigravity README 에 "승인은 사용자가 한 번" 절을 더하고 실제 생성 자동 시험이 없음을 그대로 적었습니다. SKILL 에는 agy 화면에서 사용자의 승인을 기다리라는 안내를 더했습니다.
+- Codex판 플러그인 파일은 바뀌지 않았습니다.
+
 ## Claude Code 0.4.1 (2026-12-18, Release v0.4.1)
 
-Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.1 · 현재 Release: `v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)` (2026-12-18)
+Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.1 · Release: `v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)` (2026-12-18)
 
 - Antigravity 안내(SKILL)에서 패딩이 붙는 단계 번호를 5에서 2로 바로잡았습니다. 시험이 안내문의 "N단계" 참조가 실제 단계 번호와 맞는지 확인합니다.
 - `--generated-size` 로 알려 준 생성 크기가 원본 크기와 같으면(패딩·복원을 거쳤어도 우연히 같을 수 있음) 비교본을 만들지 않고 `source_comparison.compare_note` 에 "알려 준 값일 뿐 확인하지 않았다, 확인하려면 `--generated-image`" 를 남깁니다. `--generated-image` 를 주면 이 메모는 붙지 않습니다.
