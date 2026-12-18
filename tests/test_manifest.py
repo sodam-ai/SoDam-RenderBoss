@@ -62,6 +62,7 @@ class PluginManifestTests(unittest.TestCase):
     def test_every_component_the_plugin_relies_on_exists(self) -> None:
         for relative in ("hooks/hooks.json", "hooks/renderboss-hint.mjs", "skills/renderboss/SKILL.md",
                          "agents/renderboss-reviewer.md", "scripts/render_guard.py", "scripts/builtin_guard.py",
+                         "scripts/retouch_check.py",
                          "scripts/comfy_connector.py", "workflows/qwen-image-edit-2511.api.json",
                          "workflows/qwen-image-2512.api.json", "LICENSE", "NOTICE", "requirements.txt"):
             with self.subTest(path=relative):
