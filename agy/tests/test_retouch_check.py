@@ -1142,7 +1142,7 @@ class FixedExitTests(Base):
         (folder / "retouch_check.py").write_bytes(SCRIPT.read_bytes())
         (folder / "builtin_guard.py").write_text("raise ImportError('x')\n", encoding="utf-8")
         done = subprocess.run([sys.executable, "-B", "-I", str(folder / "retouch_check.py"), "--help"],
-                              capture_output=True, text=True, check=False)
+                              capture_output=True, text=True, encoding="utf-8", check=False)
         self.assertEqual(done.returncode, 2)
         self.assertNotIn("Traceback", done.stderr)
 

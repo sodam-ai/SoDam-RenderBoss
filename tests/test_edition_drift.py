@@ -11,7 +11,10 @@ Two kinds of checks:
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import importlib.util
+import io
 import json
 import unittest
 from pathlib import Path
@@ -155,6 +158,31 @@ class EditionDriftTests(unittest.TestCase):
         self.assertFalse((ROOT / "codex" / ".agents" / "plugins" / "marketplace.json").exists(),
                          "a second Codex marketplace file inside codex/ would point Codex at the old place")
 
+
+    def test_render_gate_contract_wording_is_the_same_in_every_edition(self) -> None:
+        # The four render_gate.py copies are byte-identical (SAME above). This test states the
+        # point of that rule on its own: the error and guidance sentences a user reads must not
+        # differ between editions, even if one copy is ever moved to PINNED for another reason.
+        copies = ("scripts/render_gate.py", "codex/scripts/render_gate.py",
+                  f"{CODEX_PLUGIN}/scripts/render_gate.py", f"{AGY_PLUGIN}/scripts/render_gate.py")
+        loaded = []
+        for index, relative in enumerate(copies):
+            spec = importlib.util.spec_from_file_location(f"_contract_copy_{index}", ROOT / relative)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            help_text = io.StringIO()
+            with contextlib.redirect_stdout(help_text), self.assertRaises(SystemExit):
+                module.build_parser().parse_args(["--help"])
+            loaded.append((relative, module, help_text.getvalue()))
+        first_path, first, first_help = loaded[0]
+        self.assertTrue(first.SENTENCES, "SENTENCES must not be empty")
+        for relative, module, help_text in loaded[1:]:
+            with self.subTest(file=relative, against=first_path):
+                self.assertEqual(module.SENTENCES, first.SENTENCES)
+                self.assertEqual(module.USAGE_SENTENCE, first.USAGE_SENTENCE)
+                self.assertEqual(module.EXAMPLES, first.EXAMPLES)
+                self.assertEqual(module.__doc__, first.__doc__)
+                self.assertEqual(help_text, first_help)
 
     def test_root_builtin_guard_counterparts_include_both_codex_and_agy(self) -> None:
         targets = COUNTERPART["scripts/builtin_guard.py"]
