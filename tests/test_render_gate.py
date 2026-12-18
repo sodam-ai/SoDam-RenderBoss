@@ -267,7 +267,7 @@ class ScaleTests(Base):
         self.save("r2.png", noise((100, 80), seed=5))
         items = self.answer([{"id": "one", "original": "o1.png", "result": "r1.png"},
                              {"id": "two", "original": "o2.png", "result": "r2.png"}])["items"]
-        self.assertEqual([item["id"] for item in items], ["one", "two"])
+        self.assertEqual([item["id"] for item in items], [1, 2])  # the tool's numbers, not the typed ids
         self.assertEqual([item["result"]["scale_x1000"] for item in items], [2000, 1000])
 
     def test_a_result_without_its_original_gets_no_scale(self) -> None:
@@ -298,7 +298,7 @@ class DerivedTests(Base):
         self.assertEqual(item["derived"][1]["declared"], [160, 60])
         self.assertEqual(item["derived"][3]["code"], "unreadable")
         self.assertEqual(item["findings"], ["derived_mismatch", "derived_missing", "derived_unchecked"])
-        self.assertEqual(item["problems"], ["derived_unreadable"])
+        self.assertEqual(item["problems"], ["derived_missing", "derived_unreadable"])
 
     def test_a_derived_picture_is_never_ok_when_the_size_differs_by_one(self) -> None:
         self.save("t.png", noise((80, 60)))
@@ -722,7 +722,7 @@ class ReviewTests(Base):
         return self.run_cli("review", "--root", str(self.root), "--record", self.records(reviews))
 
     def good(self, **change) -> dict:
-        record = {"item": "view-a", "state": "review_recorded", "model": "codex", "verdict": "needs_eyes"}
+        record = {"item": 1, "state": "review_recorded", "model": "codex", "verdict": "needs_eyes"}
         record.update(change)
         return record
 
@@ -745,20 +745,21 @@ class ReviewTests(Base):
         self.assertEqual((review["model"], review["verdict"]), (None, None))
 
     def test_the_template_is_an_empty_frame_with_numbers_from_the_tool(self) -> None:
-        done = self.run_cli("review", "--template", "view-a,view-b")
+        done = self.run_cli("review", "--template", "2")
         self.assertEqual(done.returncode, 0, done.stderr)
         answer = json.loads(done.stdout)
         self.assertEqual(answer["reviews"], [
-            {"review_id": 1, "item": "view-a", "state": "review_requested", "model": None, "verdict": None},
-            {"review_id": 2, "item": "view-b", "state": "review_requested", "model": None, "verdict": None}])
+            {"review_id": 1, "item": 1, "state": "review_requested", "model": None, "verdict": None},
+            {"review_id": 2, "item": 2, "state": "review_requested", "model": None, "verdict": None}])
         self.assertIsNone(answer["input_sha256"])
-        for bad in ("", "a,a", "A", "a,,b", "../x", ",".join(f"i{n}" for n in range(51))):
-            with self.subTest(template=bad[:20]):
+        self.assertEqual(len(json.loads(self.run_cli("review", "--template", "50").stdout)["reviews"]), 50)
+        for bad in ("", "0", "51", "007", "a,b", "-1", "1.5", "view-a", "1,2"):
+            with self.subTest(template=bad):
                 self.assertEqual(self.run_cli("review", "--template", bad).returncode, 2)
 
     def test_a_good_record_list_is_numbered_by_the_tool_and_hashed(self) -> None:
-        reviews = [self.good(), {"item": "view-a", "state": "human_confirmed", "model": None, "verdict": "pass"},
-                   {"item": "view-b", "state": "review_requested", "model": None, "verdict": None}]
+        reviews = [self.good(), {"item": 1, "state": "human_confirmed", "model": None, "verdict": "pass"},
+                   {"item": 2, "state": "review_requested", "model": None, "verdict": None}]
         name = self.records(reviews)
         done = self.run_cli("review", "--root", str(self.root), "--record", name)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -776,11 +777,11 @@ class ReviewTests(Base):
 
     def test_the_three_states_have_their_own_rules(self) -> None:
         bad = [self.good(state="review_requested"),  # requested has no model and no verdict yet
-               {"item": "a", "state": "review_requested", "model": "codex", "verdict": None},
-               {"item": "a", "state": "review_requested", "model": None, "verdict": "pass"},
+               {"item": 1, "state": "review_requested", "model": "codex", "verdict": None},
+               {"item": 1, "state": "review_requested", "model": None, "verdict": "pass"},
                self.good(verdict=None), self.good(model=None),  # recorded needs both
-               {"item": "a", "state": "human_confirmed", "model": "codex", "verdict": "pass"},  # a person is no model
-               {"item": "a", "state": "human_confirmed", "model": None, "verdict": None},
+               {"item": 1, "state": "human_confirmed", "model": "codex", "verdict": "pass"},  # a person is no model
+               {"item": 1, "state": "human_confirmed", "model": None, "verdict": None},
                self.good(state="done"), self.good(state=None), self.good(state=True)]
         for record in bad:
             with self.subTest(record=record):
@@ -799,19 +800,20 @@ class ReviewTests(Base):
             self.assertEqual(self.review([self.good(verdict=verdict)]).returncode, 0)
 
     def test_the_record_file_is_strict_json_with_closed_keys_and_limits(self) -> None:
-        good = '{"version": 1, "reviews": [{"item": "a", "state": "review_requested", "model": null, "verdict": null}]}'
+        good = '{"version": 1, "reviews": [{"item": 1, "state": "review_requested", "model": null, "verdict": null}]}'
         self.assertEqual(self.review(good).returncode, 0)
         bad = [good.replace('"version": 1', '"version": 2'), good.replace('"version": 1', '"version": true'),
                good.replace('"version": 1', '"version": NaN'), good.replace('"version": 1', '"version": 1.0'),
                good.replace('"version": 1,', '"version": 1, "version": 1,'),
-               good.replace('"item": "a",', '"item": "a", "item": "b",'),
+               good.replace('"item": 1,', '"item": 1, "item": 2,'),
                good.replace('"verdict": null', '"verdict": null, "extra": 1'),
                good.replace('"verdict": null', '"x": null'), good[:-1], good + " x", "[]", "", "{",
-               '{"version": 1, "reviews": []}', good.replace('"item": "a"', '"item": "A b"'),
-               good.replace('"item": "a"', '"item": ' + str(5)),
+               '{"version": 1, "reviews": []}', good.replace('"item": 1', '"item": "a"'), good.replace('"item": 1', '"item": 0'),
+               good.replace('"item": 1', '"item": 51'), good.replace('"item": 1', '"item": true'),
+               good.replace('"item": 1', '"item": 1.0'), good.replace('"item": 1', '"item": -1'),
                '{"version": 1, "reviews": ' + "[" * 3000 + "]" * 3000 + "}",
                '{"version": 1, "reviews": [' + ", ".join(
-                   f'{{"item": "i{n}", "state": "review_requested", "model": null, "verdict": null}}'
+                   f'{{"item": {n % 50 + 1}, "state": "review_requested", "model": null, "verdict": null}}'
                    for n in range(mod.MAX_REVIEWS + 1)) + "]}"]
         for text in bad:
             with self.subTest(text=text[:70]):
@@ -832,17 +834,82 @@ class ReviewTests(Base):
                 self.assertEqual((done.returncode, done.stdout), (2, ""))
         done = self.review([self.good(item=SECRET.lower(), model=SECRET)])
         self.assertNotIn(SECRET, done.stdout + done.stderr)
+        # contract change (R-057 rework 1): item ids are the tool's numbers, a typed value is never printed back
         done = self.review([self.good(item=SECRET.lower())])
-        self.assertIn(SECRET.lower(), done.stdout)  # the item id is the one typed value that is printed back
+        self.assert_fixed_refusal(done, "requests")
         self.assertNotIn(str(self.parent), done.stdout + done.stderr)
         self.assert_fixed_refusal(self.run_cli("review", "--root", str(self.root / SECRET), "--record", "r.json"),
                                   "root")
+
+    def test_a_valid_typed_marker_is_printed_by_none_of_check_template_and_record(self) -> None:
+        marker = "private-marker"
+        self.save("o.png", noise((320, 240)))
+        self.save("r.png", noise((320, 240)))
+        text = json.dumps({"version": 1, "items": [{"id": marker, "original": "o.png", "result": "r.png"}]})
+        self.requests(text)
+        out = []
+        for argv in (["check", "--root", str(self.root), "--requests", "requests.json"], ["review", "--template", "1"]):
+            code, stdout, stderr = self.call(argv)
+            self.assertIn(code, (0, 1))
+            out.append(stdout + stderr)
+        code, stdout, stderr = self.call(["review", "--root", str(self.root), "--record",
+                                          self.records([self.good(item=1)])])
+        out.append(stdout + stderr)
+        # the same marker as a typed review item is refused, and the refusal does not repeat it either
+        code, stdout, stderr = self.call(["review", "--root", str(self.root), "--record",
+                                          self.records([self.good(item=marker)])])
+        self.assertEqual(code, 2)
+        out.append(stdout + stderr)
+        for text in out:
+            self.assertNotIn(marker, text)
+        self.assertEqual(json.loads(self.call(["check", "--root", str(self.root), "--requests",
+                                               "requests.json"])[1])["items"][0]["id"], 1)
+
+    def test_the_hint_limits_are_at_or_above_for_hints(self) -> None:
+        def flags(grid, empty):
+            return mod.hint_findings("original", {"grid_score_permille": grid, "empty_permille": empty})
+        self.assertEqual(flags(499, 699), [])
+        self.assertEqual(flags(500, 700), ["original_grid_repeat", "original_mostly_empty"])
+        self.assertEqual(flags(501, 701), ["original_grid_repeat", "original_mostly_empty"])
+        self.assertEqual(flags(None, None), [])
+        self.assertEqual(flags(500, 699), ["original_grid_repeat"])
+        self.assertEqual(flags(499, 700), ["original_mostly_empty"])
+        self.assertIn("AT its level or\nabove", self.run_cli("--help").stdout)
+
+    def test_a_16_bit_rgb_png_is_reduced_to_8_bits_and_other_16_bit_modes_are_refused(self) -> None:
+        import struct
+        import zlib
+
+        def png(width, height, color_type, channels) -> bytes:
+            def chunk(kind: bytes, data: bytes) -> bytes:
+                return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+            rows = b"".join(b"\x00" + bytes((x * 7 + y * 3 + c * 11) % 256 for x in range(width)
+                                            for c in range(channels * 2)) for y in range(height))
+            return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 16, color_type, 0, 0, 0))
+                    + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+        (self.root / "rgb16.png").write_bytes(png(64, 48, 2, 3))
+        (self.root / "grey16.png").write_bytes(png(64, 48, 0, 1))
+        item = self.answer([{"id": "a", "original": "rgb16.png"}, {"id": "b", "original": "grey16.png"}])["items"]
+        self.assertEqual(item[0]["problems"], [])
+        self.assertEqual(item[0]["original"]["width"], 64)
+        self.assertEqual(item[1]["problems"], ["original_depth"])
+        self.assertIn("16-bit", self.run_cli("--help").stdout)
+
+    def test_a_missing_derived_picture_is_a_finding_and_a_problem_with_exit_1(self) -> None:
+        self.save("o.png", noise((320, 240)))
+        done = self.check([{"id": "a", "original": "o.png",
+                            "derived": [{"kind": "thumbnail", "path": "gone.png", "size": [80, 60]}]}])
+        self.assertEqual(done.returncode, 1, done.stderr)
+        item = json.loads(done.stdout)["items"][0]
+        self.assertEqual(item["findings"], ["derived_missing"])
+        self.assertEqual(item["problems"], ["derived_missing"])
+        self.assertTrue(item["needs_other_eyes"])
 
     def test_the_review_command_writes_nothing(self) -> None:
         name = self.records([self.good()])
         before = snapshot(self.parent)
         self.assertEqual(self.run_cli("review", "--root", str(self.root), "--record", name).returncode, 0)
-        self.assertEqual(self.run_cli("review", "--template", "a").returncode, 0)
+        self.assertEqual(self.run_cli("review", "--template", "3").returncode, 0)
         self.assertEqual(snapshot(self.parent), before)
 
     def test_the_help_says_what_the_empty_hint_really_means(self) -> None:

@@ -12,8 +12,14 @@ review   Print a frame for the "other eyes" review records (--template), or chec
 The empty-area hint counts 8x8 cells without any edge detail, and the edge filter also sees the picture border, so
 even a completely blank picture shows about 886 per mille, never 1000; the level 700 is a hint level for that.
 
+Pictures: PNG, JPEG or WEBP, one frame, 8 bits per colour. A 16-bit RGB PNG is accepted and reduced to 8 bits by
+Pillow before it is looked at; 16-bit grey, integer and float pictures are refused. A hint is raised AT its level or
+above (a score of exactly 500 per mille for a grid, 700 for empty area); an enlargement only ABOVE its limit.
+The items are named in the answer by their NUMBER (their place in the request list, from 1); a typed id is checked
+but never printed back, and the review records use the same numbers.
+
 Everything is a HINT for a person, never a verdict and never a block. "run": "ok" and exit code 0 only say that the
-program ran and could read every file; they are not a quality judgement. The quality hints are the "findings" of
+program ran and could read every file (a declared picture that is missing counts as one that could not be read); they are not a quality judgement. The quality hints are the "findings" of
 each item. The person field is always "unknown": this program has no person detector.
 
 Everything is judged below one work folder (--root: any folder, a network folder included, but not a link; a network
@@ -81,7 +87,7 @@ GRID_MIN_SIDE = 140  # the analysed picture must be at least this wide and high 
 GRID_PERIODS = (8, 64)  # the repeat lengths looked at, in analysed pixels
 GRID_TEXTURE = 300  # mean difference x100 below which a shift tells nothing (the picture is too flat)
 GRID_LIMIT = 500  # per mille: at or above this the grid hint is raised
-EMPTY_LIMIT = 700  # a hint level, not a measurement of "empty": see the note in the help text; per mille of empty cells: at or above this the empty-area hint is raised
+EMPTY_LIMIT = 700  # per mille of empty cells: at or above this the empty-area hint is raised (a hint level only)
 DEFAULT_ENLARGE_LIMIT = 1250  # x1000: a result more than 1.25 times the original is flagged as enlarged
 ASPECT_TOLERANCE_PERCENT = 2
 
@@ -745,12 +751,13 @@ def hint_findings(role: str, summary: dict) -> list[str]:
     return found
 
 
-def check_item(guard: Guard, counter: Counter, item: dict, limit: int) -> dict:
+def check_item(guard: Guard, counter: Counter, item: dict, limit: int, number: int) -> dict:
     """One item. A picture that cannot be read is a PROBLEM of that item (the others are still checked); a hint is
-    a FINDING. Running out of the budget or of the file limit ends the whole command instead."""
+    a FINDING. The item is named by its NUMBER (its place in the request list, from 1): the typed id is only
+    checked, never printed back. Running out of the budget or of the file limit ends the whole command instead."""
     problems: list[str] = []
     findings: list[str] = []
-    record: dict = {"id": item["id"], "original": None, "result": None, "person": "unknown", "derived": []}
+    record: dict = {"id": number, "original": None, "result": None, "person": "unknown", "derived": []}
     sizes: dict[str, tuple[int, int]] = {}
     for role in ("original", "result"):
         if role not in item:
@@ -781,7 +788,9 @@ def check_item(guard: Guard, counter: Counter, item: dict, limit: int) -> dict:
         record["derived"].append(derived)
         if derived["status"] != "ok":
             findings.append(f"derived_{derived['status']}")
-        if derived["status"] == "unchecked":
+        if derived["status"] == "missing":
+            problems.append("derived_missing")  # a declared file that is not there was not read: exit 1
+        elif derived["status"] == "unchecked":
             problems.append(f"derived_{derived['code']}")
     record["findings"] = sorted(set(findings))
     record["problems"] = problems
@@ -793,7 +802,7 @@ def check_item(guard: Guard, counter: Counter, item: dict, limit: int) -> dict:
 
 def check(guard: Guard, items: list[dict], limit: int) -> tuple[dict, int]:
     counter = Counter(1)
-    records = [check_item(guard, counter, item, limit) for item in items]
+    records = [check_item(guard, counter, item, limit, number) for number, item in enumerate(items, 1)]
     problems = sum(len(record["problems"]) for record in records)
     report = {"tool": "render_gate", "schema": SCHEMA, "command": "check", "run": "ok", "items": records,
               "findings_total": sum(len(record["findings"]) for record in records),
@@ -844,7 +853,7 @@ def parse_reviews(data: bytes) -> list[dict]:
         if not isinstance(record, dict) or set(record) != {"item", "state", "model", "verdict"}:
             raise Refusal("requests")
         item, state, model, verdict = record["item"], record["state"], record["model"], record["verdict"]
-        if not isinstance(item, str) or not NAME.fullmatch(item) or state not in STATES:
+        if type(item) is not int or not 1 <= item <= MAX_ITEMS or state not in STATES:
             raise Refusal("requests")
         if model is not None and (not isinstance(model, str) or model not in MODELS):
             raise Refusal("requests")
@@ -879,10 +888,11 @@ def review_report(records: list[dict], digest: str | None) -> dict:
 
 
 def template_records(text: str) -> list[dict]:
-    names = text.split(",")
-    if not 1 <= len(names) <= MAX_ITEMS or len(set(names)) != len(names) or not all(NAME.fullmatch(n) for n in names):
+    """An empty frame for items 1..N (N digits only, 1..MAX_ITEMS): nothing typed is printed back."""
+    if not re.fullmatch(r"[0-9]{1,2}", text) or not 1 <= int(text) <= MAX_ITEMS:
         raise Refusal("requests")
-    return [{"item": name, "state": "review_requested", "model": None, "verdict": None} for name in names]
+    return [{"item": number, "state": "review_requested", "model": None, "verdict": None}
+            for number in range(1, int(text) + 1)]
 
 
 # ----------------------------------------------------------------------------------------------- command line
@@ -903,7 +913,7 @@ requests.json (version 1; every key but "result" and "derived" is required; at m
      "derived": [{"kind": "thumbnail", "path": "out/a-thumb.png", "size": [320, 180]}]}]}
 kinds: thumbnail, before_after, vertical_crop.
 
-review records (version 1): {"version": 1, "reviews": [{"item": "view-a", "state": "review_recorded",
+review records (version 1): {"version": 1, "reviews": [{"item": 1, "state": "review_recorded",
   "model": "codex", "verdict": "needs_eyes"}]}
 states: review_requested (no model, no verdict), review_recorded (a model of the fixed list and a verdict),
 human_confirmed (a verdict, no model). verdicts: pass, fail, needs_eyes. The record numbers are given by the tool.
@@ -929,7 +939,7 @@ def build_parser() -> argparse.ArgumentParser:
     which = review.add_mutually_exclusive_group(required=True)
     which.add_argument("--record", help="the record list you typed (relative path to a .json file): checked and "
                        "printed back with a number per record; nothing is stored")
-    which.add_argument("--template", help="item ids separated by commas: prints an empty frame, state "
+    which.add_argument("--template", help="how many items (1..50): prints an empty frame for items 1..N, state "
                        "review_requested, to fill in")
     return parser
 
