@@ -4,9 +4,18 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.4.3 (2026-12-18, Release v0.4.3)
+
+Codex `0.4.3+codex.20261218153959` · Antigravity 0.3.2 · Current Release: `v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)` (2026-12-18)
+
+- New `render_guard.py --summarize-sends <folder> [--limit N]` (Claude and Codex editions). It reads `*manifest*.json` files under the folder, read-only, and prints the planned external-send total, the count of "unknown" results, the manifest count and the unreadable files as JSON; above `--limit` it only adds a warning (exit code 0). It sends, generates and runs nothing.
+- The option combinations are a closed list. `--summarize-sends` exits 2 with any option other than `--limit` and `--no-install`; `--init` exits 2 before installing anything with any option other than `--no-install`. The check before and after the install is one shared function (`closed_set_refused`), and the tests build every combination from the parser's real option list. Abbreviated options are not accepted.
+- The documents now say: after you update the plugin, start a new session (a new conversation in Claude Desktop) for the new version to take effect.
+- The Antigravity edition's code is unchanged, so it stays at 0.3.2. In the Codex edition only `render_guard.py` changed; the hint hook files are untouched.
+
 ## Claude Code 0.4.2 (2026-12-18, Release v0.4.2)
 
-Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.2 · Current Release: `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18)
+Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.2 · Release: `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18)
 
 - New `--print-agy-handoff --job <job file>` in the Antigravity edition's `render_guard.py`: prints only the work folder, how the user opens an interactive `agy` themselves, the sentence to paste (original = image 1, references = image 2 onward, one image, where to save it) and the `--finalize` command for afterwards. It never runs agy, never approves anything for the user and prints no approval-bypass option; an edit is guided as pad (`agy_ratio.py pad`) → a sentence naming the padded file as image 1 with the ratio and gray borders kept → `unpad` and `check` (no finalize on failure) → `--finalize`, with commands in Windows PowerShell single-quoting plus argument lists (`argv`). `--init` combined with another action is refused before any Pillow install is attempted. Tests fix all of this.
 - The Antigravity README gets a section "The user approves once" and says honestly that real generation has no automated test; the SKILL tells the agent to wait for the user's approval on the agy screen.

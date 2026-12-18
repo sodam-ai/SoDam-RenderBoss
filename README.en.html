@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.html">한국어</a> · <a href="README.html">Korean HTML</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.</strong> The plugin does not handle any image-generation API key.</p>
 <blockquote>
-<p>Status: Current Release <strong>v0.4.2</strong> (Claude 0.4.2 · Codex <code>0.4.1+codex.20261218140226</code> · Antigravity 0.3.2, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
+<p>Status: Current Release <strong>v0.4.3</strong> (Claude 0.4.3 · Codex <code>0.4.3+codex.20261218153959</code> · Antigravity 0.3.2, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
 </blockquote>
 <p><strong>Three editions — pick the one for the AI tool you use.</strong></p>
 <table>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="Item">Version</td>
-<td data-label="Details">Current Release <code>v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)</code> (2026-12-18, Codex <code>0.4.1+codex.20261218140226</code>)</td>
+<td data-label="Details">Current Release <code>v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)</code> (2026-12-18, Codex <code>0.4.3+codex.20261218153959</code>)</td>
 </tr>
 <tr>
 <td data-label="Item">Tested environment</td>
@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 241 · <code>codex/</code> 146 · <code>agy/</code> 110. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 249 · <code>codex/</code> 154 · <code>agy/</code> 110. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -574,7 +574,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <tr>
 <td data-label="To do">Update</td>
 <td data-label="Command"><code>claude plugin update sodam-renderboss</code></td>
-<td data-label="Note">Restart Claude Code to apply it. An update is applied only when a new version exists (the version number goes up). If you already have the latest it says "already at the latest version".</td>
+<td data-label="Note">Restart Claude Code to apply it. After you update the plugin, start a new session (a new conversation in Claude Desktop) for the new version to take effect. An update is applied only when a new version exists (the version number goes up). If you already have the latest it says "already at the latest version".</td>
 </tr>
 <tr>
 <td data-label="To do">Turn off for now</td>
@@ -840,6 +840,10 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <tr>
 <td data-label="Command"><code>python scripts/render_guard.py --list-formats</code></td>
 <td data-label="What it does">Print the supported proportions, resolutions and defaults</td>
+</tr>
+<tr>
+<td data-label="Command"><code>python scripts/render_guard.py --summarize-sends &lt;folder&gt; [--limit N]</code></td>
+<td data-label="What it does">Read-only: walks the folder for <code>*manifest*.json</code>, and prints as JSON the total of planned external sends, how many actual results are "unknown", how many manifests there are and which files could not be read (<code>--limit N</code>, default 1000; above it only a warning field is added and the exit code stays 0). It sends, generates and runs nothing and never touches the original images. With any option other than <code>--limit</code> and <code>--no-install</code> it exits 2.</td>
 </tr>
 <tr>
 <td data-label="Command"><code>python scripts/render_guard.py --prepare --image "original" [references…] [--mask "mask"] --locked-subject "…" --style "…" --out-dir folder --prefix name</code></td>
@@ -1283,11 +1287,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 241 · <code>codex/</code> 146 · <code>agy/</code> 110. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 249 · <code>codex/</code> 154 · <code>agy/</code> 110. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Two kinds of test counts</td>
-<td data-label="Details">The counts above (241 · 146 · 110) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
+<td data-label="Details">The counts above (249 · 154 · 110) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
@@ -1323,7 +1327,18 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>The files used are in <code>docs/readme-html/</code>: <code>template.html</code> (the look), <code>links.lua</code> (turns README.md links into README.html links), and <code>ko.yaml</code> / <code>en.yaml</code> (the title and short guide texts).</p>
 <h2 id="15-update-summary">15. Update summary</h2>
 <p>Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.</p>
-<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.4.2.</p>
+<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.4.3.</p>
+<details>
+<summary><strong>Claude Code 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2</strong> (2026-12-18, Release v0.4.3) External send summary tool</summary>
+
+<ul>
+<li>New <code>render_guard.py --summarize-sends &lt;folder&gt; [--limit N]</code> (Claude and Codex editions). It reads <code>*manifest*.json</code> files under the folder, read-only, and prints the planned external-send total, the count of "unknown" results, the manifest count and the unreadable files as JSON; above <code>--limit</code> it only adds a warning (exit code 0). It sends, generates and runs nothing.</li>
+<li>The option combinations are a closed list. <code>--summarize-sends</code> exits 2 with any option other than <code>--limit</code> and <code>--no-install</code>; <code>--init</code> exits 2 before installing anything with any option other than <code>--no-install</code>. The check before and after the install is one shared function (<code>closed_set_refused</code>), and the tests build every combination from the parser's real option list. Abbreviated options are not accepted.</li>
+<li>The documents now say: after you update the plugin, start a new session (a new conversation in Claude Desktop) for the new version to take effect.</li>
+<li>The Antigravity edition's code is unchanged, so it stays at 0.3.2. In the Codex edition only <code>render_guard.py</code> changed; the hint hook files are untouched.</li>
+</ul>
+</details>
+
 <details>
 <summary><strong>Claude Code 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2</strong> (2026-12-18, Release v0.4.2) Antigravity approval handoff output</summary>
 

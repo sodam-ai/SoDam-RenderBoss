@@ -2,11 +2,11 @@
 
 [한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.4.2** (Antigravity **0.3.2**, 2026-12-18).
+> Status: Current Release **v0.4.3** (Antigravity **0.3.2**, 2026-12-18).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18) |
+| Current Release | `v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)` (2026-12-18) |
 | AGY manifest version | `0.3.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
@@ -103,6 +103,8 @@ Picture generation in Antigravity needs the user to **approve once** on the agy 
    ```
 
 The installer verifies SHA-256 hashes recorded in `.renderboss-install.json`. If you edited any managed file or added extra files inside the plugin folder, it refuses to overwrite or delete your changes and lists them.
+
+After you run the installer again, start a new conversation for the new version to take effect.
 
 ## Going back to an earlier release
 

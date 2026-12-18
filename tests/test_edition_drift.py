@@ -58,9 +58,10 @@ SAME = (
 # 2026-12-18: R-050 rework 2: Antigravity render_guard.py only (one build_parser() with allow_abbrev=False replaces the hand scan of argv; ensure_pillow parses first and only a valid standalone --init may start pip).
 # 2026-12-18: R-050 rework 3: Antigravity render_guard.py only (--init is a closed set: parse_arguments() refuses any other option except --no-install, judged on the parsed result against defaults, before and after Pillow is installed).
 # 2026-12-18: R-050 rework 4: Antigravity render_guard.py only (the --init closed set reads the raw argv tokens: with the exact token --init only --init, --no-install and -h/--help may appear; one shared function before and after the Pillow install; the default-value comparison is gone).
+# 2026-12-18: R-051: Claude and Codex render_guard.py got the same reviewed change (--summarize-sends read-only manifest summary, closed_set_refused shared before and after the Pillow install, allow_abbrev=False); the Antigravity render_guard.py is unchanged on purpose.
 PINNED = {
-    "scripts/render_guard.py": "e4e9d2c57f0508b29e568bae126c9eb7eed3df10d216c59d2fc42471c2a2f23e",
-    "codex/scripts/render_guard.py": "348d1aa6f9efeea3d9615669068d3eaf70acc46646c72bbc5d7bdac9ebdcf980",
+    "scripts/render_guard.py": "4ee0d69d7c5fd599cde5e047d3b2ecda50b6b25da9b09a457e3ad5723904a077",
+    "codex/scripts/render_guard.py": "7085c3e2837e0b53bfcb19b8d62037ac841c74aa84963b9b3451e8b85765eb7e",
     "scripts/builtin_guard.py": "c8126cbb6f6cb52d48cded8dc8bed0e7ee1a4571aa90527acf25c6c840edbdb5",
     "codex/scripts/builtin_guard.py": "1d5bdddf3f38d162b4d6e12a077ae09406ef9e386c369b83de9e4976b0d4b50e",
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",

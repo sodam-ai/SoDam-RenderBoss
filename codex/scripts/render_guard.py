@@ -16,9 +16,95 @@ import math
 import os
 import re
 import site
+import stat
 import subprocess
 import sys
 from pathlib import Path
+
+SUMMARY_DEFAULT_LIMIT = 1000
+SUMMARY_MAX_BYTES = 1_000_000
+CLOSED_SET_HELP = ("-h", "--help")
+
+
+def closed_set_refused(argv: list[str]) -> str | None:
+    """Closed allow-lists read from the raw argument tokens, the same before and after Pillow is installed.
+    With the exact token `--init` only `--init`, `--no-install` and `-h/--help` may appear. With `--summarize-sends`
+    only `--summarize-sends <folder>`, `--limit <number>`, `--no-install` and `-h/--help` may appear (also in the
+    `--flag=value` form). Anything else is returned (to be refused with exit code 2). `argv[0]` is the program."""
+    tokens = list(argv[1:] if argv and not argv[0].startswith("-") else argv)
+    if "--init" in tokens:
+        return next((token for token in tokens if token not in ("--init", "--no-install", *CLOSED_SET_HELP)), None)
+    if not any(token == "--summarize-sends" or token.startswith("--summarize-sends=") for token in tokens):
+        return None
+    expect_value = False
+    for token in tokens:
+        if expect_value:
+            expect_value = False
+            if token.startswith("--"):
+                return token
+            continue
+        name, equals, _ = token.partition("=")
+        if name in ("--summarize-sends", "--limit"):
+            expect_value = not equals
+        elif token not in ("--no-install", *CLOSED_SET_HELP):
+            return token
+    return None
+
+
+def summarize_sends(folder: Path, limit: int | None = None) -> dict:
+    """Read-only: add up `external_sends` of the *manifest*.json files below a folder. Nothing is sent, created, run
+    or changed; symbolic links and big files are listed as unreadable, never followed or read."""
+    limit = SUMMARY_DEFAULT_LIMIT if limit is None else limit
+    if limit < 1:
+        raise ValueError("--limit must be 1 or more")
+    root = Path(folder)
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError("--summarize-sends needs an existing folder (not a link)")
+    found: list[Path] = []
+    total_found = 0
+    for current, directories, files in os.walk(root, followlinks=False):
+        directories.sort()
+        for name in sorted(files):
+            if name.lower().endswith(".json") and "manifest" in name.lower():
+                total_found += 1
+                if len(found) < limit:
+                    found.append(Path(current) / name)
+    counts = {"manifest_count": 0, "planned_total": 0, "planned_unknown_count": 0, "actual_unknown_count": 0,
+              "actual_other_count": 0, "no_record_count": 0}
+    unreadable: list[dict] = []
+    for path in found:
+        relative = path.relative_to(root).as_posix()
+        try:
+            status = path.lstat()
+            if not stat.S_ISREG(status.st_mode):
+                unreadable.append({"file": relative, "reason": "not a regular file (link or special file)"})
+                continue
+            if status.st_size > SUMMARY_MAX_BYTES:
+                unreadable.append({"file": relative, "reason": f"larger than {SUMMARY_MAX_BYTES} bytes"})
+                continue
+            data = json.loads(path.read_bytes().decode("utf-8-sig"))
+        except (OSError, ValueError) as exc:
+            unreadable.append({"file": relative, "reason": f"cannot be read ({type(exc).__name__})"})
+            continue
+        if not isinstance(data, dict):
+            unreadable.append({"file": relative, "reason": "not a JSON object"})
+            continue
+        counts["manifest_count"] += 1
+        record = data.get("external_sends")
+        if not isinstance(record, dict):
+            counts["no_record_count"] += 1
+            continue
+        planned = record.get("planned")
+        if type(planned) is int and planned >= 0:
+            counts["planned_total"] += planned
+        else:
+            counts["planned_unknown_count"] += 1
+        counts["actual_unknown_count" if record.get("actual") == "unknown" else "actual_other_count"] += 1
+    warnings = []
+    if total_found > limit:
+        warnings.append(f"limit reached: {total_found} manifest files found, only the first {limit} found were read")
+    return {"ok": True, "read_only": True, "basis": "planned numbers come from --prepare; they are not evidence of what was sent",
+            **counts, "manifests_found": total_found, "limit": limit, "unreadable": unreadable, "warnings": warnings}
 
 
 def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
@@ -30,7 +116,11 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     argv = sys.argv if argv is None else argv
     if importlib.util.find_spec(module) is not None:
         return
-    if "--init" not in argv or "--no-install" in argv:
+    refused = closed_set_refused(argv)
+    if refused is not None:
+        print(f"error: argument {refused}: not allowed here (--init takes only --no-install)", file=sys.stderr)
+        raise SystemExit(2)
+    if "--init" not in argv or "--no-install" in argv or any(token in CLOSED_SET_HELP for token in argv):
         raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
     try:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--user", "Pillow>=10,<13"])
@@ -413,10 +503,12 @@ def finalize(args: argparse.Namespace) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_mutually_exclusive_group(required=True)
     for name in ("init", "list-formats", "preview-only", "prepare", "finalize"):
         actions.add_argument(f"--{name}", action="store_true")
+    actions.add_argument("--summarize-sends", type=Path, metavar="FOLDER", help="Read-only: add up external_sends of the *manifest*.json files below FOLDER")
+    parser.add_argument("--limit", type=int, default=None, help="With --summarize-sends: read at most this many manifest files (default 1000); more only adds a warning")
     parser.add_argument("--image", type=Path, nargs="+", default=[])
     parser.add_argument("--mask", type=Path)
     parser.add_argument("--prompt", default="")
@@ -448,9 +540,16 @@ def main() -> int:
     parser.add_argument("--generated-image", type=Path, default=None, help="The generator's own PNG before any restore to the original size (for the Antigravity flow: the file given to unpad); its size and picture are used for the size comparison")
     parser.add_argument("--landmarks", type=Path, help="Optional text file, one landmark per line: name: x=12.5%%, y=40%% (percent of image 1); kept fixed in the edit instruction")
     parser.add_argument("--no-install", action="store_true")
+    refused = closed_set_refused(sys.argv)
+    if refused is not None:
+        parser.error(f"argument {refused}: not allowed here (--init takes only --no-install; --summarize-sends takes only --limit and --no-install)")
     args = parser.parse_args()
+    if args.limit is not None and args.summarize_sends is None:
+        parser.error("--limit is only for --summarize-sends")
     try:
-        if args.init:
+        if args.summarize_sends is not None:
+            result = summarize_sends(args.summarize_sends, args.limit)
+        elif args.init:
             skill_present = (Path(__file__).resolve().parents[1] /
                              "skills/architectural-render-guard/SKILL.md").is_file()
             result = {"skill_file_exists": skill_present,
