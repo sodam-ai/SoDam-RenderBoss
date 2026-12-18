@@ -577,7 +577,7 @@ class AgyRatioTests(unittest.TestCase):
                                 "--out-dir", str(root / "out"),
                                 "--prefix", f"t_{script.stem}_{ratio.replace(':', 'x')}",
                             ],
-                            capture_output=True, text=True, check=False,
+                            capture_output=True, text=True, encoding="utf-8", check=False,
                         )
                         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
                         self.assertIn("7", proc.stderr)
@@ -592,7 +592,7 @@ class AgyRatioTests(unittest.TestCase):
                     "--out-dir", str(root / "out"),
                     "--prefix", "t_ok_9x16",
                 ],
-                capture_output=True, text=True, check=False,
+                capture_output=True, text=True, encoding="utf-8", check=False,
             )
             self.assertEqual(ok_proc.returncode, 0, ok_proc.stdout + ok_proc.stderr)
 
@@ -616,7 +616,7 @@ class AgyRatioTests(unittest.TestCase):
                             "--out-dir", str(root / "out_size"),
                             "--prefix", f"sz_{label}",
                         ],
-                        capture_output=True, text=True, check=False,
+                        capture_output=True, text=True, encoding="utf-8", check=False,
                     )
                     self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
                     payload = json.loads(proc.stdout)
@@ -634,7 +634,7 @@ class AgyRatioTests(unittest.TestCase):
                             "--out-dir", str(root / "out_img"),
                             "--prefix", f"im_{label}",
                         ],
-                        capture_output=True, text=True, check=False,
+                        capture_output=True, text=True, encoding="utf-8", check=False,
                     )
                     self.assertEqual(proc_img.returncode, 0, proc_img.stdout + proc_img.stderr)
                     payload_img = json.loads(proc_img.stdout)

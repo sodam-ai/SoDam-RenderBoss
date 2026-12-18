@@ -16,7 +16,7 @@ class PluginLayoutTests(unittest.TestCase):
     def test_plugin_json_name_and_version(self) -> None:
         data = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(data["name"], "sodam-renderboss")
-        self.assertEqual(data["version"], "0.5.1")
+        self.assertRegex(data["version"], r"^\d+\.\d+\.\d+$")
         self.assertEqual(data["license"], "Apache-2.0")
         self.assertEqual(data["logo"], "assets/logo.svg")
 
@@ -96,15 +96,18 @@ class PluginLayoutTests(unittest.TestCase):
 
     def test_agy_readme_html_files_exist_and_show_current_release(self) -> None:
         manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
-        title = "v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)"
+        # 현재 버전은 plugin.json 에서 읽습니다. 버전을 올려도 이 시험을 고칠 필요가 없습니다.
+        title_pattern = re.compile(
+            r"v\d+\.\d+\.\d+ — [^\n()]+ \(Claude \d+\.\d+\.\d+ · Codex \d+\.\d+\.\d+ · Antigravity "
+            + re.escape(manifest["version"]) + r"\)"
+        )
         for name in ("README.md", "README.en.md", "README.html", "README.en.html"):
             path = AGY_ROOT / name
             with self.subTest(file=name):
                 self.assertTrue(path.is_file(), f"AGY 문서가 없습니다: {name}")
                 text = path.read_text(encoding="utf-8")
-                self.assertEqual(manifest["version"], "0.5.1")
                 self.assertIn(manifest["version"], text)
-                self.assertIn(title, text)
+                self.assertRegex(text, title_pattern)
                 # 규칙 16: 병합 뒤 발행하는 Release 는 "현재 Release" 로 적고, 예정·후보 표기는 남기지 않습니다.
                 for stale in ("예정판", "발행 예정", "후보 Release", "Planned release", "to be published", "Planned Release"):
                     self.assertNotIn(stale, text)
