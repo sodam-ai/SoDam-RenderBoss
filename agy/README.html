@@ -421,10 +421,11 @@ requested composition 허용"도 호환을 위해 그대로입니다.</li>
 <p><code>retouch_check.py</code> 는 보정 전 그림과 보정 후 그림을 견주어
 건물 모양(선)이 바뀐 것 같은지 알려 줍니다. 결과는 "형상 바뀜 의심"
 표시일 뿐 판정이 아니며 눈으로 보는 확인을 대신하지 않습니다. 그림을
-만들거나 고치지 않고 네트워크도 쓰지 않으며, 쓰는 파일은
-<code>--report</code> 로 지정한 새 <code>.json</code> 하나뿐입니다. 다른
-도구의 아이디어만 참고했고 코드는 복사하지 않았다는 것이 개발자의
-설명입니다.</p>
+만들거나 고치지 않고, 어떤 명령도 파일을 쓰지 않습니다. 그림은 읽기만
+하고 외부 생성 서비스나 어디에도 보내지 않습니다. 결과는 화면에 JSON 한
+줄로 나오며, 남기려면 셸에서 <code>&gt; check.json</code> 처럼 받으면
+됩니다. 다른 도구의 아이디어만 참고했고 코드는 복사하지 않았다는 것이
+개발자의 설명입니다.</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;플러그인 폴더&gt;/scripts/retouch_check.py&quot;</span> <span class="fu">compare</span> <span class="op">--</span>original before<span class="op">.</span><span class="fu">png</span> <span class="op">--</span>result after<span class="op">.</span><span class="fu">png</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;플러그인 폴더&gt;/scripts/retouch_check.py&quot;</span> preflight <span class="op">--</span>requests requests<span class="op">.</span><span class="fu">json</span></span>
@@ -435,8 +436,10 @@ class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-
 숫자만, 기본 150·100)을 받고 결과를 JSON 한 줄로 냅니다.
 <code>preflight</code>·<code>run</code> 은 요청 최대 50개의 묶음을
 확인만 하며 아무것도 만들지 않습니다. 공통 옵션은
-<code>--root</code>(기본 <code>.</code>)와 <code>--report</code>(새
-<code>.json</code> 하나만, 이미 있으면 거부)입니다.</li>
+<code>--root</code>(기본 <code>.</code>) 하나뿐입니다. 아무 폴더나 되고
+네트워크 폴더도 되지만 링크는 안 되며, 그 아래의 다른 경로는 짧은 상대
+경로여야 합니다. 어떤 명령도 파일을 쓰지 않으니, 보관은 셸에서
+<code>&gt; check.json</code> 처럼 받으면 됩니다.</li>
 <li>묶음 요청의 비율은 이 판이 지원하는
 7종(<code>1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9</code>)만 받습니다.
 <code>4:5</code> 같은 다른 비율은 요청 목록을 거부합니다(종료 2).</li>
@@ -444,7 +447,9 @@ class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-
 됨·단계 중단, 2 입력 거부나 실패, 3 비교하지 않음(두 그림의 크기나
 비율이 다름).</li>
 <li>놓치는 경우가 있습니다(작은·중간 물체, 선이 없는 그림). 아주 센 빛
-기울기와 강한 JPEG 재저장은 "의심"으로 나올 수 있습니다. 판단 방법과
+기울기와 강한 JPEG 재저장은 "의심"으로 나올 수 있습니다. 선이 없는
+그림은 판정이 "못 찾음"이어도 노트에 <code>no_edges_to_judge</code>(윤곽
+없음, 판정 근거 부족)가 붙으니 '문제 없음'으로 읽지 마세요. 판단 방법과
 실제 실행 결과, 읽는 그림의 한도는 저장소 루트의
 <code>CHANGELOG.md</code> 0.5.0 항목에 있습니다.</li>
 </ul>

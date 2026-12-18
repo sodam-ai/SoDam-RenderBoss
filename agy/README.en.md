@@ -83,7 +83,7 @@ Before running image generation, Antigravity asks for confirmation once (stating
 
 ## Retouch check tool
 
-`retouch_check.py` compares the picture before retouching with the picture after and tells you whether the building shape (its lines) seems to have changed. The result is only a "shape change suspected" mark, not a verdict, and it does not replace looking at the picture yourself. It does not create or edit pictures and does not use the network; the only file it writes is the new `.json` named by `--report`. The developer states that only ideas from other tools were used as a reference and no code was copied.
+`retouch_check.py` compares the picture before retouching with the picture after and tells you whether the building shape (its lines) seems to have changed. The result is only a "shape change suspected" mark, not a verdict, and it does not replace looking at the picture yourself. It does not create or edit pictures, and no command writes any file. It only reads the pictures and sends them to no image-generation service or anywhere else. The answer is one JSON line on the screen; to keep it, use your shell, for example `> check.json`. The developer states that only ideas from other tools were used as a reference and no code was copied.
 
 ```powershell
 python "<plugin folder>/scripts/retouch_check.py" compare --original before.png --result after.png
@@ -91,10 +91,10 @@ python "<plugin folder>/scripts/retouch_check.py" preflight --requests requests.
 python "<plugin folder>/scripts/retouch_check.py" run --requests requests.json
 ```
 
-- `compare` accepts `--edge-limit` and `--area-limit` (0..1000, plain per-mille numbers, defaults 150 and 100) and prints one JSON line. `preflight` and `run` only check a batch of up to 50 requests and create nothing. Common options are `--root` (default `.`) and `--report` (one new `.json` only; refused if it exists).
+- `compare` accepts `--edge-limit` and `--area-limit` (0..1000, plain per-mille numbers, defaults 150 and 100) and prints one JSON line. `preflight` and `run` only check a batch of up to 50 requests and create nothing. The only common option is `--root` (default `.`): any folder, a network folder included but not a link; every other path below it must be a short relative path. No command writes a file, so to keep the answer use your shell, for example `> check.json`.
 - Batch requests accept only the 7 ratios this edition supports (`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`). Any other ratio such as `4:5` makes the request list refused (exit 2).
 - Exit codes: 0 normal (not found, or ready / check finished), 1 suspected, not ready or a step stopped, 2 input refused or failed, 3 not compared (the two pictures differ in size or ratio).
-- It can miss changes (small or medium objects, pictures with no lines). A very strong light gradient and strong JPEG re-saving can come out as "suspected". How it decides, the real run results and the picture limits are in the 0.5.0 entry of `CHANGELOG.en.md` at the repository root.
+- It can miss changes (small or medium objects, pictures with no lines). A very strong light gradient and strong JPEG re-saving can come out as "suspected". For a picture with no lines the verdict can still be "not found", but the notes carry `no_edges_to_judge` (no outlines, not enough to judge by), so do not read it as "no problem". How it decides, the real run results and the picture limits are in the 0.5.0 entry of `CHANGELOG.en.md` at the repository root.
 
 ## The user approves once
 

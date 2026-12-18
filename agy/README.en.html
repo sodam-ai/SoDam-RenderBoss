@@ -439,9 +439,11 @@ percentages).</li>
 with the picture after and tells you whether the building shape (its
 lines) seems to have changed. The result is only a "shape change
 suspected" mark, not a verdict, and it does not replace looking at the
-picture yourself. It does not create or edit pictures and does not use
-the network; the only file it writes is the new <code>.json</code> named
-by <code>--report</code>. The developer states that only ideas from
+picture yourself. It does not create or edit pictures, and no command
+writes any file. It only reads the pictures and sends them to no
+image-generation service or anywhere else. The answer is one JSON line
+on the screen; to keep it, use your shell, for example
+<code>&gt; check.json</code>. The developer states that only ideas from
 other tools were used as a reference and no code was copied.</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;plugin folder&gt;/scripts/retouch_check.py&quot;</span> <span class="fu">compare</span> <span class="op">--</span>original before<span class="op">.</span><span class="fu">png</span> <span class="op">--</span>result after<span class="op">.</span><span class="fu">png</span></span>
@@ -452,9 +454,11 @@ class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-
 <code>--area-limit</code> (0..1000, plain per-mille numbers, defaults
 150 and 100) and prints one JSON line. <code>preflight</code> and
 <code>run</code> only check a batch of up to 50 requests and create
-nothing. Common options are <code>--root</code> (default <code>.</code>)
-and <code>--report</code> (one new <code>.json</code> only; refused if
-it exists).</li>
+nothing. The only common option is <code>--root</code> (default
+<code>.</code>): any folder, a network folder included but not a link;
+every other path below it must be a short relative path. No command
+writes a file, so to keep the answer use your shell, for example
+<code>&gt; check.json</code>.</li>
 <li>Batch requests accept only the 7 ratios this edition supports
 (<code>1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9</code>). Any other ratio such
 as <code>4:5</code> makes the request list refused (exit 2).</li>
@@ -463,9 +467,11 @@ suspected, not ready or a step stopped, 2 input refused or failed, 3 not
 compared (the two pictures differ in size or ratio).</li>
 <li>It can miss changes (small or medium objects, pictures with no
 lines). A very strong light gradient and strong JPEG re-saving can come
-out as "suspected". How it decides, the real run results and the picture
-limits are in the 0.5.0 entry of <code>CHANGELOG.en.md</code> at the
-repository root.</li>
+out as "suspected". For a picture with no lines the verdict can still be
+"not found", but the notes carry <code>no_edges_to_judge</code> (no
+outlines, not enough to judge by), so do not read it as "no problem".
+How it decides, the real run results and the picture limits are in the
+0.5.0 entry of <code>CHANGELOG.en.md</code> at the repository root.</li>
 </ul>
 <h2 id="the-user-approves-once">The user approves once</h2>
 <p>Picture generation in Antigravity needs the user to <strong>approve
