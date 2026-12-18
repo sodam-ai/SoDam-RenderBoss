@@ -625,6 +625,69 @@ class WritesNothingTests(Base):
                 self.assertTrue(json.loads(out))
         self.assertEqual(snapshot(self.parent), before)
 
+    def test_the_documented_call_leaves_no_new_file_anywhere_not_even_compiled_python(self) -> None:
+        """Run it the way the docs do (`python scripts/retouch_check.py ...`, no -B) from a clean copy of the script
+        folder, in a separate process that watches every write, create, rename and delete from before the first
+        import. Neither the script folder nor the work folder may get a new file or a __pycache__ folder."""
+        copy = self.parent / "scripts"
+        copy.mkdir()
+        for source in SCRIPT_DIR.glob("*.py"):
+            (copy / source.name).write_bytes(source.read_bytes())
+        watcher = (
+            "import json, os, runpy, sys\n"
+            "seen = []\n"
+            "def hook(event, args):\n"
+            "    if event == 'open' and isinstance(args[2], int) and args[2] & (os.O_WRONLY | os.O_RDWR | os.O_CREAT"
+            " | os.O_TRUNC | os.O_APPEND):\n"
+            "        seen.append(event)\n"
+            "    elif event in ('os.mkdir', 'os.rename', 'os.remove', 'os.rmdir', 'os.link', 'os.symlink', 'os.truncate'):\n"
+            "        seen.append(event)\n"
+            "sys.addaudithook(hook)\n"
+            "script = sys.argv[1]\n"
+            "sys.path.insert(0, os.path.dirname(script))\n"
+            "sys.argv = sys.argv[1:]\n"
+            "try:\n"
+            "    runpy.run_path(script, run_name='__main__')\n"
+            "except SystemExit as stop:\n"
+            "    code = stop.code\n"
+            "else:\n"
+            "    code = 0\n"
+            "sys.stderr.write('WRITES ' + json.dumps(seen) + '\\n')\n"
+            "raise SystemExit(code)\n")
+        environment = {key: value for key, value in os.environ.items() if key != "PYTHONDONTWRITEBYTECODE"}
+        self.save("a.png", scene())
+        self.save("b.png", scene(shift=60))
+        cases = (["compare", "--original", "a.png", "--result", "b.png"],)
+        name = self.requests(self.good_batch())
+        before = snapshot(self.parent)
+        cases += (["preflight", "--requests", name], ["run", "--requests", name])
+        for argv in cases:
+            with self.subTest(command=argv[0]):
+                done = subprocess.run([sys.executable, "-X", "utf8", "-c", watcher, str(copy / "retouch_check.py"),
+                                       *argv, "--root", str(self.root)], capture_output=True, text=True,
+                                      encoding="utf-8", check=False, env=environment, cwd=str(self.parent))
+                self.assertIn(done.returncode, (0, 1), done.stderr)
+                self.assertIn("WRITES []", done.stderr)
+                self.assertEqual(snapshot(self.parent), before)
+                self.assertFalse(list(self.parent.rglob("__pycache__")))
+                self.assertFalse(list(self.parent.rglob("*.pyc")))
+
+    def test_the_script_turns_bytecode_writing_off_before_its_imports(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        marker = "sys.dont_write_bytecode = True"
+        self.assertIn(marker, source)
+        for first_import in ("import argparse", "from PIL import", "import builtin_guard"):
+            self.assertLess(source.index(marker), source.index(first_import))
+
+    def test_the_help_does_not_teach_overwriting_a_file_and_names_the_windows_limit(self) -> None:
+        text = self.run_cli("--help").stdout
+        self.assertNotIn(">", text.split("positional arguments")[0].replace("-->", ""))
+        self.assertNotIn("check.json", text.replace("--edge-limit", ""))
+        self.assertIn("generation service", text)
+        self.assertIn("On Windows", text)
+        self.assertIn("a move is not prevented", text)
+        self.assertNotIn("sent anywhere", text)
+
     def test_root_may_be_any_folder_but_the_paths_below_it_stay_short_and_relative(self) -> None:
         done = self.compare("a.png", "b.png")
         self.assertEqual(done.returncode, 1, done.stderr)

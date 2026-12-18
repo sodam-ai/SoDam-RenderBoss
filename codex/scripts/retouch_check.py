@@ -13,15 +13,21 @@
 
 Everything is judged below one work folder (--root: any folder, a network folder included, but not a link). Every
 other path (pictures, request file, output folders) is a short relative path below it: no drive letter, no server
-name, no `..`. The work folder and every folder walked below it are held open (pinned) while the program runs, so a
-parent folder cannot be swapped after it was checked. The program writes no file at all: the answer is one JSON
-line on the screen (use the shell to keep it, for example `> check.json`). Nothing is sent anywhere either; the
-pictures are only read.
+name, no `..`. The work folder and every folder walked below it are held open while the program runs. On Windows
+this keeps a folder, and the folders above it, from being moved or replaced after it was checked; on other systems
+only the identity of each folder is kept and a move is not prevented. The program writes no file at all (not even
+compiled Python files): the answer is one JSON line on the screen, so save its text by hand if you need it. It
+sends nothing to a generation service or to any other place; the pictures are only read (a network share can be
+the work folder, and reading it is all that happens there).
 Exit code: 0 fine, 1 shape change suspected / a request is not ready / a step stopped, 2 refused or failed
 (one fixed sentence, nothing typed is repeated), 3 not compared (the sizes or ratios differ).
 """
 
 from __future__ import annotations
+
+import sys
+
+sys.dont_write_bytecode = True  # before any import below: loading builtin_guard must not leave a __pycache__ folder
 
 import argparse
 import hashlib
@@ -30,7 +36,6 @@ import json
 import os
 import re
 import stat
-import sys
 import warnings
 
 try:
