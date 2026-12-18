@@ -243,8 +243,7 @@
 href="README.en.html">English HTML</a> · <a href="../README.en.md">Other
 Editions (Claude Code · Codex)</a></p>
 <blockquote>
-<p>Status: Current Release <strong>v0.6.0</strong> (Antigravity
-<strong>0.5.0</strong>, 2026-12-19).</p>
+<p>Status: Current Release <strong>v0.6.1</strong> (Antigravity <strong>0.5.1</strong>, 2026-12-19).</p>
 </blockquote>
 <table>
 <thead>
@@ -256,12 +255,17 @@ Editions (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>Current Release</td>
+<td><code>v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)</code>
+(2026-12-19)</td>
+</tr>
+<tr>
+<td>Previous Release</td>
 <td><code>v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)</code>
 (2026-12-19)</td>
 </tr>
 <tr>
 <td>AGY manifest version</td>
-<td><code>0.5.0</code>
+<td><code>0.5.1</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -521,8 +525,7 @@ typed</strong> according to the rules, numbers it and prints it back
 for items 1 to N; states <code>review_requested</code>,
 <code>review_recorded</code>, <code>human_confirmed</code>; models
 <code>claude codex antigravity gemini gpt other</code>; verdicts
-<code>pass fail needs_eyes</code>; up to 150 records). A record is only
-what was typed, so the tool cannot know who looked; it stores nothing
+<code>pass fail needs_eyes</code>; up to 150 records). Every record needs all four fields <code>item</code>, <code>state</code>, <code>model</code> and <code>verdict</code>; <code>review_requested</code> too, where <code>model</code> and <code>verdict</code> must be written as <code>null</code> (a missing field is refused). Every error of <code>review</code>, command-line mistakes included, starts with <code>review:</code>. A record is only what was typed, so the tool cannot know who looked; it stores nothing
 and no verdict blocks anything.</li>
 <li>Exit codes: 0 all pictures were read (marks alone give 0), 1 some
 picture could not be read (missing, not a picture, 16-bit grey without

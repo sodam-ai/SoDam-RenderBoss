@@ -774,7 +774,7 @@ class ReviewTests(Base):
         self.assertEqual(answer["models"], list(mod.MODELS))
 
     def test_a_review_id_in_the_input_is_never_accepted(self) -> None:
-        self.assert_fixed_refusal(self.review([{**self.good(), "review_id": 7}]), "requests")
+        self.assert_fixed_refusal(self.review([{**self.good(), "review_id": 7}]), "review_records")
 
     def test_the_three_states_have_their_own_rules(self) -> None:
         bad = [self.good(state="review_requested"),  # requested has no model and no verdict yet
@@ -786,15 +786,15 @@ class ReviewTests(Base):
                self.good(state="done"), self.good(state=None), self.good(state=True)]
         for record in bad:
             with self.subTest(record=record):
-                self.assert_fixed_refusal(self.review([record]), "requests")
+                self.assert_fixed_refusal(self.review([record]), "review_records")
 
     def test_model_and_verdict_come_from_fixed_lists(self) -> None:
         for model in ("CODEX", "codex ", "gpt-5", "", 1, True, ["codex"], SECRET):
             with self.subTest(model=model):
-                self.assert_fixed_refusal(self.review([self.good(model=model)]), "requests")
+                self.assert_fixed_refusal(self.review([self.good(model=model)]), "review_records")
         for verdict in ("PASS", "ok", "maybe", "", 0, False, ["pass"], SECRET):
             with self.subTest(verdict=verdict):
-                self.assert_fixed_refusal(self.review([self.good(verdict=verdict)]), "requests")
+                self.assert_fixed_refusal(self.review([self.good(verdict=verdict)]), "review_records")
         for model in mod.MODELS:
             self.assertEqual(self.review([self.good(model=model)]).returncode, 0)
         for verdict in mod.VERDICTS:
@@ -818,12 +818,12 @@ class ReviewTests(Base):
                    for n in range(mod.MAX_REVIEWS + 1)) + "]}"]
         for text in bad:
             with self.subTest(text=text[:70]):
-                self.assert_fixed_refusal(self.review(text), "requests")
+                self.assert_fixed_refusal(self.review(text), "review_records")
         (self.root / "big.json").write_text(" " * (mod.MAX_REQUEST_BYTES + 1), encoding="utf-8")
         self.assert_fixed_refusal(self.run_cli("review", "--root", str(self.root), "--record", "big.json"))
 
     def test_the_same_record_twice_is_refused_but_other_models_are_fine(self) -> None:
-        self.assert_fixed_refusal(self.review([self.good(), self.good()]), "requests")
+        self.assert_fixed_refusal(self.review([self.good(), self.good()]), "review_records")
         self.assertEqual(self.review([self.good(), self.good(model="gpt")]).returncode, 0)
         self.assertEqual(self.review([self.good(), self.good(verdict="pass", state="human_confirmed", model=None)]
                                      ).returncode, 0)
@@ -837,7 +837,7 @@ class ReviewTests(Base):
         self.assertNotIn(SECRET, done.stdout + done.stderr)
         # contract change (R-057 rework 1): item ids are the tool's numbers, a typed value is never printed back
         done = self.review([self.good(item=SECRET.lower())])
-        self.assert_fixed_refusal(done, "requests")
+        self.assert_fixed_refusal(done, "review_records")
         self.assertNotIn(str(self.parent), done.stdout + done.stderr)
         self.assert_fixed_refusal(self.run_cli("review", "--root", str(self.root / SECRET), "--record", "r.json"),
                                   "root")
@@ -945,6 +945,79 @@ class ReviewTests(Base):
         self.assertEqual(item["findings"], ["derived_missing"])
         self.assertEqual(item["problems"], ["derived_missing"])
         self.assertTrue(item["needs_other_eyes"])
+
+    def test_review_errors_say_review_and_check_errors_do_not(self) -> None:
+        done = self.review([self.good(model=None)])  # review_recorded without a model
+        self.assert_fixed_refusal(done, "review_records")
+        self.assertTrue(done.stderr.startswith("render_gate.py: error: review: "), done.stderr)
+        for text in ("four keys item, state, model and verdict", "model and verdict must be null"):
+            self.assertIn(text, done.stderr)
+        # a missing key in a review_requested record is refused; null is accepted
+        short = json.dumps({"version": 1, "reviews": [{"item": 1, "state": "review_requested"}]})
+        self.assert_fixed_refusal(self.review(short), "review_records")
+        ok = self.review([{"item": 1, "state": "review_requested", "model": None, "verdict": None}])
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        # the other review refusals (work folder, template) are labelled too
+        for argv in (["review", "--root", str(self.root / "no-such"), "--record", "r.json"], ["review", "--template", "0"]):
+            code, _out, err = self.call(argv)
+            self.assertEqual(code, 2)
+            self.assertTrue(err.startswith("render_gate.py: error: review: "), err)
+        # check keeps its own wording, without the label
+        self.requests("{}")
+        bad = self.run_cli("check", "--root", str(self.root), "--requests", "requests.json")
+        self.assertTrue(bad.stderr.startswith("render_gate.py: error: the request list"), bad.stderr)
+        self.assertNotIn("review", bad.stderr)
+        self.assertIn("also review_requested", self.run_cli("--help").stdout)
+
+    def test_every_argument_error_of_review_says_review_and_check_does_not(self) -> None:
+        for argv in (["review"], ["review", "--template"], ["review", "--record"], ["review", "--bogus"],
+                     ["review", "--template", "2", "--bogus"],
+                     ["review", "--template", "2", "--record", "r.json"], ["review", "--root"], ["review", "x"]):
+            with self.subTest(argv=argv):
+                done = self.run_cli(*argv)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertEqual(done.stdout, "")
+                self.assertTrue(done.stderr.startswith("render_gate.py: error: review: "), done.stderr)
+                self.assertIn(mod.USAGE_SENTENCE, done.stderr)
+                self.assertNotIn("bogus", done.stderr.replace("options:", ""))
+        for argv in (["check"], ["check", "--bogus"], ["check", "--requests"], [], ["--bogus"]):
+            with self.subTest(argv=argv):
+                done = self.run_cli(*argv)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertTrue(done.stderr.startswith("render_gate.py: error: the command line"), done.stderr)
+                self.assertNotIn("review:", done.stderr.split("options:")[0])
+
+    def test_the_label_follows_the_command_argparse_chose_in_every_combination(self) -> None:
+        # command x prefix x bad part. The expected label is not read from the first word: it is "review" exactly
+        # when argparse reaches the review command with that prefix (`--root X` belongs behind the command, so in
+        # front of it the command is never chosen).
+        bad_parts = {
+            "review": [["--zzbogus"], ["--root"], ["--template"], ["--template", "2", "--record", "zzr.json"],
+                       ["zzstranger"], ["--template", "2", "--zzbogus"], ["--root", "zzx", "--zzbogus"],
+                       ["--template", "2", "zzstranger"]],
+            "check": [["--zzbogus"], ["--root"], ["--requests"], ["zzstranger"],
+                      ["--requests", "zzr.json", "--zzbogus"], ["--requests", "zzr.json", "--enlarge-limit"]],
+            None: [["--zzbogus"], ["zzstranger"], []],
+        }
+        prefixes = {"none": [], "dashes": ["--"], "root": ["--root", "zzx"]}
+        count = 0
+        for command, parts in bad_parts.items():
+            for prefix in prefixes.values():
+                for part in parts:
+                    argv = [*prefix, *([command] if command else []), *part]
+                    with self.subTest(argv=argv):
+                        code, out, err = self.call(argv)
+                        count += 1
+                        self.assertEqual((code, out), (2, ""), err)
+                        # the oracle is argparse itself: the same prefix with a good review part must run
+                        # (Python 3.10 does not take a leading `--` before a command, later versions do)
+                        reachable = command == "review" and self.call([*prefix, "review", "--template", "1"])[0] == 0
+                        head = "render_gate.py: error: " + ("review: " if reachable else "")
+                        self.assertTrue(err.startswith(head + "the command line is not valid"), err)
+                        if not reachable:  # unchanged wording: no "review:" anywhere before the options line
+                            self.assertNotIn("review:", err.split("options:")[0])
+                        self.assertNotIn("zz", err)  # nothing typed is repeated
+        self.assertGreaterEqual(count, 3 * 3 * 3)
 
     def test_the_review_command_writes_nothing(self) -> None:
         name = self.records([self.good()])

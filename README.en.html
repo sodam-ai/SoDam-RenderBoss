@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.html">한국어</a> · <a href="README.html">Korean HTML</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.</strong> The plugin does not handle any image-generation API key.</p>
 <blockquote>
-<p>Status: Current Release <strong>v0.6.0</strong> (Claude 0.6.0 · Codex <code>0.6.0+codex.20261218180438</code> · Antigravity 0.5.0, 2026-12-19). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
+<p>Status: Current Release <strong>v0.6.1</strong> (Claude 0.6.1 · Codex <code>0.6.1+codex.20261219054817</code> · Antigravity 0.5.1, 2026-12-19). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
 </blockquote>
 <p><strong>Three editions — pick the one for the AI tool you use.</strong></p>
 <table>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="Item">Version</td>
-<td data-label="Details">Current Release <code>v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)</code> (2026-12-19, Codex <code>0.6.0+codex.20261218180438</code>)</td>
+<td data-label="Details">Current Release <code>v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)</code> (2026-12-19, Codex <code>0.6.1+codex.20261219054817</code>)</td>
 </tr>
 <tr>
 <td data-label="Item">Tested environment</td>
@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 461 · <code>codex/</code> 367 · <code>agy/</code> 259. All passed on Windows with Python 3.14.7 on 2026-12-19, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 464 · <code>codex/</code> 372 · <code>agy/</code> 262. All passed on Windows with Python 3.14.7 on 2026-12-19, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -565,7 +565,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </ol>
 <p><strong>[Developer / admin]</strong> Ordinary users can skip this. <strong>How to check the other two editions</strong> (both only read; nothing is changed).</p>
 <ul>
-<li><strong>Codex edition:</strong> run <code>codex plugin list</code> in a terminal and check that <code>architectural-render-guard@architectural-render-guard</code> shows <code>installed, enabled</code>. To see whether the approval of the guidance hook is still valid, run <code>python codex/scripts/check_hook_trust.py</code> (Python 3.11 or newer) in the folder where you downloaded the repository. <code>TRUSTED</code> (exit code 0) means it is valid; <code>WITHDRAWN</code> (exit code 1) means the approval has probably been withdrawn. If Codex changes its fingerprint rule in the future, WITHDRAWN can appear even though the hook still works, so first check in a new Codex session whether the guidance is really added, and approve the hook again only if it is not. If the settings folder Codex uses differs from the default (the <code>CODEX_HOME</code> environment variable, otherwise <code>~/.codex</code>), add <code>--codex-home &lt;that folder&gt;</code>. How to approve the hook again is in section 3-2 of the <a href="codex/README.md">Codex edition guide</a>.</li>
+<li><strong>Codex edition:</strong> run <code>codex plugin list</code> in a terminal and check that <code>architectural-render-guard@architectural-render-guard</code> shows <code>installed, enabled</code>. To see whether the folder fingerprint of the guidance hook still equals the approval record, run <code>python codex/scripts/check_hook_trust.py</code> (Python 3.11 or newer) in the folder where you downloaded the repository. This tool compares <strong>the folder fingerprint only</strong>. <code>TRUSTED</code> (exit code 0) means the installed folder fingerprint equals the approval record and the hook is not switched off; <code>WITHDRAWN</code> (exit code 1) means the fingerprint differs. The real approval state is judged by the Codex screen (<code>/hooks</code>) with the hook definition hash (<code>trusted_hash</code>), and this tool cannot know how Codex computes it, so it does not compare it. So first open <code>/hooks</code> in a new Codex session and check whether this plugin's hook shows Trusted; approve only this plugin's hook again when it shows 'modified' (needs review). The tool cannot tell "only the folder fingerprint differs" from "the hook definition changed". If the settings folder Codex uses differs from the default (the <code>CODEX_HOME</code> environment variable, otherwise <code>~/.codex</code>), add <code>--codex-home &lt;that folder&gt;</code>. How to approve the hook again is in section 3-2 of the <a href="codex/README.md">Codex edition guide</a>.</li>
 <li><strong>Antigravity edition:</strong> run <code>agy plugin validate "&lt;your project folder&gt;/.agents/plugins/sodam-renderboss" --strict</code>. If it passes (exit code 0), the bundle structure is fine. Versions before 0.1.3 may report a missing logo even when validation passes. Version 0.1.3 introduced the logo. If the notice appears on 0.1.3 or later, check the installed version and <code>assets/logo.svg</code>. Whether the guidance hook is really added can only be seen by opening a new <code>agy</code> conversation in that project folder and asking for a building-image job (<a href="agy/README.en.md">Antigravity edition guide</a>).</li>
 </ul>
 <h3 id="44-update-turn-off-remove">4.4 Update, turn off, remove</h3>
@@ -1105,7 +1105,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 </tbody>
 </table>
-<p><code>review</code> only <strong>tidies up what someone typed</strong> according to the rules. One record has four fields: <code>item</code> (the item number, an integer 1 to 50; use the same number as in the <code>check</code> result), <code>state</code>, <code>model</code> (who) and <code>verdict</code>.</p>
+<p><code>review</code> only <strong>tidies up what someone typed</strong> according to the rules. One record has four fields: <code>item</code> (the item number, an integer 1 to 50; use the same number as in the <code>check</code> result), <code>state</code>, <code>model</code> (who) and <code>verdict</code>. Every record needs all four fields <code>item</code>, <code>state</code>, <code>model</code> and <code>verdict</code>; <code>review_requested</code> too, where <code>model</code> and <code>verdict</code> must be written as <code>null</code> (a missing field is refused). Every error of <code>review</code>, command-line mistakes included, starts with <code>review:</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1488,11 +1488,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 461 · <code>codex/</code> 367 · <code>agy/</code> 259. All passed on Windows with Python 3.14.7 on 2026-12-19, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 464 · <code>codex/</code> 372 · <code>agy/</code> 262. All passed on Windows with Python 3.14.7 on 2026-12-19, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Two kinds of test counts</td>
-<td data-label="Details">The counts above (461 · 367 · 259) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
+<td data-label="Details">The counts above (464 · 372 · 262) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
@@ -1528,7 +1528,18 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>The files used are in <code>docs/readme-html/</code>: <code>template.html</code> (the look), <code>links.lua</code> (turns README.md links into README.html links), and <code>ko.yaml</code> / <code>en.yaml</code> (the title and short guide texts).</p>
 <h2 id="15-update-summary">15. Update summary</h2>
 <p>Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.</p>
-<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.6.0.</p>
+<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.6.1.</p>
+<details>
+<summary><strong>Claude Code 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1</strong> (2026-12-19, Release v0.6.1) Hook-approval note and review error wording</summary>
+
+<ul>
+<li>The output wording of <code>check_hook_trust.py</code> (a Codex development tool in <code>codex/scripts/</code>) is corrected. <code>WITHDRAWN</code> says that the installed folder fingerprint differs from the one in the approval record (the script compares the folder fingerprint only), then adds that the real approval state is judged with the hook definition hash (<code>trusted_hash</code>), which the script cannot compute and so does not compare: first open <code>/hooks</code> in a new Codex session and check whether the hook shows Trusted, and approve only this plugin's hook again when it shows 'modified' (needs review). <code>TRUSTED</code> says the installed folder fingerprint equals the approval record and the hook is not switched off (the real <code>/hooks</code> state is to be checked in a new session), so it does not claim that the approval is valid. The verdicts and the exit codes (TRUSTED 0 · WITHDRAWN 1) are unchanged. The tool cannot tell "only the folder fingerprint differs" from "the hook definition changed". It is a development tool of the repository, not a file of the installed plugin.</li>
+<li>The error wording of <code>render_gate.py review</code> is tidied. Every <code>review</code> error starts with <code>review:</code>, so it cannot be mistaken for a <code>check</code> error, and a review record list that breaks the rules is refused with one fixed sentence (version 1 with a list of records; every record needs the four fields <code>item</code>, <code>state</code>, <code>model</code> and <code>verdict</code>, also <code>review_requested</code>, where <code>model</code> and <code>verdict</code> must be <code>null</code>; <code>--template</code> takes 1 to 50). Before, the same sentence as for the request list of <code>check</code> was printed. Command-line mistakes of <code>review</code> (<code>review</code> alone, <code>--template</code> without a value, an unknown option, <code>--record</code> and <code>--template</code> together, and so on) also start with <code>review:</code>. A record with a missing field is refused as before (exit 2) and the typed value is not repeated. <code>--help</code> carries the same explanation. What is checked and judged is unchanged.</li>
+<li>The plugin script of the Codex edition (<code>render_gate.py</code>) changed, so after the update check the guidance hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review). No feature was added.</li>
+<li>All three editions moved to a new version (Claude 0.6.1, Codex <code>0.6.1+codex.20261219054817</code>, Antigravity 0.5.1). See the <a href="CHANGELOG.en.md">CHANGELOG</a> for details.</li>
+</ul>
+</details>
+
 <details>
 <summary><strong>Claude Code 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0</strong> (2026-12-19, Release v0.6.0) Render check tool added</summary>
 
