@@ -21,7 +21,51 @@ import subprocess
 import sys
 from pathlib import Path
 
-ACTION_FLAGS = ("--init", "--list-formats", "--preview-only", "--prepare", "--finalize", "--print-agy-handoff")
+PREVIEW_EDGE = 960
+PREVIEW_QUALITY = 72
+
+
+def build_parser(guard: object = None) -> argparse.ArgumentParser:
+    """The one command-line definition. `guard` (builtin_guard) is only needed for the choice lists, so the same
+    parser can also run before Pillow is installed. Abbreviated option names are not accepted."""
+    roles = guard.REFERENCE_ROLES if guard else ()
+    ratios = guard.RATIOS if guard else None
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    actions = parser.add_mutually_exclusive_group(required=True)
+    for name in ("init", "list-formats", "preview-only", "prepare", "finalize", "print-agy-handoff"):
+        actions.add_argument(f"--{name}", action="store_true")
+    parser.add_argument("--image", type=Path, nargs="+", default=[])
+    parser.add_argument("--mask", type=Path)
+    parser.add_argument("--prompt", default="")
+    parser.add_argument("--locked-subject", default="")
+    parser.add_argument("--style", default="")
+    parser.add_argument("--edit-area", default="")
+    parser.add_argument("--keep-text", default="")
+    parser.add_argument("--extra", default="")
+    parser.add_argument("--avoid", default="")
+    for name, text in (("role", "purpose of one reference image (lighting, mood, material; color means material): " + ", ".join(roles)),
+                       ("take", "what to take from that reference (optional)"),
+                       ("avoid", "what not to copy from that reference (optional)"),
+                       ("source", "where that reference came from (optional, default: the unconfirmed marker)"),
+                       ("license", "usage terms of that reference (optional, default: the unconfirmed marker)")):
+        parser.add_argument(f"--ref-{name}", action="append", default=[], help=f"Repeat once per reference image, in order: {text}")
+    parser.add_argument("--aspect-ratio", choices=("auto", *ratios) if ratios else None, default="auto")
+    parser.add_argument("--resolution", choices=("native", "1K", "2K"), default="2K")
+    parser.add_argument("--size", default=None, help="Pixel-size override (original GPT syntax); checked after generation, not guaranteed")
+    parser.add_argument("--out-dir", type=Path, default=Path("outputs/renderboss"))
+    parser.add_argument("--prefix", default="render_guard")
+    parser.add_argument("--attempt", type=int, default=1)
+    parser.add_argument("--preview-max-edge", type=int, default=PREVIEW_EDGE)
+    parser.add_argument("--preview-quality", type=int, default=PREVIEW_QUALITY)
+    parser.add_argument("--no-preview", action="store_true")
+    parser.add_argument("--job", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--engine", default=None, help="Name of the tool that drew the picture, recorded in the job (--prepare) or manifest (--finalize); unknown when not given")
+    parser.add_argument("--generated-size", default=None, help="WIDTHxHEIGHT the generator itself produced, before any restore to the original size (the Antigravity unpad step prints it); used for the size comparison")
+    parser.add_argument("--generated-image", type=Path, default=None, help="The generator's own PNG before any restore to the original size (for the Antigravity flow: the file given to unpad); its size and picture are used for the size comparison")
+    parser.add_argument("--landmarks", type=Path, help="Optional text file, one landmark per line: name: x=12.5%%, y=40%% (percent of image 1); kept fixed in the edit instruction")
+    parser.add_argument("--no-install", action="store_true")
+    return parser
 
 
 def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
@@ -33,12 +77,10 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
     argv = sys.argv if argv is None else argv
     if importlib.util.find_spec(module) is not None:
         return
-    others = [name for name in ACTION_FLAGS if name != "--init" and name in argv]
-    if "--init" in argv and others:
-        # The arguments are checked before anything is installed: --init cannot be combined with another action.
-        print(f"error: argument {others[0]}: not allowed with argument --init", file=sys.stderr)
-        raise SystemExit(2)
-    if "--init" not in argv or "--no-install" in argv:
+    # One parse, before anything is installed: argparse decides the combination of options. Only a valid --init
+    # without --no-install may install; every other path (including a refused combination) never starts pip.
+    args = build_parser().parse_args(argv[1:])
+    if not args.init or args.no_install:
         raise SystemExit("Pillow is missing. Run --init to install it, or install requirements.txt.")
     try:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--user", "Pillow>=10,<13"])
@@ -64,8 +106,6 @@ except ImportError:
     import builtin_guard
 
 
-PREVIEW_EDGE = 960
-PREVIEW_QUALITY = 72
 
 
 class Written(tuple):
@@ -511,41 +551,7 @@ def agy_handoff(args: argparse.Namespace) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    actions = parser.add_mutually_exclusive_group(required=True)
-    for name in ("init", "list-formats", "preview-only", "prepare", "finalize", "print-agy-handoff"):
-        actions.add_argument(f"--{name}", action="store_true")
-    parser.add_argument("--image", type=Path, nargs="+", default=[])
-    parser.add_argument("--mask", type=Path)
-    parser.add_argument("--prompt", default="")
-    parser.add_argument("--locked-subject", default="")
-    parser.add_argument("--style", default="")
-    parser.add_argument("--edit-area", default="")
-    parser.add_argument("--keep-text", default="")
-    parser.add_argument("--extra", default="")
-    parser.add_argument("--avoid", default="")
-    for name, text in (("role", "purpose of one reference image (lighting, mood, material; color means material): " + ", ".join(builtin_guard.REFERENCE_ROLES)),
-                       ("take", "what to take from that reference (optional)"),
-                       ("avoid", "what not to copy from that reference (optional)"),
-                       ("source", "where that reference came from (optional, default: the unconfirmed marker)"),
-                       ("license", "usage terms of that reference (optional, default: the unconfirmed marker)")):
-        parser.add_argument(f"--ref-{name}", action="append", default=[], help=f"Repeat once per reference image, in order: {text}")
-    parser.add_argument("--aspect-ratio", choices=("auto", *builtin_guard.RATIOS), default="auto")
-    parser.add_argument("--resolution", choices=("native", "1K", "2K"), default="2K")
-    parser.add_argument("--size", default=None, help="Pixel-size override (original GPT syntax); checked after generation, not guaranteed")
-    parser.add_argument("--out-dir", type=Path, default=Path("outputs/renderboss"))
-    parser.add_argument("--prefix", default="render_guard")
-    parser.add_argument("--attempt", type=int, default=1)
-    parser.add_argument("--preview-max-edge", type=int, default=PREVIEW_EDGE)
-    parser.add_argument("--preview-quality", type=int, default=PREVIEW_QUALITY)
-    parser.add_argument("--no-preview", action="store_true")
-    parser.add_argument("--job", type=Path)
-    parser.add_argument("--output", type=Path)
-    parser.add_argument("--engine", default=None, help="Name of the tool that drew the picture, recorded in the job (--prepare) or manifest (--finalize); unknown when not given")
-    parser.add_argument("--generated-size", default=None, help="WIDTHxHEIGHT the generator itself produced, before any restore to the original size (the Antigravity unpad step prints it); used for the size comparison")
-    parser.add_argument("--generated-image", type=Path, default=None, help="The generator's own PNG before any restore to the original size (for the Antigravity flow: the file given to unpad); its size and picture are used for the size comparison")
-    parser.add_argument("--landmarks", type=Path, help="Optional text file, one landmark per line: name: x=12.5%%, y=40%% (percent of image 1); kept fixed in the edit instruction")
-    parser.add_argument("--no-install", action="store_true")
+    parser = build_parser(builtin_guard)
     args = parser.parse_args()
     try:
         if args.init:

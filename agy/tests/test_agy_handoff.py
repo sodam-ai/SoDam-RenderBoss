@@ -204,29 +204,41 @@ class AgyHandoffTests(unittest.TestCase):
                 quoted_values = result["quoted"] if isinstance(result["quoted"], list) else [result["quoted"]]
                 self.assertEqual(quoted_values, [word for word in item["argv"][1:] if not word.startswith("--") and word not in ("pad", "unpad", "check")])
 
-    def test_init_with_another_action_is_refused_before_anything_is_installed(self) -> None:
+    def missing_pillow(self, *argv: str) -> tuple[object, int]:
+        """Run the start-up check as if Pillow were missing (argv as sys.argv: program name first); count pip calls."""
         module = load_module()
-        blocked = mock.Mock(side_effect=AssertionError("pip was started"))
-        for argv in (["--print-agy-handoff", "--init"], ["--init", "--print-agy-handoff", "--job", "x"], ["--init", "--prepare"]):
-            with self.subTest(argv=argv), mock.patch.object(module.subprocess, "check_call", blocked):
-                with self.assertRaises(SystemExit) as caught:
-                    module.ensure_pillow(argv, module="r050_no_such_module")
-                self.assertEqual(caught.exception.code, 2)
-        blocked.assert_not_called()
+        with mock.patch.object(module.subprocess, "check_call", side_effect=subprocess.CalledProcessError(1, ["pip"])) as pip:
+            try:
+                module.ensure_pillow(["render_guard.py", *argv], module="r050_no_such_module")
+                outcome = None
+            except SystemExit as exc:
+                outcome = exc.code
+        return outcome, pip.call_count
+
+    def test_init_with_another_action_is_refused_before_anything_is_installed(self) -> None:
+        for argv in (["--print-agy-handoff", "--init"], ["--init", "--print-agy-handoff", "--job", "x"], ["--init", "--prepare"],
+                     ["--init", "--print-agy"], ["--init", "--print-agy-handoff"], ["--print-agy", "--init"], ["--init", "--fin"]):
+            with self.subTest(argv=argv):
+                outcome, calls = self.missing_pillow(*argv)
+                self.assertEqual((outcome, calls), (2, 0), "refused by the one argument parse, pip never started")
         done = run("--print-agy-handoff", "--init")
         self.assertEqual(done.returncode, 2)
         self.assertIn("not allowed with", done.stderr)
 
-    def test_a_plain_init_still_installs_when_pillow_is_missing(self) -> None:
-        module = load_module()
-        failure = subprocess.CalledProcessError(1, ["python", "-m", "pip"])
-        with mock.patch.object(module.subprocess, "check_call", side_effect=failure) as pip, self.assertRaises(SystemExit) as caught:
-            module.ensure_pillow(["--init"], module="r050_no_such_module")
-        pip.assert_called_once()
-        self.assertIn("Pillow could not be installed", str(caught.exception))
-        with mock.patch.object(module.subprocess, "check_call") as pip, self.assertRaises(SystemExit):
-            module.ensure_pillow(["--init", "--no-install"], module="r050_no_such_module")
-        pip.assert_not_called()
+    def test_without_pillow_only_a_valid_standalone_init_installs(self) -> None:
+        outcome, calls = self.missing_pillow("--init")
+        self.assertEqual(calls, 1)
+        self.assertIn("Pillow could not be installed", str(outcome))
+        for argv in (["--init", "--no-install"], ["--print-agy-handoff"], ["--print-agy-handoff", "--job", "x"], ["--list-formats"], []):
+            with self.subTest(argv=argv):
+                outcome, calls = self.missing_pillow(*argv)
+                self.assertEqual(calls, 0)
+                self.assertTrue(outcome == 2 or "Pillow is missing" in str(outcome), outcome)
+
+    def test_abbreviated_option_names_are_not_accepted(self) -> None:
+        done = run("--print-agy", "--job", "x")
+        self.assertEqual(done.returncode, 2)
+        self.assertRegex(done.stderr, "is required|unrecognized arguments")
 
     def test_job_is_required_and_must_be_a_renderboss_job(self) -> None:
         self.assertEqual(run("--print-agy-handoff").returncode, 2)

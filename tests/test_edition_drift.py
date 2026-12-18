@@ -55,6 +55,7 @@ SAME = (
 # edition labels and defaults still differ, so only the render_guard.py pins moved.
 # 2026-12-18: R-050: only the Antigravity render_guard.py changed (--print-agy-handoff prints the user's next steps; Claude and Codex have no such option).
 # 2026-12-18: R-050 rework 1: Antigravity render_guard.py only (ensure_pillow refuses --init with another action before any pip install; the handoff pads edits, prints PowerShell single-quoted commands and argv lists).
+# 2026-12-18: R-050 rework 2: Antigravity render_guard.py only (one build_parser() with allow_abbrev=False replaces the hand scan of argv; ensure_pillow parses first and only a valid standalone --init may start pip).
 PINNED = {
     "scripts/render_guard.py": "e4e9d2c57f0508b29e568bae126c9eb7eed3df10d216c59d2fc42471c2a2f23e",
     "codex/scripts/render_guard.py": "348d1aa6f9efeea3d9615669068d3eaf70acc46646c72bbc5d7bdac9ebdcf980",
@@ -63,7 +64,7 @@ PINNED = {
     "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "6614ff5b6a828baac4fd6f3e20111e1159f85fa73fca6ffaa67df68bde4e63ed",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "580d0b537efddb03d56ae9a33be91f5b3221148b36e1af6403e3d53cc077021d",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "a2d3f6d34ef7713da67b44a91ca2f6c1f0086cc7b3c2af2c9cf48772735d0d60",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (
