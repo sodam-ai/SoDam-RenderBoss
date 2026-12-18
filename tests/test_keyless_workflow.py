@@ -25,6 +25,26 @@ def options(folder: Path, **overrides: object) -> argparse.Namespace:
     return argparse.Namespace(**values)
 
 
+def replace_when_released(source, target) -> None:
+    """source.replace(target), waiting out a short hold by another program on a just-written file.
+
+    On Windows a virus scanner or indexer can hold a new file open, without delete sharing, for a few
+    milliseconds after it is closed; the replace then fails with WinError 5 or 32. Only that error is waited
+    out, for at most 10 seconds. Any other error, or a hold that does not end, still fails the test.
+    """
+    import time
+
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            source.replace(target)
+            return
+        except PermissionError as error:
+            if getattr(error, "winerror", None) not in (5, 32) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.02)
+
+
 class KeylessWorkflowTests(unittest.TestCase):
     def test_generation_prepare_and_finish(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -69,7 +89,7 @@ class KeylessWorkflowTests(unittest.TestCase):
                 style="overcast", locked_subject="Two floors", no_preview=True))
             raw = root / "raw.png"
             Image.new("RGB", (1600, 900)).save(raw)
-            primary.rename(root / "moved.png")
+            replace_when_released(primary, root / "moved.png")
             with self.assertRaisesRegex(ValueError, "Input image does not exist"):
                 render_guard.finalize(argparse.Namespace(
                     job=Path(job["job_file"]), output=raw, no_preview=True,

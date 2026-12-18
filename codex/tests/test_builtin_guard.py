@@ -54,6 +54,26 @@ def args(out_dir: Path, **overrides: object) -> argparse.Namespace:
     return argparse.Namespace(**defaults)
 
 
+def replace_when_released(source, target) -> None:
+    """source.replace(target), waiting out a short hold by another program on a just-written file.
+
+    On Windows a virus scanner or indexer can hold a new file open, without delete sharing, for a few
+    milliseconds after it is closed; the replace then fails with WinError 5 or 32. Only that error is waited
+    out, for at most 10 seconds. Any other error, or a hold that does not end, still fails the test.
+    """
+    import time
+
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            source.replace(target)
+            return
+        except PermissionError as error:
+            if getattr(error, "winerror", None) not in (5, 32) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.02)
+
+
 class BuiltinGuardTests(unittest.TestCase):
     def test_failed_text_write_keeps_unidentifiable_file(self) -> None:
         attrs = {"st_dev": 1, "st_size": 0, "st_mtime_ns": 1, "st_ctime_ns": 2}
@@ -78,7 +98,7 @@ class BuiltinGuardTests(unittest.TestCase):
                 if label == "Prompt":
                     other = root / "other.json"
                     other.write_bytes(b"other job")
-                    other.replace(job)
+                    replace_when_released(other, job)
                     raise OSError("injected")
                 return create(path, text, label, advice)
 

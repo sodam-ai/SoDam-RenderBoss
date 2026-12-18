@@ -25,6 +25,26 @@ def run(*args: str) -> subprocess.CompletedProcess:
                           capture_output=True, text=True, encoding="utf-8", check=False)
 
 
+def replace_when_released(source, target) -> None:
+    """source.replace(target), waiting out a short hold by another program on a just-written file.
+
+    On Windows a virus scanner or indexer can hold a new file open, without delete sharing, for a few
+    milliseconds after it is closed; the replace then fails with WinError 5 or 32. Only that error is waited
+    out, for at most 10 seconds. Any other error, or a hold that does not end, still fails the test.
+    """
+    import time
+
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            source.replace(target)
+            return
+        except PermissionError as error:
+            if getattr(error, "winerror", None) not in (5, 32) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.02)
+
+
 class ManifestPromptTests(unittest.TestCase):
     def setUp(self) -> None:
         self._folder = tempfile.TemporaryDirectory()
@@ -343,7 +363,7 @@ class ManifestPromptTests(unittest.TestCase):
         other = self.root / "other.bin"
         other.write_bytes(b"theirs")
         with self.assertRaises(OSError), module.claimed_outputs([swapped]) as claims:
-            other.replace(swapped)
+            replace_when_released(other, swapped)
             module.write_claimed(swapped, claims, b"mine")
         self.assertEqual(swapped.read_bytes(), b"theirs", "data must never reach a file that replaced the claimed one")
 
