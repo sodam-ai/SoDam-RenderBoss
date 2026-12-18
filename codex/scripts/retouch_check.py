@@ -2,14 +2,19 @@
 """retouch_check.py: two read-only helpers for retouch work (nothing is generated, sent or changed).
 
   compare    Compare an original picture with a result of the same size and say whether the SHAPE may have changed
-             (edge lines moved, many pixels changed). It is a hint for a person, never a proof.
+             (edge lines moved, many pixels changed). It is a hint for a person, never a proof. Lighting changes
+             (brightness, contrast, a light gradient, a re-saved JPEG) are meant to pass; small objects, clipped
+             exposure and a region that takes the colour of its neighbour are known limits (see the docs).
   preflight  Check EVERY request of a batch before anything starts (input exists, ratio fits, output folder is
              empty and does not overlap another one). One wrong request means the whole batch is not ready.
-  run        Walk the same batch in order, re-checking each request right before its step, and stop at the first
-             problem (no retry). It only checks and records: no picture is made and no folder is created.
+  run        Walk the same batch in order, re-checking every fact and every cross-check right before each step, and
+             stop at the first problem (no retry). It only checks and records: no picture is made and no folder is
+             created.
 
-Everything is judged below one work folder (--root). Paths are short relative paths. The program writes nothing,
-except a JSON report when --report is given (a new file, never an existing one).
+Everything is judged below one work folder (--root). Paths are short relative paths. The work folder and every folder
+walked below it are held open (pinned) while the program runs, so a parent folder cannot be swapped after it was
+checked. The program writes nothing, except a JSON report when --report is given (a new file, never an existing one,
+never inside an output folder of the batch).
 Exit code: 0 fine, 1 shape change suspected / a request is not ready / a step stopped, 2 refused or failed
 (one fixed sentence, nothing typed is repeated), 3 not compared (the sizes or ratios differ).
 """
@@ -43,7 +48,8 @@ SCHEMA = 1
 RATIOS = tuple(getattr(builtin_guard, "AGY_SUPPORTED_RATIOS", builtin_guard.RATIOS))
 
 MAX_IMAGE_BYTES = 32 * 1024 * 1024  # one picture file: the same bytes are hashed and decoded
-MAX_BATCH_BYTES = 512 * 1024 * 1024  # all pictures of one batch together
+MAX_BATCH_BYTES = 512 * 1024 * 1024  # picture bytes read in one phase (the gate, and again all step checks of a run)
+MAX_FOLDERS = 256  # folders held open at the same time
 MAX_PIXELS = 12_000_000
 MIN_EDGE, MAX_EDGE = 8, 8192
 MAX_REQUESTS = 50
@@ -53,7 +59,9 @@ MAX_PART_CHARS = 100
 RATIO_TOLERANCE_PERCENT = 2
 ALLOWED_FORMATS = ("PNG", "JPEG", "WEBP")
 PIXEL_DELTA = 24  # a pixel counts as changed above this difference (0..255) in any colour
-EDGE_LEVEL = 32  # an edge pixel has an edge strength above this (0..255)
+EDGE_FLOOR = 12  # an edge pixel is never weaker than this (0..255), however flat the picture is
+EDGE_DIVISOR = 4  # an edge pixel is at least a quarter of the strong edges of ITS OWN picture
+EDGE_PERCENTILE = 9999  # "strong edges" = the 99.99th percentile of the edge strength of the picture
 DEFAULT_EDGE_LIMIT = 150  # per mille of the edge pixels that moved
 DEFAULT_AREA_LIMIT = 100  # per mille of all pixels that changed
 NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
@@ -69,8 +77,11 @@ SENTENCES = {
     "not_file": "a file is not a plain single file inside the work folder (missing, a folder, special, or has "
                 "another name)",
     "outside": "a file is not inside the work folder",
-    "changed": "a file changed while it was being read",
+    "changed": "a file or folder changed while it was being read",
     "too_large": "a file is larger than the size limit",
+    "batch_too_large": "the pictures of this batch together are larger than the size limit; reading stopped",
+    "limits": "too many folders would have to be held open at the same time",
+    "platform": "this system cannot hold folders open safely, so nothing is read or written",
     "format": "a picture is not PNG, JPEG or WEBP",
     "unreadable": "a picture cannot be read completely",
     "image_size": "a picture is smaller or larger than the allowed size",
@@ -80,11 +91,14 @@ SENTENCES = {
     "same_file": "the original and the result are the same file",
     "requests": "the request list is not valid (version 1 with named requests is required)",
     "report_path": "the report path is not allowed (a new .json file in an existing folder below the work folder)",
+    "report_in_output": "the report would be written inside an output folder of the batch; it is refused so that "
+                        "the folder stays empty",
     "report_exists": "the report file already exists; nothing was overwritten",
     "report_failed": "the report could not be written; nothing was left behind",
     "interrupted": "the run was interrupted",
     "internal": "the run failed for a reason that is not shown here",
 }
+FATAL = frozenset({"limits", "platform"})  # these end the whole command; every other code belongs to one request
 
 
 class Refusal(Exception):
@@ -111,6 +125,11 @@ def refuse_exit(code: str) -> int:
 
 # ---------------------------------------------------------------------------------------------- paths and files
 
+_NT = os.name == "nt"
+_DIR_FD = (not _NT and os.open in os.supports_dir_fd and os.stat in os.supports_dir_fd
+           and os.link in os.supports_dir_fd and os.unlink in os.supports_dir_fd and os.scandir in os.supports_fd)
+
+
 def _link_like(status: os.stat_result) -> bool:
     """True for symbolic links and for Windows reparse points (directory junctions, mount points)."""
     return stat.S_ISLNK(status.st_mode) or bool(getattr(status, "st_file_attributes", 0) & 0x400)
@@ -119,6 +138,10 @@ def _link_like(status: os.stat_result) -> bool:
 def _same_file(first: os.stat_result, second: os.stat_result) -> bool:
     """Identity (device + index). A zero index means the system cannot tell: never the same."""
     return bool(first.st_ino) and os.path.samestat(first, second)
+
+
+def _ident(status: os.stat_result) -> tuple[int, int]:
+    return status.st_dev, status.st_ino
 
 
 def _stat_or_none(path: str) -> os.stat_result | None:
@@ -131,7 +154,7 @@ def _stat_or_none(path: str) -> os.stat_result | None:
 def _handle_location(descriptor: int) -> str | None:
     """The real path the OPEN file has (final path of the handle), or None when this system cannot tell."""
     try:
-        if os.name == "nt":
+        if _NT:
             import ctypes
             import msvcrt
 
@@ -167,27 +190,271 @@ def require_inside(descriptor: int, opened: os.stat_result, root_status: os.stat
     raise Refusal("outside")
 
 
-def check_root(text: str) -> tuple[str, os.stat_result]:
-    """The work folder and every folder above it must be real folders, not links or junctions."""
-    if not isinstance(text, str) or not text or "\x00" in text:
-        raise Refusal("root")
+def _pin_windows(path: str) -> int:
+    """Open a folder itself (not what a junction points to) so that Windows will not let it, or any folder above it,
+    be renamed or removed while it is held. The share mode leaves out DELETE on purpose; reading and writing
+    below it stay possible."""
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    extended = path if path.startswith("\\\\?\\") else (
+        "\\\\?\\UNC\\" + path[2:] if path.startswith("\\\\") else "\\\\?\\" + path)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.restype = ctypes.c_void_p
+    kernel.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                                   wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p]
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    # GENERIC_READ, share read+write, OPEN_EXISTING, BACKUP_SEMANTICS (a folder) | OPEN_REPARSE_POINT (no follow)
+    handle = kernel.CreateFileW(extended, 0x80000000, 3, None, 3, 0x02000000 | 0x00200000, None)
+    if handle in (None, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFF, -1):
+        raise OSError(ctypes.get_last_error(), "cannot open the folder")
     try:
-        path = os.path.abspath(text)
-        current = path
-        while True:
-            status = os.lstat(current)
-            if _link_like(status) or not stat.S_ISDIR(status.st_mode):
-                raise Refusal("root")
-            parent = os.path.dirname(current)
-            if parent == current:
-                break
-            current = parent
-        root_status = os.stat(path)
+        return msvcrt.open_osfhandle(handle, os.O_RDONLY)
+    except OSError:
+        kernel.CloseHandle(handle)
+        raise
+
+
+class Folder:
+    """A folder held open. Its identity was compared with what lstat showed; everything below it is reached through
+    it (on POSIX by descriptor, on Windows by its path, which cannot change while the folder is held)."""
+
+    def __init__(self, descriptor: int, status: os.stat_result, path: str) -> None:
+        self.descriptor = descriptor
+        self.status = status
+        self.path = path
+
+    @property
+    def ident(self) -> tuple[int, int]:
+        return _ident(self.status)
+
+
+def _open_directory(parent: Folder | None, name: str | None, path: str) -> int:
+    if _NT:
+        return _pin_windows(path)
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+    if parent is None:
+        return os.open(path, flags)
+    return os.open(name, flags, dir_fd=parent.descriptor)
+
+
+def _lstat_in(folder: Folder, name: str) -> os.stat_result | None:
+    try:
+        if _NT:
+            return os.lstat(os.path.join(folder.path, name))
+        return os.stat(name, dir_fd=folder.descriptor, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
     except (OSError, ValueError):
-        raise Refusal("root") from None
-    if not root_status.st_ino:
-        raise Refusal("root")
-    return path, root_status
+        raise Refusal("not_file") from None
+
+
+def _open_in(folder: Folder, name: str, flags: int, mode: int = 0o600) -> int:
+    if _NT:
+        return os.open(os.path.join(folder.path, name), flags, mode)
+    return os.open(name, flags, mode, dir_fd=folder.descriptor)
+
+
+def _unlink_in(folder: Folder, name: str) -> None:
+    if _NT:
+        os.unlink(os.path.join(folder.path, name))
+    else:
+        os.unlink(name, dir_fd=folder.descriptor)
+
+
+def _link_in(folder: Folder, source: str, target: str) -> None:
+    if _NT:
+        os.link(os.path.join(folder.path, source), os.path.join(folder.path, target))
+    else:
+        os.link(source, target, src_dir_fd=folder.descriptor, dst_dir_fd=folder.descriptor, follow_symlinks=False)
+
+
+def _has_entries(folder: Folder) -> bool:
+    with os.scandir(folder.path if _NT else folder.descriptor) as entries:
+        return next(entries, None) is not None
+
+
+class Budget:
+    """Picture bytes still allowed in one phase. The size is checked BEFORE a file is read, and what was really read
+    is taken off at once."""
+
+    def __init__(self, total: int) -> None:
+        self.left = total
+
+    def reserve(self, size: int) -> None:
+        if size > self.left:
+            raise Refusal("batch_too_large")
+
+    def spend(self, size: int) -> None:
+        self.left = max(0, self.left - size)
+
+
+class Spot:
+    """Where a relative path leads, found through held folders.
+    chain: identities of the existing folders from the work folder down (the last part included when it is a folder).
+    tail: the parts that do not exist yet, case-folded. final: lstat of the last part, or None when it is missing.
+    folder: the deepest held folder ABOVE the last existing part; name: the part typed after it."""
+
+    def __init__(self, chain: tuple, tail: tuple, final: os.stat_result | None, folder: Folder, name: str) -> None:
+        self.chain = chain
+        self.tail = tail
+        self.final = final
+        self.folder = folder
+        self.name = name
+
+
+class Guard:
+    """Holds the work folder and every folder walked below it open until the end of the command."""
+
+    def __init__(self) -> None:
+        if not (_NT or _DIR_FD):
+            raise Refusal("platform")
+        self.folders: dict[tuple[int, int], Folder] = {}
+        self.root: Folder | None = None
+        self.budget = Budget(MAX_BATCH_BYTES)
+        self.protected: set[tuple[int, int]] = set()  # existing output folders of the batch
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
+
+    def close(self) -> None:
+        for folder in self.folders.values():
+            try:
+                os.close(folder.descriptor)
+            except OSError:
+                pass
+        self.folders.clear()
+
+    def _keep(self, folder: Folder) -> Folder:
+        if len(self.folders) >= MAX_FOLDERS:
+            os.close(folder.descriptor)
+            raise Refusal("limits")
+        self.folders[folder.ident] = folder
+        return folder
+
+    def open_root(self, text: str) -> Folder:
+        """The work folder is opened FIRST and its identity compared with lstat; only then are the folders above it
+        looked at (links and junctions are refused). From then on the work folder cannot be moved."""
+        if not isinstance(text, str) or not text or "\x00" in text:
+            raise Refusal("root")
+        try:
+            path = os.path.abspath(text)
+            descriptor = _open_directory(None, None, path)
+        except (OSError, ValueError):
+            raise Refusal("root") from None
+        try:
+            status = os.fstat(descriptor)
+            named = os.lstat(path)
+            if (_link_like(status) or _link_like(named) or not stat.S_ISDIR(status.st_mode) or not status.st_ino
+                    or not _same_file(named, status)):
+                raise Refusal("root")
+            current = path
+            while True:
+                parent = os.path.dirname(current)
+                if parent == current:
+                    break
+                current = parent
+                above = os.lstat(current)
+                if _link_like(above) or not stat.S_ISDIR(above.st_mode):
+                    raise Refusal("root")
+        except Refusal:
+            os.close(descriptor)
+            raise
+        except (OSError, ValueError):
+            os.close(descriptor)
+            raise Refusal("root") from None
+        self.root = self._keep(Folder(descriptor, status, path))
+        return self.root
+
+    def pin_child(self, parent: Folder, name: str, status: os.stat_result) -> Folder:
+        """Hold the folder `name` of a held folder. `status` is what lstat showed; the opened folder must be it."""
+        if not status.st_ino:
+            raise Refusal("not_file")
+        known = self.folders.get(_ident(status))
+        if known is not None:
+            return known
+        try:
+            descriptor = _open_directory(parent, name, os.path.join(parent.path, name))
+        except (OSError, ValueError):
+            raise Refusal("not_file") from None
+        try:
+            opened = os.fstat(descriptor)
+            if _link_like(opened) or not stat.S_ISDIR(opened.st_mode) or not _same_file(status, opened):
+                raise Refusal("changed")
+        except Refusal:
+            os.close(descriptor)
+            raise
+        except (OSError, ValueError):
+            os.close(descriptor)
+            raise Refusal("not_file") from None
+        return self._keep(Folder(descriptor, opened, os.path.join(parent.path, name)))
+
+    def locate(self, parts: list[str]) -> Spot:
+        """Go down from the work folder one part at a time through held folders. A link or junction is refused."""
+        folder = self.root
+        chain = [folder.ident]
+        for index, part in enumerate(parts):
+            status = _lstat_in(folder, part)
+            if status is None:
+                return Spot(tuple(chain), tuple(item.casefold() for item in parts[index:]), None, folder, part)
+            if _link_like(status):
+                raise Refusal("link")
+            last = index == len(parts) - 1
+            if stat.S_ISDIR(status.st_mode):
+                if last:
+                    chain.append(_ident(status))
+                    return Spot(tuple(chain), (), status, folder, part)
+                folder = self.pin_child(folder, part, status)
+                chain.append(folder.ident)
+            else:
+                if not last:
+                    raise Refusal("not_file")
+                return Spot(tuple(chain), (), status, folder, part)
+        raise Refusal("path")
+
+    def read(self, spot: Spot, limit: int) -> tuple[bytes, os.stat_result]:
+        """Read one plain file found by locate, at most `limit` bytes and never more than the budget allows. The
+        boundary is checked before opening, on the open handle, and again after reading."""
+        before = spot.final
+        if before is None or not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or not before.st_ino:
+            raise Refusal("not_file")
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        try:
+            descriptor = _open_in(spot.folder, spot.name, flags)
+        except (OSError, ValueError):
+            raise Refusal("not_file") from None
+        try:
+            opened = os.fstat(descriptor)
+            if not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1 or not _same_file(before, opened):
+                raise Refusal("changed")
+            if opened.st_size > limit:
+                raise Refusal("too_large")
+            self.budget.reserve(opened.st_size)
+            require_inside(descriptor, opened, self.root.status)
+            allowed = min(limit, self.budget.left)
+            with os.fdopen(descriptor, "rb", closefd=False) as handle:
+                data = handle.read(allowed + 1)
+            self.budget.spend(len(data))
+            if len(data) > allowed:
+                raise Refusal("too_large" if allowed == limit else "batch_too_large")
+            after = _lstat_in(spot.folder, spot.name)
+            again = os.fstat(descriptor)
+            if (after is None or _link_like(after) or not _same_file(after, opened) or again.st_size != len(data)
+                    or again.st_mtime_ns != opened.st_mtime_ns):
+                raise Refusal("changed")
+            require_inside(descriptor, again, self.root.status)
+        except (OSError, ValueError):
+            raise Refusal("not_file") from None
+        finally:
+            os.close(descriptor)
+        return data, opened
+
+    def has_entries(self, spot: Spot) -> bool:
+        return _has_entries(self.pin_child(spot.folder, spot.name, spot.final))
 
 
 def split_relative(text: object) -> list[str]:
@@ -204,57 +471,9 @@ def split_relative(text: object) -> list[str]:
     return parts
 
 
-def walk(root: str, parts: list[str]) -> tuple[str, os.stat_result | None]:
-    """Go down from the root one part at a time with lstat. A link or junction is refused. Returns the full path and
-    the status of the last part, or None as the status when the path stops existing (a missing part)."""
-    current = root
-    status = None
-    for index, part in enumerate(parts):
-        current = os.path.join(current, part)
-        try:
-            status = os.lstat(current)
-        except FileNotFoundError:
-            return current, None
-        except (OSError, ValueError):
-            raise Refusal("not_file") from None
-        if _link_like(status):
-            raise Refusal("link")
-        if index < len(parts) - 1 and not stat.S_ISDIR(status.st_mode):
-            raise Refusal("not_file")
-    return current, status
-
-
-def read_inside(root: str, root_status: os.stat_result, text: object, limit: int) -> tuple[bytes, os.stat_result]:
-    """Read one plain file below the work folder, at most `limit` bytes. The same boundary check is made before
-    opening, on the open handle, and again after reading, so a path swapped in between is caught."""
-    path, before = walk(root, split_relative(text))
-    if before is None or not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or not before.st_ino:
-        raise Refusal("not_file")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    try:
-        descriptor = os.open(path, flags)
-    except (OSError, ValueError):
-        raise Refusal("not_file") from None
-    try:
-        opened = os.fstat(descriptor)
-        if not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1 or not _same_file(before, opened):
-            raise Refusal("changed")
-        require_inside(descriptor, opened, root_status)
-        with os.fdopen(descriptor, "rb", closefd=False) as handle:
-            data = handle.read(limit + 1)
-        if len(data) > limit:
-            raise Refusal("too_large")
-        after = os.lstat(path)
-        again = os.fstat(descriptor)
-        if (_link_like(after) or not _same_file(after, opened) or again.st_size != len(data)
-                or again.st_mtime_ns != opened.st_mtime_ns):
-            raise Refusal("changed")
-        require_inside(descriptor, again, root_status)
-    except (OSError, ValueError):
-        raise Refusal("not_file") from None
-    finally:
-        os.close(descriptor)
-    return data, opened
+def read_inside(guard: Guard, text: object, limit: int) -> tuple[bytes, os.stat_result]:
+    """Read one plain file below the work folder, at most `limit` bytes."""
+    return guard.read(guard.locate(split_relative(text)), limit)
 
 
 # ------------------------------------------------------------------------------------------------- pictures
@@ -326,8 +545,8 @@ def decode(data: bytes) -> Picture:
     return Picture(rgb, digest, len(data), alpha, icc_digest)
 
 
-def load_picture(root: str, root_status: os.stat_result, text: object) -> tuple[Picture, os.stat_result]:
-    data, status = read_inside(root, root_status, text, MAX_IMAGE_BYTES)
+def load_picture(guard: Guard, text: object) -> tuple[Picture, os.stat_result]:
+    data, status = read_inside(guard, text, MAX_IMAGE_BYTES)
     return decode(data), status
 
 
@@ -353,13 +572,30 @@ def _count(mask: Image.Image) -> int:
     return mask.histogram()[255]
 
 
+def edge_level(histogram: list[int]) -> int:
+    """The weakest edge strength that still counts as an edge, for ONE picture: a quarter of its strong edges (the
+    99.99th percentile), but never below EDGE_FLOOR. A brightness or contrast change moves the strong edges and the
+    level together, so the same lines are found again."""
+    total = sum(histogram)
+    running = 0
+    strong = 0
+    for value, count in enumerate(histogram):
+        running += count
+        if running * 10000 >= total * EDGE_PERCENTILE:
+            strong = value
+            break
+    return max(EDGE_FLOOR, strong // EDGE_DIVISOR)
+
+
 def _edges(rgb: Image.Image) -> Image.Image:
-    """255 where the picture has an edge line (the border row and column are cut off: they are not filtered)."""
-    grey = rgb.convert("L")
-    filtered = grey.filter(ImageFilter.FIND_EDGES)
-    width, height = filtered.size
-    inner = filtered.crop((1, 1, width - 1, height - 1))
-    return inner.point([255 if value > EDGE_LEVEL else 0 for value in range(256)])
+    """255 where the picture has an edge line. Every colour is filtered on its own (a Laplacian: a smooth ramp of
+    light gives nothing), the strongest colour counts, the border row and column are cut off (not filtered)."""
+    red, green, blue = rgb.filter(ImageFilter.FIND_EDGES).split()
+    strongest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    width, height = strongest.size
+    inner = strongest.crop((1, 1, width - 1, height - 1))
+    level = edge_level(inner.histogram())
+    return inner.point([255 if value > level else 0 for value in range(256)])
 
 
 def measure(first: Image.Image, second: Image.Image) -> dict:
@@ -397,10 +633,9 @@ def describe(picture: Picture) -> dict:
     return {"width": picture.size[0], "height": picture.size[1], "bytes": picture.size_bytes, "sha256": picture.digest}
 
 
-def compare(root: str, root_status: os.stat_result, original: str, result: str,
-            edge_limit: int, area_limit: int) -> tuple[dict, int]:
-    first, first_status = load_picture(root, root_status, original)
-    second, second_status = load_picture(root, root_status, result)
+def compare(guard: Guard, original: str, result: str, edge_limit: int, area_limit: int) -> tuple[dict, int]:
+    first, first_status = load_picture(guard, original)
+    second, second_status = load_picture(guard, result)
     if _same_file(first_status, second_status):
         raise Refusal("same_file")
     notes = []
@@ -410,8 +645,9 @@ def compare(root: str, root_status: os.stat_result, original: str, result: str,
         notes.append("alpha_differs")
     report = {"tool": "retouch_check", "schema": SCHEMA, "command": "compare", "original": describe(first),
               "result": describe(second), "same_bytes": first.digest == second.digest, "notes": notes,
-              "limits": {"edge_per_mille": edge_limit, "area_per_mille": area_limit,
-                         "pixel_delta": PIXEL_DELTA, "edge_level": EDGE_LEVEL}}
+              "limits": {"edge_per_mille": edge_limit, "area_per_mille": area_limit, "pixel_delta": PIXEL_DELTA,
+                         "edge_floor": EDGE_FLOOR, "edge_relative_divisor": EDGE_DIVISOR,
+                         "edge_percentile": EDGE_PERCENTILE}}
     (fw, fh), (sw, sh) = first.size, second.size
     if (fw, fh) != (sw, sh):
         report.update(verdict="not_compared", reason="ratio_differs" if fw * sh != sw * fh else "size_differs",
@@ -486,91 +722,125 @@ def ratio_fits(size: tuple[int, int], ratio: str) -> bool:
     return abs(width * ratio_h - height * ratio_w) * 100 <= RATIO_TOLERANCE_PERCENT * height * ratio_w
 
 
-def check_request(root: str, root_status: os.stat_result, request: dict) -> tuple[set, int, tuple | None, tuple | None]:
-    """Everything that can be looked at for one request, read-only. Returns the problem codes, the number of picture
-    bytes, the identity of the input file and of an existing output folder."""
-    codes: set[str] = set()
-    size_bytes = 0
-    input_id = output_id = None
+class Facts:
+    """What the paths of one request show, without reading any picture."""
+
+    def __init__(self) -> None:
+        self.codes: set[str] = set()
+        self.input: Spot | None = None
+        self.input_ident: tuple[int, int] | None = None
+        self.output: Spot | None = None
+
+
+def _keep_code(codes: set, refusal: Refusal, prefix: str) -> None:
+    if refusal.code in FATAL:
+        raise refusal
+    codes.add(prefix + refusal.code)
+
+
+def look(guard: Guard, request: dict) -> Facts:
+    """The cheap, path-level facts of one request (read-only): where the input and the output folder are, by
+    identity, whether the input is a plain file and whether the output folder exists and is empty."""
+    facts = Facts()
     try:
-        picture, status = load_picture(root, root_status, request["input"])
-        size_bytes = picture.size_bytes
-        input_id = (status.st_dev, status.st_ino)
-        if not ratio_fits(picture.size, request["ratio"]):
+        spot = guard.locate(split_relative(request["input"]))
+        status = spot.final
+        if status is None or not stat.S_ISREG(status.st_mode) or status.st_nlink != 1 or not status.st_ino:
+            raise Refusal("not_file")
+        facts.input, facts.input_ident = spot, _ident(status)
+    except Refusal as refusal:
+        _keep_code(facts.codes, refusal, "")
+    try:
+        spot = guard.locate(split_relative(request["out_dir"]))
+        if spot.final is None:
+            facts.output = spot
+        elif not stat.S_ISDIR(spot.final.st_mode):
+            facts.codes.add("out_not_directory")
+        else:
+            facts.output = spot
+            guard.protected.add(spot.chain[-1])
+            try:
+                if guard.has_entries(spot):
+                    facts.codes.add("out_not_empty")
+            except OSError:
+                facts.codes.add("out_unreadable")
+    except Refusal as refusal:
+        _keep_code(facts.codes, refusal, "out_")
+    return facts
+
+
+def inspect(guard: Guard, request: dict, facts: Facts) -> set[str]:
+    """The heavy check of one request: the input picture is read (within the budget) and decoded, the ratio fits."""
+    codes: set[str] = set()
+    if facts.input is None:
+        return codes
+    try:
+        data, _ = guard.read(facts.input, MAX_IMAGE_BYTES)
+        if not ratio_fits(decode(data).size, request["ratio"]):
             codes.add("ratio_mismatch")
     except Refusal as refusal:
-        codes.add(refusal.code)
-    try:
-        path, status = walk(root, split_relative(request["out_dir"]))
-        if status is not None:
-            if not stat.S_ISDIR(status.st_mode):
-                codes.add("out_not_directory")
-            else:
-                output_id = (status.st_dev, status.st_ino)
-                try:
-                    with os.scandir(path) as entries:
-                        if next(entries, None) is not None:
-                            codes.add("out_not_empty")
-                except OSError:
-                    codes.add("out_unreadable")
-    except Refusal as refusal:
-        codes.add("out_" + refusal.code)
-    return codes, size_bytes, input_id, output_id
+        _keep_code(codes, refusal, "")
+    return codes
 
 
-def _key(text: str) -> tuple[str, ...]:
-    return tuple(part.casefold() for part in text.replace("\\", "/").split("/"))
+def below(inner_chain: tuple, inner_tail: tuple, outer_chain: tuple, outer_tail: tuple) -> bool:
+    """True when the inner place is the outer place or lies inside it. Places are compared by the identities of
+    their existing folders; only the parts that do not exist yet are compared by (case-folded) name."""
+    count = len(outer_chain)
+    if inner_chain[:count] != outer_chain:
+        return False
+    if len(inner_chain) == count:
+        return inner_tail[:len(outer_tail)] == outer_tail
+    return not outer_tail
 
 
-def _within(inner: tuple[str, ...], outer: tuple[str, ...]) -> bool:
-    return inner[:len(outer)] == outer
-
-
-def preflight(root: str, root_status: os.stat_result, requests: list[dict]) -> tuple[dict, int]:
-    """Look at ALL requests first (read-only). The batch is ready only when no request has a problem."""
-    problems: dict[int, set] = {}
-    batch_bytes = 0
-    seen_inputs: dict[tuple, int] = {}
-    seen_outputs: dict[tuple, int] = {}
-    keys = []
-    for index, request in enumerate(requests, start=1):
-        codes, size_bytes, input_id, output_id = check_request(root, root_status, request)
-        batch_bytes += size_bytes
-        if input_id is not None:
-            if input_id in seen_inputs:
-                codes.add("duplicate_input")
-            seen_inputs.setdefault(input_id, index)
-        if output_id is not None:
-            if output_id in seen_outputs:
-                codes.add("duplicate_output")
-            seen_outputs.setdefault(output_id, index)
-        try:
-            keys.append((_key(request["input"]), _key(request["out_dir"])))
-        except (ValueError, TypeError):
-            keys.append(((), ()))
-        problems[index] = codes
-    for first in range(len(keys)):
-        for second in range(len(keys)):
-            if first == second:
+def cross(all_facts: list[Facts]) -> list[set[str]]:
+    """The constraints between requests, by identity: the same input, the same or overlapping output folders, an
+    input inside any output folder (its own included)."""
+    found: list[set[str]] = [set() for _ in all_facts]
+    for first, one in enumerate(all_facts):
+        for second, other in enumerate(all_facts):
+            if one.input is not None and other.output is not None and below(
+                    one.input.chain, (), other.output.chain, other.output.tail):
+                found[first].add("input_inside_output")
+                found[second].add("input_inside_output")
+            if second <= first:
                 continue
-            if keys[first][1] and keys[second][1] and _within(keys[first][1], keys[second][1]):
-                problems[first + 1].add("outputs_overlap")
-                problems[second + 1].add("outputs_overlap")
-            if keys[first][0] and keys[second][1] and _within(keys[first][0], keys[second][1]):
-                problems[first + 1].add("input_inside_output")
-                problems[second + 1].add("input_inside_output")
-    batch = ["batch_too_large"] if batch_bytes > MAX_BATCH_BYTES else []
-    listed = [{"request": index, "codes": sorted(codes)} for index, codes in problems.items() if codes]
-    ready = not listed and not batch
+            if one.input_ident is not None and one.input_ident == other.input_ident:
+                found[second].add("duplicate_input")
+            if one.output is not None and other.output is not None:
+                a, b = one.output, other.output
+                if a.chain == b.chain and a.tail == b.tail:
+                    found[second].add("duplicate_output")
+                elif below(a.chain, a.tail, b.chain, b.tail) or below(b.chain, b.tail, a.chain, a.tail):
+                    found[first].add("outputs_overlap")
+                    found[second].add("outputs_overlap")
+    return found
+
+
+def preflight(guard: Guard, requests: list[dict]) -> tuple[dict, int]:
+    """Look at ALL requests first (read-only). The batch is ready only when no request has a problem. The pictures
+    are read within one budget; when it is used up the rest of the batch is not read."""
+    guard.budget = Budget(MAX_BATCH_BYTES)
+    facts = [look(guard, request) for request in requests]
+    found = cross(facts)
+    problems = []
+    for index, request in enumerate(requests):
+        codes = facts[index].codes | found[index] | inspect(guard, request, facts[index])
+        if codes:
+            problems.append({"request": index + 1, "codes": sorted(codes)})
+    batch = ["batch_too_large"] if any("batch_too_large" in item["codes"] for item in problems) else []
+    ready = not problems
     report = {"tool": "retouch_check", "schema": SCHEMA, "command": "preflight", "ready": ready,
-              "requests": len(requests), "batch": batch, "problems": listed}
+              "requests": len(requests), "batch": batch, "problems": problems}
     return report, 0 if ready else 1
 
 
-def run_steps(root: str, root_status: os.stat_result, requests: list[dict]) -> tuple[dict, int]:
-    """Check only. First the whole batch; then each request again right before its step. The first problem stops
-    the walk (no retry). Nothing is generated, nothing is written, no folder is reserved."""
-    gate, _ = preflight(root, root_status, requests)
+def run_steps(guard: Guard, requests: list[dict]) -> tuple[dict, int]:
+    """Check only. First the whole batch; then, right before each step, EVERY path fact and cross-check again (by
+    identity, like the gate) and the picture of that step. The first problem stops the walk (no retry). Nothing is
+    generated, nothing is written, no folder is reserved. The step checks have a size budget of their own."""
+    gate, _ = preflight(guard, requests)
     steps: list[dict] = []
     stopped = None
     codes: list[str] = []
@@ -578,8 +848,12 @@ def run_steps(root: str, root_status: os.stat_result, requests: list[dict]) -> t
         stopped = 0
         codes = sorted({code for item in gate["problems"] for code in item["codes"]} | set(gate["batch"]))
     else:
+        guard.budget = Budget(MAX_BATCH_BYTES)
         for index, request in enumerate(requests, start=1):
-            now, _, _, _ = check_request(root, root_status, request)
+            facts = [look(guard, other) for other in requests]
+            now = facts[index - 1].codes | cross(facts)[index - 1]
+            if not now:
+                now = inspect(guard, request, facts[index - 1])
             if now:
                 stopped, codes = index, sorted(now)
                 break
@@ -592,27 +866,32 @@ def run_steps(root: str, root_status: os.stat_result, requests: list[dict]) -> t
 
 # -------------------------------------------------------------------------------------------------- report
 
-def publish_report(root: str, text: str, payload: str) -> None:
-    """Publish a NEW file without ever overwriting: write a hidden temporary file next to it (created exclusively),
-    then give it its final name with a hard link, which fails if the name exists. The final name never shows a
-    partial report."""
+def publish_report(guard: Guard, text: str, payload: str) -> None:
+    """Publish a NEW file without ever overwriting, inside a folder that is held open: write a hidden temporary file
+    (created exclusively), then give it its final name with a hard link, which fails if the name exists. The final
+    name never shows a partial report. A report is never put inside an output folder of the batch."""
     parts = split_relative(text)
     if not parts[-1].casefold().endswith(".json") or len(parts[-1]) <= 5:
         raise Refusal("report_path")
     try:
-        parent, status = walk(root, parts[:-1]) if parts[:-1] else (root, os.lstat(root))
-        if status is None or not stat.S_ISDIR(status.st_mode):
-            raise Refusal("report_path")
+        if len(parts) == 1:
+            parent, chain = guard.root, (guard.root.ident,)
+        else:
+            spot = guard.locate(parts[:-1])
+            if spot.final is None or not stat.S_ISDIR(spot.final.st_mode):
+                raise Refusal("report_path")
+            parent, chain = guard.pin_child(spot.folder, spot.name, spot.final), spot.chain
     except Refusal as refusal:
-        raise Refusal("report_path" if refusal.code != "report_path" else refusal.code) from None
-    final = os.path.join(parent, parts[-1])
-    if os.path.lexists(final):
+        raise Refusal("report_path" if refusal.code not in FATAL else refusal.code) from None
+    if any(item in guard.protected for item in chain):
+        raise Refusal("report_in_output")
+    if _lstat_in(parent, parts[-1]) is not None:
         raise Refusal("report_exists")
-    temporary = os.path.join(parent, f".retouch-{secrets.token_hex(8)}.tmp")
+    temporary = f".retouch-{secrets.token_hex(8)}.tmp"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
     created = None
     try:
-        descriptor = os.open(temporary, flags, 0o600)
+        descriptor = _open_in(parent, temporary, flags, 0o600)
         try:
             created = os.fstat(descriptor)
             with os.fdopen(descriptor, "wb", closefd=False) as handle:
@@ -622,7 +901,7 @@ def publish_report(root: str, text: str, payload: str) -> None:
         finally:
             os.close(descriptor)
         try:
-            os.link(temporary, final)
+            _link_in(parent, temporary, parts[-1])
         except FileExistsError:
             raise Refusal("report_exists") from None
     except Refusal:
@@ -632,9 +911,10 @@ def publish_report(root: str, text: str, payload: str) -> None:
     finally:
         if created is not None:
             try:
-                if _same_file(created, os.lstat(temporary)):
-                    os.unlink(temporary)
-            except OSError:
+                left = _lstat_in(parent, temporary)
+                if left is not None and _same_file(created, left):
+                    _unlink_in(parent, temporary)
+            except (OSError, Refusal):
                 pass
 
 
@@ -677,17 +957,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def execute(args: argparse.Namespace) -> int:
-    root, root_status = check_root(args.root)
-    if args.command == "compare":
-        report, code = compare(root, root_status, args.original, args.result, args.edge_limit, args.area_limit)
-    else:
-        data, _ = read_inside(root, root_status, args.requests, MAX_REQUEST_BYTES)
-        requests = parse_requests(data)
-        work = preflight if args.command == "preflight" else run_steps
-        report, code = work(root, root_status, requests)
-    text = json.dumps(report, sort_keys=True)
-    if args.report is not None:
-        publish_report(root, args.report, text + "\n")
+    with Guard() as guard:
+        guard.open_root(args.root)
+        if args.command == "compare":
+            report, code = compare(guard, args.original, args.result, args.edge_limit, args.area_limit)
+        else:
+            data, _ = read_inside(guard, args.requests, MAX_REQUEST_BYTES)
+            requests = parse_requests(data)
+            work = preflight if args.command == "preflight" else run_steps
+            report, code = work(guard, requests)
+        text = json.dumps(report, sort_keys=True)
+        if args.report is not None:
+            publish_report(guard, args.report, text + "\n")
     sys.stdout.write(text + "\n")
     sys.stdout.flush()
     return code
