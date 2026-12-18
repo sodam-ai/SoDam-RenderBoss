@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.en.html">English</a> · <a href="README.html">HTML 문서</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.</strong> 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.</p>
 <blockquote>
-<p>상태: 현재 Release <strong>v0.4.3</strong> (Claude 0.4.3 · Codex <code>0.4.3+codex.20261218153959</code> · Antigravity 0.3.2, 2026-12-18). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 <strong>공개(PUBLIC)</strong> 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.</p>
+<p>상태: 현재 Release <strong>v0.4.4</strong> (Claude 0.4.4 · Codex <code>0.4.4+codex.20261218170210</code> · Antigravity 0.3.2, 2026-12-18). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 <strong>공개(PUBLIC)</strong> 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.</p>
 </blockquote>
 <p><strong>세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.</strong></p>
 <table>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="항목">버전</td>
-<td data-label="내용">현재 Release <code>v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)</code> (2026-12-18, Codex <code>0.4.3+codex.20261218153959</code>)</td>
+<td data-label="내용">현재 Release <code>v0.4.4 — 외부 전송 합산 오류 문구에서 입력 경로 제거 (Claude 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2)</code> (2026-12-18, Codex <code>0.4.4+codex.20261218170210</code>)</td>
 </tr>
 <tr>
 <td data-label="항목">시험한 환경</td>
@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="항목">자동 시험</td>
-<td data-label="내용">저장소 루트 283개 · <code>codex/</code> 188개 · <code>agy/</code> 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
+<td data-label="내용">저장소 루트 289개 · <code>codex/</code> 194개 · <code>agy/</code> 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었습니다(Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
 </tr>
 <tr>
 <td data-label="항목">저장소</td>
@@ -1287,11 +1287,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="항목">단위 시험</td>
-<td data-label="내용">저장소 루트 283개 · <code>codex/</code> 188개 · <code>agy/</code> 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
+<td data-label="내용">저장소 루트 289개 · <code>codex/</code> 194개 · <code>agy/</code> 110개가 2026-12-18 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 건너뛴 시험이 없었지만 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
 </tr>
 <tr>
 <td data-label="항목">시험 개수의 두 가지 기준</td>
-<td data-label="내용">위 개수(283 · 188 · 110)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
+<td data-label="내용">위 개수(289 · 194 · 110)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
 </tr>
 <tr>
 <td data-label="항목">코드 검사</td>
@@ -1327,7 +1327,17 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>쓰는 파일은 <code>docs/readme-html/</code> 의 <code>template.html</code>(모양), <code>links.lua</code>(README.md 링크를 README.html 로 바꿈), <code>ko.yaml</code>·<code>en.yaml</code>(제목과 짧은 안내 문구)입니다.</p>
 <h2 id="15-업데이트-내용-요약">15. 업데이트 내용 요약</h2>
 <p>Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.</p>
-<p>0.2.0부터 0.4.3까지의 변경 사항은 <a href="CHANGELOG.md">판별 변경 이력</a>에서 볼 수 있습니다.</p>
+<p>0.2.0부터 0.4.4까지의 변경 사항은 <a href="CHANGELOG.md">판별 변경 이력</a>에서 볼 수 있습니다.</p>
+<details>
+<summary><strong>Claude Code판 0.4.4 · Codex판 0.4.4 · Antigravity판 0.3.2</strong> (2026-12-18, Release v0.4.4) 외부 전송 합산 오류 문구 정리</summary>
+
+<ul>
+<li><code>--summarize-sends</code> 가 시작 폴더의 신원을 읽지 못해 종료 2 로 끝날 때, 오류 문구에 입력한 경로를 그대로 보여 주지 않습니다. 원인과 다음 행동(폴더가 있는지·열 수 있는지 확인하고 다시 시도)만 말합니다. 다른 시스템 오류도 오류 종류 이름만 보여 줍니다(<code>--summarize-sends</code> 한정, 다른 동작의 오류 문구는 그대로).</li>
+<li>안내: 하드링크는 링크로 보지 않으므로, 폴더 안에 놓인 하드링크 파일은 폴더 밖 파일과 같은 파일이어도 범위 안으로 세어집니다. 심볼릭 링크와 정션은 그대로 따라가지 않습니다.</li>
+<li>새 기능·옵션은 없고, 링크를 따라가지 않는 성질·1MB 상한·신원 기반 포함 판정은 그대로입니다. Antigravity판은 코드가 바뀌지 않아 0.3.2 그대로이고, Codex판은 <code>render_guard.py</code> 만 바뀌었으며 안내 훅 파일은 그대로입니다.</li>
+</ul>
+</details>
+
 <details>
 <summary><strong>Claude Code판 0.4.3 · Codex판 0.4.3 · Antigravity판 0.3.2</strong> (2026-12-18, Release v0.4.3) 외부 전송 수 합산 도구</summary>
 

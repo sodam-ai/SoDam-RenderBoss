@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.4.3** (Claude 0.4.3 · Codex `0.4.3+codex.20261218153959` · Antigravity 0.3.2, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.4.4** (Claude 0.4.4 · Codex `0.4.4+codex.20261218170210` · Antigravity 0.3.2, 2026-12-18). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)` (2026-12-18, Codex `0.4.3+codex.20261218153959`) |
+| Version | Current Release `v0.4.4 — 외부 전송 합산 오류 문구에서 입력 경로 제거 (Claude 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2)` (2026-12-18, Codex `0.4.4+codex.20261218170210`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 283 · `codex/` 188 · `agy/` 110. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 289 · `codex/` 194 · `agy/` 110. All passed on Windows with Python 3.14.7 on 2026-12-18, with no skips in this run (on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -583,8 +583,8 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 283 · `codex/` 188 · `agy/` 110. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above (283 · 188 · 110) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Unit tests | Repository root 289 · `codex/` 194 · `agy/` 110. All passed on Windows with Python 3.14.7 on 2026-12-18, none were skipped in this run, but that depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Two kinds of test counts | The counts above (289 · 194 · 110) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -609,7 +609,16 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.4.3.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.4.4.
+
+<details>
+<summary><strong>Claude Code 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2</strong> (2026-12-18, Release v0.4.4) Send summary error text without the typed path</summary>
+
+- When `--summarize-sends` exits 2 because it cannot read the identity of the start folder, the error text no longer repeats the path that was typed. It names the cause and the next step (check that the folder exists and can be opened, then try again). Other system errors show only the error type (`--summarize-sends` only; the error text of other actions is unchanged).
+- Note: a hard link is not treated as a link, so a hard-linked file placed inside the folder is counted as inside even when it is the same file as one outside. Symbolic links and junctions are still not followed.
+- No new feature or option; not following links, the 1 MB cap and the identity-based inside check are unchanged. The Antigravity edition has no code change and stays at 0.3.2; in the Codex edition only `render_guard.py` changed and the hook files are unchanged.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2</strong> (2026-12-18, Release v0.4.3) External send summary tool</summary>

@@ -170,7 +170,10 @@ def summarize_sends(folder: Path, limit: int | None = None) -> dict:
     except (OSError, ValueError):
         raise ValueError("--summarize-sends needs an existing folder (not a link)") from None
     root = os.path.realpath(given)  # links above the folder are resolved once; everything below must stay inside
-    root_status = os.stat(root)
+    try:
+        root_status = os.stat(root)
+    except (OSError, ValueError):  # the system message would repeat the path that was typed
+        raise ValueError("--summarize-sends cannot read the identity of the folder; check that it exists and can be opened, then try again") from None
     if not root_status.st_ino:
         raise ValueError("--summarize-sends cannot tell this folder apart from others on this file system")
     unreadable: list[dict] = []
@@ -750,6 +753,9 @@ def main() -> int:
             result = finalize(args)
     except (ValueError, OSError, TypeError, json.JSONDecodeError,
             Image.DecompressionBombError) as exc:
+        if args.summarize_sends is not None and type(exc) is not ValueError:
+            # system messages carry the typed path; say only what failed and what to do next
+            parser.error(f"--summarize-sends failed ({type(exc).__name__}); check that the folder exists and can be read, then try again")
         parser.error(str(exc))
     builtin_guard.emit_json(result)
     return 0 if (not result.get("errors") and result.get("aspect_ratio_pass", True) and

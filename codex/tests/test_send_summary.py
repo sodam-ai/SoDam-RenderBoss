@@ -795,5 +795,90 @@ class SendSummaryRework4Tests(unittest.TestCase):
                 self.assertEqual(result["unreadable"], [])
 
 
+class SendSummaryR052Tests(unittest.TestCase):
+    """R-052: the exit-2 text of --summarize-sends never repeats the typed path; it names the cause and the next step."""
+
+    MARK = "r052_typed_path_marker"
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self._folder.cleanup)
+        self.base = Path(self._folder.name)
+        self.root = self.base / self.MARK
+        self.root.mkdir()
+        (self.root / "a_manifest.json").write_text(manifest(2), encoding="utf-8")
+
+    def run_main(self, *args: str) -> tuple[int, str]:
+        err = io.StringIO()
+        with mock.patch.object(sys, "argv", [str(SCRIPT), *args]), contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            try:
+                code = render_guard.main()
+            except SystemExit as exit_:
+                code = exit_.code
+        return code, err.getvalue()
+
+    def test_a_missing_folder_or_a_file_never_shows_the_typed_path(self) -> None:
+        file = self.base / (self.MARK + ".txt")
+        file.write_text("x", encoding="utf-8")
+        for target in (self.base / (self.MARK + "_missing"), file):
+            with self.subTest(target=target.name):
+                result = run("--summarize-sends", str(target))
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn(self.MARK, result.stderr + result.stdout)
+                self.assertIn("existing folder", result.stderr)
+
+    def test_a_start_folder_whose_identity_cannot_be_read_gives_cause_and_next_step_without_the_path(self) -> None:
+        real_stat = os.stat
+        resolved = os.path.realpath(self.root)
+
+        def stat(path, *args, **kwargs):
+            if os.fspath(path) == resolved:
+                raise OSError(5, "Access is denied", resolved)
+            return real_stat(path, *args, **kwargs)
+
+        with mock.patch.object(os, "stat", stat):
+            code, text = self.run_main("--summarize-sends", str(self.root))
+        self.assertEqual(code, 2)
+        self.assertNotIn(self.MARK, text)
+        self.assertNotIn(resolved, text)
+        self.assertIn("cannot read the identity of the folder", text)
+        self.assertIn("try again", text)
+
+    def test_any_other_system_error_while_summing_is_named_by_type_only(self) -> None:
+        for error in (PermissionError(13, "denied", str(self.root)), FileNotFoundError(2, "gone", str(self.root)), OSError(161, "bad path", str(self.root))):
+            with self.subTest(error=type(error).__name__), mock.patch.object(render_guard, "summarize_sends", side_effect=error):
+                code, text = self.run_main("--summarize-sends", str(self.root))
+                self.assertEqual(code, 2)
+                self.assertNotIn(self.MARK, text)
+                self.assertNotIn(str(self.root), text)
+                self.assertIn(type(error).__name__, text)
+                self.assertIn("try again", text)
+
+    def test_a_good_folder_still_succeeds_and_the_tools_own_refusals_keep_their_text(self) -> None:
+        code, text = self.run_main("--summarize-sends", str(self.root), "--limit", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(text, "")
+        code, text = self.run_main("--summarize-sends", str(self.base / (self.MARK + "_gone")))
+        self.assertEqual(code, 2)
+        self.assertIn("needs an existing folder", text)
+
+    def test_other_actions_keep_their_system_error_text(self) -> None:
+        with mock.patch.object(render_guard, "finalize", side_effect=OSError(5, "Access is denied", self.MARK)):
+            code, text = self.run_main("--finalize", "--job", "j", "--output", "o")
+        self.assertEqual(code, 2)
+        self.assertIn(self.MARK, text)
+
+    def test_a_hard_link_to_a_file_outside_is_counted_as_inside(self) -> None:
+        outside = self.base / "outside_manifest.json"
+        outside.write_text(manifest(7), encoding="utf-8")
+        try:
+            os.link(outside, self.root / "linked_manifest.json")
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"hard links cannot be made here ({type(exc).__name__})")
+        result = render_guard.summarize_sends(self.root)
+        self.assertEqual(result["planned_total"], 9)
+        self.assertEqual(result["unreadable"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
