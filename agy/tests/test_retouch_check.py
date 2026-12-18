@@ -310,6 +310,28 @@ class CompareVerdictTests(Base):
                 self.assertNotIn(bad.strip() or "x", done.stderr.replace("--edge-limit", "").replace("options", ""))
 
 
+class NoOutlineTests(Base):
+    def test_different_pictures_without_any_outline_say_so_and_still_exit_zero(self) -> None:
+        self.save("a.png", Image.new("RGB", (320, 180), (200, 200, 200)))
+        self.save("b.png", Image.new("RGB", (320, 180), (230, 200, 200)))
+        done = self.compare("a.png", "b.png")
+        answer = json.loads(done.stdout)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertEqual(answer["metrics"]["edge_union"], 0)
+        self.assertEqual(answer["verdict"], "no_shape_change_found")
+        self.assertIn("no_edges_to_judge", answer["notes"])
+
+    def test_the_note_is_not_there_when_there_are_outlines_or_the_bytes_are_equal(self) -> None:
+        self.save("a.png", scene())
+        self.save("b.png", scene(dark=10))
+        self.save("flat.png", Image.new("RGB", (320, 180), (200, 200, 200)))
+        self.save("same.png", Image.new("RGB", (320, 180), (200, 200, 200)))
+        for first, second in (("a.png", "b.png"), ("flat.png", "same.png")):
+            with self.subTest(first=first):
+                answer = json.loads(self.compare(first, second).stdout)
+                self.assertNotIn("no_edges_to_judge", answer["notes"])
+
+
 class CompareSizeAndKindTests(Base):
     def test_different_size_is_not_compared(self) -> None:
         self.save("a.png", scene())
@@ -342,7 +364,7 @@ class CompareSizeAndKindTests(Base):
         done = self.compare("a.png", "b.png")
         self.assertEqual(done.returncode, 0, done.stderr)
         answer = json.loads(done.stdout)
-        self.assertEqual(sorted(answer["notes"]), ["alpha_differs", "icc_differs"])
+        self.assertEqual(sorted(answer["notes"]), ["alpha_differs", "icc_differs", "no_edges_to_judge"])  # flat pictures
         self.assertEqual(answer["metrics"]["area_changed"], 0)  # a clear picture is laid over white
 
     def test_refused_kinds_have_fixed_sentences(self) -> None:
@@ -549,117 +571,71 @@ class BoundaryTests(Base):
         self.assertIn(mod.SENTENCES["platform"], err)
 
 
-class ReportTests(Base):
+class WritesNothingTests(Base):
+    """There is no report file option: the answer goes to the screen only, and the program never writes."""
+
     def setUp(self) -> None:
         super().setUp()
         self.save("a.png", scene())
         self.save("b.png", scene(shift=60))
-        (self.root / "reports").mkdir()
 
-    def test_report_equals_the_screen_and_has_no_path(self) -> None:
-        done = self.compare("a.png", "b.png", "--report", "reports/check.json")
-        self.assertEqual(done.returncode, 1)
-        written = (self.root / "reports" / "check.json").read_text(encoding="ascii")
-        self.assertEqual(written, done.stdout)
-        for text in (str(self.parent), "reports", "a.png", "b.png", "work"):
-            self.assertNotIn(text, written)
-        self.assertEqual(sorted(p.name for p in (self.root / "reports").iterdir()), ["check.json"])
+    def test_the_report_option_is_gone(self) -> None:
+        before = snapshot(self.parent)
+        for command in (["compare", "--original", "a.png", "--result", "b.png"],
+                        ["preflight", "--requests", "r.json"], ["run", "--requests", "r.json"]):
+            with self.subTest(command=command[0]):
+                done = self.run_cli(*command, "--root", str(self.root), "--report", "check.json")
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertEqual(done.stdout, "")
+                self.assertIn(mod.USAGE_SENTENCE, done.stderr)
+                self.assertNotIn("check.json", done.stderr)
+        self.assertEqual(snapshot(self.parent), before)
 
-    def test_an_existing_file_is_never_overwritten(self) -> None:
-        for target in ("reports/check.json", "a.png", "reports/CHECK.JSON"):
-            (self.root / "reports" / "check.json").write_text("mine", encoding="utf-8")
-            before = (self.root / "a.png").read_bytes()
-            with self.subTest(target=target):
-                done = self.compare("a.png", "b.png", "--report", target)
-                self.assert_fixed_refusal(done, "report_exists" if target.endswith((".json", ".JSON")) else "report_path")
-                self.assertEqual((self.root / "reports" / "check.json").read_text(encoding="utf-8"), "mine")
-                self.assertEqual((self.root / "a.png").read_bytes(), before)
-            (self.root / "reports" / "check.json").unlink()
+    def test_no_text_of_the_program_offers_a_report_file(self) -> None:
+        helps = [self.run_cli(*command, "--help").stdout for command in ([], ["compare"], ["preflight"], ["run"])]
+        for text in helps + [mod.__doc__] + list(mod.SENTENCES.values()):
+            self.assertNotIn("--report", text)
+            self.assertFalse(any(word in text.lower() for word in ("report file", "report path", "a new file")), text)
+        self.assertFalse(any(name.startswith("report_") for name in mod.SENTENCES))
+        self.assertFalse(hasattr(mod, "publish_report"))
 
-    def test_unsafe_report_places_are_refused(self) -> None:
-        for bad in ("../x.json", "missing/x.json", "reports/x.txt", "reports/.json", "x.json/", "reports", "C:/x.json"):
+    def test_nothing_is_created_changed_or_removed_by_any_command(self) -> None:
+        """Writing, creating, renaming and removing are all made to fail: the three commands still answer."""
+        name = self.requests(self.good_batch())
+        real_open = os.open
+
+        def reading_only(path, flags, *more, **named):
+            self.assertEqual(flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND), 0, flags)
+            return real_open(path, flags, *more, **named)
+
+        def forbidden(*_args, **_named):
+            raise AssertionError("the program wrote")
+
+        names = ("link", "unlink", "remove", "rename", "replace", "mkdir", "makedirs", "rmdir", "symlink", "truncate")
+        patches = [mock.patch.object(mod.os, "open", reading_only)] + [
+            mock.patch.object(mod.os, item, forbidden) for item in names if hasattr(mod.os, item)]
+        before = snapshot(self.parent)
+        with contextlib.ExitStack() as stack:
+            for patched in patches:
+                stack.enter_context(patched)
+            for argv in (["compare", "--original", "a.png", "--result", "b.png"],
+                         ["preflight", "--requests", name], ["run", "--requests", name]):
+                code, out, err = self.call([*argv, "--root", str(self.root)])
+                self.assertIn(code, (0, 1), err)
+                self.assertTrue(json.loads(out))
+        self.assertEqual(snapshot(self.parent), before)
+
+    def test_root_may_be_any_folder_but_the_paths_below_it_stay_short_and_relative(self) -> None:
+        done = self.compare("a.png", "b.png")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        for bad in ("//server/share/a.png", "\\\\server\\share\\a.png", "C:/a.png", "../a.png"):
             with self.subTest(path=bad):
-                before = snapshot(self.parent)
-                self.assert_fixed_refusal(self.compare("a.png", "b.png", "--report", bad))
-                self.assertEqual(snapshot(self.parent), before)
-
-    def test_a_failed_write_leaves_nothing_behind(self) -> None:
-        before = snapshot(self.root)
-        for name, patched in (("fsync", mock.patch.object(mod.os, "fsync", side_effect=OSError(SECRET))),
-                              ("link", mock.patch.object(mod.os, "link", side_effect=OSError(SECRET)))):
-            with self.subTest(step=name), patched:
-                code, out, err = self.call(["compare", "--root", str(self.root), "--original", "a.png",
-                                            "--result", "b.png", "--report", "reports/x.json"])
-            self.assertEqual((code, out), (2, ""))
-            self.assertIn(mod.SENTENCES["report_failed"], err)
-            self.assertNotIn(SECRET, err)
-            self.assertEqual(snapshot(self.root), before)
-
-    def test_a_report_made_between_check_and_publish_wins(self) -> None:
-        real_link = os.link
-
-        def late(source, target, **named):
-            Path(target).write_text("theirs", encoding="utf-8")
-            return real_link(source, target, **named)
-
-        before = snapshot(self.root)
-        with mock.patch.object(mod.os, "link", late):
-            code, out, err = self.call(["compare", "--root", str(self.root), "--original", "a.png",
-                                        "--result", "b.png", "--report", "reports/x.json"])
-        self.assertEqual((code, out), (2, ""))
-        self.assertIn(mod.SENTENCES["report_exists"], err)
-        self.assertEqual((self.root / "reports" / "x.json").read_text(encoding="utf-8"), "theirs")
-        self.assertEqual(sorted(name for name, _ in snapshot(self.root)), sorted(name for name, _ in before) + ["reports/x.json"])
-
-
-    def test_the_report_goes_into_the_folder_that_was_checked_even_if_it_is_swapped(self) -> None:
-        """The folder is held open: moving it is refused (Windows) or the report still lands in the held folder."""
-        real = mod._open_in
-        outcome = {}
-
-        def swap_first(folder, name, flags, mode=0o600):
-            if name.startswith(".retouch-") and "tried" not in outcome:
-                outcome["tried"] = True
-                try:
-                    os.rename(self.root / "reports", self.root / "moved")
-                    (self.root / "reports").mkdir()
-                    outcome["moved"] = True
-                except OSError:
-                    outcome["moved"] = False
-            return real(folder, name, flags, mode)
-
-        with mock.patch.object(mod, "_open_in", swap_first):
-            code, _out, _err = self.call(["compare", "--root", str(self.root), "--original", "a.png",
-                                          "--result", "b.png", "--report", "reports/x.json"])
-        self.assertEqual(code, 1)
-        self.assertTrue(outcome["tried"])
-        if outcome["moved"]:  # no Windows block: the report is in the folder that was checked, not in the new one
-            self.assertTrue((self.root / "moved" / "x.json").is_file())
-            self.assertFalse((self.root / "reports" / "x.json").exists())
-        else:
-            self.assertTrue((self.root / "reports" / "x.json").is_file())
-
-    def test_a_report_inside_an_output_folder_is_refused(self) -> None:
-        self.save("in/a.png", scene())
-        (self.root / "out" / "a" / "deeper").mkdir(parents=True)
-        name = self.requests([{"name": "a", "input": "in/a.png", "ratio": "16:9", "out_dir": "out/a"}])
-        for target in ("out/a/r.json", "out/a/deeper/r.json", "OUT/A/r.json"):
-            with self.subTest(target=target):
-                before = snapshot(self.parent)
-                for command in ("preflight", "run"):
-                    done = self.run_cli(command, "--root", str(self.root), "--requests", name, "--report", target)
-                    self.assert_fixed_refusal(done, "report_in_output")
-                self.assertEqual(snapshot(self.parent), before)
-        (self.root / "out" / "a" / "deeper").rmdir()
-        done = self.run_cli("preflight", "--root", str(self.root), "--requests", name, "--report", "reports/r.json")
-        self.assertEqual(done.returncode, 0, done.stderr)
-
-    def test_a_report_next_to_a_missing_output_folder_is_fine_and_does_not_make_it(self) -> None:
-        self.save("in/a.png", scene())
-        name = self.requests([{"name": "a", "input": "in/a.png", "ratio": "16:9", "out_dir": "reports/new"}])
-        done = self.run_cli("preflight", "--root", str(self.root), "--requests", name, "--report", "reports/r.json")
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertFalse((self.root / "reports" / "new").exists())
+                self.assert_fixed_refusal(self.compare(bad, "b.png"))
+        for command in ([], ["compare"]):
+            text = self.run_cli(*command, "--help").stdout
+            self.assertIn("network folder", text)
+            self.assertIn("short relative", text)
+            self.assertNotIn("no network", text.lower())
 
 
 class PreflightTests(Base):
@@ -1005,6 +981,26 @@ class RunTests(Base):
         answer = json.loads(out)
         self.assertEqual((code, answer["stopped_at"], answer["codes"]), (1, 2, ["outputs_overlap"]))
         self.assertEqual(calls, [2, 2, 2])  # the gate and each step see the whole set
+
+    def test_a_rule_broken_for_a_later_request_stops_before_the_step_is_recorded(self) -> None:
+        """The cross-check is made for ALL requests before each step: a duplicate or overlap that appears after the
+        gate stops the walk at the step being checked, so no earlier step is recorded as checked."""
+        name = self.requests(self.good_batch())
+        real = mod.cross
+        calls = []
+
+        def late_duplicate(all_facts):
+            found = real(all_facts)
+            calls.append(1)
+            if len(calls) == 2:  # right before step 1 the batch rule breaks for request 2 only
+                found[1].add("duplicate_output")
+            return found
+
+        with mock.patch.object(mod, "cross", late_duplicate):
+            code, out, _err = self.call(["run", "--root", str(self.root), "--requests", name])
+        answer = json.loads(out)
+        self.assertEqual((code, answer["stopped_at"], answer["codes"], answer["steps"], answer["ok"]),
+                         (1, 1, ["duplicate_output"], [], False))
 
     def test_step_checks_have_a_size_budget_of_their_own(self) -> None:
         name = self.requests(self.good_batch())

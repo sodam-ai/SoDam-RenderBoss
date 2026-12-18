@@ -11,10 +11,12 @@
              stop at the first problem (no retry). It only checks and records: no picture is made and no folder is
              created.
 
-Everything is judged below one work folder (--root). Paths are short relative paths. The work folder and every folder
-walked below it are held open (pinned) while the program runs, so a parent folder cannot be swapped after it was
-checked. The program writes nothing, except a JSON report when --report is given (a new file, never an existing one,
-never inside an output folder of the batch).
+Everything is judged below one work folder (--root: any folder, a network folder included, but not a link). Every
+other path (pictures, request file, output folders) is a short relative path below it: no drive letter, no server
+name, no `..`. The work folder and every folder walked below it are held open (pinned) while the program runs, so a
+parent folder cannot be swapped after it was checked. The program writes no file at all: the answer is one JSON
+line on the screen (use the shell to keep it, for example `> check.json`). Nothing is sent anywhere either; the
+pictures are only read.
 Exit code: 0 fine, 1 shape change suspected / a request is not ready / a step stopped, 2 refused or failed
 (one fixed sentence, nothing typed is repeated), 3 not compared (the sizes or ratios differ).
 """
@@ -27,7 +29,6 @@ import io
 import json
 import os
 import re
-import secrets
 import stat
 import sys
 import warnings
@@ -90,11 +91,6 @@ SENTENCES = {
     "color": "a picture uses a colour model that is not compared (CMYK and similar)",
     "same_file": "the original and the result are the same file",
     "requests": "the request list is not valid (version 1 with named requests is required)",
-    "report_path": "the report path is not allowed (a new .json file in an existing folder below the work folder)",
-    "report_in_output": "the report would be written inside an output folder of the batch; it is refused so that "
-                        "the folder stays empty",
-    "report_exists": "the report file already exists; nothing was overwritten",
-    "report_failed": "the report could not be written; nothing was left behind",
     "interrupted": "the run was interrupted",
     "internal": "the run failed for a reason that is not shown here",
 }
@@ -256,20 +252,6 @@ def _open_in(folder: Folder, name: str, flags: int, mode: int = 0o600) -> int:
     return os.open(name, flags, mode, dir_fd=folder.descriptor)
 
 
-def _unlink_in(folder: Folder, name: str) -> None:
-    if _NT:
-        os.unlink(os.path.join(folder.path, name))
-    else:
-        os.unlink(name, dir_fd=folder.descriptor)
-
-
-def _link_in(folder: Folder, source: str, target: str) -> None:
-    if _NT:
-        os.link(os.path.join(folder.path, source), os.path.join(folder.path, target))
-    else:
-        os.link(source, target, src_dir_fd=folder.descriptor, dst_dir_fd=folder.descriptor, follow_symlinks=False)
-
-
 def _has_entries(folder: Folder) -> bool:
     with os.scandir(folder.path if _NT else folder.descriptor) as entries:
         return next(entries, None) is not None
@@ -313,7 +295,6 @@ class Guard:
         self.folders: dict[tuple[int, int], Folder] = {}
         self.root: Folder | None = None
         self.budget = Budget(MAX_BATCH_BYTES)
-        self.protected: set[tuple[int, int]] = set()  # existing output folders of the batch
 
     def __enter__(self):
         return self
@@ -657,6 +638,8 @@ def compare(guard: Guard, original: str, result: str, edge_limit: int, area_limi
         counts = {"edge_changed": 0, "edge_union": 0, "area_changed": 0, "area_total": fw * fh}
     else:
         counts = measure(first.rgb, second.rgb)
+        if counts["edge_union"] == 0:  # the pictures differ but neither has an outline: the edge test cannot judge
+            notes.append("no_edges_to_judge")
     edge_over, area_over, suspected = decide(counts["edge_changed"], counts["edge_union"], counts["area_changed"],
                                              counts["area_total"], edge_limit, area_limit)
     report["metrics"] = {**counts, "edge_change_per_mille": per_mille(counts["edge_changed"], counts["edge_union"]),
@@ -758,7 +741,6 @@ def look(guard: Guard, request: dict) -> Facts:
             facts.codes.add("out_not_directory")
         else:
             facts.output = spot
-            guard.protected.add(spot.chain[-1])
             try:
                 if guard.has_entries(spot):
                     facts.codes.add("out_not_empty")
@@ -838,8 +820,10 @@ def preflight(guard: Guard, requests: list[dict]) -> tuple[dict, int]:
 
 def run_steps(guard: Guard, requests: list[dict]) -> tuple[dict, int]:
     """Check only. First the whole batch; then, right before each step, EVERY path fact and cross-check again (by
-    identity, like the gate) and the picture of that step. The first problem stops the walk (no retry). Nothing is
-    generated, nothing is written, no folder is reserved. The step checks have a size budget of their own."""
+    identity, like the gate) and the picture of that step. The first problem stops the walk BEFORE that step is
+    recorded (no retry); a batch rule that is broken now for ANY request (a duplicate input or output, an overlap)
+    stops it, not only a problem of the current request. Nothing is generated, nothing is written, no folder is
+    reserved. The step checks have a size budget of their own."""
     gate, _ = preflight(guard, requests)
     steps: list[dict] = []
     stopped = None
@@ -851,7 +835,8 @@ def run_steps(guard: Guard, requests: list[dict]) -> tuple[dict, int]:
         guard.budget = Budget(MAX_BATCH_BYTES)
         for index, request in enumerate(requests, start=1):
             facts = [look(guard, other) for other in requests]
-            now = facts[index - 1].codes | cross(facts)[index - 1]
+            found = cross(facts)
+            now = facts[index - 1].codes | set().union(*found)
             if not now:
                 now = inspect(guard, request, facts[index - 1])
             if now:
@@ -864,65 +849,11 @@ def run_steps(guard: Guard, requests: list[dict]) -> tuple[dict, int]:
     return report, 0 if stopped is None else 1
 
 
-# -------------------------------------------------------------------------------------------------- report
-
-def publish_report(guard: Guard, text: str, payload: str) -> None:
-    """Publish a NEW file without ever overwriting, inside a folder that is held open: write a hidden temporary file
-    (created exclusively), then give it its final name with a hard link, which fails if the name exists. The final
-    name never shows a partial report. A report is never put inside an output folder of the batch."""
-    parts = split_relative(text)
-    if not parts[-1].casefold().endswith(".json") or len(parts[-1]) <= 5:
-        raise Refusal("report_path")
-    try:
-        if len(parts) == 1:
-            parent, chain = guard.root, (guard.root.ident,)
-        else:
-            spot = guard.locate(parts[:-1])
-            if spot.final is None or not stat.S_ISDIR(spot.final.st_mode):
-                raise Refusal("report_path")
-            parent, chain = guard.pin_child(spot.folder, spot.name, spot.final), spot.chain
-    except Refusal as refusal:
-        raise Refusal("report_path" if refusal.code not in FATAL else refusal.code) from None
-    if any(item in guard.protected for item in chain):
-        raise Refusal("report_in_output")
-    if _lstat_in(parent, parts[-1]) is not None:
-        raise Refusal("report_exists")
-    temporary = f".retouch-{secrets.token_hex(8)}.tmp"
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
-    created = None
-    try:
-        descriptor = _open_in(parent, temporary, flags, 0o600)
-        try:
-            created = os.fstat(descriptor)
-            with os.fdopen(descriptor, "wb", closefd=False) as handle:
-                handle.write(payload.encode("ascii"))
-                handle.flush()
-            os.fsync(descriptor)
-        finally:
-            os.close(descriptor)
-        try:
-            _link_in(parent, temporary, parts[-1])
-        except FileExistsError:
-            raise Refusal("report_exists") from None
-    except Refusal:
-        raise
-    except (OSError, ValueError):
-        raise Refusal("report_failed") from None
-    finally:
-        if created is not None:
-            try:
-                left = _lstat_in(parent, temporary)
-                if left is not None and _same_file(created, left):
-                    _unlink_in(parent, temporary)
-            except (OSError, Refusal):
-                pass
-
-
 # ----------------------------------------------------------------------------------------------- command line
 
 EXAMPLES = """examples:
   retouch_check.py compare --original before.png --result after.png
-  retouch_check.py compare --original before.png --result after.png --edge-limit 100 --report check.json
+  retouch_check.py compare --original before.png --result after.png --edge-limit 100
   retouch_check.py preflight --requests requests.json
   retouch_check.py run --requests requests.json
 
@@ -937,8 +868,8 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True, parser_class=SafeParser)
 
     def common(sub: argparse.ArgumentParser) -> None:
-        sub.add_argument("--root", default=".", help="the work folder (default: the current folder)")
-        sub.add_argument("--report", help="also write the answer as a NEW .json file below the work folder")
+        sub.add_argument("--root", default=".", help="the work folder: any folder, a network folder included (default: the current folder). "
+                         "Only the paths below it must be short relative paths")
 
     first = commands.add_parser("compare", help="compare an original with a result", allow_abbrev=False)
     common(first)
@@ -967,8 +898,6 @@ def execute(args: argparse.Namespace) -> int:
             work = preflight if args.command == "preflight" else run_steps
             report, code = work(guard, requests)
         text = json.dumps(report, sort_keys=True)
-        if args.report is not None:
-            publish_report(guard, args.report, text + "\n")
     sys.stdout.write(text + "\n")
     sys.stdout.flush()
     return code
