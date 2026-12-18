@@ -843,7 +843,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tr>
 <tr>
 <td data-label="명령"><code>python scripts/render_guard.py --summarize-sends &lt;폴더&gt; [--limit N]</code></td>
-<td data-label="하는 일">폴더 아래의 <code>*manifest*.json</code> 을 읽기만 합니다. 외부 전송 계획(planned) 합계, 계획을 알 수 없는 개수, 전송 결과가 "unknown" 인 개수(둘은 따로 셉니다), manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력합니다. 찾은 manifest 가 <code>--limit N</code>(기본 1000)보다 많으면 <strong>처음 N개만 읽고</strong>, 경고를 더하며, <code>complete</code> 는 false 입니다(종료 코드는 0). 폴더 링크·접근 거부 등으로 일부만 집계됐을 때도 <code>complete</code> 는 false 입니다. planned 는 0 이상 1,000,000 이하 정수만 합산하고, 그 밖의 값은 계획을 알 수 없는 것으로 따로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않습니다. <code>--limit</code>·<code>--no-install</code>·<code>-h</code>/<code>--help</code> 외 옵션과 함께 쓰면 종료 2입니다.</td>
+<td data-label="하는 일">폴더 아래의 <code>*manifest*.json</code> 을 읽기만 합니다. 외부 전송 계획(planned) 합계, 계획을 알 수 없는 개수, 전송 결과가 "unknown" 인 개수(둘은 따로 셉니다), manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력합니다. 찾은 manifest 가 <code>--limit N</code>(기본 1000)보다 많으면 <strong>처음 N개만 읽고</strong>, 경고를 더하며, <code>complete</code> 는 false 입니다(종료 코드는 0). 폴더 링크·접근 거부 등으로 일부만 집계됐을 때도 <code>complete</code> 는 false 입니다. planned 는 0 이상 1,000,000 이하 정수만 합산하고, 그 밖의 값은 계획을 알 수 없는 것으로 따로 셉니다. <code>external_sends</code> 기록 자체가 없는 manifest 는 이와 별도로 세어 알려 줍니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않습니다. <code>--limit</code>·<code>--no-install</code>·<code>-h</code>/<code>--help</code> 외 옵션과 함께 쓰면 종료 2입니다.</td>
 </tr>
 <tr>
 <td data-label="명령"><code>python scripts/render_guard.py --prepare --image "원본" [참조…] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir 폴더 --prefix 이름</code></td>
@@ -1366,7 +1366,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 
 <ul>
 <li>Antigravity 안내(SKILL)에서 패딩이 붙는 단계 번호를 5에서 2로 바로잡았습니다. 시험이 안내문의 "N단계" 참조가 실제 단계 번호와 맞는지 확인합니다.</li>
-<li>원본 이미지가 있는 작업에서 <code>--generated-size</code> 로 알려 준 생성 크기가 원본과 같으면 비교본을 만들지 않고, 그 값은 "알려 준 값일 뿐 파일로 확인하지 않았다"는 메모(<code>source_comparison.compare_note</code>)로 남깁니다. 확인하려면 <code>--generated-image</code> 를 주세요.</li>
+<li>원본 이미지가 있는 작업에서 <code>--generated-image</code> 없이 <code>--generated-size</code> 로 알려 준 생성 크기만 원본과 같으면 비교본을 만들지 않고, 그 값은 "알려 준 값일 뿐 파일로 확인하지 않았다"는 메모(<code>source_comparison.compare_note</code>)로 남깁니다. 확인하려면 <code>--generated-image</code> 를 주세요.</li>
 <li>시험 코드에서 닫지 않은 파일 핸들 경고를 정리했습니다.</li>
 <li>Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.</li>
 </ul>

@@ -372,7 +372,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 |---|---|
 | `python scripts/render_guard.py --init` | 점검(Pillow 확인, 없으면 설치). `--no-install` 로 설치 방지 |
 | `python scripts/render_guard.py --list-formats` | 지원 비율·해상도와 기본값 출력 |
-| `python scripts/render_guard.py --summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 읽기만 합니다. 외부 전송 계획(planned) 합계, 계획을 알 수 없는 개수, 전송 결과가 "unknown" 인 개수(둘은 따로 셉니다), manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력합니다. 찾은 manifest 가 `--limit N`(기본 1000)보다 많으면 **처음 N개만 읽고**, 경고를 더하며, `complete` 는 false 입니다(종료 코드는 0). 폴더 링크·접근 거부 등으로 일부만 집계됐을 때도 `complete` 는 false 입니다. planned 는 0 이상 1,000,000 이하 정수만 합산하고, 그 밖의 값은 계획을 알 수 없는 것으로 따로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않습니다. `--limit`·`--no-install`·`-h`/`--help` 외 옵션과 함께 쓰면 종료 2입니다. |
+| `python scripts/render_guard.py --summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 읽기만 합니다. 외부 전송 계획(planned) 합계, 계획을 알 수 없는 개수, 전송 결과가 "unknown" 인 개수(둘은 따로 셉니다), manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력합니다. 찾은 manifest 가 `--limit N`(기본 1000)보다 많으면 **처음 N개만 읽고**, 경고를 더하며, `complete` 는 false 입니다(종료 코드는 0). 폴더 링크·접근 거부 등으로 일부만 집계됐을 때도 `complete` 는 false 입니다. planned 는 0 이상 1,000,000 이하 정수만 합산하고, 그 밖의 값은 계획을 알 수 없는 것으로 따로 셉니다. `external_sends` 기록 자체가 없는 manifest 는 이와 별도로 세어 알려 줍니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않습니다. `--limit`·`--no-install`·`-h`/`--help` 외 옵션과 함께 쓰면 종료 2입니다. |
 | `python scripts/render_guard.py --prepare --image "원본" [참조…] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir 폴더 --prefix 이름` | 편집용 작업지시서 만들기(편집은 `--locked-subject` 와 `--style` 또는 `--prompt` 필요) |
 | `python scripts/render_guard.py --prepare --prompt "…" --aspect-ratio 16:9 --out-dir 폴더 --prefix 이름` | 새 이미지용 작업지시서 만들기 |
 | `--prepare` 에 덧붙일 수 있는 설명 | `--edit-area "…"`(고칠 부분), `--keep-text "…"`(그대로 보여야 하는 간판 글자), `--extra "…"`(추가 요구), `--avoid "…"`(피할 것) |
@@ -645,7 +645,7 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 <summary><strong>Claude Code판 0.4.1 · Codex판 0.4.1 · Antigravity판 0.3.1</strong> (2026-12-18, Release v0.4.1) 크기 기록 정직화와 문서 정정</summary>
 
 - Antigravity 안내(SKILL)에서 패딩이 붙는 단계 번호를 5에서 2로 바로잡았습니다. 시험이 안내문의 "N단계" 참조가 실제 단계 번호와 맞는지 확인합니다.
-- 원본 이미지가 있는 작업에서 `--generated-size` 로 알려 준 생성 크기가 원본과 같으면 비교본을 만들지 않고, 그 값은 "알려 준 값일 뿐 파일로 확인하지 않았다"는 메모(`source_comparison.compare_note`)로 남깁니다. 확인하려면 `--generated-image` 를 주세요.
+- 원본 이미지가 있는 작업에서 `--generated-image` 없이 `--generated-size` 로 알려 준 생성 크기만 원본과 같으면 비교본을 만들지 않고, 그 값은 "알려 준 값일 뿐 파일로 확인하지 않았다"는 메모(`source_comparison.compare_note`)로 남깁니다. 확인하려면 `--generated-image` 를 주세요.
 - 시험 코드에서 닫지 않은 파일 핸들 경고를 정리했습니다.
 - Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 안내 훅을 한 번 다시 승인해야 합니다.
 
