@@ -342,7 +342,9 @@ class PackageContentTests(unittest.TestCase):
         # (33 KB) must exist once per edition (4 copies) plus its test (38 KB, 3 copies): +254 KB on 2,075,125 bytes.
         # 2026-12-19 R-057: raised from 2.5 MiB to 3 MiB because render_gate.py (about 47 KB) must exist once per
         # edition (4 copies) plus its test (about 49 KB, 3 copies): +375 KB on 2,462,000 bytes (measured 2,837,856).
-        self.assertLess(total, 3 * 1024 * 1024)
+        # 2026-12-19 R-060: raised from 3 MiB to 3.5 MiB because the render_gate contract test (about 55 KB) exists
+        # in 3 editions and the contract documents (ko/en, about 44 KB) were added: measured 3,256,794 bytes.
+        self.assertLess(total, 3.5 * 1024 * 1024)
 
 
 if __name__ == "__main__":

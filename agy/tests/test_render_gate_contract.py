@@ -174,7 +174,8 @@ def consume_check(answer: dict) -> dict:
                     return unknown("reason not in the contract")
         for entry in item["derived"]:
             found += shape_problems(entry, CHECK_DERIVED, f"items[{position}].derived")
-            if not found and (entry["kind"] not in mod.KINDS or entry["status"] not in DERIVED_STATUS):
+            if not found and (entry["kind"] not in mod.KINDS or entry["status"] not in DERIVED_STATUS
+                              or (entry["code"] is not None and entry["code"] not in PROBLEM_CODES)):
                 return unknown("derived value not in the contract")
         found += shape_problems(item["review"], CHECK_REVIEW, f"items[{position}].review")
         if found:
@@ -185,16 +186,31 @@ def consume_check(answer: dict) -> dict:
             return unknown("finding not in the contract")
         if any(type(name) is not str or name not in PROBLEMS for name in item["problems"]):
             return unknown("problem not in the contract")
+        if item["needs_other_eyes"] != bool(item["findings"] or item["problems"]):
+            return unknown("item needs_other_eyes contradicts its findings and problems")
         if item["original"] is None or item["result"] is None:
             cannot_judge.append(position)  # no original read, or no result asked for: this item has nothing to judge
+    if answer["needs_other_eyes"] != any(item["needs_other_eyes"] for item in items):
+        return unknown("top needs_other_eyes contradicts the items")
+    if answer["findings_total"] != sum(len(item["findings"]) for item in items) \
+            or answer["problems_total"] != sum(len(item["problems"]) for item in items):
+        return unknown("a total contradicts the items")
+    if answer["problems_total"] != 0:
+        return unknown("exit 0 with problems")  # exit 0 means every file was read
+    # Review is a separate idea from the run and the hints: this answer carries no human review evidence at all
+    # (item.review is only "requested" or empty), so the answer is HINTS with "no review evidence", never UNKNOWN
+    # for that reason and never a pass. Review evidence is read from the review command's answer only.
     return {"status": "HINTS", "items_without_judgement": cannot_judge,
-            "needs_other_eyes": answer["needs_other_eyes"]}
+            "needs_other_eyes": answer["needs_other_eyes"], "review_evidence": "none"}
 
 
 def consume_review(answer: dict) -> dict:
-    records, seen, confirmed = answer["reviews"], set(), []
+    records, seen, kept = answer["reviews"], set(), []
     if not 1 <= len(records) <= mod.MAX_REVIEWS:
         return unknown("reviews count")
+    for name, listed, allowed in (("models", answer["models"], mod.MODELS), ("verdicts", answer["verdicts"], mod.VERDICTS)):
+        if any(type(value) is not str or value not in allowed for value in listed):
+            return unknown(f"{name} list has a value that is not in the contract")
     for position, record in enumerate(records, 1):
         found = shape_problems(record, REVIEW_ENTRY, f"reviews[{position}]")
         if found:
@@ -212,10 +228,10 @@ def consume_review(answer: dict) -> dict:
         if (record["item"], state, model) in seen:
             return unknown("repeated record")
         seen.add((record["item"], state, model))
-        if state == "human_confirmed":
-            confirmed.append(record["item"])
-    # human_confirmed is only what the typed file says: the program does not check who wrote it
-    return {"status": "HINTS", "typed_as_human_confirmed": sorted(set(confirmed))}
+        kept.append({"item": record["item"], "state": state, "model": model, "verdict": verdict})
+    # What was typed is kept as it is (state and the original verdict together). human_confirmed is only what the
+    # typed file says: the program does not check who wrote it, so no approval signal is returned from here.
+    return {"status": "HINTS", "records": kept}
 
 
 # ------------------------------------------------------------------------------------------------- real runs
@@ -235,6 +251,13 @@ class Runs(unittest.TestCase):
         (self.root / name).parent.mkdir(parents=True, exist_ok=True)
         picture.save(self.root / name)
         return name
+
+    def example_pictures(self) -> None:
+        """The pictures behind the three calls of the contract document (example 1 and example 3 share the original)."""
+        original = noise((200, 150), 1)
+        self.save("in/a.png", original)
+        self.save("out/a.png", original.resize((300, 225), Image.NEAREST))
+        self.save("out/a-thumb.png", original.resize((160, 120), Image.NEAREST))
 
     def run_cli(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, "-B", "-X", "utf8", str(SCRIPT), *args], capture_output=True,
@@ -278,10 +301,7 @@ LIMITS_NOW = {"grid_limit_permille": mod.GRID_LIMIT, "empty_limit_permille": mod
 
 class ExampleTests(Runs):
     def example_exit_0_with_hints(self) -> subprocess.CompletedProcess:
-        original = noise((200, 150), 1)
-        self.save("in/a.png", original)
-        self.save("out/a.png", original.resize((300, 225), Image.NEAREST))
-        self.save("out/a-thumb.png", original.resize((160, 120), Image.NEAREST))
+        self.example_pictures()
         return self.check([{"id": "a", "original": "in/a.png", "result": "out/a.png",
                             "derived": [{"kind": "thumbnail", "path": "out/a-thumb.png", "size": [320, 180]}]}])
 
@@ -319,9 +339,24 @@ class ExampleTests(Runs):
         self.assertEqual((first["id"], second["id"]), (1, 2))
         self.assertNotIn('"a"', done.stdout)  # the typed id is never printed back
         result = consume("check", done.returncode, done.stdout)
-        self.assertEqual(result, {"status": "HINTS", "items_without_judgement": [1, 2], "needs_other_eyes": False})
+        self.assertEqual(result, {"status": "HINTS", "items_without_judgement": [1, 2], "needs_other_eyes": False,
+                                  "review_evidence": "none"})
 
-    def test_example_3_exit_1_is_a_partial_answer_and_the_consumer_says_unknown(self) -> None:
+    def test_example_3_of_the_document_exit_1_result_file_missing(self) -> None:
+        # the same input as the document: example 1 without derived, and the result file does not exist
+        self.example_pictures()
+        done = self.check([{"id": "a", "original": "in/a.png", "result": "out/missing.png"}])
+        self.assertEqual((done.returncode, done.stderr), (1, ""))
+        answer = json.loads(done.stdout)
+        item = answer["items"][0]
+        self.assertEqual(answer["run"], "ok")  # run is "ok" on exit 1 too: it says the program ran
+        self.assertEqual((answer["problems_total"], answer["findings_total"]), (1, 0))
+        self.assertEqual((item["derived"], item["findings"], item["problems"], item["result"]), ([], [], ["result_not_file"], None))
+        self.assertEqual((item["original"]["width"], item["original"]["height"]), (200, 150))
+        self.assertTrue(item["needs_other_eyes"])
+        self.assertEqual(consume("check", done.returncode, done.stdout), unknown("exit 1"))
+
+    def test_exit_1_with_a_missing_original_and_a_missing_derived_file(self) -> None:
         self.save("in/b.png", noise((200, 150), 4))
         done = self.check([
             {"id": "a", "original": "in/missing.png"},
@@ -330,7 +365,7 @@ class ExampleTests(Runs):
         ])
         self.assertEqual((done.returncode, done.stderr), (1, ""))
         answer = json.loads(done.stdout)
-        self.assertEqual(answer["run"], "ok")  # run is "ok" on exit 1 too: it says the program ran
+        self.assertEqual(answer["run"], "ok")
         self.assertEqual(answer["problems_total"], 2)
         first, second = answer["items"]
         self.assertIsNone(first["original"])
@@ -338,6 +373,12 @@ class ExampleTests(Runs):
         self.assertTrue(first["needs_other_eyes"])
         self.assertEqual((second["findings"], second["problems"]), (["derived_missing"], ["derived_missing"]))
         self.assertEqual(consume("check", done.returncode, done.stdout), unknown("exit 1"))
+
+    def test_example_2_of_the_document_exit_2_requests_file_is_missing(self) -> None:
+        refused = self.run_cli("check", "--root", str(self.root), "--requests", "nothing.json")
+        self.assertEqual((refused.returncode, refused.stdout), (2, ""))
+        self.assertIn(mod.SENTENCES["not_file"], refused.stderr)
+        self.assertEqual(consume("check", refused.returncode, refused.stdout), unknown("exit 2"))
 
     def test_example_4_exit_2_has_empty_stdout(self) -> None:
         self.write("bad.json", "{not json")
@@ -364,7 +405,8 @@ class ExampleTests(Runs):
                                     for r in answer["reviews"]))
                 self.assertIsNone(answer["input_sha256"])
                 self.assertEqual((answer["models"], answer["verdicts"]), (list(mod.MODELS), list(mod.VERDICTS)))
-                self.assertEqual(consume("review", done.returncode, done.stdout)["typed_as_human_confirmed"], [])
+                self.assertEqual([r["state"] for r in consume("review", done.returncode, done.stdout)["records"]],
+                                 ["review_requested"] * count)
         for bad in ("0", "51", "abc", "-1", "1.5", ""):
             with self.subTest(bad=bad):
                 refused = self.run_cli("review", "--template", bad)
@@ -387,7 +429,8 @@ class ExampleTests(Runs):
         self.assertEqual([(r["item"], r["state"], r["model"], r["verdict"]) for r in answer["reviews"]],
                          [(r["item"], r["state"], r["model"], r["verdict"]) for r in good])
         self.assertEqual(consume("review", done.returncode, done.stdout),
-                         {"status": "HINTS", "typed_as_human_confirmed": [2]})
+                         {"status": "HINTS", "records": [{"item": r["item"], "state": r["state"], "model": r["model"],
+                                                          "verdict": r["verdict"]} for r in good]})
         refused_records = {
             "requested with a model": {"item": 1, "state": "review_requested", "model": "codex", "verdict": None},
             "requested with a verdict": {"item": 1, "state": "review_requested", "model": None, "verdict": "pass"},
@@ -540,6 +583,70 @@ class ConsumerTests(Runs):
                 item = answer["items"][0]  # the lambdas above read `item` by name: point it at the restored one
         self.assertEqual(self.read(answer)["status"], "HINTS")
 
+    def test_contradictions_and_unregistered_values_are_unknown(self) -> None:
+        # same family as the field checks: a value the contract does not list, or an answer that contradicts itself
+        self.save("in/a.png", noise((200, 150), 1))
+        self.save("out/a.png", noise((300, 225), 2))
+        done = self.check([{"id": "a", "original": "in/a.png", "result": "out/a.png"},
+                           {"id": "b", "original": "in/a.png"}])
+        base = json.loads(done.stdout)
+        self.assertTrue(base["items"][0]["needs_other_eyes"] and not base["items"][1]["needs_other_eyes"])
+        self.assertEqual(self.read(base)["status"], "HINTS")
+        derived = {"kind": "thumbnail", "declared": [1, 1], "actual": None, "sha256": None, "status": "unchecked",
+                   "code": "format"}
+        changes = {
+            "derived code not registered": lambda a: a["items"][1]["derived"].append(dict(derived, code="robot")),
+            "top needs_other_eyes false while an item needs": lambda a: a.update(needs_other_eyes=False),
+            "item 2 needs_other_eyes true without a hint": lambda a: a["items"][1].update(needs_other_eyes=True),
+            "item 1 needs_other_eyes false with a hint": lambda a: a["items"][0].update(needs_other_eyes=False),
+            "findings_total too small": lambda a: a.update(findings_total=a["findings_total"] - 1),
+            "findings_total too large": lambda a: a.update(findings_total=a["findings_total"] + 1),
+            "problems_total not zero with exit 0": lambda a: a.update(problems_total=1),
+        }
+        for label, change in changes.items():
+            with self.subTest(label=label):
+                broken = json.loads(json.dumps(base))
+                change(broken)
+                self.assertEqual(self.read(broken)["status"], "UNKNOWN")
+        with self.subTest(label="a registered derived code is fine"):
+            fine = json.loads(json.dumps(base))
+            fine["items"][1]["derived"].append(derived)
+            fine["items"][1].update(findings=["derived_unchecked"], needs_other_eyes=True)
+            fine.update(findings_total=base["findings_total"] + 1)
+            self.assertEqual(self.read(fine)["status"], "HINTS")
+
+    def test_exit_0_with_a_problem_in_the_answer_is_unknown(self) -> None:
+        self.save("in/a.png", noise((200, 150), 1))
+        done = self.check([{"id": "a", "original": "in/a.png", "result": "out/missing.png"}])
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(consume("check", 0, done.stdout), unknown("exit 0 with problems"))
+
+    def test_check_answer_has_no_review_evidence_and_is_hints_not_unknown(self) -> None:
+        # a normal check answer carries only "requested" or empty review state: that is "no evidence", not UNKNOWN
+        result = self.read(self.good_check())
+        self.assertEqual((result["status"], result["review_evidence"]), ("HINTS", "none"))
+
+    def test_review_answer_keeps_the_state_with_the_original_verdict(self) -> None:
+        done = self.review([{"item": 1, "state": "review_recorded", "model": "codex", "verdict": "fail"},
+                            {"item": 1, "state": "human_confirmed", "model": None, "verdict": "pass"}])
+        result = consume("review", done.returncode, done.stdout)
+        self.assertEqual(result["records"], [
+            {"item": 1, "state": "review_recorded", "model": "codex", "verdict": "fail"},
+            {"item": 1, "state": "human_confirmed", "model": None, "verdict": "pass"}])  # not folded into one list
+        self.assertNotIn("PASS", json.dumps(result).upper().replace('"VERDICT": "PASS"', ""))
+
+    def test_review_lists_models_and_verdicts_must_hold_known_text(self) -> None:
+        done = self.review([{"item": 1, "state": "review_requested", "model": None, "verdict": None}])
+        base = json.loads(done.stdout)
+        self.assertEqual(self.read(base, "review")["status"], "HINTS")
+        for key, values in (("models", [1, "claude"]), ("models", ["claude", "robot"]), ("models", [None]),
+                            ("models", [["claude"]]), ("verdicts", [True]), ("verdicts", ["pass", "maybe"]),
+                            ("verdicts", [None])):
+            with self.subTest(key=key, values=values):
+                broken = json.loads(json.dumps(base))
+                broken[key] = values
+                self.assertEqual(self.read(broken, "review")["status"], "UNKNOWN")
+
     def test_item_numbers_must_follow_their_place(self) -> None:
         self.save("in/a.png", noise((200, 150), 7))
         done = self.check([{"id": "a", "original": "in/a.png"}, {"id": "b", "original": "in/a.png"}])
@@ -615,12 +722,12 @@ class ConsumerTests(Runs):
 MARKER = re.compile(r"<!--\s*contract:([a-z_.]+)\s*-->")
 
 
-def table_values(text: str, name: str) -> set[str] | None:
-    """The backticked first column of the table that follows `<!-- contract:name -->`. None when it is not there."""
+def table_rows(text: str, name: str) -> dict[str, str] | None:
+    """First backticked column -> the raw second column of the table after `<!-- contract:name -->`. None if absent."""
     found = [m for m in MARKER.finditer(text) if m.group(1) == name]
     if len(found) != 1:
         return None
-    values: set[str] = set()
+    rows: dict[str, str] = {}
     started = False
     for line in text[found[0].end():].splitlines():
         stripped = line.strip()
@@ -629,24 +736,43 @@ def table_values(text: str, name: str) -> set[str] | None:
         if not stripped.startswith("|"):
             break
         started = True
-        cell = re.match(r"\|\s*`([^`]+)`\s*\|", stripped)
+        cell = re.match(r"\|\s*`([^`]+)`\s*\|(.*)$", stripped)
         if cell:
-            values.add(cell.group(1))
-    return values if started else None
+            rows[cell.group(1)] = cell.group(2).strip().removesuffix("|").strip()
+    return rows if started else None
+
+
+def table_values(text: str, name: str) -> set[str] | None:
+    """The backticked first column of the table. None when it is not there."""
+    rows = table_rows(text, name)
+    return None if rows is None else set(rows)
+
+
+TYPE_NAMES = {str: "str", int: "int", bool: "bool", list: "list", dict: "object", type(None): "null"}
+
+
+def type_cell_names(cell: str) -> frozenset[str]:
+    """`str \\| null` -> {"str", "null"}. The cell holds the type names and nothing else."""
+    return frozenset(part.strip().strip("`") for part in cell.split("\\|"))
 
 
 def table_problems(text: str) -> list[str]:
-    """Every table of the contract must list exactly the fields and values of the program: no one missing, none extra."""
+    """Every table must list exactly the fields and values of the program; a field table also its type column."""
     found = []
     for name, expected in CONTRACT_TABLES.items():
-        listed = table_values(text, name)
-        if listed is None:
+        rows = table_rows(text, name)
+        if rows is None:
             found.append(f"{name}: no table")
             continue
+        listed = set(rows)
         if expected - listed:
             found.append(f"{name}: missing {sorted(expected - listed)}")
         if listed - expected:
             found.append(f"{name}: extra {sorted(listed - expected)}")
+        for field, types in FIELD_TABLES.get(name, {}).items():
+            if field in rows and type_cell_names(rows[field]) != {TYPE_NAMES[kind] for kind in types}:
+                found.append(f"{name}.{field}: type is {rows[field]!r}, the program says "
+                             f"{sorted(TYPE_NAMES[kind] for kind in types)}")
     return found
 
 
@@ -681,6 +807,139 @@ class ContractDocumentTests(unittest.TestCase):
                     self.assertTrue(table_problems(text[:start] + added), "an extra row was not caught")
                     without = text.replace(f"contract:{table}", "contract:gone", 1)
                     self.assertTrue(table_problems(without), "an absent table was not caught")
+
+
+    def test_the_type_column_is_read_and_a_wrong_or_missing_type_is_caught_in_every_field_table(self) -> None:
+        for name in DOC_FILES:
+            text = (HERE / name).read_text(encoding="utf-8")
+            for table, fields in FIELD_TABLES.items():
+                start = next(m for m in MARKER.finditer(text) if m.group(1) == table).end()
+                for field, types in fields.items():
+                    rows = text[start:].splitlines(keepends=True)
+                    row = next(i for i, line in enumerate(rows) if re.match(rf"\|\s*`{re.escape(field)}`\s*\|", line))
+                    right = " \\| ".join(TYPE_NAMES[kind] for kind in types)
+                    names = {TYPE_NAMES[kind] for kind in types}
+                    unused = [n for n in ("str", "int", "bool", "list", "object") if n not in names]
+                    other = unused[0]  # a single type that is none of the right ones
+                    for label, cell in (("another type", other), ("an added type", right + f" \\| {unused[1]}"),
+                                        ("an empty cell", ""), ("prose", right + " 입니다")):
+                        with self.subTest(file=name, table=table, field=field, change=label):
+                            rows2 = list(rows)
+                            rows2[row] = f"| `{field}` | {cell} |\n"
+                            self.assertTrue(table_problems(text[:start] + "".join(rows2)), "a wrong type was not caught")
+                    with self.subTest(file=name, table=table, field=field, change="a type moved out of column 2"):
+                        rows2 = list(rows)
+                        rows2[row] = f"| `{field}` | explanation | {right} |\n"
+                        self.assertTrue(table_problems(text[:start] + "".join(rows2)))
+
+
+# ---------------------------------------------------------------------------------- the three calls of the document
+def doc_blocks(text: str) -> tuple[list[str], list[str]]:
+    """(request blocks, answer blocks): the json fences that begin with `{"version": 1` or `{"command": "check"`."""
+    requests, answers = [], []
+    for block in re.findall(r"```json\n(.*?)\n```", text, flags=re.DOTALL):
+        if block.startswith('{"version": 1'):
+            requests.append(block)
+        elif block.startswith('{"command": "check"'):
+            answers.append(block)
+    return requests, answers
+
+
+MACHINE_KEYS = ("bytes", "grid_score_permille", "empty_permille")
+
+
+def partial_problems(doc, real, path: str = "") -> list[str]:
+    """Where the document block and the real answer differ. Allowed in the document: a `…` at the end of a text (a
+    prefix), a key named `…` (more keys follow), and machine-dependent values (bytes, hash, scores), which only
+    have to be of the same kind (a number, or a 64-digit hexadecimal text that starts with the printed prefix)."""
+    if isinstance(doc, dict):
+        if not isinstance(real, dict):
+            return [f"{path}: not an object"]
+        found = []
+        more = "…" in doc
+        for key, value in doc.items():
+            if key == "…":
+                continue
+            if key not in real:
+                found.append(f"{path}.{key}: missing in the real answer")
+            elif key in MACHINE_KEYS and isinstance(value, int):
+                if isinstance(real[key], bool) or not isinstance(real[key], int):
+                    found.append(f"{path}.{key}: not a number")
+            else:
+                found += partial_problems(value, real[key], f"{path}.{key}")
+        if not more:
+            found += [f"{path}.{key}: not in the document" for key in real if key not in doc]
+        return found
+    if isinstance(doc, list):
+        if not isinstance(real, list) or len(doc) != len(real):
+            return [f"{path}: list differs"]
+        return [line for i, (d, r) in enumerate(zip(doc, real)) for line in partial_problems(d, r, f"{path}[{i}]")]
+    if isinstance(doc, str) and doc.endswith("…"):
+        prefix = doc[:-1]
+        ok = isinstance(real, str) and real.startswith(prefix)
+        if re.fullmatch(r"[0-9a-f]+", prefix):  # a hash prefix: machine dependent, only its kind is compared
+            ok = isinstance(real, str) and re.fullmatch(r"[0-9a-f]{64}", real) is not None
+        return [] if ok else [f"{path}: {real!r} does not fit {doc!r}"]
+    return [] if doc == real and type(doc) is type(real) else [f"{path}: {real!r} != {doc!r}"]
+
+
+class DocumentExampleTests(Runs):
+    """The three calls of the document are run for real (root edition only) and compared with its JSON blocks."""
+
+    def setUp(self) -> None:
+        if not IS_ROOT_EDITION:
+            self.skipTest("the contract documents are in the root edition only (docs/)")
+        super().setUp()
+
+    def blocks(self, name: str) -> tuple[list[str], list[str], str]:
+        text = (HERE / name).read_text(encoding="utf-8")
+        requests, answers = doc_blocks(text)
+        self.assertEqual((len(requests), len(answers)), (2, 2), f"{name}: expected two request and two answer blocks")
+        return requests, answers, text
+
+    def call(self, request_block: str) -> subprocess.CompletedProcess:
+        self.example_pictures()
+        name = self.write("doc-request.json", request_block + "\n")
+        return self.run_cli("check", "--root", str(self.root), "--requests", name)
+
+    def test_example_1_and_3_answers_equal_the_document_blocks(self) -> None:
+        for name in DOC_FILES:
+            requests, answers, _ = self.blocks(name)
+            for number, (request, answer, code) in enumerate(zip(requests, answers, (0, 1)), start=1):
+                with self.subTest(file=name, example=number):
+                    done = self.call(request)
+                    self.assertEqual((done.returncode, done.stderr), (code, ""))
+                    self.assertEqual(partial_problems(json.loads(answer), json.loads(done.stdout)), [])
+
+    def test_example_2_stderr_sentence_is_the_one_in_the_document(self) -> None:
+        for name in DOC_FILES:
+            _, _, text = self.blocks(name)
+            with self.subTest(file=name):
+                refused = self.run_cli("check", "--root", str(self.root), "--requests", "nothing.json")
+                self.assertEqual((refused.returncode, refused.stdout), (2, ""))
+                self.assertIn(refused.stderr.strip(), text)
+                self.assertIn("nothing.json", text)
+
+    def test_the_comparison_catches_a_changed_document_block(self) -> None:
+        requests, answers, _ = self.blocks(DOC_FILES[0])
+        real = json.loads(self.call(requests[0]).stdout)
+        doc = json.loads(answers[0])
+        self.assertEqual(partial_problems(doc, real), [])
+        for label, change in (
+            ("a changed value", lambda d: d["items"][0]["result"].update(scale_x1000=1400)),
+            ("a removed key", lambda d: d["items"][0].pop("person")),
+            ("a renamed key", lambda d: d.update(renamed=d.pop("schema"))),
+            ("a changed finding", lambda d: d["items"][0].update(findings=["enlarged"])),
+            ("a wrong hash text", lambda d: d["items"][0]["original"].update(sha256="zz…")),
+            ("a wrong type of a machine value", lambda d: d["items"][0]["original"].update(bytes="x")),
+        ):
+            with self.subTest(change=label):
+                broken = json.loads(answers[0])
+                change(broken)
+                self.assertTrue(partial_problems(broken, real), "the change was not caught")
+        extra = json.loads(json.dumps(real))
+        extra["added"] = 1
+        self.assertTrue(partial_problems(doc, extra), "an undocumented key was not caught")
 
 
 if __name__ == "__main__":
