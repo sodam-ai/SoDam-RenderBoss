@@ -18,6 +18,7 @@ FILES = (
     "scripts/render_guard.py",
     "scripts/retouch_check.py",
     "scripts/render_gate.py",
+    "scripts/av_check.py",
     "requirements.txt",
     "LICENSE",
     "LICENSES/MIT-upstream.txt",

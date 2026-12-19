@@ -306,6 +306,7 @@ class KeylessWorkflowTests(unittest.TestCase):
         self.assertEqual(listed, own)
         self.assertIn("retouch_check.py", listed)
         self.assertIn("render_gate.py", listed)  # R-057
+        self.assertIn("av_check.py", listed)  # AV-CHECK-A
 
     def test_plugin_folder_ships_no_readme_copies(self) -> None:
         # Codex hashes the whole installed plugin folder and compares it with the approved hook hash on every run,
@@ -336,6 +337,12 @@ class KeylessWorkflowTests(unittest.TestCase):
                                   encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
             self.assertEqual(gate.returncode, 0, gate.stderr)
             self.assertIn("check", gate.stdout)
+            # AV-CHECK-A: the sound pace tool, from the same folder
+            self.assertTrue((plugin / "scripts/av_check.py").is_file())
+            pace = subprocess.run([sys.executable, "-X", "utf8", "scripts/av_check.py", "-h"], text=True,
+                                  encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
+            self.assertEqual(pace.returncode, 0, pace.stderr)
+            self.assertIn("pace", pace.stdout)
             work = Path(folder) / "gate-work"
             work.mkdir()
             from PIL import Image
