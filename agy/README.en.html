@@ -243,7 +243,7 @@
 href="README.en.html">English HTML</a> · <a href="../README.en.md">Other
 Editions (Claude Code · Codex)</a></p>
 <blockquote>
-<p>Status: Current Release <strong>v0.6.1</strong> (Antigravity <strong>0.5.1</strong>, 2026-12-19).</p>
+<p>Status: Current Release <strong>v0.7.0</strong> (Antigravity <strong>0.6.0</strong>, 2026-12-20).</p>
 </blockquote>
 <table>
 <thead>
@@ -255,17 +255,17 @@ Editions (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>Current Release</td>
+<td><code>v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)</code>
+(2026-12-20)</td>
+</tr>
+<tr>
+<td>Previous Release</td>
 <td><code>v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)</code>
 (2026-12-19)</td>
 </tr>
 <tr>
-<td>Previous Release</td>
-<td><code>v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)</code>
-(2026-12-19)</td>
-</tr>
-<tr>
 <td>AGY manifest version</td>
-<td><code>0.5.1</code>
+<td><code>0.6.0</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -553,7 +553,7 @@ systems other than Windows (identity only, a move is not prevented) was
 not run and checked (unverified). Check by eye.</li>
 </ul>
 <h2 id="pace-check-tool">Pace check tool</h2>
-<p>A reference tool that tells you <strong>in numbers how fast a narration is</strong>, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries <code>human_review_required: true</code> (a person has to look). The tool <strong>cannot hear</strong> the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This feature is not released yet (Unreleased). The only command now is <code>pace</code>; picking pictures out of a video does not exist yet.</p>
+<p>A reference tool that tells you <strong>in numbers how fast a narration is</strong>, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries <code>human_review_required: true</code> (a person has to look). The tool <strong>cannot hear</strong> the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This feature is included since v0.7.0. The only command now is <code>pace</code>; picking pictures out of a video does not exist yet.</p>
 <div class="sourceCode" id="cb100"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;plugin folder&gt;/scripts/av_check.py&quot;</span> pace <span class="op">--</span>audio <span class="st">&quot;C:\work\narration.wav&quot;</span> <span class="op">--</span>script <span class="st">&quot;C:\work\script.txt&quot;</span></span></code></pre></div>
 <ul>
 <li><strong>Files it reads.</strong> Only two. <code>--audio</code> is a <code>.wav</code> file and <code>--script</code> is a UTF-8 text file <code>.txt</code> (a BOM is allowed). Both must be <strong>absolute paths</strong> (starting with a drive letter). A relative path, <code>..</code>, a network share (UNC), a link, a special name such as <code>CON</code>, and the same file given twice are refused.</li>

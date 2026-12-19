@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.html">한국어</a> · <a href="README.html">Korean HTML</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.</strong> The plugin does not handle any image-generation API key.</p>
 <blockquote>
-<p>Status: Current Release <strong>v0.6.1</strong> (Claude 0.6.1 · Codex <code>0.6.1+codex.20261219054817</code> · Antigravity 0.5.1, 2026-12-19). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
+<p>Status: Current Release <strong>v0.7.0</strong> (Claude 0.7.0 · Codex <code>0.7.0+codex.20261220061546</code> · Antigravity 0.6.0, 2026-12-20). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
 </blockquote>
 <p><strong>Three editions — pick the one for the AI tool you use.</strong></p>
 <table>
@@ -170,7 +170,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 </tbody>
 </table>
-<p><strong>Not included:</strong> video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only <strong>checks</strong> with numbers (and pictures). What exists now is one narration pace number (<code>av_check.py</code>, Unreleased); picking pictures out of a video does not exist yet.</p>
+<p><strong>Not included:</strong> video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only <strong>checks</strong> with numbers (and pictures). What exists now is one narration pace number (<code>av_check.py</code>); picking pictures out of a video does not exist yet.</p>
 <h3 id="glossary">Glossary</h3>
 <table>
 <thead>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="Item">Version</td>
-<td data-label="Details">Current Release <code>v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)</code> (2026-12-19, Codex <code>0.6.1+codex.20261219054817</code>)</td>
+<td data-label="Details">Current Release <code>v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)</code> (2026-12-20, Codex <code>0.7.0+codex.20261220061546</code>)</td>
 </tr>
 <tr>
 <td data-label="Item">Tested environment</td>
@@ -336,7 +336,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Feature">Pace check</td>
-<td data-label="Description">(Unreleased) Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script (<a href="#87-av_checkpy-narration-pace-check">8.7</a>). There is no speech recognition and no verdict, and a person has to listen.</td>
+<td data-label="Description">Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script (<a href="#87-av_checkpy-narration-pace-check">8.7</a>). There is no speech recognition and no verdict, and a person has to listen.</td>
 </tr>
 <tr>
 <td data-label="Feature">Automatic hint</td>
@@ -1229,7 +1229,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </ul>
 <p>Values from a real run on test pictures (the same in every edition): a 640×360 picture made 800×450 is exactly 1.25× and is not marked, 806×453 is <code>enlarged</code>, a 652×360 result is accepted as the same shape, 653×360 is <code>aspect_changed</code>, and a 16-pixel tile pattern scores 1000 and gets <code>grid_repeat</code>. How it decides and the test results are in the <a href="CHANGELOG.en.md">CHANGELOG 0.6.0</a>.</p>
 <h3 id="87-av_checkpy-narration-pace-check">8.7 av_check.py (narration pace check)</h3>
-<p>A reference tool that tells you <strong>in numbers how fast a narration is</strong>, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries <code>human_review_required: true</code> (a person has to look). The tool <strong>cannot hear</strong> the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This feature is not released yet (Unreleased). The only command now is <code>pace</code>; picking pictures out of a video does not exist yet.</p>
+<p>A reference tool that tells you <strong>in numbers how fast a narration is</strong>, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries <code>human_review_required: true</code> (a person has to look). The tool <strong>cannot hear</strong> the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This feature is included since v0.7.0. The only command now is <code>pace</code>; picking pictures out of a video does not exist yet.</p>
 <pre class="powershell"><code>python scripts/av_check.py pace --audio &quot;C:\work\narration.wav&quot; --script &quot;C:\work\script.txt&quot;</code></pre>
 <ul>
 <li><strong>Files it reads.</strong> Only two. <code>--audio</code> is a <code>.wav</code> file and <code>--script</code> is a UTF-8 text file <code>.txt</code> (a BOM is allowed). Both must be <strong>absolute paths</strong> (starting with a drive letter). A relative path, <code>..</code>, a network share (UNC), a link, a special name such as <code>CON</code>, and the same file given twice are refused.</li>
@@ -1455,7 +1455,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><strong>Test environment</strong> We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.</li>
 <li><strong>The retouch check tool (<code>retouch_check.py</code>) only marks suspicion.</strong> On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".</li>
 <li><strong>The render check tool (<code>render_gate.py</code>) is only a reference mark.</strong> A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (<code>unknown</code>), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty <code>unseen</code> list of <code>review</code> is not proof that everything was seen. Even when it passes, check by eye.</li>
-<li><strong>The pace check tool (<code>av_check.py</code>) only gives numbers (Unreleased).</strong> There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. The values in this document come from a synthetic tone sound and are unverified with a real human voice.</li>
+<li><strong>The pace check tool (<code>av_check.py</code>) only gives numbers.</strong> There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. The values in this document come from a synthetic tone sound and are unverified with a real human voice.</li>
 <li><strong>Tool speed and quality:</strong> the numbers in the table in <a href="#2-main-features">chapter 2</a> come from one measurement (one edit observed). They change with the tool version and your account.</li>
 </ul>
 <h3 id="measured-results-one-development-pc-2026-11-20-comfyui">Measured results (one development PC, 2026-11-20, ComfyUI)</h3>
@@ -1636,15 +1636,16 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>The files used are in <code>docs/readme-html/</code>: <code>template.html</code> (the look), <code>links.lua</code> (turns README.md links into README.html links), and <code>ko.yaml</code> / <code>en.yaml</code> (the title and short guide texts).</p>
 <h2 id="15-update-summary">15. Update summary</h2>
 <p>Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.</p>
-<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.6.1.</p>
+<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.7.0.</p>
 <details>
-<summary><strong>Claude Code 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0</strong> (Unreleased, not a Release yet) Narration pace check tool added</summary>
+<summary><strong>Claude Code 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0</strong> (2026-12-20, Release v0.7.0) Narration pace check and unseen box added</summary>
 
 <ul>
 <li>Added the new tool <code>scripts/av_check.py</code> (one command, <code>pace</code>). It is a reference tool that tells syllables per second and pauses in numbers from a narration sound (WAV) and a script (a UTF-8 text file) (<a href="#87-av_checkpy-narration-pace-check">8.7</a>); there is no speech recognition and no verdict, and a person has to listen. It writes no file and uses no internet.</li>
 <li>The exit codes are 0 (at least one number was produced), 2 (input refused) and 3 (nothing could be measured); 3 exists only in this tool. Pauses are found from 0.26 seconds and all limit values are start values (estimates).</li>
+<li><code>render_gate.py review</code> gets the optional key <code>unseen</code> (a box for what was seen and what was not) and the option <code>--of N</code>. If even one item is unseen, wording such as "all passed" is not used, and <code>unreviewed_total</code> is a number only with <code>--of N</code>, otherwise <code>null</code> (not 0). It is for picture review only and does not make a video or sound review (<a href="#86-render_gatepy-render-check">8.6</a>).</li>
 <li>A file is added to the Codex plugin folder, so after updating check the guidance hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review).</li>
-<li>The version numbers of the three editions are fixed at release time. Details are in the <a href="CHANGELOG.en.md">changelog</a>.</li>
+<li>All three editions moved to a new version (Claude 0.7.0, Codex <code>0.7.0+codex.20261220061546</code>, Antigravity 0.6.0). Details are in the <a href="CHANGELOG.en.md">changelog</a>.</li>
 </ul>
 </details>
 

@@ -243,7 +243,7 @@
 문서</a> · <a href="README.en.html">English HTML</a> · <a
 href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
 <blockquote>
-<p>상태: 현재 Release <strong>v0.6.1</strong> (Antigravity <strong>0.5.1</strong>, 2026-12-19).</p>
+<p>상태: 현재 Release <strong>v0.7.0</strong> (Antigravity <strong>0.6.0</strong>, 2026-12-20).</p>
 </blockquote>
 <table>
 <thead>
@@ -255,17 +255,17 @@ href="../README.md">다른 에디션 보기 (Claude Code · Codex)</a></p>
 <tbody>
 <tr>
 <td>현재 Release</td>
+<td><code>v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)</code>
+(2026-12-20)</td>
+</tr>
+<tr>
+<td>이전 Release</td>
 <td><code>v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)</code>
 (2026-12-19)</td>
 </tr>
 <tr>
-<td>이전 Release</td>
-<td><code>v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)</code>
-(2026-12-19)</td>
-</tr>
-<tr>
 <td>AGY 매니페스트 버전</td>
-<td><code>0.5.1</code>
+<td><code>0.6.0</code>
 (<code>agy/plugins/sodam-renderboss/plugin.json</code>)</td>
 </tr>
 </tbody>
@@ -522,7 +522,7 @@ CMYK·YCbCr·LAB·HSV 는 <code>color</code> 로 거부).</li>
 막음)은 실행해 확인하지 못했습니다(미확인). 눈으로 확인하세요.</li>
 </ul>
 <h2 id="소리-속도-확인-도구">소리 속도 확인 도구</h2>
-<p>나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 <strong>말이 얼마나 빠른지 숫자로 알려 주는 참고 도구</strong>입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 <code>human_review_required: true</code>(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 <strong>들을 수 없어서</strong>, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. 아직 Release 로 내지 않은 기능입니다(Unreleased). 지금 명령은 <code>pace</code> 하나이고, 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
+<p>나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 <strong>말이 얼마나 빠른지 숫자로 알려 주는 참고 도구</strong>입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 <code>human_review_required: true</code>(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 <strong>들을 수 없어서</strong>, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. v0.7.0 부터 들어 있는 기능입니다. 지금 명령은 <code>pace</code> 하나이고, 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
 <div class="sourceCode" id="cb100"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a>python <span class="st">&quot;&lt;플러그인 폴더&gt;/scripts/av_check.py&quot;</span> pace <span class="op">--</span>audio <span class="st">&quot;C:\work\narration.wav&quot;</span> <span class="op">--</span>script <span class="st">&quot;C:\work\script.txt&quot;</span></span></code></pre></div>
 <ul>
 <li><strong>읽는 파일.</strong> 두 개뿐입니다. <code>--audio</code> 는 <code>.wav</code>, <code>--script</code> 는 UTF-8 글 파일 <code>.txt</code>(BOM 허용)입니다. 둘 다 <strong>절대 경로</strong>(드라이브 문자로 시작)여야 합니다. 상대 경로·<code>..</code>·네트워크 공유(UNC)·링크·<code>CON</code> 같은 특수 이름·같은 파일을 두 번 주는 것은 거부합니다.</li>

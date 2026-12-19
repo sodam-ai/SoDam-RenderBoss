@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.6.1** (Antigravity **0.5.1**, 2026-12-19).
+> Status: Current Release **v0.7.0** (Antigravity **0.6.0**, 2026-12-20).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19) |
-| Previous Release | `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19) |
-| AGY manifest version | `0.5.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)` (2026-12-20) |
+| Previous Release | `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19) |
+| AGY manifest version | `0.6.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -116,7 +116,7 @@ python "<plugin folder>/scripts/render_gate.py" review --record records.json
 
 ## Pace check tool
 
-A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This feature is not released yet (Unreleased). The only command now is `pace`; picking pictures out of a video does not exist yet.
+A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This feature is included since v0.7.0. The only command now is `pace`; picking pictures out of a video does not exist yet.
 
 ```powershell
 python "<plugin folder>/scripts/av_check.py" pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"

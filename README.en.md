@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.6.1** (Claude 0.6.1 · Codex `0.6.1+codex.20261219054817` · Antigravity 0.5.1, 2026-12-19). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.7.0** (Claude 0.7.0 · Codex `0.7.0+codex.20261220061546` · Antigravity 0.6.0, 2026-12-20). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -52,7 +52,7 @@ Think of a building site:
 | Painter | The tool you choose (Codex, Antigravity, ComfyUI) | Reads the job sheet and draws the picture. |
 | Inspector | `render_guard.py` and `renderboss-reviewer` | Measures size and proportions and paints the area outside the mask back with the original photo's pixels (compositing). The review AI (`renderboss-reviewer`) then compares the original and the result side by side. |
 
-**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only **checks** with numbers (and pictures). What exists now is one narration pace number (`av_check.py`, Unreleased); picking pictures out of a video does not exist yet.
+**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only **checks** with numbers (and pictures). What exists now is one narration pace number (`av_check.py`); picking pictures out of a video does not exist yet.
 
 ### Glossary
 
@@ -83,7 +83,7 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19, Codex `0.6.1+codex.20261219054817`) |
+| Version | Current Release `v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)` (2026-12-20, Codex `0.7.0+codex.20261220061546`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | Automated tests | Repository root 577 · `codex/` 481 · `agy/` 372. All passed on Windows with Python 3.14.7 on 2026-12-20, with no skips at the root and 6 skips each in `codex/` and `agy/` in this run (those tests compare the render check contract documents, which exist only in the root `docs/`; on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
@@ -101,7 +101,7 @@ Think of a building site:
 | Independent review | A read-only reviewer (`renderboss-reviewer`), separate from the generator, compares original and result by eye. |
 | Retouch check | Compares the picture before and after retouching and marks "suspected" when the building shape (its lines) seems to have changed ([8.5](#85-retouch_checkpy-retouch-check)). It is a mark, not a verdict, and it can miss changes. |
 | Render check | Marks the size, enlargement, shape change, repeat pattern and empty area of a made picture, and tidies the review records another pair of eyes should add ([8.6](#86-render_gatepy-render-check)). A reference mark: it neither blocks nor judges. |
-| Pace check | (Unreleased) Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
+| Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
 | Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
 
 ### Who draws the picture?
@@ -520,7 +520,7 @@ Values from a real run on test pictures (the same in every edition): a 640×360 
 
 ### 8.7 av_check.py (narration pace check)
 
-A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This feature is not released yet (Unreleased). The only command now is `pace`; picking pictures out of a video does not exist yet.
+A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This feature is included since v0.7.0. The only command now is `pace`; picking pictures out of a video does not exist yet.
 
 ```powershell
 python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
@@ -668,7 +668,7 @@ Please read these.
 - **Test environment** We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.
 - **The retouch check tool (`retouch_check.py`) only marks suspicion.** On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".
 - **The render check tool (`render_gate.py`) is only a reference mark.** A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (`unknown`), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty `unseen` list of `review` is not proof that everything was seen. Even when it passes, check by eye.
-- **The pace check tool (`av_check.py`) only gives numbers (Unreleased).** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. The values in this document come from a synthetic tone sound and are unverified with a real human voice.
+- **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. The values in this document come from a synthetic tone sound and are unverified with a real human voice.
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
 ### Measured results (one development PC, 2026-11-20, ComfyUI)
@@ -752,15 +752,16 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.6.1.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.7.0.
 
 <details>
-<summary><strong>Claude Code 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0</strong> (Unreleased, not a Release yet) Narration pace check tool added</summary>
+<summary><strong>Claude Code 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0</strong> (2026-12-20, Release v0.7.0) Narration pace check and unseen box added</summary>
 
 - Added the new tool `scripts/av_check.py` (one command, `pace`). It is a reference tool that tells syllables per second and pauses in numbers from a narration sound (WAV) and a script (a UTF-8 text file) ([8.7](#87-av_checkpy-narration-pace-check)); there is no speech recognition and no verdict, and a person has to listen. It writes no file and uses no internet.
 - The exit codes are 0 (at least one number was produced), 2 (input refused) and 3 (nothing could be measured); 3 exists only in this tool. Pauses are found from 0.26 seconds and all limit values are start values (estimates).
+- `render_gate.py review` gets the optional key `unseen` (a box for what was seen and what was not) and the option `--of N`. If even one item is unseen, wording such as "all passed" is not used, and `unreviewed_total` is a number only with `--of N`, otherwise `null` (not 0). It is for picture review only and does not make a video or sound review ([8.6](#86-render_gatepy-render-check)).
 - A file is added to the Codex plugin folder, so after updating check the guidance hook in `/hooks` in a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review).
-- The version numbers of the three editions are fixed at release time. Details are in the [changelog](CHANGELOG.en.md).
+- All three editions moved to a new version (Claude 0.7.0, Codex `0.7.0+codex.20261220061546`, Antigravity 0.6.0). Details are in the [changelog](CHANGELOG.en.md).
 
 </details>
 

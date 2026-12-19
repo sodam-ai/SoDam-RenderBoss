@@ -2,13 +2,13 @@
 
 [English](README.en.md) · [HTML 문서](README.html) · [English HTML](README.en.html) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
-> 상태: 현재 Release **v0.6.1** (Antigravity **0.5.1**, 2026-12-19).
+> 상태: 현재 Release **v0.7.0** (Antigravity **0.6.0**, 2026-12-20).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19) |
-| 이전 Release | `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19) |
-| AGY 매니페스트 버전 | `0.5.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)` (2026-12-20) |
+| 이전 Release | `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19) |
+| AGY 매니페스트 버전 | `0.6.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 작업공간 플러그인**입니다.
 
@@ -116,7 +116,7 @@ python "<플러그인 폴더>/scripts/render_gate.py" review --record records.js
 
 ## 소리 속도 확인 도구
 
-나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 **말이 얼마나 빠른지 숫자로 알려 주는 참고 도구**입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 `human_review_required: true`(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 **들을 수 없어서**, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. 아직 Release 로 내지 않은 기능입니다(Unreleased). 지금 명령은 `pace` 하나이고, 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.
+나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 **말이 얼마나 빠른지 숫자로 알려 주는 참고 도구**입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 `human_review_required: true`(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 **들을 수 없어서**, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. v0.7.0 부터 들어 있는 기능입니다. 지금 명령은 `pace` 하나이고, 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.
 
 ```powershell
 python "<플러그인 폴더>/scripts/av_check.py" pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
