@@ -31,7 +31,7 @@
 
 ```
 python scripts/render_gate.py check  --root <작업 폴더> --requests <요청 파일.json> [--enlarge-limit 1000..10000]
-python scripts/render_gate.py review --root <작업 폴더> --record <검수 기록.json>
+python scripts/render_gate.py review --root <작업 폴더> --record <검수 기록.json> [--of N]
 python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀을 출력)
 ```
 
@@ -239,6 +239,33 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 | `gpt` |
 | `other` |
 
+## unseen 입력 규칙 (review --record)
+
+검수 기록의 한 줄은 `item`·`state`·`model`·`verdict` 네 키에 더해 선택 키 `unseen` 을 가질 수 있습니다(`review_requested` 에도 허용). `unseen` 은 문자열 목록이며 최대 8개입니다. 이 칸은 그림 검토 전용입니다. 이 코드를 썼다고 영상·소리 검수가 되지는 않습니다.
+
+- 받는 이유 코드는 9개(표 "unseen 코드 값")이고, 도구가 이유에서 묶음(`what`)과 본 정도(`how`)를 계산합니다.
+- 예약 코드 4개(`video_not_played`·`audio_not_heard`·`frames_not_sampled`·`drawing_unread`)는 지금은 받지 않으며 거부합니다(종료 2, stdout 비어 있음).
+- 같은 알려진 코드를 한 기록에 두 번 적거나, 목록이 아니거나, 문자열이 아닌 값이 있으면 거부합니다(종료 2).
+- 위 목록에도 예약 목록에도 없는 문자열은 거부하지 않습니다. 한 기록 안의 그런 문자열은 모두 합쳐 `unknown_value` 한 건으로 세고, 적은 원문은 출력에 보여 주지 않습니다.
+- `--of N`(1~50, 숫자 1~2자리)은 `--record` 와 함께만 쓸 수 있습니다. 주면 `unreviewed_total` 이 1~N번 중 `review_recorded`·`human_confirmed` 기록이 없는 항목 수가 되고, 주지 않으면 `null` 입니다(0 이 아님). `--template` 과 함께 쓰거나 항목 번호가 N 보다 크면 거부합니다(종료 2).
+- `--template N` 출력은 기록마다 `unseen` 이 `[]`, `unreviewed_total` 이 N, `coverage` 가 `incomplete` 입니다.
+
+**이유 코드와 계산되는 값** (이 표는 시험이 비교하는 표가 아닙니다. 코드와의 비교는 아래 "unseen 코드 값"·"unseen what 값"·"unseen how 값" 표가 합니다.)
+
+| 이유 코드 | `what` | `how` |
+|---|---|---|
+| `not_opened` | `image` | `not_checked` |
+| `region_not_viewed` | `region` | `viewed` |
+| `text_unreadable` | `text` | `viewed` |
+| `detail_too_small` | `image` | `viewed` |
+| `mask_inside_unchecked` | `mask` | `viewed` |
+| `reference_not_opened` | `reference` | `not_checked` |
+| `measured_only` | `image` | `measured_only` |
+| `tool_unavailable` | `image` | `not_checked` |
+| `unknown_value` | `image` | `not_checked` |
+
+**검수자 판정과 기록의 대응.** 통과 = `verdict: pass` 에 `unseen` 이 비어 있음, 의심 = `needs_eyes`, 실패 = `fail`, **미확인 = `needs_eyes` 에 `unseen` 이유가 1개 이상**. 규격·비율처럼 이미 숫자로 확인한 항목은 `measured_only` 로 적지 않습니다.
+
 ## unseen_report (review 출력)
 
 <!-- contract:review.unseen_report -->
@@ -437,6 +464,11 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 | 호출이 다른데 같은 번호를 같은 사진으로 가정 | `id`·`item`·`review_id` 는 한 호출 안의 번호입니다. 연결은 호출하는 쪽이 따로 확인합니다 |
 | stderr 문구에 의존 | stderr 는 사람용입니다. 기계 판정에 쓰지 않습니다 |
 | 새 필드가 생겼을 때 호출 도구가 깨짐 | 모르는 추가 필드는 **무시**합니다 |
+| 빈 `unseen` 목록을 "모두 봤다"는 증거로 오해 | 빈 목록은 적힌 것이 없다는 뜻일 뿐입니다. 적은 사람이 빠뜨렸을 수 있고 도구는 알 수 없습니다 |
+| `coverage` 의 `none_recorded` 를 "완료"로 오해 | `none_recorded` 는 "적힌 빈틈이 없다"일 뿐 "빈틈이 없다는 증거"가 아닙니다. "완료" 값은 없습니다 |
+| `unreviewed_total` 의 `null` 을 0 으로 읽음 | `null` 은 "모른다"(`--of` 없이 호출)입니다. 0 이 아닙니다 |
+| `contradictions` 를 정본으로 믿거나 이것이 없다고 안전하다고 읽음 | 별도의 선택 칸이며 정본 `unseen_report` 밖입니다. 비어 있어도 모순이 없다는 증거가 아닙니다 |
+| `unseen` 코드를 영상·소리 검수로 오해 | 그림 검토 전용입니다. 영상·소리·프레임·도면 코드 4개는 예약이며 지금은 거부됩니다 |
 
 ## UNKNOWN 규칙
 
@@ -453,6 +485,8 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 
 `check` 항목의 `review.state` 가 `review_requested` 도 `null` 도 아니면 계약에 없는 값이므로 7번에 해당합니다.
 
+**미확인 관련 규칙(호출하는 쪽).** `coverage` 가 계약에 없는 값이면 7번에 따라 `UNKNOWN` 입니다. `unseen_total`·`unreviewed_total`(숫자)·`contradictions_total` 이 0 보다 크거나 `coverage` 가 `incomplete` 이면 결과는 힌트(HINTS) 이하이며 "통과"가 될 수 없습니다. `unreviewed_total` 이 `null` 이면 검토 범위를 모르는 것이고 0 이 아닙니다. `unseen` 이 비어 있어도 "모두 봤다"고 쓰지 않습니다. 미확인이 하나라도 있으면 "전부 통과·모두 통과·문제 없음·이상 없음" 같은 문구를 쓰지 않고 "미확인 N건 남음, 사용 전 확인 필요"로 시작합니다. 같은 뜻의 다른 말은 이 도구가 가려내지 못합니다(한계).
+
 **검수 여부는 실행·힌트와 별개의 문제입니다.** 위 규칙에 하나도 해당하지 않는 정상 `check` 출력(종료 코드 0)은 `UNKNOWN` 이 아니라 **"검수 증거 없음" 상태의 힌트(HINTS)** 입니다. `check` 출력에는 사람이 봤다는 증거가 없고, 그 증거는 `review` 출력이나 호출하는 쪽의 별도 기록에서만 확인합니다. `review` 명령의 출력을 읽는 경우에만, 그 증거로서 `state`·`verdict` 를 입력에 적힌 그대로 보존하고 `human_confirmed`·`pass` 를 PASS 로 바꾸지 않습니다. 그 증거도 입력에 적힌 값일 뿐 도구가 검증하지 않습니다. 호출하는 쪽은 `human_confirmed` 가 적혀 있든 없든, 힌트가 있든 없든 render_gate 결과만으로 PASS 를 만들지 않습니다(가장 좋아야 `UNKNOWN` 또는 힌트 수준).
 
 위를 모두 피해도 얻을 수 있는 것은 **힌트(HINTS)** 까지이고, 힌트가 하나도 없는 경우("힌트 없음")도 통과가 아닙니다. `person` 은 항상 `unknown` 이므로 사람에 대한 결론도 낼 수 없습니다.
@@ -463,6 +497,31 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 - 출력에 **필드를 추가**하는 것은 `schema` 를 올리지 않습니다. 호출하는 쪽은 모르는 추가 필드를 **무시**합니다.
 - 기존 필드의 **이름·타입·뜻을 바꾸거나 삭제**하면 `schema` 를 올립니다. 호출하는 쪽은 `schema` 가 다르면 `UNKNOWN` 으로 처리합니다.
 - 기존 출력 필드는 바꾸지 않고 추가만 합니다. 이 문서의 표와 시험이 그것을 지킵니다.
+- `unseen_report`·`contradictions`·`unseen_codes`·`reviews[].unseen` 는 필드 추가이며 `schema` 는 1 그대로입니다. 입력의 선택 키 `unseen` 과 옵션 `--of` 도 추가일 뿐 기존 입력은 그대로 읽힙니다.
+
+## review 호출 예시 (unseen)
+
+임시 기록(2건)과 `--of 3` 으로 실제로 돌린 결과입니다. 항목 1은 `needs_eyes` 에 `region_not_viewed` 와 목록에 없는 자유 문장, 항목 2는 `pass` 에 `measured_only` 를 적었습니다. (아래 값은 지금 코드의 실제 출력에서 핵심만 옮긴 것이며, 호출 예시 1~3 과 달리 시험이 비교하는 예시는 아닙니다.)
+
+```
+python scripts/render_gate.py review --root <작업 폴더> --record 기록.json --of 3
+```
+
+종료 0 이고, 출력의 핵심은 다음과 같습니다.
+
+```
+reviews[0].unseen = ["region_not_viewed", "unknown_value"]     (자유 문장은 출력에 나오지 않음)
+unseen_report = {"contradictions_total": 2, "coverage": "incomplete", "schema": 1,
+  "unreviewed_total": 1, "unseen_total": 3,
+  "unseen_items": [
+    {"how": "viewed", "id": 1, "reason": "region_not_viewed", "what": "region"},
+    {"how": "not_checked", "id": 1, "reason": "unknown_value", "what": "image"},
+    {"how": "measured_only", "id": 2, "reason": "measured_only", "what": "image"}]}
+contradictions = [{"code": "pass_with_unseen", "item": 2, "review_id": 2},
+                  {"code": "measured_only_with_pass", "item": 2, "review_id": 2}]
+```
+
+읽는 법: 3건이 미확인이고(`unseen_total` 3), 3번 항목은 기록이 없어 `unreviewed_total` 이 1이며, 그래서 `coverage` 는 `incomplete` 입니다. 항목 2는 통과인데 미확인이 있어 모순 2건이 별도 칸에 나옵니다. 같은 기록을 `--of` 없이 돌리면 `unreviewed_total` 이 `null` 이 되고 나머지는 같습니다. 예약 코드(예: `audio_not_heard`)를 적으면 종료 2에 stdout 이 비어 있습니다.
 
 ## 호출 예시 3개
 

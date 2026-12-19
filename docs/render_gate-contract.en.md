@@ -31,7 +31,7 @@ The output carries three different kinds of information. Do not read them as one
 
 ```
 python scripts/render_gate.py check  --root <work folder> --requests <request file.json> [--enlarge-limit 1000..10000]
-python scripts/render_gate.py review --root <work folder> --record <review record.json>
+python scripts/render_gate.py review --root <work folder> --record <review record.json> [--of N]
 python scripts/render_gate.py review --template N        (N is 1..50, prints an empty frame)
 ```
 
@@ -239,6 +239,33 @@ The output of the `review` command. `reviews` has 1 to 150 entries; `input_sha25
 | `gpt` |
 | `other` |
 
+## unseen input rules (review --record)
+
+A line of the review record has the four keys `item`, `state`, `model` and `verdict`, and may add the optional key `unseen` (also allowed on `review_requested`). `unseen` is a list of strings with at most 8 entries. This key is for picture review only. Using these codes does not mean a video or a sound was reviewed.
+
+- 9 reason codes are accepted (table "unseen code values"); the tool computes the group (`what`) and how far it was seen (`how`) from the reason.
+- The 4 reserved codes (`video_not_played`, `audio_not_heard`, `frames_not_sampled`, `drawing_unread`) are not accepted for now and are refused (exit 2, empty stdout).
+- The same known code twice in one record, a value that is not a list, or an entry that is not a string is refused (exit 2).
+- A string that is on neither list is not refused. All such strings in one record together count as one `unknown_value`, and the typed text is never shown in the output.
+- `--of N` (1 to 50, 1 or 2 digits) can be used only with `--record`. When given, `unreviewed_total` is the number of items 1 to N that have no `review_recorded` or `human_confirmed` record; when not given it is `null` (not 0). It is refused (exit 2) together with `--template`, or when an item number is larger than N.
+- The output of `--template N` has `unseen` as `[]` in every record, `unreviewed_total` equal to N and `coverage` equal to `incomplete`.
+
+**Reason codes and the computed values** (this table is not one that the tests compare; the code comparison is done by the tables "unseen code values", "unseen what values" and "unseen how values" below.)
+
+| Reason code | `what` | `how` |
+|---|---|---|
+| `not_opened` | `image` | `not_checked` |
+| `region_not_viewed` | `region` | `viewed` |
+| `text_unreadable` | `text` | `viewed` |
+| `detail_too_small` | `image` | `viewed` |
+| `mask_inside_unchecked` | `mask` | `viewed` |
+| `reference_not_opened` | `reference` | `not_checked` |
+| `measured_only` | `image` | `measured_only` |
+| `tool_unavailable` | `image` | `not_checked` |
+| `unknown_value` | `image` | `not_checked` |
+
+**How a reviewer verdict maps to a record.** Pass = `verdict: pass` with an empty `unseen`; doubt = `needs_eyes`; fail = `fail`; **unseen = `needs_eyes` with one or more `unseen` reasons**. An item already checked as numbers, such as a size or ratio, is not written as `measured_only`.
+
 ## unseen_report (review output)
 
 <!-- contract:review.unseen_report -->
@@ -437,6 +464,11 @@ A value starting with `original_` or `result_` says which picture the hint is ab
 | Assuming the same number is the same picture in another call | `id`, `item` and `review_id` are numbers inside one call. The caller checks the link by other means |
 | Depending on stderr wording | stderr is for people. It is not used for machine decisions |
 | A new field breaking the calling tool | Unknown extra fields are **ignored** |
+| An empty `unseen` list read as proof that everything was seen | An empty list only means nothing was written down. The writer may have left something out and the tool cannot know |
+| `none_recorded` of `coverage` read as "complete" | `none_recorded` only means "no gap was written down", not evidence that there is no gap. There is no "complete" value |
+| The `null` of `unreviewed_total` read as 0 | `null` means "unknown" (called without `--of`). It is not 0 |
+| `contradictions` trusted as authoritative, or an empty list read as safe | It is a separate optional key outside the authoritative `unseen_report`. An empty list is not proof that there is no contradiction |
+| `unseen` codes read as a video or sound review | They are for picture review only. The 4 video, sound, frame and drawing codes are reserved and refused for now |
 
 ## UNKNOWN rules
 
@@ -453,6 +485,8 @@ A value starting with `original_` or `result_` says which picture the hint is ab
 
 A `review.state` of a `check` item that is neither `review_requested` nor `null` is a value not in the contract and falls under rule 7.
 
+**Rules about unseen items (for the calling side).** A `coverage` value that is not in the contract is `UNKNOWN` by rule 7. When `unseen_total`, `unreviewed_total` (a number) or `contradictions_total` is above 0, or `coverage` is `incomplete`, the result is at most HINTS and can never be a "pass". A `null` `unreviewed_total` means the review scope is unknown, and it is not 0. An empty `unseen` is never written as "everything was seen". If even one item is unseen, wording such as "all passed", "no problem" or "all clear" is not used and the answer starts with "N unseen left, check before use". Other words with the same meaning are not caught by this tool (a limit).
+
 **Whether a review happened is a separate matter from run state and hints.** A normal `check` output (exit code 0) that meets none of the rules above is not `UNKNOWN`; it is **hints (HINTS) in the state "no review evidence"**. The `check` output holds no evidence that a person looked; that evidence is checked only in the `review` output or in the caller's own separate record, and only when reading the output of the `review` command: keep `state` and `verdict` exactly as typed in the input as that evidence, and never turn `human_confirmed` or `pass` into a PASS. Even then it is only a value typed in the input that the tool does not verify. The caller never builds a PASS from the render_gate result alone, whether `human_confirmed` is typed or not and whether there are hints or not (at best `UNKNOWN` or hint level).
 
 Even when all of these are avoided, the most you get is **hints (HINTS)**, and the case of no hint at all ("no hint") is not a pass either. `person` is always `unknown`, so no conclusion about people can be drawn either.
@@ -463,6 +497,31 @@ Even when all of these are avoided, the most you get is **hints (HINTS)**, and t
 - **Adding a field** to the output does not raise `schema`. The caller **ignores** extra fields it does not know.
 - **Renaming, retyping, changing the meaning of, or removing** an existing field raises `schema`. The caller answers `UNKNOWN` when `schema` differs.
 - Existing output fields are not changed, only added to. The tables in this document and the tests keep that.
+- `unseen_report`, `contradictions`, `unseen_codes` and `reviews[].unseen` are added fields, and `schema` stays 1. The optional input key `unseen` and the option `--of` are only additions; existing input is read as before.
+
+## review call example (unseen)
+
+This is the result of a real run with a temporary record (2 lines) and `--of 3`. Item 1 has `needs_eyes` with `region_not_viewed` and a free sentence that is not in the list; item 2 has `pass` with `measured_only`. (The values below are the key parts of the real output of the current code; unlike call examples 1 to 3, this example is not one the tests compare.)
+
+```
+python scripts/render_gate.py review --root <work folder> --record records.json --of 3
+```
+
+Exit 0, and the key parts of the output are:
+
+```
+reviews[0].unseen = ["region_not_viewed", "unknown_value"]     (the free sentence is not in the output)
+unseen_report = {"contradictions_total": 2, "coverage": "incomplete", "schema": 1,
+  "unreviewed_total": 1, "unseen_total": 3,
+  "unseen_items": [
+    {"how": "viewed", "id": 1, "reason": "region_not_viewed", "what": "region"},
+    {"how": "not_checked", "id": 1, "reason": "unknown_value", "what": "image"},
+    {"how": "measured_only", "id": 2, "reason": "measured_only", "what": "image"}]}
+contradictions = [{"code": "pass_with_unseen", "item": 2, "review_id": 2},
+                  {"code": "measured_only_with_pass", "item": 2, "review_id": 2}]
+```
+
+How to read it: 3 are unseen (`unseen_total` 3); item 3 has no record, so `unreviewed_total` is 1, and therefore `coverage` is `incomplete`. Item 2 is a pass with something unseen, so 2 contradictions appear in the separate key. The same record run without `--of` gives `null` for `unreviewed_total` and the rest is the same. A reserved code (for example `audio_not_heard`) gives exit 2 with an empty stdout.
 
 ## Three call examples
 

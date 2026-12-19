@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="항목">자동 시험</td>
-<td data-label="내용">저장소 루트 546개 · <code>codex/</code> 450개 · <code>agy/</code> 341개가 2026-12-20 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 루트는 건너뛴 시험이 없었고 <code>codex/</code>·<code>agy/</code> 는 각 6개를 건너뛰었습니다(렌더 확인 연결 계약 문서를 대조하는 시험으로, 그 문서가 저장소 루트 <code>docs/</code> 에만 있기 때문입니다. Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
+<td data-label="내용">저장소 루트 577개 · <code>codex/</code> 481개 · <code>agy/</code> 372개가 2026-12-20 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 루트는 건너뛴 시험이 없었고 <code>codex/</code>·<code>agy/</code> 는 각 6개를 건너뛰었습니다(렌더 확인 연결 계약 문서를 대조하는 시험으로, 그 문서가 저장소 루트 <code>docs/</code> 에만 있기 때문입니다. Pillow가 보이는 환경에서는 루트 시험 1개를 건너뜁니다. 아래 단위 시험 줄 참고). Pull Request와 <code>main</code> 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다(<a href="#14-테스트와-배포-방법">14장</a>)</td>
 </tr>
 <tr>
 <td data-label="항목">저장소</td>
@@ -1032,6 +1032,10 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <td data-label="명령"><code>python scripts/render_gate.py review --record 기록.json</code></td>
 <td data-label="하는 일">직접 적은 검토 기록이 규칙에 맞는지 확인하고, 번호를 붙여 그대로 되돌려 출력</td>
 </tr>
+<tr>
+<td data-label="명령"><code>python scripts/render_gate.py review --record 기록.json --of 3</code></td>
+<td data-label="하는 일">위와 같고, 항목 총수(N=1~50)를 함께 주면 검토 기록이 아직 없는 항목 수(<code>unreviewed_total</code>)를 세어 줌. <code>--of</code> 가 없으면 그 수는 <code>null</code>(0 과 다름)</td>
+</tr>
 </tbody>
 </table>
 <p><code>--root</code>(작업 폴더, 기본 <code>.</code>)로 아무 폴더나 줄 수 있고(링크는 안 됨), 그 아래의 다른 경로는 짧은 상대 경로여야 합니다(드라이브 문자·서버 이름·<code>..</code> 없음). 공유(UNC)·원격 폴더 읽기는 운영체제가 처리하며 이 PC에서 미확인. 요청 파일은 이런 모양입니다(<code>version</code> 은 1, 항목은 1~50개, <code>id</code> 는 소문자·숫자·<code>-</code>·<code>_</code> 만 32자까지, <code>result</code> 와 <code>derived</code> 는 없어도 됩니다). <code>id</code> 는 검사와 겹침 확인에만 쓰고 결과에는 다시 찍지 않습니다. 결과에서 항목은 요청 목록의 순번(1부터)으로 부릅니다.</p>
@@ -1137,6 +1141,82 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tbody>
 </table>
 <p>기록은 한 번에 150줄까지이고, 같은 항목·상태·모델을 두 번 적을 수 없습니다. 기록 번호(<code>review_id</code>)는 도구가 1부터 붙이며 직접 적으면 거부됩니다. <strong>기록은 입력한 값일 뿐입니다.</strong> 누가 실제로 봤는지, 봤는지 안 봤는지 도구는 알 수 없고, 아무것도 저장하지 않으며, 어떤 판정도 아무것도 막지 않습니다.</p>
+<p><strong>선택 칸 <code>unseen</code> (못 본 것 적기).</strong> 검토 기록 한 줄에 <code>unseen</code> 목록을 덧붙이면 "직접 본 것"과 "못 본 것"을 나누어 적을 수 있습니다. 목록은 최대 8개이고 아래 코드만 받습니다. 이 칸은 그림 검토 전용이며, 이 코드를 썼다고 영상·소리 검수가 된 것은 아닙니다.</p>
+<table>
+<thead>
+<tr>
+<th>코드</th>
+<th>뜻</th>
+<th>묶음(<code>what</code>)</th>
+<th>본 정도(<code>how</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="코드"><code>not_opened</code></td>
+<td data-label="뜻">그림을 열지 않았음</td>
+<td data-label="묶음(what)"><code>image</code></td>
+<td data-label="본 정도(how)"><code>not_checked</code></td>
+</tr>
+<tr>
+<td data-label="코드"><code>region_not_viewed</code></td>
+<td data-label="뜻">일부 영역을 보지 않았음</td>
+<td data-label="묶음(what)"><code>region</code></td>
+<td data-label="본 정도(how)"><code>viewed</code>(일부만 봄)</td>
+</tr>
+<tr>
+<td data-label="코드"><code>text_unreadable</code></td>
+<td data-label="뜻">글자를 읽지 못했음</td>
+<td data-label="묶음(what)"><code>text</code></td>
+<td data-label="본 정도(how)"><code>viewed</code>(일부만 봄)</td>
+</tr>
+<tr>
+<td data-label="코드"><code>detail_too_small</code></td>
+<td data-label="뜻">세부가 너무 작아 못 봤음</td>
+<td data-label="묶음(what)"><code>image</code></td>
+<td data-label="본 정도(how)"><code>viewed</code>(일부만 봄)</td>
+</tr>
+<tr>
+<td data-label="코드"><code>mask_inside_unchecked</code></td>
+<td data-label="뜻">마스크 안쪽을 확인하지 못했음</td>
+<td data-label="묶음(what)"><code>mask</code></td>
+<td data-label="본 정도(how)"><code>viewed</code>(일부만 봄)</td>
+</tr>
+<tr>
+<td data-label="코드"><code>reference_not_opened</code></td>
+<td data-label="뜻">참조 그림을 열지 않았음</td>
+<td data-label="묶음(what)"><code>reference</code></td>
+<td data-label="본 정도(how)"><code>not_checked</code></td>
+</tr>
+<tr>
+<td data-label="코드"><code>measured_only</code></td>
+<td data-label="뜻">눈이 아니라 숫자(도구 측정)로만 봤음</td>
+<td data-label="묶음(what)"><code>image</code></td>
+<td data-label="본 정도(how)"><code>measured_only</code></td>
+</tr>
+<tr>
+<td data-label="코드"><code>tool_unavailable</code></td>
+<td data-label="뜻">볼 도구가 없었음</td>
+<td data-label="묶음(what)"><code>image</code></td>
+<td data-label="본 정도(how)"><code>not_checked</code></td>
+</tr>
+<tr>
+<td data-label="코드"><code>unknown_value</code></td>
+<td data-label="뜻">위 목록에 없는 값</td>
+<td data-label="묶음(what)"><code>image</code></td>
+<td data-label="본 정도(how)"><code>not_checked</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>미확인이 하나라도 있으면 "전부 통과" 같은 문구를 쓰지 않습니다.</strong> 맨 위 문장은 "미확인 N건 남음, 사용 전 확인 필요"로 시작합니다. 적힌 미확인이 없고 <code>coverage</code> 가 <code>none_recorded</code> 일 때만 "적힌 미확인 없음"이라고 쓸 수 있습니다. 이것은 "적힌 빈틈이 없다"는 뜻이지 "빈틈이 없다"는 증거가 아닙니다.</li>
+<li><strong>결과 칸 <code>unseen_report</code>.</strong> <code>unseen_total</code>(도구가 항목·이유 쌍마다 센 미확인 수), <code>unreviewed_total</code>, <code>contradictions_total</code>, <code>coverage</code>, <code>unseen_items</code>(번호·묶음·이유·본 정도)가 들어 있습니다. 기록마다 <code>reviews[].unseen</code> 도 있고, 적지 않으면 <code>[]</code> 입니다.</li>
+<li><strong><code>coverage</code> 값은 <code>incomplete</code>·<code>none_recorded</code>·<code>scope_unknown</code> 셋뿐이며 "완료(complete)" 값은 없습니다.</strong> 미확인·검토 안 한 항목·모순이 하나라도 있으면 <code>incomplete</code>, 하나도 없고 전체 개수를 모르면 <code>scope_unknown</code>, 하나도 없고 전체 개수를 알면 <code>none_recorded</code> 입니다.</li>
+<li><strong><code>unreviewed_total</code>(아직 검토 기록이 없는 항목 수).</strong> <code>review --record 기록.json --of 3</code> 처럼 항목 총수 N(1~50)을 줄 때만 숫자이고, 줄 때는 1~N번 중 <code>review_recorded</code>·<code>human_confirmed</code> 기록이 없는 항목 수입니다. <code>--of</code> 가 없으면 <code>null</code> 이며 <strong><code>null</code> 은 0 과 다릅니다</strong>("모른다"는 뜻). <code>--of</code> 는 <code>--template</code> 과 함께 쓸 수 없고, 기록의 항목 번호가 N 보다 크면 거부됩니다(종료 2).</li>
+<li><strong>모순 목록 <code>contradictions</code>.</strong> <code>unseen_report</code> 밖의 별도 칸이며 정본이 아닌 참고용입니다. 통과(<code>pass</code>)인데 미확인이 있으면 <code>pass_with_unseen</code>, 통과인데 <code>measured_only</code> 가 있으면 <code>measured_only_with_pass</code> 로 보여 줍니다. 거부하지는 않습니다.</li>
+<li><strong>거부와 세는 법.</strong> 아직 받지 않는 예약 코드 4개(<code>video_not_played</code>·<code>audio_not_heard</code>·<code>frames_not_sampled</code>·<code>drawing_unread</code>)는 거부합니다(종료 2). 같은 코드를 두 번 적거나 목록이 아닌 값도 거부합니다. 그 밖의 목록에 없는 문자열은 거부하지 않고 기록마다 <code>unknown_value</code> 한 건으로만 세며, 적은 원문은 출력에 보여 주지 않습니다.</li>
+<li>목록이 비어 있다고(미확인이 없다고) 모든 것을 봤다는 증거는 아닙니다. 적은 사람이 빠뜨렸을 수 있고 도구는 알 수 없습니다.</li>
+</ul>
 <p>한도: 요청 파일과 출력은 각각 256 KiB, 한 번에 읽는 파일은 요청 파일을 포함해 400개, 그림 한 장 32 MiB, 한 명령 합계 512 MiB, 1200만 화소, 한 변 8~8192 픽셀, PNG·JPEG·WEBP 한 장짜리 8비트 그림을 읽습니다. 16비트 PNG 중 알파 없는 회색(PNG 유형 0)만 거부하고, RGB·회색+알파·RGBA(유형 2·4·6)는 8비트로 낮춰 받는다. 거부 이유는 알파 없는 16비트 회색 PNG 와 정수·실수 모드 그림은 <code>depth</code>(자릿수), CMYK·YCbCr·LAB·HSV 그림은 <code>color</code>(색 방식) 이유로 거부합니다. 결과 쪽 그림이면 <code>result_depth</code>·<code>result_color</code>, 원본이면 <code>original_depth</code>·<code>original_color</code> 입니다. 경로는 240자 이하입니다.</p>
 <p><strong>꼭 알아 둘 한계</strong></p>
 <ul>
@@ -1374,7 +1454,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><strong>아주 큰 사진:</strong> 8,000×8,000(약 6천4백만 화소) 시험 그림으로 마스크 편집을 마무리할 때 메모리를 최대 약 1.6GB(1.55GiB) 쓰는 것을 측정했습니다(2026-12-09, 개발 PC 1회 측정). 약 1억 7천9백만 화소(178,956,970)를 넘는 그림은 Pillow의 기본 안전 한계에 걸려 거절되고(명령 사용법 안내 뒤에 오류 한 줄), 결과 파일은 남지 않습니다(14,000×14,000으로 확인. 한계값은 Pillow 설정에 따라 달라질 수 있음). 약 8천9백만 화소(89,478,485)를 넘는 그림은 <code>DecompressionBombWarning</code> 이라는 경고가 보일 수 있지만 계속 진행됩니다(13,000×13,000의 미리보기 만들기로 확인).</li>
 <li><strong>시험 환경</strong> 정식 시험은 Windows 11의 격리 환경에서 진행했습니다. Linux 호환성은 WSL2의 Ubuntu에서 단위 시험으로 추가 확인했습니다. macOS, 독립 설치한 Linux, 22GB보다 작은 그래픽카드는 시험하지 않았습니다.</li>
 <li><strong>보정 확인 도구(<code>retouch_check.py</code>)는 의심 표시일 뿐입니다.</strong> 시험 그림에서 9×9 픽셀 작은 물체와 41×31 픽셀 중간 물체는 기본 한도로 못 찾았고, 선이 하나도 없는 그림(전체 흰색 ↔︎ 전체 검정)은 면적이 전부 바뀌어도 "못 찾음"으로 나왔습니다. 아주 센 빛 기울기나 강한 JPEG 재저장(시험 그림의 품질 30)은 "의심"으로 나올 수 있습니다. 합성 시험 그림 한 장씩으로 본 값이므로, "못 찾음"이어도 눈으로 확인하세요.</li>
-<li><strong>렌더 확인 도구(<code>render_gate.py</code>)는 참고용 표시일 뿐입니다.</strong> 점수와 표시(소견)만으로는 작업을 막지 않고 종료 코드도 바꾸지 않으며(못 읽은 그림이 있을 때만 종료 1), 표시가 없다고 안전한 것도 아닙니다. 하얀 빈 그림도 빈 면 점수가 약 886 으로 높게 나와 700 은 "눈으로 보세요" 수준의 힌트이고, 반복무늬는 8~64 픽셀 간격만 봅니다. 사람이 찍혔는지는 판단하지 않고(<code>unknown</code>), 검토 기록은 입력한 값일 뿐 누가 봤는지 도구는 알 수 없습니다. 공유 폴더(UNC)·원격 폴더 읽기(운영체제가 처리함)와 Windows 밖에서 폴더를 지키는 방식은 이 PC에서 실행해 확인하지 못했습니다(미확인). 외부 생성 서비스로 보내지 않는 것은 코드로 확인했습니다. 통과해도 눈으로 확인하세요.</li>
+<li><strong>렌더 확인 도구(<code>render_gate.py</code>)는 참고용 표시일 뿐입니다.</strong> 점수와 표시(소견)만으로는 작업을 막지 않고 종료 코드도 바꾸지 않으며(못 읽은 그림이 있을 때만 종료 1), 표시가 없다고 안전한 것도 아닙니다. 하얀 빈 그림도 빈 면 점수가 약 886 으로 높게 나와 700 은 "눈으로 보세요" 수준의 힌트이고, 반복무늬는 8~64 픽셀 간격만 봅니다. 사람이 찍혔는지는 판단하지 않고(<code>unknown</code>), 검토 기록은 입력한 값일 뿐 누가 봤는지 도구는 알 수 없습니다. 공유 폴더(UNC)·원격 폴더 읽기(운영체제가 처리함)와 Windows 밖에서 폴더를 지키는 방식은 이 PC에서 실행해 확인하지 못했습니다(미확인). 외부 생성 서비스로 보내지 않는 것은 코드로 확인했습니다. <code>review</code> 의 <code>unseen</code> 목록이 비어 있어도 모든 것을 봤다는 증거가 아닙니다. 통과해도 눈으로 확인하세요.</li>
 <li><strong>소리 속도 확인 도구(<code>av_check.py</code>)는 숫자만 줍니다(Unreleased).</strong> 음성 인식이 없어 속도는 대본 글자 수 ÷ 소리 길이이고, 쉼은 0.26초 이상만 찾으며, 기준값은 모두 시작값(추정)입니다. 숫자·영문은 세지 않고, 판정은 없으며, 사람이 들어야 합니다. 이 문서의 실행값은 합성 톤 소리로 낸 것이고 실제 사람 목소리에서는 미확인입니다.</li>
 <li><strong>도구 속도·품질:</strong> <a href="#2-주요-기능">2장</a> 표의 수치는 1회 측정(1회 관측)입니다. 도구 버전과 계정 상태에 따라 달라집니다.</li>
 </ul>
@@ -1516,11 +1596,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="항목">단위 시험</td>
-<td data-label="내용">저장소 루트 546개 · <code>codex/</code> 450개 · <code>agy/</code> 341개가 2026-12-20 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 루트는 건너뛴 시험이 없었고 <code>codex/</code>·<code>agy/</code> 는 각 6개를 건너뛰었으며(위와 같은 이유) 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
+<td data-label="내용">저장소 루트 577개 · <code>codex/</code> 481개 · <code>agy/</code> 372개가 2026-12-20 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 루트는 건너뛴 시험이 없었고 <code>codex/</code>·<code>agy/</code> 는 각 6개를 건너뛰었으며(위와 같은 이유) 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(<code>Pillow is visible in isolated mode on this machine</code>). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. <code>codex/</code> 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다</td>
 </tr>
 <tr>
 <td data-label="항목">시험 개수의 두 가지 기준</td>
-<td data-label="내용">위 개수(546 · 450 · 341)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
+<td data-label="내용">위 개수(577 · 481 · 372)는 날짜가 붙은 <strong>실측</strong>이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 <strong>최소 기준</strong>(루트 168 · <code>codex/</code> 92 · <code>agy/</code> 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요.</td>
 </tr>
 <tr>
 <td data-label="항목">코드 검사</td>
