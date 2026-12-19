@@ -752,7 +752,7 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.6.1.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.7.0.
 
 <details>
 <summary><strong>Claude Code 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0</strong> (2026-12-20, Release v0.7.0) Narration pace check and unseen box added</summary>

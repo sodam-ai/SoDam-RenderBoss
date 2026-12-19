@@ -752,7 +752,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.6.1까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.7.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
 
 <details>
 <summary><strong>Claude Code판 0.7.0 · Codex판 0.7.0 · Antigravity판 0.6.0</strong> (2026-12-20, Release v0.7.0) 소리 속도 점검·못 본 것 적는 칸 추가</summary>
