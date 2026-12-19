@@ -127,6 +127,8 @@ They are not pass lines. They are printed again in the output.
 
 `{schema: 1, unseen_total, unreviewed_total: null, contradictions_total: 0, coverage, unseen_items}`. Its `schema` is a **separate number** from the `schema` of the whole output; both are 1 now. `coverage` is `incomplete` or `scope_unknown`; `complete` never appears. When the sound was measured it appears as two items, `measured_only` and `audio_not_heard` (not heard); when it could not be measured, as one `audio_not_heard` item (`how` is `not_checked`). A script that could not be counted adds `unknown_value` (`what` is `text`). An item is `{id, what (audio/text), reason, how}`.
 
+Reserved codes (not printed in PR-A): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. These four are only in the closed list of 7 this tool may use and are not printed now. This tool does not watch or review video, and having these codes does not mean a video was reviewed (they only mark what was not seen).
+
 ## Real run examples
 
 A synthetic tone (16 kHz, 8.5 s: sound 2.0 / pause 0.6 / sound 2.5 / pause 0.4 / sound 3.0) and a script of 57 syllables (5 inside brackets, 5 digits and 3 Latin letters). Not tried with a human voice (unverified).

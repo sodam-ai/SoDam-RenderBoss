@@ -127,6 +127,8 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 
 `{schema: 1, unseen_total, unreviewed_total: null, contradictions_total: 0, coverage, unseen_items}` 입니다. 이 `schema` 는 출력 전체의 `schema` 와 **따로 센 번호**이고 지금 둘 다 1 입니다. `coverage` 는 `incomplete` 또는 `scope_unknown` 이고 `complete` 는 나오지 않습니다. 소리를 잰 경우 소리 항목이 `measured_only`(측정만 함)와 `audio_not_heard`(듣지 않음) 두 개 나오고, 소리를 못 잰 경우는 `audio_not_heard` 한 개(`how` 는 `not_checked`)입니다. 대본을 읽지 못하면 `unknown_value`(`what` 은 `text`)가 더해집니다. 항목 형식은 `{id, what(audio/text), reason, how}` 입니다.
 
+예약된 코드(PR-A 에서는 안 나옴): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. 이 네 코드는 이 도구가 허용하는 닫힌 목록(7개)에만 들어 있고 지금은 출력되지 않습니다. 이 도구는 영상을 보거나 검수하지 않으며, 이 코드가 있다고 영상 검수가 된 것이 아닙니다(못 본 것으로만 표시).
+
 ## 실제 실행 예
 
 합성 음(16 kHz, 8.5초: 소리 2.0 / 쉼 0.6 / 소리 2.5 / 쉼 0.4 / 소리 3.0)과 57음절 대본(괄호 안 5음절, 숫자 5개·영문 3개)입니다. 사람 목소리로는 시험하지 않았습니다(미확인).
