@@ -137,6 +137,10 @@ class InstallerTests(unittest.TestCase):
             gate = subprocess.run([sys.executable, "-X", "utf8", "scripts/render_gate.py", "-h"], text=True,
                                   encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
             self.assertEqual(gate.returncode, 0, gate.stderr)
+            self.assertIn("scripts/av_check.py", marker["files"])  # AV-CHECK-A: the sound pace tool is installed too
+            pace = subprocess.run([sys.executable, "-X", "utf8", "scripts/av_check.py", "-h"], text=True,
+                                  encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
+            self.assertEqual(pace.returncode, 0, pace.stderr)
             self.assertFalse(any("__pycache__" in k or k.endswith(".pyc") for k in marker["files"]))
 
             # 두 번째 실행 -> 안전 업데이트

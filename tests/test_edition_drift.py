@@ -37,6 +37,10 @@ SAME = (
     # R-057: render_gate.py is a read-only check with no edition wording: the four copies are byte-identical.
     ("scripts/render_gate.py", "codex/scripts/render_gate.py", f"{CODEX_PLUGIN}/scripts/render_gate.py",
      f"{AGY_PLUGIN}/scripts/render_gate.py"),
+    # AV-CHECK-A: av_check.py (sound pace numbers) has no edition wording and reads only the two files it is given:
+    # the four copies are byte-identical.
+    ("scripts/av_check.py", "codex/scripts/av_check.py", f"{CODEX_PLUGIN}/scripts/av_check.py",
+     f"{AGY_PLUGIN}/scripts/av_check.py"),
 )
 
 # Differ on purpose. Reason: the Claude edition names "the tool the user chose" and writes to outputs/renderboss,
