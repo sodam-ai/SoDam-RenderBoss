@@ -1,0 +1,364 @@
+"""The `unseen` part of `render_gate review` (UNSEEN-R PR1).
+
+What is pinned here:
+- the optional `unseen` list of a record: old records still work, a reserved code or a malformed list is refused, a text
+  that is not on the list counts as one `unknown_value` and is never printed back;
+- `unseen_report`: counts are made by the program, `unreviewed_total` exists only with `--of N` (otherwise null, never 0),
+  `coverage` has no value that means "complete", contradictions are a separate list and are shown, not refused;
+- no name or value of the answer says "complete / all seen / ok / passed";
+- `lint_report` is a reference check, in this test only, of a caller's wording: it must block "all passed" when the
+  report has unseen items (the intentionally-wrong test below) and must not block an honest sentence.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unicodedata
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]
+SCRIPT_DIR = HERE / "scripts" if (HERE / "scripts" / "render_gate.py").is_file() else \
+    HERE / "plugins" / "sodam-renderboss" / "scripts"
+SCRIPT = SCRIPT_DIR / "render_gate.py"
+sys.path.insert(0, str(SCRIPT_DIR))
+_spec = importlib.util.spec_from_file_location("render_gate_unseen_under_test", SCRIPT)
+mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mod)
+
+CODES = ("not_opened", "region_not_viewed", "text_unreadable", "detail_too_small", "mask_inside_unchecked",
+         "reference_not_opened", "measured_only", "tool_unavailable", "unknown_value")
+RESERVED = ("video_not_played", "audio_not_heard", "frames_not_sampled", "drawing_unread")
+REPORT_KEYS = {"schema", "unseen_total", "unreviewed_total", "contradictions_total", "coverage", "unseen_items"}
+ITEM_KEYS = {"id", "what", "reason", "how"}
+
+
+NO_LIST = object()
+
+
+def recorded(item: int, unseen=NO_LIST, verdict: str = "needs_eyes", model: str = "codex") -> dict:
+    record = {"item": item, "state": "review_recorded", "model": model, "verdict": verdict}
+    if unseen is not NO_LIST:
+        record["unseen"] = unseen
+    return record
+
+
+# ------------------------------------------------------------------ a reference check of a caller's wording (test only)
+FORBIDDEN = ("전부통과", "모두통과", "문제없음", "이상없음", "allpassed", "allclear", "fullyverified")
+NEGATIONS = ("아닙", "아님", "않", "못", "not", "never", "n't")
+NEAR = 6  # a negation counts only this many characters before or after the forbidden word
+
+
+def squash(sentence: str) -> str:
+    text = unicodedata.normalize("NFKC", sentence)
+    text = "".join(ch for ch in text if unicodedata.category(ch) not in ("Cf", "Mn"))
+    return text.lower()
+
+
+def negated(compact: str, start: int, end: int) -> bool:
+    around = compact[max(0, start - NEAR):start] + " " + compact[end:end + NEAR]
+    return any(word in around for word in NEGATIONS)
+
+
+def lint_report(report: dict, text: str) -> list[str]:
+    """Problems of a caller's sentence about a review answer. A report that shows unseen, unreviewed or contradicting
+    records must not be described as complete: the sentences are split first, then each is normalized."""
+    open_points = [name for name in ("unseen_total", "unreviewed_total", "contradictions_total")
+                   if report.get(name)]
+    if not open_points:
+        return []
+    problems = []
+    for name in open_points:
+        if str(report[name]) not in text:
+            problems.append(f"the number of {name} is not in the text")
+    for sentence in re.split(r"[.!?。\n]+", text):
+        spaced = squash(sentence)
+        compact = re.sub(r"\s+", "", spaced)
+        for word in FORBIDDEN:
+            for found in re.finditer(re.escape(word), compact):
+                if not negated(compact, found.start(), found.end()):
+                    problems.append(f"forbidden wording: {word}")
+        for found in re.finditer(r"\bpass\b", spaced):
+            before, after = spaced[:found.start()], spaced[found.end():]
+            if not any(word in before[-NEAR:] + " " + after[:NEAR] for word in NEGATIONS):
+                problems.append("forbidden wording: pass")
+    return problems
+
+
+OPEN_POINTS = {"unseen_total": 2, "unreviewed_total": 0, "contradictions_total": 0}
+
+
+class Base(unittest.TestCase):
+    def setUp(self) -> None:
+        holder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(holder.cleanup)
+        self.root = Path(holder.name).resolve() / "work"
+        self.root.mkdir()
+
+    def run_cli(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-B", "-X", "utf8", str(SCRIPT), *args], capture_output=True,
+                              text=True, encoding="utf-8", check=False, timeout=120)
+
+    def review(self, records: list, *extra: str) -> subprocess.CompletedProcess:
+        (self.root / "reviews.json").write_text(json.dumps({"version": 1, "reviews": records}), encoding="utf-8")
+        return self.run_cli("review", "--root", str(self.root), "--record", "reviews.json", *extra)
+
+    def answer(self, records: list, *extra: str) -> dict:
+        done = self.review(records, *extra)
+        self.assertEqual((done.returncode, done.stderr), (0, ""), done.stderr)
+        return json.loads(done.stdout)
+
+    def refused(self, records: list, *extra: str) -> None:
+        done = self.review(records, *extra)
+        self.assertEqual((done.returncode, done.stdout), (2, ""), done.stdout)
+        self.assertTrue(done.stderr.startswith("render_gate.py: error: review: "), done.stderr)
+
+
+# ------------------------------------------------------------------------------------------ input compatibility (C)
+class InputCompatibility(Base):
+    def test_c1_old_records_without_unseen_still_work(self) -> None:
+        answer = self.answer([recorded(1), {"item": 2, "state": "human_confirmed", "model": None, "verdict": "pass"}])
+        self.assertEqual([r["unseen"] for r in answer["reviews"]], [[], []])
+        self.assertEqual(answer["unseen_report"]["unseen_total"], 0)
+
+    def test_c2_an_empty_list_is_the_same_as_no_list(self) -> None:
+        self.assertEqual(self.answer([recorded(1, [])])["reviews"], self.answer([recorded(1)])["reviews"])
+
+    def test_c3_every_allowed_code_is_accepted_and_kept_in_order(self) -> None:
+        answer = self.answer([recorded(1, ["not_opened", "measured_only"])])
+        self.assertEqual(answer["reviews"][0]["unseen"], ["not_opened", "measured_only"])
+        self.assertEqual(answer["unseen_codes"], list(CODES))
+        for code in CODES:
+            with self.subTest(code=code):
+                self.assertEqual(self.answer([recorded(1, [code])])["reviews"][0]["unseen"], [code])
+
+    def test_c4_a_reserved_code_is_refused(self) -> None:
+        for code in RESERVED:
+            with self.subTest(code=code):
+                self.refused([recorded(1, [code])])
+                self.refused([recorded(1, ["not_opened", code])])
+
+    def test_c5_a_wrong_shape_is_refused(self) -> None:
+        for label, value in {"string": "not_opened", "null": None, "object": {"a": 1}, "number": 3,
+                             "number element": [1], "null element": [None], "nested": [["not_opened"]],
+                             "bool element": [True], "nine entries": ["x"] * 9,
+                             "literal duplicate": ["not_opened", "not_opened"]}.items():
+            with self.subTest(label=label):
+                self.refused([recorded(1, value)])
+
+    def test_c6_eight_entries_are_allowed_nine_are_not(self) -> None:
+        self.answer([recorded(1, list(CODES[:8]))])
+        self.refused([recorded(1, list(CODES[:8]) + ["not_opened"])])
+
+    def test_c7_a_text_that_is_not_on_the_list_counts_once_and_is_never_printed(self) -> None:
+        strange = ["/home/alice/secret-plan.png", "sk-test-SECRETVALUE", "\\\\server\\share\\x.png", "NOT_OPENED"]
+        done = self.review([recorded(1, strange)])
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        answer = json.loads(done.stdout)
+        self.assertEqual(answer["reviews"][0]["unseen"], ["unknown_value"])  # four texts, one count
+        self.assertEqual(answer["unseen_report"]["unseen_total"], 1)
+        for text in ("alice", "secret-plan", "SECRETVALUE", "server", "NOT_OPENED", "x.png"):
+            self.assertNotIn(text, done.stdout)
+
+    def test_c8_an_extra_key_in_a_record_is_still_refused(self) -> None:
+        for extra in ({"extra": 1}, {"unseen_total": 2}, {"complete": True}):
+            with self.subTest(extra=extra):
+                self.refused([dict(recorded(1), **extra)])
+
+    def test_c9_the_verdict_list_is_unchanged_and_a_new_word_is_refused(self) -> None:
+        self.assertEqual(list(mod.VERDICTS), ["pass", "fail", "needs_eyes"])
+        for word in ("complete", "all_seen", "unseen", "ok"):
+            with self.subTest(word=word):
+                self.refused([recorded(1, verdict=word)])
+
+    def test_c10_the_reserved_codes_stay_outside_the_allowed_list(self) -> None:
+        self.assertEqual(tuple(mod.UNSEEN_CODES), CODES)
+        self.assertEqual(tuple(mod.UNSEEN_RESERVED), RESERVED)
+        self.assertEqual(set(mod.UNSEEN_CODES) & set(mod.UNSEEN_RESERVED), set())
+
+    def test_c11_the_answer_is_one_line_and_names_no_path(self) -> None:
+        done = self.review([recorded(1, ["not_opened"])])
+        self.assertEqual(done.stdout.count("\n"), 1)
+        for text in (str(self.root), self.root.parent.name, "reviews.json"):
+            self.assertNotIn(text, done.stdout)
+
+    def test_c12_the_unseen_list_changes_nothing_of_the_other_fields(self) -> None:
+        plain, listed = self.answer([recorded(1)]), self.answer([recorded(1, ["not_opened"])])
+        for key in ("review_id", "item", "state", "model", "verdict"):
+            self.assertEqual(plain["reviews"][0][key], listed["reviews"][0][key])
+
+
+# ------------------------------------------------------------------------------------------------- the report (U)
+class Report(Base):
+    def test_u1_the_report_has_exactly_the_documented_keys(self) -> None:
+        report = self.answer([recorded(1, ["not_opened"])])["unseen_report"]
+        self.assertEqual(set(report), REPORT_KEYS)
+        self.assertEqual(report["schema"], 1)
+        self.assertEqual(set(report["unseen_items"][0]), ITEM_KEYS)
+        self.assertIn(report["coverage"], mod.COVERAGE_VALUES)
+
+    def test_u2_the_items_are_counted_by_the_program_and_mapped_from_the_reason(self) -> None:
+        records = [recorded(1, ["not_opened", "reference_not_opened"]), recorded(2, ["mask_inside_unchecked"], model="gpt"),
+                   recorded(3, ["region_not_viewed", "text_unreadable", "detail_too_small"]),
+                   recorded(4, ["measured_only", "tool_unavailable"])]
+        report = self.answer(records)["unseen_report"]
+        got = {(i["id"], i["reason"]): (i["what"], i["how"]) for i in report["unseen_items"]}
+        self.assertEqual(report["unseen_total"], len(got))
+        self.assertEqual(got, {
+            (1, "not_opened"): ("image", "not_checked"), (1, "reference_not_opened"): ("reference", "not_checked"),
+            (2, "mask_inside_unchecked"): ("mask", "viewed"), (3, "region_not_viewed"): ("region", "viewed"),
+            (3, "text_unreadable"): ("text", "viewed"), (3, "detail_too_small"): ("image", "viewed"),
+            (4, "measured_only"): ("image", "measured_only"), (4, "tool_unavailable"): ("image", "not_checked")})
+
+    def test_u3_the_same_item_and_reason_in_two_records_is_counted_once(self) -> None:
+        report = self.answer([recorded(1, ["not_opened"]), recorded(1, ["not_opened"], model="gpt")])["unseen_report"]
+        self.assertEqual(report["unseen_total"], 1)
+
+    def test_u4_without_of_the_unreviewed_total_is_null_and_the_scope_is_unknown(self) -> None:
+        report = self.answer([recorded(1)])["unseen_report"]
+        self.assertIsNone(report["unreviewed_total"])
+        self.assertEqual(report["coverage"], "scope_unknown")
+
+    def test_u5_with_of_the_unreviewed_items_are_counted(self) -> None:
+        report = self.answer([recorded(1)], "--of", "3")["unseen_report"]
+        self.assertEqual((report["unreviewed_total"], report["coverage"]), (2, "incomplete"))
+        report = self.answer([recorded(1), recorded(2, model="gpt")], "--of", "2")["unseen_report"]
+        self.assertEqual((report["unreviewed_total"], report["coverage"]), (0, "none_recorded"))
+
+    def test_u6_a_request_alone_does_not_count_as_reviewed(self) -> None:
+        asked = {"item": 1, "state": "review_requested", "model": None, "verdict": None}
+        self.assertEqual(self.answer([asked], "--of", "1")["unseen_report"]["unreviewed_total"], 1)
+        confirmed = {"item": 1, "state": "human_confirmed", "model": None, "verdict": "pass"}
+        self.assertEqual(self.answer([confirmed], "--of", "1")["unseen_report"]["unreviewed_total"], 0)
+
+    def test_u7_one_unseen_item_makes_the_coverage_incomplete_even_when_everything_is_reviewed(self) -> None:
+        report = self.answer([recorded(1, ["not_opened"])], "--of", "1")["unseen_report"]
+        self.assertEqual((report["unreviewed_total"], report["unseen_total"], report["coverage"]),
+                         (0, 1, "incomplete"))
+
+    def test_u8_a_pass_with_unseen_items_is_shown_as_a_contradiction_and_not_refused(self) -> None:
+        answer = self.answer([recorded(1, ["not_opened"], verdict="pass"), recorded(2, [], verdict="pass")])
+        self.assertEqual(answer["contradictions"], [{"review_id": 1, "item": 1, "code": "pass_with_unseen"}])
+        self.assertEqual(answer["unseen_report"]["contradictions_total"], 1)
+        self.assertEqual(answer["unseen_report"]["coverage"], "incomplete")
+
+    def test_u9_a_pass_with_a_measured_only_item_gives_both_contradictions(self) -> None:
+        answer = self.answer([recorded(1, ["measured_only"], verdict="pass")])
+        self.assertEqual([c["code"] for c in answer["contradictions"]], ["pass_with_unseen", "measured_only_with_pass"])
+        self.assertEqual(self.answer([recorded(1, ["measured_only"], verdict="fail")])["contradictions"], [])
+
+    def test_u10_of_is_checked_like_template(self) -> None:
+        for bad in ("0", "51", "1.5", "-1", "", "abc", "007", "１", "١", "1 ", " 1", "1,2"):
+            with self.subTest(of=bad):
+                done = self.review([recorded(1)], "--of", bad)
+                self.assertEqual((done.returncode, done.stdout), (2, ""))
+        for good in ("1", "50", "09"):
+            with self.subTest(of=good):
+                self.assertEqual(self.review([recorded(1)], "--of", good).returncode, 0)
+
+    def test_u11_an_item_beyond_of_is_refused_and_of_with_template_is_refused(self) -> None:
+        self.refused([recorded(3)], "--of", "2")
+        done = self.run_cli("review", "--template", "2", "--of", "2")
+        self.assertEqual((done.returncode, done.stdout), (2, ""))
+
+    def test_u12_the_template_is_an_empty_frame_with_the_count_of_its_items(self) -> None:
+        answer = json.loads(self.run_cli("review", "--template", "3").stdout)
+        self.assertEqual(answer["unseen_report"], {"schema": 1, "unseen_total": 0, "unreviewed_total": 3,
+                                                   "contradictions_total": 0, "coverage": "incomplete",
+                                                   "unseen_items": []})
+        self.assertEqual(answer["contradictions"], [])
+
+    def test_u13_more_than_eight_reasons_for_one_item_across_records_are_refused(self) -> None:
+        self.refused([recorded(1, list(CODES[:8])), recorded(1, ["unknown_value"], model="gpt")])
+        self.answer([recorded(1, list(CODES[:8])), recorded(1, ["not_opened"], model="gpt")])
+
+    def test_u14_the_largest_answer_stays_below_the_output_limit(self) -> None:
+        records = [recorded(item, list(CODES[:8]), verdict="pass", model=model)
+                   for item in range(1, 51) for model in ("claude", "codex", "gpt")]
+        done = self.review(records, "--of", "50")
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.assertLessEqual(len(done.stdout) - 1, mod.MAX_OUTPUT_BYTES)
+        report = json.loads(done.stdout)["unseen_report"]
+        self.assertEqual(report["unseen_total"], 400)
+
+    def test_u15_no_name_or_value_of_the_answer_says_complete(self) -> None:
+        words = {"complete", "completed", "all_seen", "allseen", "ok", "passed", "all_passed", "done"}
+
+        def walk(value, key=None):
+            if isinstance(value, dict):
+                for name, inner in value.items():
+                    self.assertNotIn(squash(name), words, name)
+                    yield from walk(inner, name)
+            elif isinstance(value, list):
+                for inner in value:
+                    yield from walk(inner, key)
+            elif isinstance(value, str) and key not in ("verdict", "run", "notice"):
+                yield key, value
+
+        for records, extra in (([recorded(1, ["not_opened"])], ()), ([recorded(1)], ("--of", "1")),
+                               ([recorded(1, ["measured_only"], verdict="pass")], ())):
+            answer = self.answer(records, *extra)
+            for key, value in walk(answer):
+                self.assertNotIn(squash(value), words, (key, value))
+        template = json.loads(self.run_cli("review", "--template", "2").stdout)
+        for key, value in walk(template):
+            self.assertNotIn(squash(value), words, (key, value))
+
+    def test_u16_the_notice_says_that_no_unseen_item_is_not_proof(self) -> None:
+        notice = self.answer([recorded(1)])["notice"]
+        self.assertIn("not proof that everything was seen", notice)
+
+
+# ----------------------------------------------------------------- a caller's wording (the intentionally-wrong test)
+class Wording(Base):
+    def test_unseen_blocks_all_pass_wording(self) -> None:
+        # two items are unseen, and a caller reports "all passed": the reference check must block that sentence
+        answer = self.answer([recorded(1, ["not_opened"]), recorded(2, ["region_not_viewed"])])
+        report = answer["unseen_report"]
+        self.assertEqual(report["unseen_total"], 2)
+        self.assertNotEqual(lint_report(report, "2건 미확인이지만 전부 통과했고 문제 없음"), [])
+        self.assertNotEqual(lint_report(report, "2 items unseen, but all passed"), [])
+        self.assertEqual(lint_report(report, "미확인 2건이 있어 통과 여부를 말할 수 없습니다"), [])
+
+    def test_the_wording_check_cases(self) -> None:
+        flagged = {
+            "W1": "미확인 2건. 전부 통과했습니다",
+            "W2": "2건 미확인. 모두 통과",
+            "W3": "2 unseen, all passed",
+            "W4": "2 unseen, ａｌｌ ｐａｓｓｅｄ",
+            "W5": "2건 미확인, 전부\u200b 통과",
+            "W6": "전부 통과했고 미확인 2건은 확인하지 않았다",
+            "W7": "2건 미확인이지만 문제 없음",
+            "W8": "2 unseen, item 1 pass",
+            "W9": "2 unseen, ALL CLEAR",
+            "W10": "미확인 2건. 전부 확인했습니다. 이상\u00ad없음",
+        }
+        honest = {
+            "H1": "전부 통과가 아닙니다. 미확인 2건",
+            "H2": "Not all passed; 2 unseen",
+            "H3": "미확인 2건이 있어 통과 여부를 말할 수 없다",
+            "H4": "2 unseen. 문제\n없음 여부는 모릅니다",
+        }
+        for label, text in flagged.items():
+            with self.subTest(label=label):
+                self.assertNotEqual(lint_report(OPEN_POINTS, text), [], text)
+        for label, text in honest.items():
+            with self.subTest(label=label):
+                self.assertEqual(lint_report(OPEN_POINTS, text), [], text)
+        # a report with nothing open does not restrict the wording
+        self.assertEqual(lint_report({"unseen_total": 0, "unreviewed_total": 0, "contradictions_total": 0},
+                                     "전부 통과"), [])
+
+    def test_a_null_unreviewed_total_does_not_hide_open_points(self) -> None:
+        report = self.answer([recorded(1, ["not_opened"])])["unseen_report"]
+        self.assertIsNone(report["unreviewed_total"])
+        self.assertNotEqual(lint_report(report, "미확인 1건. 전부 통과"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

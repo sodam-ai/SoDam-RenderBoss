@@ -519,6 +519,7 @@ declared picture also counts as one that could not be read, exit 1).
 Whether a person appears is not judged; <code>person</code> is always
 <code>unknown</code>.</li>
 <li><code>review</code> only <strong>tidies up what someone
+<li><code>review</code> also takes the optional key <code>unseen</code> (what was seen and what was not) and the option <code>--of N</code>. It accepts 9 unseen reason codes, refuses the 4 reserved codes (<code>video_not_played</code>, <code>audio_not_heard</code>, <code>frames_not_sampled</code>, <code>drawing_unread</code>; exit 2), and counts any other unknown string only as one <code>unknown_value</code> without showing the text. The output gains <code>unseen_report</code> and a separate key <code>contradictions</code> (not authoritative); <code>coverage</code> has no "complete" value, and <code>unreviewed_total</code> is a number only with <code>--of N</code>, otherwise <code>null</code> (not 0). If even one item is unseen, wording such as "all passed" is not used and the answer starts with "N unseen left, check before use"; an empty <code>unseen</code> is not proof that everything was seen. It is for picture review only and does not make a video or sound review.</li>
 typed</strong> according to the rules, numbers it and prints it back
 (<code>item</code> is an integer 1 to 50, the same number as in the
 <code>check</code> result; <code>--template N</code> prints a blank form

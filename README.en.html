@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 546 · <code>codex/</code> 450 · <code>agy/</code> 341. All passed on Windows with Python 3.14.7 on 2026-12-20, with no skips at the root and 6 skips each in <code>codex/</code> and <code>agy/</code> in this run (those tests compare the render check contract documents, which exist only in the root <code>docs/</code>; on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 577 · <code>codex/</code> 481 · <code>agy/</code> 372. All passed on Windows with Python 3.14.7 on 2026-12-20, with no skips at the root and 6 skips each in <code>codex/</code> and <code>agy/</code> in this run (those tests compare the render check contract documents, which exist only in the root <code>docs/</code>; on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -1032,6 +1032,10 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <td data-label="Command"><code>python scripts/render_gate.py review --record records.json</code></td>
 <td data-label="What it does">Checks that the review records you typed follow the rules, numbers them, and prints them back</td>
 </tr>
+<tr>
+<td data-label="Command"><code>python scripts/render_gate.py review --record records.json --of 3</code></td>
+<td data-label="What it does">Same as above; with the item total (N = 1 to 50) it also counts the items that have no review record yet (<code>unreviewed_total</code>). Without <code>--of</code> that number is <code>null</code> (not 0)</td>
+</tr>
 </tbody>
 </table>
 <p><code>--root</code> (the work folder, default <code>.</code>) can be any folder (a link does not work); every other path below it must be a short relative path (no drive letter, server name or <code>..</code>). Reading a shared (UNC) or remote folder is done by the operating system and has not been tried on this PC. The request file looks like this (<code>version</code> is 1, 1 to 50 items, <code>id</code> uses lowercase letters, digits, <code>-</code> and <code>_</code> up to 32 characters, <code>result</code> and <code>derived</code> are optional). The <code>id</code> is used only for checking and for finding duplicates and is never printed back; in the result an item is called by its number in the request list (from 1):</p>
@@ -1137,6 +1141,82 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </tbody>
 </table>
 <p>Up to 150 records per run; the same item, state and model cannot be written twice. The tool numbers the records (<code>review_id</code>) from 1 and refuses numbers you type. <strong>A record is only what was typed.</strong> The tool cannot know who looked, or whether anyone did; it stores nothing, and no verdict blocks anything.</p>
+<p><strong>Optional key <code>unseen</code> (writing down what was not seen).</strong> A review record may add an <code>unseen</code> list to separate "what was looked at" from "what was not". The list has at most 8 entries and accepts only the codes below. It is for picture review only; using these codes does not mean a video or a sound was reviewed.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+<th>Group (<code>what</code>)</th>
+<th>How far seen (<code>how</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Code"><code>not_opened</code></td>
+<td data-label="Meaning">The picture was not opened</td>
+<td data-label="Group (what)"><code>image</code></td>
+<td data-label="How far seen (how)"><code>not_checked</code></td>
+</tr>
+<tr>
+<td data-label="Code"><code>region_not_viewed</code></td>
+<td data-label="Meaning">Part of the area was not looked at</td>
+<td data-label="Group (what)"><code>region</code></td>
+<td data-label="How far seen (how)"><code>viewed</code> (only partly)</td>
+</tr>
+<tr>
+<td data-label="Code"><code>text_unreadable</code></td>
+<td data-label="Meaning">Text could not be read</td>
+<td data-label="Group (what)"><code>text</code></td>
+<td data-label="How far seen (how)"><code>viewed</code> (only partly)</td>
+</tr>
+<tr>
+<td data-label="Code"><code>detail_too_small</code></td>
+<td data-label="Meaning">A detail was too small to see</td>
+<td data-label="Group (what)"><code>image</code></td>
+<td data-label="How far seen (how)"><code>viewed</code> (only partly)</td>
+</tr>
+<tr>
+<td data-label="Code"><code>mask_inside_unchecked</code></td>
+<td data-label="Meaning">The inside of the mask was not checked</td>
+<td data-label="Group (what)"><code>mask</code></td>
+<td data-label="How far seen (how)"><code>viewed</code> (only partly)</td>
+</tr>
+<tr>
+<td data-label="Code"><code>reference_not_opened</code></td>
+<td data-label="Meaning">A reference picture was not opened</td>
+<td data-label="Group (what)"><code>reference</code></td>
+<td data-label="How far seen (how)"><code>not_checked</code></td>
+</tr>
+<tr>
+<td data-label="Code"><code>measured_only</code></td>
+<td data-label="Meaning">Seen only as numbers (tool measurement), not by eye</td>
+<td data-label="Group (what)"><code>image</code></td>
+<td data-label="How far seen (how)"><code>measured_only</code></td>
+</tr>
+<tr>
+<td data-label="Code"><code>tool_unavailable</code></td>
+<td data-label="Meaning">There was no tool to look with</td>
+<td data-label="Group (what)"><code>image</code></td>
+<td data-label="How far seen (how)"><code>not_checked</code></td>
+</tr>
+<tr>
+<td data-label="Code"><code>unknown_value</code></td>
+<td data-label="Meaning">A value that is not in the list above</td>
+<td data-label="Group (what)"><code>image</code></td>
+<td data-label="How far seen (how)"><code>not_checked</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>If even one item is unseen, do not write wording such as "all passed".</strong> The top sentence starts with "N unseen left, check before use" (in Korean: "미확인 N건 남음, 사용 전 확인 필요"). Only when nothing unseen is recorded and <code>coverage</code> is <code>none_recorded</code> may you write "no unseen recorded". That means "no gap was written down", not evidence that there is no gap.</li>
+<li><strong>Result key <code>unseen_report</code>.</strong> It holds <code>unseen_total</code> (the tool counts one per item and reason pair), <code>unreviewed_total</code>, <code>contradictions_total</code>, <code>coverage</code> and <code>unseen_items</code> (item number, group, reason, how far seen). Each record also has <code>reviews[].unseen</code>, which is <code>[]</code> when nothing was written.</li>
+<li><strong><code>coverage</code> has only three values, <code>incomplete</code>, <code>none_recorded</code> and <code>scope_unknown</code>; there is no "complete" value.</strong> It is <code>incomplete</code> when anything is unseen, any item has no review, or any contradiction exists; otherwise <code>scope_unknown</code> when the total number of items is not known, and <code>none_recorded</code> when it is known.</li>
+<li><strong><code>unreviewed_total</code> (items that have no review record yet).</strong> It is a number only when the item total N (1 to 50) is given, as in <code>review --record records.json --of 3</code>; then it counts the items 1 to N with no <code>review_recorded</code> or <code>human_confirmed</code> record. Without <code>--of</code> it is <code>null</code>, and <strong><code>null</code> is not 0</strong> (it means "unknown"). <code>--of</code> cannot be combined with <code>--template</code>, and a record whose item number is larger than N is refused (exit 2).</li>
+<li><strong>Contradiction list <code>contradictions</code>.</strong> A separate key outside <code>unseen_report</code>; it is a non-authoritative aid. A <code>pass</code> with anything unseen is shown as <code>pass_with_unseen</code>, and a <code>pass</code> with <code>measured_only</code> as <code>measured_only_with_pass</code>. Nothing is refused for this.</li>
+<li><strong>Refusals and counting.</strong> The 4 reserved codes that are not accepted yet (<code>video_not_played</code>, <code>audio_not_heard</code>, <code>frames_not_sampled</code>, <code>drawing_unread</code>) are refused (exit 2), as are a repeated code and a value that is not a list. Any other string that is not in the list is not refused: it is counted as one <code>unknown_value</code> per record, and the typed text is never shown in the output.</li>
+<li>An empty list (nothing unseen) is not proof that everything was seen: the writer may have left something out, and the tool cannot know.</li>
+</ul>
 <p>Limits: the request file and the output are 256 KiB each, up to 400 files per run counting the request file, 32 MiB per picture, 512 MiB per command in total, 12 million pixels, each side 8 to 8192 pixels, and single-frame 8-bit PNG, JPEG and WEBP pictures are read. Of 16-bit PNG files, only gray without alpha (PNG type 0) is rejected; RGB, gray with alpha and RGBA (types 2, 4 and 6) are reduced to 8-bit and accepted. Integer and float pictures and the 16-bit grey PNG without alpha are refused for the reason <code>depth</code>; CMYK, YCbCr, LAB and HSV pictures are refused for the reason <code>color</code>. For a result picture the reasons are <code>result_depth</code> and <code>result_color</code>; for the original they are <code>original_depth</code> and <code>original_color</code>. A path is at most 240 characters.</p>
 <p><strong>Limits you should know</strong></p>
 <ul>
@@ -1374,7 +1454,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><strong>Very large photos:</strong> finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on the development PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected (the command's usage lines, then one error line), and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings). Pictures above about 89 million pixels (89,478,485) may show a <code>DecompressionBombWarning</code> but still go through (confirmed by making a preview of 13,000×13,000).</li>
 <li><strong>Test environment</strong> We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.</li>
 <li><strong>The retouch check tool (<code>retouch_check.py</code>) only marks suspicion.</strong> On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".</li>
-<li><strong>The render check tool (<code>render_gate.py</code>) is only a reference mark.</strong> A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (<code>unknown</code>), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. Even when it passes, check by eye.</li>
+<li><strong>The render check tool (<code>render_gate.py</code>) is only a reference mark.</strong> A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (<code>unknown</code>), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty <code>unseen</code> list of <code>review</code> is not proof that everything was seen. Even when it passes, check by eye.</li>
 <li><strong>The pace check tool (<code>av_check.py</code>) only gives numbers (Unreleased).</strong> There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. The values in this document come from a synthetic tone sound and are unverified with a real human voice.</li>
 <li><strong>Tool speed and quality:</strong> the numbers in the table in <a href="#2-main-features">chapter 2</a> come from one measurement (one edit observed). They change with the tool version and your account.</li>
 </ul>
@@ -1516,11 +1596,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 546 · <code>codex/</code> 450 · <code>agy/</code> 341. All passed on Windows with Python 3.14.7 on 2026-12-20, no root test was skipped and 6 each were skipped in <code>codex/</code> and <code>agy/</code> in this run (same reason as above), and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 577 · <code>codex/</code> 481 · <code>agy/</code> 372. All passed on Windows with Python 3.14.7 on 2026-12-20, no root test was skipped and 6 each were skipped in <code>codex/</code> and <code>agy/</code> in this run (same reason as above), and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Two kinds of test counts</td>
-<td data-label="Details">The counts above (546 · 450 · 341) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
+<td data-label="Details">The counts above (577 · 481 · 372) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
