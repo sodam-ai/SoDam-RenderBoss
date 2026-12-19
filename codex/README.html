@@ -26,7 +26,7 @@ details { padding: .8rem 1rem; border: 1px solid #cbd5df; border-radius: 8px; } 
 <!-- BEGIN_MARKDOWN_RENDER -->
 <h1>SoDam RenderBoss Codex판</h1>
 <blockquote>
-<p>문서 기준: 2026-12-19 · 현재 Release: <code>v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)</code> (플러그인 버전 <code>0.6.1+codex.20261219054817</code>) · <code>sodam-ai/SoDam-RenderBoss</code>의 <code>codex/</code> 폴더</p>
+<p>문서 기준: 2026-12-20 · 현재 Release: <code>v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)</code> (플러그인 버전 <code>0.7.0+codex.20261220061546</code>) · <code>sodam-ai/SoDam-RenderBoss</code>의 <code>codex/</code> 폴더</p>
 </blockquote>
 <p>이 플러그인은 <strong>Codex의 내장 이미지 생성 도구</strong>로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. <strong>사용자 API 키와 Gemini는 필요하지 않습니다.</strong> 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.</p>
 <p><strong>저장소:</strong> 이 무키 버전의 배포 대상은 공개 저장소 <a href="https://github.com/sodam-ai/SoDam-RenderBoss"><code>sodam-ai/SoDam-RenderBoss</code></a>입니다. Codex판은 codex/ 폴더에 있습니다. 이전 원본 프로젝트 <a href="https://github.com/m174460635/architectural-render-guard">m174460635/architectural-render-guard</a>는 API 키가 필요한 다른 판입니다.</p>
@@ -153,7 +153,7 @@ git status --short
 <tr>
 <td>설치 상태 확인</td>
 <td><code>codex plugin list -m architectural-render-guard</code></td>
-<td><code>installed, enabled</code>와 버전(예: <code>0.6.1+codex.20261219054817</code>)이 나옵니다.</td>
+<td><code>installed, enabled</code>와 버전(예: <code>0.7.0+codex.20261220061546</code>)이 나옵니다.</td>
 </tr>
 <tr>
 <td>등록된 마켓 보기</td>
@@ -329,7 +329,7 @@ python scripts/render_gate.py review --record records.json</code></pre>
 <li>점수는 <strong>참고용</strong>이고 통과해도 안전하다는 뜻이 아닙니다. 빈 면 700 은 "눈으로 보세요" 힌트입니다(하얀 빈 그림도 약 886 이 나옵니다). Windows 밖에서 폴더를 지키는 방식(신원만 확인, 이동은 못 막음)은 실행해 확인하지 못했습니다(미확인). 눈으로 확인하세요.</li>
 </ul>
 <h3>소리 속도 확인 도구 (<code>scripts/av_check.py</code>)</h3>
-<p>나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 <strong>말이 얼마나 빠른지 숫자로 알려 주는 참고 도구</strong>입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 <code>human_review_required: true</code>(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 <strong>들을 수 없어서</strong>, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. 아직 Release 로 내지 않은 기능입니다(Unreleased). 지금 명령은 <code>pace</code> 하나이고, 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
+<p>나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 <strong>말이 얼마나 빠른지 숫자로 알려 주는 참고 도구</strong>입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 <code>human_review_required: true</code>(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 <strong>들을 수 없어서</strong>, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. v0.7.0 부터 들어 있는 기능입니다. 지금 명령은 <code>pace</code> 하나이고, 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
 <pre><code class="language-powershell">python scripts/av_check.py pace --audio &quot;C:\work\narration.wav&quot; --script &quot;C:\work\script.txt&quot;</code></pre>
 <ul>
 <li><strong>읽는 파일.</strong> 두 개뿐입니다. <code>--audio</code> 는 <code>.wav</code>, <code>--script</code> 는 UTF-8 글 파일 <code>.txt</code>(BOM 허용)입니다. 둘 다 <strong>절대 경로</strong>(드라이브 문자로 시작)여야 합니다. 상대 경로·<code>..</code>·네트워크 공유(UNC)·링크·<code>CON</code> 같은 특수 이름·같은 파일을 두 번 주는 것은 거부합니다.</li>
@@ -528,7 +528,7 @@ python scripts/render_gate.py review --record records.json</code></pre>
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
-<p><strong>0.7.0 (Unreleased, 아직 Release 가 아닙니다)</strong> 소리 속도 확인 도구 <code>scripts/av_check.py</code>(명령 <code>pace</code> 하나)를 더했습니다. 나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 주는 참고 도구이며 음성 인식과 판정이 없고 사람이 들어야 합니다. Codex판 플러그인 폴더에 파일이 더해지므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요. 버전 숫자는 Release 때 정해집니다.</p>
+<p><strong>0.7.0 (2026-12-20, Release v0.7.0)</strong> 소리 속도 확인 도구 <code>scripts/av_check.py</code>(명령 <code>pace</code> 하나)를 더했습니다. 나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 주는 참고 도구이며 음성 인식과 판정이 없고 사람이 들어야 합니다. Codex판 플러그인 폴더에 파일이 더해지므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요. 또 <code>render_gate.py review</code> 에 선택 칸 <code>unseen</code>(직접 본 것/못 본 것 상자)을 더했습니다. 미확인이 하나라도 있으면 "전부 통과" 류 문구를 쓰지 않으며, 그림 검토 전용이라 영상·소리 검수가 되지는 않습니다.</p>
 <p><strong>0.6.1 (2026-12-19, Release v0.6.1)</strong> <code>check_hook_trust.py</code>(Codex 개발 도구, <code>codex/scripts/</code>)의 출력 문구를 고쳤습니다. <code>WITHDRAWN</code> 은 "설치본의 폴더 지문이 승인 기록의 지문과 다릅니다(이 스크립트는 폴더 지문만 비교합니다)" 라고 말하고, 이어서 Codex 의 실제 승인 상태는 훅 정의 해시(<code>trusted_hash</code>)로 판단되며 이 스크립트는 그 계산법을 몰라 비교하지 않으니, 먼저 새 Codex 세션에서 <code>/hooks</code> 로 Trusted 인지 확인하고 'modified'(검토 필요)로 보일 때만 이 플러그인 훅 하나만 다시 승인하라고 안내합니다. <code>TRUSTED</code> 는 "설치본의 폴더 지문이 승인 기록과 같고 훅이 꺼져 있지 않습니다(실제 /hooks 상태는 새 세션에서 확인)" 라고 말해, 실제 승인이 유효하다는 뜻이 아님을 밝힙니다. 판정값과 종료 코드(TRUSTED 0 · WITHDRAWN 1)는 그대로입니다. 이 도구는 폴더 지문만 달라진 경우와 훅 정의가 달라진 경우를 구분하지 못합니다. 설치되는 플러그인 파일이 아닌 저장소의 개발 도구입니다. <code>render_gate.py review</code> 의 오류 문구를 정비했습니다. <code>review</code> 의 오류는 모두 <code>review:</code> 로 시작해 <code>check</code> 의 오류와 헷갈리지 않고, 검토 기록 목록이 규칙에 맞지 않으면 고정된 한 문장으로 거부합니다(버전 1과 기록 목록, 모든 기록에 <code>item</code>·<code>state</code>·<code>model</code>·<code>verdict</code> 네 칸이 필요하고 <code>review_requested</code> 도 <code>model</code>·<code>verdict</code> 를 <code>null</code> 로 써야 함, <code>--template</code> 은 1~50). 전에는 <code>check</code> 와 같은 "요청 목록" 문장이 나왔습니다. <code>review</code> 의 명령줄 인자 오류(<code>review</code> 만 쓴 경우, <code>--template</code> 값 없음, 없는 옵션, <code>--record</code> 와 <code>--template</code> 동시 사용 등)도 모두 <code>review:</code> 로 시작합니다. 칸이 빠진 기록은 이전처럼 거부하며(종료 2) 입력한 값은 되풀이하지 않습니다. <code>--help</code> 에 같은 설명을 더했습니다. 점검·판정 동작은 그대로입니다. Codex판 플러그인 스크립트(<code>render_gate.py</code>)가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요. 기능은 더하지 않았습니다.</p>
 <p><strong>0.6.0 (2026-12-19, Release v0.6.0)</strong> 렌더 확인 도구 <code>scripts/render_gate.py</code> 를 더했습니다. 원본과 결과 그림의 크기를 기록하고 크게 늘어남·모양 변화·반복무늬·빈 면을 참고용으로 표시하며, 만든 그림(썸네일 등)의 실제 크기를 확인합니다. <code>review</code> 명령은 사람이나 다른 AI 의 검토 기록을 규칙에 맞게 정리할 뿐 저장하지도 막지도 않습니다. 점수는 참고용이라 표시(소견)만으로는 작업을 막지 않고 종료 코드도 안 바뀌며(못 읽은 그림이 있으면 종료 1), 통과해도 안전하다는 뜻이 아닙니다. 그림을 만들거나 고치지 않고 파일을 쓰지 않고 외부 생성 서비스나 인터넷으로 아무것도 보내지 않습니다. Codex판은 0.6.0 으로 올랐습니다.</p>
 <p><strong>0.5.0 (2026-12-18, Release v0.5.0)</strong> 보정 확인 도구 <code>scripts/retouch_check.py</code> 를 더했습니다. 보정 전후 그림을 견주어 건물 모양(선)이 바뀐 것 같으면 "의심"으로 표시합니다. 결과는 의심 표시일 뿐 판정이 아닙니다. 그림을 만들거나 고치지 않고, 어떤 명령도 파일을 쓰지 않습니다(파이썬이 남기는 컴파일 캐시 <code>__pycache__</code> 도 만들지 않습니다). 외부 생성 서비스나 다른 곳으로 보내지 않으며 그림은 읽기만 합니다(네트워크 공유 폴더를 작업 폴더로 쓸 수 있고, 거기서는 읽기만 합니다). 결과는 화면에 JSON 한 줄로 나오며, 필요하면 화면 내용을 직접 저장하세요. 놓치는 경우가 있고(작은·중간 물체, 선이 없는 그림), 아주 센 빛 기울기와 강한 JPEG 재저장은 "의심"으로 나올 수 있습니다. 다른 도구의 아이디어만 참고했고 코드는 복사하지 않았다는 것이 개발자의 설명입니다. 자세한 내용은 저장소 루트의 CHANGELOG 에 있습니다.</p>

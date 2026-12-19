@@ -4,9 +4,9 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
-## Claude Code 0.7.0 (Unreleased)
+## Claude Code 0.7.0 (2026-12-20, Release v0.7.0)
 
-Codex 0.7.0 (the number after `+codex.` is fixed at release time) · Antigravity 0.6.0 · Not released yet (Unreleased). The current Release is `v0.6.1`. The version numbers of the three editions are fixed at release time.
+Codex `0.7.0+codex.20261220061546` · Antigravity 0.6.0 · Current Release: `v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)` (2026-12-20)
 
 - **New tool `scripts/av_check.py` (narration pace check), one command: `pace`.** A reference tool that tells in numbers how fast a narration is, from the narration sound (a WAV file) and the script (a UTF-8 text file). It does not make videos; it only checks with numbers. It gives no verdict (fast, slow, passed) and does not replace listening. The output always has `human_review_required: true`, and the sound is listed as "measured only, not heard". All three editions (Claude, Codex, Antigravity) carry the same file (byte-identical). Picking pictures out of a video does not exist yet.
 - **What it never does.** It writes no file (not even `__pycache__`), and uses neither the internet nor another program (the modules the code uses contain no network module; this is checked in the code). There is no speech recognition. The result is one JSON line on screen, with the file name only and never the folder path.

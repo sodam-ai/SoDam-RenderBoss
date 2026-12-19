@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.en.html">English</a> · <a href="README.html">HTML 문서</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.</strong> 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.</p>
 <blockquote>
-<p>상태: 현재 Release <strong>v0.6.1</strong> (Claude 0.6.1 · Codex <code>0.6.1+codex.20261219054817</code> · Antigravity 0.5.1, 2026-12-19). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 <strong>공개(PUBLIC)</strong> 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.</p>
+<p>상태: 현재 Release <strong>v0.7.0</strong> (Claude 0.7.0 · Codex <code>0.7.0+codex.20261220061546</code> · Antigravity 0.6.0, 2026-12-20). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 <strong>공개(PUBLIC)</strong> 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.</p>
 </blockquote>
 <p><strong>세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.</strong></p>
 <table>
@@ -170,7 +170,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 </tbody>
 </table>
-<p><strong>하지 않는 일:</strong> 영상·CAD·BIM·3D, ComfyUI를 대신 켜는 일, 이미 열려 있는 다른 대화창에 작업을 보내는 일, 이미지 해상도 보장. 영상을 만들지 않고, 숫자(와 사진)로 <strong>점검만</strong> 합니다. 지금 있는 것은 나레이션 속도 숫자 하나뿐이고(<code>av_check.py</code>, Unreleased), 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
+<p><strong>하지 않는 일:</strong> 영상·CAD·BIM·3D, ComfyUI를 대신 켜는 일, 이미 열려 있는 다른 대화창에 작업을 보내는 일, 이미지 해상도 보장. 영상을 만들지 않고, 숫자(와 사진)로 <strong>점검만</strong> 합니다. 지금 있는 것은 나레이션 속도 숫자 하나뿐이고(<code>av_check.py</code>), 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
 <h3 id="용어-풀이">용어 풀이</h3>
 <table>
 <thead>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="항목">버전</td>
-<td data-label="내용">현재 Release <code>v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)</code> (2026-12-19, Codex <code>0.6.1+codex.20261219054817</code>)</td>
+<td data-label="내용">현재 Release <code>v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)</code> (2026-12-20, Codex <code>0.7.0+codex.20261220061546</code>)</td>
 </tr>
 <tr>
 <td data-label="항목">시험한 환경</td>
@@ -336,7 +336,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="하는 일">소리 속도 확인</td>
-<td data-label="설명">(Unreleased) 나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 줍니다(<a href="#87-av_checkpy-소리-속도-확인">8.7</a>). 음성 인식이 없고 판정도 없으며 사람이 들어야 합니다.</td>
+<td data-label="설명">나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 줍니다(<a href="#87-av_checkpy-소리-속도-확인">8.7</a>). 음성 인식이 없고 판정도 없으며 사람이 들어야 합니다.</td>
 </tr>
 <tr>
 <td data-label="하는 일">자동 안내</td>
@@ -1229,7 +1229,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </ul>
 <p>시험 그림으로 실제 실행한 값(각 판에서 같은 결과): 640×360 그림을 800×450 으로 키우면 정확히 1.25배라 표시 없음, 806×453 은 <code>enlarged</code>, 모양이 652×360 이면 허용, 653×360 이면 <code>aspect_changed</code>, 16 픽셀 타일을 깔면 반복무늬 1000 으로 <code>grid_repeat</code>. 판단 방법과 시험 결과는 <a href="CHANGELOG.md">CHANGELOG 0.6.0</a>에 있습니다.</p>
 <h3 id="87-av_checkpy-소리-속도-확인">8.7 av_check.py (소리 속도 확인)</h3>
-<p>나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 <strong>말이 얼마나 빠른지 숫자로 알려 주는 참고 도구</strong>입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 <code>human_review_required: true</code>(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 <strong>들을 수 없어서</strong>, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. 아직 Release 로 내지 않은 기능입니다(Unreleased). 지금 명령은 <code>pace</code> 하나이고, 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
+<p>나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 <strong>말이 얼마나 빠른지 숫자로 알려 주는 참고 도구</strong>입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 <code>human_review_required: true</code>(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 <strong>들을 수 없어서</strong>, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. v0.7.0 부터 들어 있는 기능입니다. 지금 명령은 <code>pace</code> 하나이고, 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
 <pre class="powershell"><code>python scripts/av_check.py pace --audio &quot;C:\work\narration.wav&quot; --script &quot;C:\work\script.txt&quot;</code></pre>
 <ul>
 <li><strong>읽는 파일.</strong> 두 개뿐입니다. <code>--audio</code> 는 <code>.wav</code>, <code>--script</code> 는 UTF-8 글 파일 <code>.txt</code>(BOM 허용)입니다. 둘 다 <strong>절대 경로</strong>(드라이브 문자로 시작)여야 합니다. 상대 경로·<code>..</code>·네트워크 공유(UNC)·링크·<code>CON</code> 같은 특수 이름·같은 파일을 두 번 주는 것은 거부합니다.</li>
@@ -1455,7 +1455,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><strong>시험 환경</strong> 정식 시험은 Windows 11의 격리 환경에서 진행했습니다. Linux 호환성은 WSL2의 Ubuntu에서 단위 시험으로 추가 확인했습니다. macOS, 독립 설치한 Linux, 22GB보다 작은 그래픽카드는 시험하지 않았습니다.</li>
 <li><strong>보정 확인 도구(<code>retouch_check.py</code>)는 의심 표시일 뿐입니다.</strong> 시험 그림에서 9×9 픽셀 작은 물체와 41×31 픽셀 중간 물체는 기본 한도로 못 찾았고, 선이 하나도 없는 그림(전체 흰색 ↔︎ 전체 검정)은 면적이 전부 바뀌어도 "못 찾음"으로 나왔습니다. 아주 센 빛 기울기나 강한 JPEG 재저장(시험 그림의 품질 30)은 "의심"으로 나올 수 있습니다. 합성 시험 그림 한 장씩으로 본 값이므로, "못 찾음"이어도 눈으로 확인하세요.</li>
 <li><strong>렌더 확인 도구(<code>render_gate.py</code>)는 참고용 표시일 뿐입니다.</strong> 점수와 표시(소견)만으로는 작업을 막지 않고 종료 코드도 바꾸지 않으며(못 읽은 그림이 있을 때만 종료 1), 표시가 없다고 안전한 것도 아닙니다. 하얀 빈 그림도 빈 면 점수가 약 886 으로 높게 나와 700 은 "눈으로 보세요" 수준의 힌트이고, 반복무늬는 8~64 픽셀 간격만 봅니다. 사람이 찍혔는지는 판단하지 않고(<code>unknown</code>), 검토 기록은 입력한 값일 뿐 누가 봤는지 도구는 알 수 없습니다. 공유 폴더(UNC)·원격 폴더 읽기(운영체제가 처리함)와 Windows 밖에서 폴더를 지키는 방식은 이 PC에서 실행해 확인하지 못했습니다(미확인). 외부 생성 서비스로 보내지 않는 것은 코드로 확인했습니다. <code>review</code> 의 <code>unseen</code> 목록이 비어 있어도 모든 것을 봤다는 증거가 아닙니다. 통과해도 눈으로 확인하세요.</li>
-<li><strong>소리 속도 확인 도구(<code>av_check.py</code>)는 숫자만 줍니다(Unreleased).</strong> 음성 인식이 없어 속도는 대본 글자 수 ÷ 소리 길이이고, 쉼은 0.26초 이상만 찾으며, 기준값은 모두 시작값(추정)입니다. 숫자·영문은 세지 않고, 판정은 없으며, 사람이 들어야 합니다. 이 문서의 실행값은 합성 톤 소리로 낸 것이고 실제 사람 목소리에서는 미확인입니다.</li>
+<li><strong>소리 속도 확인 도구(<code>av_check.py</code>)는 숫자만 줍니다.</strong> 음성 인식이 없어 속도는 대본 글자 수 ÷ 소리 길이이고, 쉼은 0.26초 이상만 찾으며, 기준값은 모두 시작값(추정)입니다. 숫자·영문은 세지 않고, 판정은 없으며, 사람이 들어야 합니다. 이 문서의 실행값은 합성 톤 소리로 낸 것이고 실제 사람 목소리에서는 미확인입니다.</li>
 <li><strong>도구 속도·품질:</strong> <a href="#2-주요-기능">2장</a> 표의 수치는 1회 측정(1회 관측)입니다. 도구 버전과 계정 상태에 따라 달라집니다.</li>
 </ul>
 <h3 id="실측-결과-개발-pc-1대-2026-11-20-comfyui">실측 결과 (개발 PC 1대, 2026-11-20, ComfyUI)</h3>
@@ -1638,13 +1638,14 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.</p>
 <p>0.2.0부터 0.6.1까지의 변경 사항은 <a href="CHANGELOG.md">판별 변경 이력</a>에서 볼 수 있습니다.</p>
 <details>
-<summary><strong>Claude Code판 0.7.0 · Codex판 0.7.0 · Antigravity판 0.6.0</strong> (Unreleased, 아직 Release 가 아닙니다) 소리 속도 확인 도구 추가</summary>
+<summary><strong>Claude Code판 0.7.0 · Codex판 0.7.0 · Antigravity판 0.6.0</strong> (2026-12-20, Release v0.7.0) 소리 속도 점검·못 본 것 적는 칸 추가</summary>
 
 <ul>
 <li>새 도구 <code>scripts/av_check.py</code>(명령 <code>pace</code> 하나)를 더했습니다. 나레이션 소리(WAV)와 대본(UTF-8 글 파일)으로 초당 음절 수와 쉼을 숫자로 알려 주는 참고 도구이며(<a href="#87-av_checkpy-소리-속도-확인">8.7</a>), 음성 인식이 없고 판정도 없으며 사람이 들어야 합니다. 어떤 파일도 쓰지 않고 인터넷을 쓰지 않습니다.</li>
 <li>종료 코드는 0(숫자가 하나라도 나옴)·2(입력 거부)·3(아무것도 못 쟀음)이고, 3 은 이 도구에만 있습니다. 쉼은 0.26초 이상만 찾고 기준값은 모두 시작값(추정)입니다.</li>
+<li><code>render_gate.py review</code> 에 선택 칸 <code>unseen</code>(직접 본 것/못 본 것 상자)과 옵션 <code>--of N</code> 을 더했습니다. 미확인이 하나라도 있으면 "전부 통과" 류 문구를 쓰지 않고, <code>unreviewed_total</code> 은 <code>--of N</code> 일 때만 숫자이며 아니면 <code>null</code>(0 과 다름)입니다. 그림 검토 전용이며 영상·소리 검수가 되지는 않습니다(<a href="#86-render_gatepy-렌더-확인">8.6</a>).</li>
 <li>Codex판 플러그인 폴더에 파일이 더해지므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.</li>
-<li>세 판의 버전 숫자는 Release 때 정해집니다. 자세한 내용은 <a href="CHANGELOG.md">CHANGELOG</a>에 있습니다.</li>
+<li>세 판 모두 버전이 올랐습니다(Claude 0.7.0, Codex <code>0.7.0+codex.20261220061546</code>, Antigravity 0.6.0). 자세한 내용은 <a href="CHANGELOG.md">CHANGELOG</a>에 있습니다.</li>
 </ul>
 </details>
 
