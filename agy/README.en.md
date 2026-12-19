@@ -113,6 +113,35 @@ python "<plugin folder>/scripts/render_gate.py" review --record records.json
 - Limits: the request file and the output 256 KiB each, 400 files (the request file included), 32 MiB per picture, 512 MiB per command, 12 million pixels, each side 8 to 8192 pixels, single-frame 8-bit PNG, JPEG or WEBP (Of 16-bit PNG files, only gray without alpha (PNG type 0) is rejected; RGB, gray with alpha and RGBA (types 2, 4 and 6) are reduced to 8-bit and accepted. Integer and float pictures and the 16-bit grey PNG without alpha are refused as `depth`; CMYK, YCbCr, LAB and HSV as `color`).
 - The scores are **for reference only**, and passing does not mean safe. The empty-area level 700 is a "please look" hint (even a completely white picture scores about 886). How folders are held on systems other than Windows (identity only, a move is not prevented) was not run and checked (unverified). Check by eye.
 
+## Pace check tool
+
+A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This feature is not released yet (Unreleased). The only command now is `pace`; picking pictures out of a video does not exist yet.
+
+```powershell
+python "<plugin folder>/scripts/av_check.py" pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
+```
+
+- **Files it reads.** Only two. `--audio` is a `.wav` file and `--script` is a UTF-8 text file `.txt` (a BOM is allowed). Both must be **absolute paths** (starting with a drive letter). A relative path, `..`, a network share (UNC), a link, a special name such as `CON`, and the same file given twice are refused.
+- **It writes nothing.** No file is written (not even `__pycache__`), and neither the internet nor another program is used (the modules the code uses contain no network module; this is checked in the code). The result is one JSON line on screen, and only the file **name** is shown, never the folder path.
+- **There is no speech recognition.** The pace is "Hangul letters in the script ÷ length of the sound in seconds". One Hangul letter counts as one syllable. If the script differs from what was really read, the numbers are wrong too.
+- **The numbers.** Script syllables, sound length, a list of pauses (start second and length in seconds, at most 200), the pause count and total, and three syllables-per-second values (`…_with_pauses` = from the first sound to the last sound, `…_without_pauses`, `…_whole_file`). The values without the letters in brackets (`…_excl_brackets`) come too. What could not be measured is `null` and is listed in `measured`, `unmeasured` and `numbers.causes` (cause codes).
+- **Sound it can read.** Integer (PCM) WAV: 8, 16, 24 and 32 bit, 1 to 8 channels, 8000 to 192000 Hz, at most 1 GiB and 2 hours. Floating point and compressed WAV cannot be read (`audio_format_unsupported`). The script is at most 1 MiB; a path is at most 240 characters.
+- **Exit codes.** 0: at least one number was produced (**not everything was measured**: look at `measured` and `unmeasured`). 2: the input was refused (nothing measured, nothing written; one fixed-cause JSON line on screen, `{"cause": …, "command": "pace", "error": "input_rejected", …}`; the typed path or content is not repeated). 3: the input was accepted but nothing could be measured (a JSON line is still printed). Code 3 exists only in `av_check.py`.
+
+**Limits to know**
+
+- Pauses are found from **0.26 seconds** (13 windows of 20 ms) upward. A shorter pause is not found, and when the sound is shorter than 0.5 seconds no pause is looked for (`audio_too_short`).
+- The loudness that separates a pause is estimated inside the sound itself (30 dB below the loud part, but never below −55 dBFS). **All limit values** (0.26 s pause, the plausible pace range of 1 to 12 syllables per second, 5% uncounted letters and so on) are **start values (estimates)**, not pass lines. They are printed again in `thresholds` of the output.
+- When the loud and the quiet part differ by less than 15 dB (music or noise under the voice) no pause is found (`no_clear_pauses`); an almost silent file gives `audio_silent`.
+- The bracket list is closed: `( )` `[ ]` `（ ）` `［ ］` `【 】` `「 」` `『 』`, 7 pairs (nesting is fine). `{ }` and `< >` are not brackets here. When the brackets do not match, the values without brackets are left empty (`script_brackets_unbalanced`).
+- **Digits, Latin letters, lone jamo (such as ㅋㅋ), Chinese characters and symbols are not counted** (how they are read cannot be known). Only their numbers are given in `script_uncounted_chars`, and above 5% `script_has_uncounted_text` is added. With many of them the pace comes out slower than the real one.
+- When the pace is outside 1 to 12 syllables per second the script and the sound are taken as not matching (`script_audio_mismatch`) and the three pace values are left empty. The measured length and the syllable count stay.
+- **A person has to listen.** There is no verdict (fast, slow, passed) and the tool cannot hear. These numbers alone cannot say that something sounds natural.
+
+**Values from a real run on a synthetic sound.** A 16 kHz synthetic tone of 8.5 seconds (sound 2.0 s, pause 0.6 s, sound 2.5 s, pause 0.4 s, sound 3.0 s) and a script of 57 syllables (5 inside brackets; 5 digits and 3 Latin letters are not counted) gave exit 0, 2 pauses (0.6 s and 0.4 s, 1.0 s in total), and syllables per second of 6.706 with pauses, 7.6 without pauses, 6.706 for the whole file and 6.118 for the whole file without the bracket letters. A broken file that only imitates a WAV header together with a script without Hangul gave exit 3, and a relative path gave exit 2 (`path_not_absolute`). It is a synthetic tone, so this does not guarantee the same with a real human voice (unverified). The full output and the field explanations are in `docs/av_check-contract.md`.
+
+Every field and real output examples are explained in `docs/av_check-contract.md` at the repository root.
+
 ## The user approves once
 
 Picture generation in Antigravity needs the user to **approve once** on the agy screen. This plugin never clicks the approval for them, never uses an option that skips approval, and never starts agy itself.
