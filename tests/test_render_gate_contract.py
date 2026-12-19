@@ -467,10 +467,13 @@ class ExampleTests(Runs):
         self.assertEqual([r["review_id"] for r in answer["reviews"]], [1, 2, 3, 4])  # given by the tool, in order
         self.assertEqual([(r["item"], r["state"], r["model"], r["verdict"]) for r in answer["reviews"]],
                          [(r["item"], r["state"], r["model"], r["verdict"]) for r in good])
-        got = consume("review", done.returncode, done.stdout)
-        self.assertEqual(got["status"], "HINTS")
-        self.assertEqual(got["records"], [{"item": r["item"], "state": r["state"], "model": r["model"],
-                                           "verdict": r["verdict"]} for r in good])
+        # the whole reading is compared (not a part of it): records as typed, and the new unseen part spelled out
+        self.assertEqual(consume("review", done.returncode, done.stdout),
+                         {"status": "HINTS",
+                          "records": [{"item": r["item"], "state": r["state"], "model": r["model"],
+                                       "verdict": r["verdict"]} for r in good],
+                          "unseen": {"unseen_total": 0, "unreviewed_total": None, "contradictions_total": 0,
+                                     "coverage": "scope_unknown"}})
         refused_records = {
             "requested with a model": {"item": 1, "state": "review_requested", "model": "codex", "verdict": None},
             "requested with a verdict": {"item": 1, "state": "review_requested", "model": None, "verdict": "pass"},
