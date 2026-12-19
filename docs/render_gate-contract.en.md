@@ -8,7 +8,7 @@
 
 - The tool **never gives a verdict.** It does not say pass or fail, and it never blocks the work.
 - It does not look for people either. `person` is **always `unknown`**.
-- It writes no file, uses no network and generates no picture.
+- It writes no file, generates no picture and does not connect to the internet (the code has no network module). However, when the work folder (`--root`) is a shared or remote folder, reading it is done by the operating system, and that has not been tried on this PC (unverified).
 - The caller **must not build a PASS from this output.** The best result is "no hint", and when unsure the caller keeps `UNKNOWN` (see "UNKNOWN rules" below).
 
 ## Know this first: do not mix three things
@@ -35,11 +35,11 @@ python scripts/render_gate.py review --root <work folder> --record <review recor
 python scripts/render_gate.py review --template N        (N is 1..50, prints an empty frame)
 ```
 
-Every path is a short relative path below the work folder. The request file has the shape `{"version": 1, "items": [...]}` with 1 to 50 items.
+`--root` (the work folder, the current folder when left out) may also be an absolute or shared (UNC) path. Every other path (request file, pictures, derived pictures, review record) is a **short relative path** below the work folder (no drive letter, no server name, no `..`). The request file has the shape `{"version": 1, "items": [...]}` with 1 to 50 items.
 
 | Exit code | Meaning | stdout |
 |---|---|---|
-| 0 | it ran and read every file | one JSON line |
+| 0 | `check`: it ran and read every file. `review --record`: it read the one review record file and its shape is right. `review --template`: no file is read, an empty frame is printed | one JSON line |
 | 1 | it ran but some file could not be read (see `problems`). Only for `check` | one JSON line (partial result) |
 | 2 | refused or failed | **empty.** A sentence for people goes to stderr |
 
@@ -88,7 +88,7 @@ All are integers. Defaults: repeat pattern `grid_limit_permille` 500, empty area
 
 ## one item of items[]
 
-`id` is the place in the request list (from 1, 1 to 50). The `id` text typed in the input is not printed back. `original` is a required input; when it cannot be read or understood, only `original` in the output becomes `null` and `problems` says why. `result` is `null` when it is not in the request or cannot be read. `person` is always `unknown`, `derived` has 0 to 8 entries, `findings` and `problems` are sorted without duplicates. `needs_other_eyes` is true when `findings` or `problems` is not empty.
+`id` is the place in the request list (from 1, 1 to 50). The `id` text typed in the input is not printed back. `original` is a required input; when it cannot be read or understood, only `original` in the output becomes `null` and `problems` says why. `result` is `null` when it is not in the request or cannot be read. `person` is always `unknown`, `derived` has 0 to 8 entries, `findings` is sorted without duplicates. `problems` is in the **order they happened** and the same value can repeat (it is not sorted or de-duplicated). `needs_other_eyes` is true when `findings` or `problems` is not empty.
 
 <!-- contract:check.item -->
 
@@ -150,7 +150,7 @@ The result of checking a derived picture (thumbnail, before/after, vertical crop
 
 ## item.review
 
-`review` in the `check` output is only a mark meaning "another pair of eyes would help". When `needs_other_eyes` is true, `state` is `review_requested`, otherwise `null`. `model` and `verdict` are always `null` here. `human_confirmed` never appears in this table.
+`review` in the `check` output is only a mark meaning "another pair of eyes would help". When `needs_other_eyes` is true, `state` is `review_requested`, otherwise `null`. `model` and `verdict` are always `null` here. `human_confirmed` never appears in this table. So **the `check` output holds no human review evidence** (the state "no review evidence"). Review records can be seen only in the output of the `review` command or in the caller's own separate record.
 
 <!-- contract:check.review -->
 
@@ -354,10 +354,13 @@ A value starting with `original_` or `result_` says which picture the hint is ab
 5. A required field is missing or its type differs from the tables.
 6. `id` or `item` is outside 1..50, or the order of the numbers is wrong.
 7. An enumerated value that is not in this contract appears. (Adding new values is allowed, but the caller does not know them, so the result is `UNKNOWN`.)
-8. The review state (`review.state`) is not `human_confirmed`. Before a record that a person confirmed, never turn it into a PASS.
-9. No result arrived, for example because of a timeout.
+8. No result arrived, for example because of a timeout.
 
-Even when all of these are avoided, the most you get is **"no hint"**. Do not read it as a pass. `person` is always `unknown`, so no conclusion about people can be drawn either.
+A `review.state` of a `check` item that is neither `review_requested` nor `null` is a value not in the contract and falls under rule 7.
+
+**Whether a review happened is a separate matter from run state and hints.** A normal `check` output (exit code 0) that meets none of the rules above is not `UNKNOWN`; it is **hints (HINTS) in the state "no review evidence"**. The `check` output holds no evidence that a person looked; that evidence is checked only in the `review` output or in the caller's own separate record, and only when reading the output of the `review` command: keep `state` and `verdict` exactly as typed in the input as that evidence, and never turn `human_confirmed` or `pass` into a PASS. Even then it is only a value typed in the input that the tool does not verify. The caller never builds a PASS from the render_gate result alone, whether `human_confirmed` is typed or not and whether there are hints or not (at best `UNKNOWN` or hint level).
+
+Even when all of these are avoided, the most you get is **hints (HINTS)**, and the case of no hint at all ("no hint") is not a pass either. `person` is always `unknown`, so no conclusion about people can be drawn either.
 
 ## Version rules
 
@@ -401,30 +404,43 @@ python scripts/render_gate.py check --root <work folder> --requests r1.json     
  "run": "ok", "schema": 1, "tool": "render_gate"}
 ```
 
-How to read it: the exit code is 0 and `run` is `ok`. Still, `findings` holds `derived_mismatch` (the thumbnail was asked as 320x180 but is really 160x120) and `enlarged` (1.5 times larger). The item's `review.state` is `review_requested`. The caller's result is **not PASS** but "hints present, a person must look".
+How to read it: the exit code is 0 and `run` is `ok`. Still, `findings` holds `derived_mismatch` (the thumbnail was asked as 320x180 but is really 160x120) and `enlarged` (1.5 times larger). The item's `review.state` is `review_requested`. The caller's result is **not PASS** but "no review evidence + hints present" (HINTS), and a person must look.
 
 ### Example 2. A failure (exit 2, empty stdout)
 
 ```
 python scripts/render_gate.py check --root <work folder> --requests nothing.json   ->  exit 2
 stdout: (empty)
-stderr: render_gate.py: error: <one fixed sentence for people>
+stderr: render_gate.py: error: a file is not a plain single file inside the work folder (missing, a folder, special, or has another name)
 ```
 
-How to read it: the request file does not exist, so it was refused. There is no JSON on stdout, so the result is `UNKNOWN`. The stderr sentence is only for a person to read the cause.
+How to read it: the request file does not exist, so it was refused. There is no JSON on stdout, so the result is `UNKNOWN`. The stderr sentence is only for a person to read the cause and is not used for machine decisions (the wording may change).
 
 ### Example 3. UNKNOWN (exit 1, some file not readable)
 
-In example 1, the file `out/missing.png` that `result` points to does not exist. The exit code is 1 and JSON is printed.
+This is example 1 with `derived` removed, when the `result` file (`out/missing.png`) does not exist. `original` is the same picture as in example 1. Request file (`r2.json`):
+
+```json
+{"version": 1, "items": [{"id": "a", "original": "in/a.png", "result": "out/missing.png"}]}
+```
+
+```
+python scripts/render_gate.py check --root <work folder> --requests r2.json      ->  exit 1
+```
+
+The exit code is 1 and JSON is printed (only the long hash and the `notice` sentence are shortened).
 
 ```json
 {"command": "check", "findings_total": 0, "items": [{
   "derived": [], "findings": [], "id": 1, "needs_other_eyes": true,
-  "original": {"bytes": 90275, "…": "(same keys as the first example)", "width": 200},
+  "original": {"bytes": 90275, "empty_permille": 0, "empty_reason": null, "grid_reason": null,
+               "grid_score_permille": 8, "height": 150, "sha256": "33af7b8a…", "width": 200},
   "person": "unknown", "problems": ["result_not_file"], "result": null,
   "review": {"model": null, "state": "review_requested", "verdict": null}}],
- "limits": {"…": "(same as the first example)"}, "needs_other_eyes": true, "notice": "hints only, …",
- "problems_total": 1, "run": "ok", "schema": 1, "tool": "render_gate"}
+ "limits": {"analysis_edge": 512, "empty_limit_permille": 700, "enlarge_limit_x1000": 1250,
+            "files": 400, "grid_limit_permille": 500},
+ "needs_other_eyes": true, "notice": "hints only, never a verdict or a block; …", "problems_total": 1,
+ "run": "ok", "schema": 1, "tool": "render_gate"}
 ```
 
-How to read it: `run` is `ok` and `original` was read, but `result` is `null` and `problems` holds `result_not_file`. Because of exit 1 the **whole result is `UNKNOWN`**. `items` is for reference only.
+How to read it: `run` is `ok` and `original` was read, but `result` is `null` and `problems` holds `result_not_file`. `derived` is empty because the request did not list any. Because of exit 1 the **whole result is `UNKNOWN`**. `items` is for reference only.

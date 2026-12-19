@@ -8,7 +8,7 @@
 
 - 이 도구는 **판정을 내리지 않습니다.** 합격·불합격을 말하지 않고, 작업을 막지도 않습니다.
 - 사람이 있는지도 찾지 않습니다. `person` 은 **항상 `unknown`** 입니다.
-- 파일을 쓰지 않고, 네트워크를 쓰지 않고, 그림을 만들지 않습니다.
+- 파일을 쓰지 않고, 그림을 만들지 않고, 인터넷에 접속하지 않습니다(코드에 네트워크 모듈이 없습니다). 다만 작업 폴더(`--root`)가 공유·원격 폴더이면 그 폴더 읽기는 운영체제가 하며, 이 PC 에서 시험하지 않았습니다(미확인).
 - 호출하는 쪽은 이 출력으로 **PASS 를 만들어서는 안 됩니다.** 가장 좋은 결과도 "힌트 없음"이고, 확신이 없으면 `UNKNOWN` 으로 둡니다(아래 "UNKNOWN 규칙").
 
 ## 먼저 알아 둘 것: 세 가지를 섞지 마세요
@@ -35,11 +35,11 @@ python scripts/render_gate.py review --root <작업 폴더> --record <검수 기
 python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀을 출력)
 ```
 
-모든 경로는 작업 폴더 아래의 짧은 상대 경로입니다. 요청 파일은 `{"version": 1, "items": [...]}` 모양이고 항목은 1~50 개입니다.
+`--root`(작업 폴더, 생략하면 현재 폴더)는 절대 경로나 공유(UNC) 경로도 쓸 수 있습니다. 그 밖의 경로(요청 파일, 사진, 파생 사진, 검수 기록)는 모두 작업 폴더 아래의 **짧은 상대 경로**입니다(드라이브 글자·서버 이름·`..` 없음). 요청 파일은 `{"version": 1, "items": [...]}` 모양이고 항목은 1~50 개입니다.
 
 | 종료 코드 | 뜻 | stdout |
 |---|---|---|
-| 0 | 돌았고 모든 파일을 읽음 | JSON 한 줄 |
+| 0 | `check`: 돌았고 모든 파일을 읽음. `review --record`: 검수 기록 파일 하나를 읽었고 모양이 맞음. `review --template`: 읽는 파일 없이 빈 틀만 출력 | JSON 한 줄 |
 | 1 | 돌았지만 일부 파일을 못 읽음(`problems` 참고). `check` 에만 있음 | JSON 한 줄(부분 결과) |
 | 2 | 거부 또는 실패 | **비어 있음.** 사람용 문장이 stderr 에 나옴 |
 
@@ -88,7 +88,7 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 
 ## items[] 한 항목
 
-`id` 는 요청 목록에서의 자리(1부터, 1~50)입니다. 입력에 적은 `id` 글자는 출력에 다시 나오지 않습니다. `original` 은 필수 입력이고, 읽지 못하거나 해석하지 못하면 출력의 `original` 만 `null` 이 되며 `problems` 에 이유가 적힙니다. `result` 는 요청에 없거나 읽지 못하면 `null` 입니다. `person` 은 항상 `unknown`, `derived` 는 0~8 개, `findings` 와 `problems` 는 정렬되어 있고 중복이 없습니다. `needs_other_eyes` 는 `findings` 나 `problems` 가 있으면 true 입니다.
+`id` 는 요청 목록에서의 자리(1부터, 1~50)입니다. 입력에 적은 `id` 글자는 출력에 다시 나오지 않습니다. `original` 은 필수 입력이고, 읽지 못하거나 해석하지 못하면 출력의 `original` 만 `null` 이 되며 `problems` 에 이유가 적힙니다. `result` 는 요청에 없거나 읽지 못하면 `null` 입니다. `person` 은 항상 `unknown`, `derived` 는 0~8 개, `findings` 는 정렬되어 있고 중복이 없습니다. `problems` 는 **발생한 순서 그대로**이고 같은 값이 겹칠 수 있습니다(정렬·중복 제거를 하지 않습니다). `needs_other_eyes` 는 `findings` 나 `problems` 가 있으면 true 입니다.
 
 <!-- contract:check.item -->
 
@@ -150,7 +150,7 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 
 ## item.review
 
-`check` 출력의 `review` 는 "다른 눈이 보면 좋겠다"는 표시일 뿐입니다. `needs_other_eyes` 가 true 이면 `state` 는 `review_requested` 이고, 아니면 `null` 입니다. `model` 과 `verdict` 는 여기서 항상 `null` 입니다. `human_confirmed` 는 이 표에서는 나오지 않습니다.
+`check` 출력의 `review` 는 "다른 눈이 보면 좋겠다"는 표시일 뿐입니다. `needs_other_eyes` 가 true 이면 `state` 는 `review_requested` 이고, 아니면 `null` 입니다. `model` 과 `verdict` 는 여기서 항상 `null` 입니다. `human_confirmed` 는 이 표에서는 나오지 않습니다. 곧 **`check` 출력에는 사람 검수 증거가 없습니다**("검수 증거 없음" 상태). 검수 기록은 `review` 명령의 출력이나 호출하는 쪽의 별도 기록에서만 볼 수 있습니다.
 
 <!-- contract:check.review -->
 
@@ -354,10 +354,13 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 5. 필수 필드가 없거나 타입이 표와 다릅니다.
 6. `id` 또는 `item` 이 1..50 밖이거나, 번호의 순서가 맞지 않습니다.
 7. 계약에 없는 열거값이 나옵니다. (새 값이 추가되는 것은 허용되지만, 호출하는 쪽은 그 값을 모르므로 `UNKNOWN` 입니다.)
-8. 검수 상태(`review.state`)가 `human_confirmed` 가 아닙니다. 사람이 확인했다는 기록 전에는 PASS 로 바꾸지 않습니다.
-9. 시간 초과 등으로 결과를 받지 못했습니다.
+8. 시간 초과 등으로 결과를 받지 못했습니다.
 
-위를 모두 피해도 얻을 수 있는 것은 **"힌트 없음"** 까지입니다. 그것을 통과로 읽지 않습니다. `person` 은 항상 `unknown` 이므로 사람에 대한 결론도 낼 수 없습니다.
+`check` 항목의 `review.state` 가 `review_requested` 도 `null` 도 아니면 계약에 없는 값이므로 7번에 해당합니다.
+
+**검수 여부는 실행·힌트와 별개의 문제입니다.** 위 규칙에 하나도 해당하지 않는 정상 `check` 출력(종료 코드 0)은 `UNKNOWN` 이 아니라 **"검수 증거 없음" 상태의 힌트(HINTS)** 입니다. `check` 출력에는 사람이 봤다는 증거가 없고, 그 증거는 `review` 출력이나 호출하는 쪽의 별도 기록에서만 확인합니다. `review` 명령의 출력을 읽는 경우에만, 그 증거로서 `state`·`verdict` 를 입력에 적힌 그대로 보존하고 `human_confirmed`·`pass` 를 PASS 로 바꾸지 않습니다. 그 증거도 입력에 적힌 값일 뿐 도구가 검증하지 않습니다. 호출하는 쪽은 `human_confirmed` 가 적혀 있든 없든, 힌트가 있든 없든 render_gate 결과만으로 PASS 를 만들지 않습니다(가장 좋아야 `UNKNOWN` 또는 힌트 수준).
+
+위를 모두 피해도 얻을 수 있는 것은 **힌트(HINTS)** 까지이고, 힌트가 하나도 없는 경우("힌트 없음")도 통과가 아닙니다. `person` 은 항상 `unknown` 이므로 사람에 대한 결론도 낼 수 없습니다.
 
 ## 버전 규칙
 
@@ -401,30 +404,43 @@ python scripts/render_gate.py check --root <작업 폴더> --requests r1.json   
  "run": "ok", "schema": 1, "tool": "render_gate"}
 ```
 
-읽는 법: 종료 코드 0 이고 `run` 은 `ok` 입니다. 그래도 `findings` 에 `derived_mismatch`(요청한 썸네일 크기 320×180 과 실제 160×120 이 다름)와 `enlarged`(1.5배로 커짐)가 있습니다. 항목의 `review.state` 도 `review_requested` 입니다. 호출하는 쪽의 결과는 **PASS 가 아니라** "힌트 있음, 사람 확인 필요"입니다.
+읽는 법: 종료 코드 0 이고 `run` 은 `ok` 입니다. 그래도 `findings` 에 `derived_mismatch`(요청한 썸네일 크기 320×180 과 실제 160×120 이 다름)와 `enlarged`(1.5배로 커짐)가 있습니다. 항목의 `review.state` 도 `review_requested` 입니다. 호출하는 쪽의 결과는 **PASS 가 아니라** "검수 증거 없음 + 힌트 있음"(HINTS)이고 사람 확인이 필요합니다.
 
 ### 예시 2. 실패 (exit 2, stdout 비어 있음)
 
 ```
 python scripts/render_gate.py check --root <작업 폴더> --requests nothing.json   →  exit 2
 stdout: (비어 있음)
-stderr: render_gate.py: error: <사람용 고정 문장 한 줄>
+stderr: render_gate.py: error: a file is not a plain single file inside the work folder (missing, a folder, special, or has another name)
 ```
 
-읽는 법: 요청 파일이 없어서 거부되었습니다. stdout 에 JSON 이 없으므로 `UNKNOWN` 입니다. stderr 문장은 사람이 원인을 읽는 데만 씁니다.
+읽는 법: 요청 파일이 없어서 거부되었습니다. stdout 에 JSON 이 없으므로 `UNKNOWN` 입니다. stderr 문장은 사람이 원인을 읽는 데만 쓰고 기계 판정에는 쓰지 않습니다(문구는 바뀔 수 있습니다).
 
 ### 예시 3. UNKNOWN (exit 1, 일부 못 읽음)
 
-예시 1 에서 `result` 가 가리키는 파일 `out/missing.png` 가 없을 때입니다. 종료 코드는 1 이고 JSON 이 나옵니다.
+예시 1 에서 `derived` 를 뺀 뒤, `result` 파일(`out/missing.png`)이 없을 때입니다. `original` 은 예시 1 과 같은 그림입니다. 요청 파일(`r2.json`):
+
+```json
+{"version": 1, "items": [{"id": "a", "original": "in/a.png", "result": "out/missing.png"}]}
+```
+
+```
+python scripts/render_gate.py check --root <작업 폴더> --requests r2.json      →  exit 1
+```
+
+종료 코드는 1 이고 JSON 이 나옵니다(긴 해시와 `notice` 문장만 줄임).
 
 ```json
 {"command": "check", "findings_total": 0, "items": [{
   "derived": [], "findings": [], "id": 1, "needs_other_eyes": true,
-  "original": {"bytes": 90275, "…": "(앞 예시와 같은 칸)", "width": 200},
+  "original": {"bytes": 90275, "empty_permille": 0, "empty_reason": null, "grid_reason": null,
+               "grid_score_permille": 8, "height": 150, "sha256": "33af7b8a…", "width": 200},
   "person": "unknown", "problems": ["result_not_file"], "result": null,
   "review": {"model": null, "state": "review_requested", "verdict": null}}],
- "limits": {"…": "(앞 예시와 같음)"}, "needs_other_eyes": true, "notice": "hints only, …",
- "problems_total": 1, "run": "ok", "schema": 1, "tool": "render_gate"}
+ "limits": {"analysis_edge": 512, "empty_limit_permille": 700, "enlarge_limit_x1000": 1250,
+            "files": 400, "grid_limit_permille": 500},
+ "needs_other_eyes": true, "notice": "hints only, never a verdict or a block; …", "problems_total": 1,
+ "run": "ok", "schema": 1, "tool": "render_gate"}
 ```
 
-읽는 법: `run` 은 `ok` 이고 `original` 은 읽혔지만 `result` 는 `null` 이고 `problems` 에 `result_not_file` 이 있습니다. exit 1 이므로 **전체 결과는 `UNKNOWN`** 입니다. `items` 는 참고만 합니다.
+읽는 법: `run` 은 `ok` 이고 `original` 은 읽혔지만 `result` 는 `null` 이고 `problems` 에 `result_not_file` 이 있습니다. `derived` 는 요청에 적지 않았으므로 비어 있습니다. exit 1 이므로 **전체 결과는 `UNKNOWN`** 입니다. `items` 는 참고만 합니다.
