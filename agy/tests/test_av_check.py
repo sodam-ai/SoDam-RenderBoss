@@ -1,4 +1,4 @@
-"""Tests of scripts/av_check.py, command `pace` (the same file runs in the Claude, Codex and Antigravity editions).
+"""Tests of scripts/av_check.py, command `pace` (the command `duration` is tested in test_av_check_ffmpeg.py) (the same file runs in the Claude, Codex and Antigravity editions).
 
 Only sound drawn here is used: square waves written with the standard `wave` module (nothing is recorded, generated,
 sent or installed). The answer is checked for what it must never contain: a verdict word, a path, a folder name.
@@ -587,9 +587,12 @@ class WritesNothingTests(Base):
 
     def test_the_program_uses_no_network_and_no_other_program(self) -> None:
         source = SCRIPT.read_text(encoding="utf-8")
-        for word in ("import socket", "import urllib", "import http", "import subprocess", "import requests",
-                     "os.system", "Popen", "import ftplib"):
+        for word in ("import socket", "import urllib", "import http", "import requests", "os.system", "import ftplib",
+                     "shell=True", "from subprocess"):
             self.assertNotIn(word, source)
+        # since AV-CHECK B1 one other program may be started (the ffmpeg of the user), at exactly one place, without a shell
+        self.assertEqual(source.count("subprocess.Popen("), 1)
+        self.assertEqual(source.count("shell=False"), 1)
 
 
 if __name__ == "__main__":
