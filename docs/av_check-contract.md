@@ -17,7 +17,7 @@
 python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
 ```
 
-- `--audio`: `.wav` 파일. 정수 PCM 8·16·24·32비트, 채널 1~8, 8000~192000 Hz, 1 GiB 이하, 7200초(2시간) 이하. 부동소수점·압축 WAV 는 읽지 못합니다.
+- `--audio`: `.wav` 파일. 정수 PCM 8·16·24·32비트, 채널 1~8, 8000~192000 Hz, 1 GiB 이하, 7200초(2시간) 이하. 부동소수점·압축 WAV 는 읽지 못합니다. 24비트 등에 쓰이는 확장형(WAVE_FORMAT_EXTENSIBLE) WAV 는 Python 3.12 이상에서만 읽히고 3.10 에서는 `audio_format_unsupported` 입니다(3.11 은 미확인). 1 GiB 파일을 읽는 데는 30초 안팎이 걸릴 수 있습니다(추정: 11.5 MB 를 0.36초에 읽은 값을 늘린 것, 1 GiB 는 재지 않음).
 - `--script`: UTF-8 `.txt` 파일(BOM 허용), 1 MiB 이하.
 - 두 경로는 **절대 경로**여야 합니다(240자 이하, 조각 하나 100자 이하). 상대 경로, `..`, 네트워크 공유(UNC), 링크, `CON` 같은 장치 이름, 같은 파일을 두 번 주는 것은 거절합니다.
 
@@ -64,7 +64,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 | `audio_seconds` | 실수/null | 소리 길이(초) |
 | `audio_sample_rate` | 정수/null | 초당 표본 수(Hz) |
 | `audio_channels` | 정수/null | 채널 수 |
-| `window_frames` | 정수/null | 20 ms 창의 개수 |
+| `window_frames` | 정수/null | 20 ms 창 하나의 프레임 수(16 kHz 면 320) |
 | `sound_window_seconds` | 실수/null | 첫 소리부터 마지막 소리까지의 초 |
 | `pauses` | 목록 | 찾은 쉼 {start_seconds, seconds}, 최대 200개 |
 | `pause_count` | 정수/null | 쉼의 수 |
@@ -125,7 +125,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 
 ## `unseen_report` (못 본 것)
 
-`{schema: 1, unseen_total, unreviewed_total: null, contradictions_total: 0, coverage, unseen_items}` 입니다. 이 `schema` 는 출력 전체의 `schema` 와 **따로 센 번호**이고 지금 둘 다 1 입니다. `coverage` 는 `incomplete` 또는 `scope_unknown` 이고 `complete` 는 나오지 않습니다. 소리를 잰 경우 소리 항목이 `measured_only`(측정만 함)와 `audio_not_heard`(듣지 않음) 두 개 나오고, 소리를 못 잰 경우는 `audio_not_heard` 한 개(`how` 는 `not_checked`)입니다. 대본을 읽지 못하면 `unknown_value`(`what` 은 `text`)가 더해집니다. 항목 형식은 `{id, what(audio/text), reason, how}` 입니다.
+`{schema: 1, unseen_total, unreviewed_total: null, contradictions_total: 0, coverage, unseen_items}` 입니다. 이 `schema` 는 출력 전체의 `schema` 와 **따로 센 번호**이고 지금 둘 다 1 입니다. `coverage` 는 `incomplete` 또는 `scope_unknown` 이고 `complete` 는 나오지 않습니다. 소리를 잰 경우 소리 항목이 `measured_only`(측정만 함)와 `audio_not_heard`(듣지 않음) 두 개 나오고, 소리를 못 잰 경우는 `audio_not_heard` 한 개(`how` 는 `not_checked`)입니다. 대본을 읽지 못하면 `unknown_value`(`what` 은 `text`)가 더해집니다. 대본과 소리가 안 맞으면(`script_audio_mismatch`) 소리 항목에 `unknown_value`(`how` 는 `measured_only`)가 더해지고, 소리가 거의 무음이거나 0.5초보다 짧으면(`audio_silent`·`audio_too_short`) `audio_not_heard` 항목의 `how` 는 `not_checked` 입니다. 항목 형식은 `{id, what(audio/text), reason, how}` 입니다.
 
 예약된 코드(PR-A 에서는 안 나옴): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. 이 네 코드는 이 도구가 허용하는 닫힌 목록(7개)에만 들어 있고 지금은 출력되지 않습니다. 이 도구는 영상을 보거나 검수하지 않으며, 이 코드가 있다고 영상 검수가 된 것이 아닙니다(못 본 것으로만 표시).
 

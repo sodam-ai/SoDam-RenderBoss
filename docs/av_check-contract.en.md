@@ -17,7 +17,7 @@
 python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
 ```
 
-- `--audio`: a `.wav` file. Integer PCM 8, 16, 24, 32 bit, 1 to 8 channels, 8000 to 192000 Hz, at most 1 GiB and 7200 s (2 hours). Floating point and compressed WAV cannot be read.
+- `--audio`: a `.wav` file. Integer PCM 8, 16, 24, 32 bit, 1 to 8 channels, 8000 to 192000 Hz, at most 1 GiB and 7200 s (2 hours). Floating point and compressed WAV cannot be read. An extensible-format WAV (WAVE_FORMAT_EXTENSIBLE, common for 24 bit) is read only on Python 3.12 or newer; on 3.10 it gives `audio_format_unsupported` (3.11 not checked). Reading a 1 GiB file may take around 30 seconds (an estimate scaled up from 11.5 MB in 0.36 s; 1 GiB was not measured).
 - `--script`: a UTF-8 `.txt` file (BOM allowed), at most 1 MiB.
 - Both paths must be **absolute** (at most 240 characters, one part at most 100). A relative path, `..`, a network share (UNC), a link, a device name such as `CON` and the same file given twice are refused.
 
@@ -64,7 +64,7 @@ A value that could not be measured is `null` (the pause list is an empty list); 
 | `audio_seconds` | number/null | Sound length in seconds |
 | `audio_sample_rate` | integer/null | Samples per second (Hz) |
 | `audio_channels` | integer/null | Channel count |
-| `window_frames` | integer/null | Number of 20 ms windows |
+| `window_frames` | integer/null | Frames in one 20 ms window (320 at 16 kHz) |
 | `sound_window_seconds` | number/null | Seconds from the first to the last sound |
 | `pauses` | list | Pauses found {start_seconds, seconds}, at most 200 |
 | `pause_count` | integer/null | Number of pauses |
@@ -125,7 +125,7 @@ They are not pass lines. They are printed again in the output.
 
 ## `unseen_report` (what was not seen)
 
-`{schema: 1, unseen_total, unreviewed_total: null, contradictions_total: 0, coverage, unseen_items}`. Its `schema` is a **separate number** from the `schema` of the whole output; both are 1 now. `coverage` is `incomplete` or `scope_unknown`; `complete` never appears. When the sound was measured it appears as two items, `measured_only` and `audio_not_heard` (not heard); when it could not be measured, as one `audio_not_heard` item (`how` is `not_checked`). A script that could not be counted adds `unknown_value` (`what` is `text`). An item is `{id, what (audio/text), reason, how}`.
+`{schema: 1, unseen_total, unreviewed_total: null, contradictions_total: 0, coverage, unseen_items}`. Its `schema` is a **separate number** from the `schema` of the whole output; both are 1 now. `coverage` is `incomplete` or `scope_unknown`; `complete` never appears. When the sound was measured it appears as two items, `measured_only` and `audio_not_heard` (not heard); when it could not be measured, as one `audio_not_heard` item (`how` is `not_checked`). A script that could not be counted adds `unknown_value` (`what` is `text`). When the script and the sound do not match (`script_audio_mismatch`), an audio item `unknown_value` (`how` is `measured_only`) is added; when the sound is almost silent or shorter than 0.5 s (`audio_silent`, `audio_too_short`), `how` of the `audio_not_heard` item is `not_checked`. An item is `{id, what (audio/text), reason, how}`.
 
 Reserved codes (not printed in PR-A): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. These four are only in the closed list of 7 this tool may use and are not printed now. This tool does not watch or review video, and having these codes does not mean a video was reviewed (they only mark what was not seen).
 
