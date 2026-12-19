@@ -177,6 +177,9 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 | `models` | list |
 | `verdicts` | list |
 | `notice` | str |
+| `unseen_report` | object |
+| `contradictions` | list |
+| `unseen_codes` | list |
 
 ## reviews[] 항목
 
@@ -191,6 +194,7 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 | `state` | str |
 | `model` | str \| null |
 | `verdict` | str \| null |
+| `unseen` | list |
 
 ## derived.kind 값
 
@@ -234,6 +238,97 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 | `gemini` |
 | `gpt` |
 | `other` |
+
+## unseen_report (review 출력)
+
+<!-- contract:review.unseen_report -->
+
+| 이름 | 타입 |
+|---|---|
+| `schema` | int |
+| `unseen_total` | int |
+| `unreviewed_total` | int \| null |
+| `contradictions_total` | int |
+| `coverage` | str |
+| `unseen_items` | list |
+
+## unseen_report.unseen_items[] 항목
+
+<!-- contract:review.unseen_item -->
+
+| 이름 | 타입 |
+|---|---|
+| `id` | int |
+| `what` | str |
+| `reason` | str |
+| `how` | str |
+
+## contradictions[] 항목
+
+<!-- contract:review.contradiction -->
+
+| 이름 | 타입 |
+|---|---|
+| `review_id` | int |
+| `item` | int |
+| `code` | str |
+
+## unseen 코드 값
+
+<!-- contract:enum.unseen_codes -->
+
+| 값 |
+|---|
+| `detail_too_small` |
+| `mask_inside_unchecked` |
+| `measured_only` |
+| `not_opened` |
+| `reference_not_opened` |
+| `region_not_viewed` |
+| `text_unreadable` |
+| `tool_unavailable` |
+| `unknown_value` |
+
+## contradiction 코드 값
+
+<!-- contract:enum.contradiction_codes -->
+
+| 값 |
+|---|
+| `measured_only_with_pass` |
+| `pass_with_unseen` |
+
+## unseen what 값
+
+<!-- contract:enum.unseen_what -->
+
+| 값 |
+|---|
+| `image` |
+| `mask` |
+| `reference` |
+| `region` |
+| `text` |
+
+## unseen how 값
+
+<!-- contract:enum.unseen_how -->
+
+| 값 |
+|---|
+| `measured_only` |
+| `not_checked` |
+| `viewed` |
+
+## coverage 값
+
+<!-- contract:enum.coverage -->
+
+| 값 |
+|---|
+| `incomplete` |
+| `none_recorded` |
+| `scope_unknown` |
 
 ## derived.status 값
 

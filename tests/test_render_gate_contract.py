@@ -59,8 +59,12 @@ CHECK_RESULT_EXTRA = {"aspect_changed": B + N, "scale_x1000": I + N, "enlarged":
 CHECK_DERIVED = {"kind": S, "declared": L, "actual": L + N, "sha256": S + N, "status": S, "code": S + N}
 CHECK_REVIEW = {"state": S + N, "model": N, "verdict": N}
 REVIEW_TOP = {"tool": S, "schema": I, "command": S, "run": S, "reviews": L, "input_sha256": S + N, "models": L,
-              "verdicts": L, "notice": S}
-REVIEW_ENTRY = {"review_id": I, "item": I, "state": S, "model": S + N, "verdict": S + N}
+              "verdicts": L, "notice": S, "unseen_report": D, "contradictions": L, "unseen_codes": L}
+REVIEW_ENTRY = {"review_id": I, "item": I, "state": S, "model": S + N, "verdict": S + N, "unseen": L}
+REVIEW_UNSEEN_REPORT = {"schema": I, "unseen_total": I, "unreviewed_total": I + N, "contradictions_total": I,
+                        "coverage": S, "unseen_items": L}
+REVIEW_UNSEEN_ITEM = {"id": I, "what": S, "reason": S, "how": S}
+REVIEW_CONTRADICTION = {"review_id": I, "item": I, "code": S}
 
 DERIVED_STATUS = ("ok", "mismatch", "missing", "unchecked")
 GRID_REASON = ("too_small", "flat")
@@ -85,11 +89,18 @@ ENUMS = {
     "enum.empty_reason": frozenset(EMPTY_REASON),
     "enum.findings": FINDINGS,
     "enum.problems": PROBLEMS,
+    "enum.unseen_codes": frozenset(mod.UNSEEN_CODES),
+    "enum.contradiction_codes": frozenset(mod.CONTRADICTION_CODES),
+    "enum.unseen_what": frozenset(mod.UNSEEN_WHAT),
+    "enum.unseen_how": frozenset(mod.UNSEEN_HOW),
+    "enum.coverage": frozenset(mod.COVERAGE_VALUES),
 }
 FIELD_TABLES = {
     "check.top": CHECK_TOP, "check.limits": CHECK_LIMITS, "check.item": CHECK_ITEM, "check.picture": CHECK_PICTURE,
     "check.result_extra": CHECK_RESULT_EXTRA, "check.derived": CHECK_DERIVED, "check.review": CHECK_REVIEW,
     "review.top": REVIEW_TOP, "review.entry": REVIEW_ENTRY,
+    "review.unseen_report": REVIEW_UNSEEN_REPORT, "review.unseen_item": REVIEW_UNSEEN_ITEM,
+    "review.contradiction": REVIEW_CONTRADICTION,
 }
 CONTRACT_TABLES = {**{name: frozenset(table) for name, table in FIELD_TABLES.items()}, **ENUMS}
 
@@ -228,10 +239,38 @@ def consume_review(answer: dict) -> dict:
         if (record["item"], state, model) in seen:
             return unknown("repeated record")
         seen.add((record["item"], state, model))
+        if any(type(code) is not str or code not in mod.UNSEEN_CODES for code in record["unseen"]):
+            return unknown("unseen code not in the contract")
         kept.append({"item": record["item"], "state": state, "model": model, "verdict": verdict})
+    report = answer["unseen_report"]
+    found = shape_problems(report, REVIEW_UNSEEN_REPORT, "unseen_report")
+    if found:
+        return unknown(found[0])
+    # coverage has no "complete" value: any value outside the three is a newer or a broken answer, never a good one
+    if report["coverage"] not in mod.COVERAGE_VALUES:
+        return unknown("coverage not in the contract")
+    for entry in report["unseen_items"]:
+        found = shape_problems(entry, REVIEW_UNSEEN_ITEM, "unseen_items")
+        if found:
+            return unknown(found[0])
+        if entry["what"] not in mod.UNSEEN_WHAT or entry["how"] not in mod.UNSEEN_HOW \
+                or entry["reason"] not in mod.UNSEEN_CODES:
+            return unknown("unseen item value not in the contract")
+    for entry in answer["contradictions"]:
+        found = shape_problems(entry, REVIEW_CONTRADICTION, "contradictions")
+        if found:
+            return unknown(found[0])
+        if entry["code"] not in mod.CONTRADICTION_CODES:
+            return unknown("contradiction code not in the contract")
+    if report["unseen_total"] != len(report["unseen_items"]) \
+            or report["contradictions_total"] != len(answer["contradictions"]):
+        return unknown("a total contradicts its list")
     # What was typed is kept as it is (state and the original verdict together). human_confirmed is only what the
     # typed file says: the program does not check who wrote it, so no approval signal is returned from here.
-    return {"status": "HINTS", "records": kept}
+    # The unseen part is only shown: a null unreviewed_total means the scope is unknown, never "nothing is missing".
+    return {"status": "HINTS", "records": kept,
+            "unseen": {"unseen_total": report["unseen_total"], "unreviewed_total": report["unreviewed_total"],
+                       "contradictions_total": report["contradictions_total"], "coverage": report["coverage"]}}
 
 
 # ------------------------------------------------------------------------------------------------- real runs
@@ -428,9 +467,10 @@ class ExampleTests(Runs):
         self.assertEqual([r["review_id"] for r in answer["reviews"]], [1, 2, 3, 4])  # given by the tool, in order
         self.assertEqual([(r["item"], r["state"], r["model"], r["verdict"]) for r in answer["reviews"]],
                          [(r["item"], r["state"], r["model"], r["verdict"]) for r in good])
-        self.assertEqual(consume("review", done.returncode, done.stdout),
-                         {"status": "HINTS", "records": [{"item": r["item"], "state": r["state"], "model": r["model"],
-                                                          "verdict": r["verdict"]} for r in good]})
+        got = consume("review", done.returncode, done.stdout)
+        self.assertEqual(got["status"], "HINTS")
+        self.assertEqual(got["records"], [{"item": r["item"], "state": r["state"], "model": r["model"],
+                                           "verdict": r["verdict"]} for r in good])
         refused_records = {
             "requested with a model": {"item": 1, "state": "review_requested", "model": "codex", "verdict": None},
             "requested with a verdict": {"item": 1, "state": "review_requested", "model": None, "verdict": "pass"},
@@ -470,6 +510,11 @@ class ExampleTests(Runs):
                   (item["review"], CHECK_REVIEW)]
         review = json.loads(runs[1][0].stdout)
         tables.append((review["reviews"][0], REVIEW_ENTRY))
+        tables.append((review["unseen_report"], REVIEW_UNSEEN_REPORT))
+        shown = json.loads(self.review([{"item": 1, "state": "review_recorded", "model": "codex", "verdict": "pass",
+                                         "unseen": ["not_opened"]}]).stdout)
+        tables.append((shown["unseen_report"]["unseen_items"][0], REVIEW_UNSEEN_ITEM))
+        tables.append((shown["contradictions"][0], REVIEW_CONTRADICTION))
         for value, table in tables:
             with self.subTest(keys=sorted(table)):
                 self.assertEqual(shape_problems(value, table, "x"), [])

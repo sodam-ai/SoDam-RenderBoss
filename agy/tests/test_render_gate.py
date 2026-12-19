@@ -750,8 +750,8 @@ class ReviewTests(Base):
         self.assertEqual(done.returncode, 0, done.stderr)
         answer = json.loads(done.stdout)
         self.assertEqual(answer["reviews"], [
-            {"review_id": 1, "item": 1, "state": "review_requested", "model": None, "verdict": None},
-            {"review_id": 2, "item": 2, "state": "review_requested", "model": None, "verdict": None}])
+            {"review_id": 1, "item": 1, "state": "review_requested", "model": None, "verdict": None, "unseen": []},
+            {"review_id": 2, "item": 2, "state": "review_requested", "model": None, "verdict": None, "unseen": []}])
         self.assertIsNone(answer["input_sha256"])
         self.assertEqual(len(json.loads(self.run_cli("review", "--template", "50").stdout)["reviews"]), 50)
         for bad in ("", "0", "51", "007", "a,b", "-1", "1.5", "view-a", "1,2"):

@@ -7,7 +7,9 @@
           limit), and look at the real files of the derived pictures (thumbnail, before/after, vertical crop).
 
 review   Print a frame for the "other eyes" review records (--template), or check a record list you typed
-          (--record) and print it back with a tool-assigned number per record. Nothing is stored by this program.
+          (--record) and print it back with a tool-assigned number per record. A record may list what its
+          reviewer could not see (unseen, closed reason codes); the answer counts them in unseen_report, never
+          as a pass. Nothing is stored by this program.
 
 The empty-area hint counts 8x8 cells without any edge detail, and the edge filter also sees the picture border, so
 even a completely blank picture shows about 886 per mille, never 1000; the level 700 is a hint level for that.
@@ -82,6 +84,23 @@ STATES = ("review_requested", "review_recorded", "human_confirmed")  # three dif
 VERDICTS = ("pass", "fail", "needs_eyes")
 MODELS = ("claude", "codex", "antigravity", "gemini", "gpt", "other")  # fixed list: nothing typed is kept
 MAX_REVIEWS = 150
+# What a record says it could not see (UNSEEN-F format, schema 1). The 9 codes this program accepts, the 4 it only
+# reserves (a record that uses one is refused: they belong to video, sound and drawings, which this program never
+# looks at) and the closed lists of the other words of the answer.
+UNSEEN_CODES = ("not_opened", "region_not_viewed", "text_unreadable", "detail_too_small", "mask_inside_unchecked",
+                "reference_not_opened", "measured_only", "tool_unavailable", "unknown_value")
+UNSEEN_RESERVED = ("video_not_played", "audio_not_heard", "frames_not_sampled", "drawing_unread")
+UNSEEN_WHAT = ("image", "region", "mask", "reference", "text")
+UNSEEN_HOW = ("viewed", "measured_only", "not_checked")
+CONTRADICTION_CODES = ("pass_with_unseen", "measured_only_with_pass")
+COVERAGE_VALUES = ("incomplete", "none_recorded", "scope_unknown")  # there is no value that says "complete"
+MAX_UNSEEN = 8  # reasons of one record, and reasons of one item in the answer
+# computed by the program from the reason: the input has no place for them
+WHAT_OF = {"reference_not_opened": "reference", "mask_inside_unchecked": "mask", "region_not_viewed": "region",
+           "text_unreadable": "text"}
+HOW_OF = {"not_opened": "not_checked", "reference_not_opened": "not_checked", "tool_unavailable": "not_checked",
+          "unknown_value": "not_checked", "mask_inside_unchecked": "viewed", "region_not_viewed": "viewed",
+          "detail_too_small": "viewed", "text_unreadable": "viewed", "measured_only": "measured_only"}
 
 ANALYSIS_EDGE = 512  # the longest side of the picture the two hints are computed on (a box-filtered reduction)
 EMPTY_CELL = 8  # side of a cell, in analysed pixels
@@ -117,7 +136,8 @@ SENTENCES = {
     "requests": "the request list is not valid (version 1 with named items is required)",
     "review_records": "the review record list is not valid (version 1 with a list of records is required; every record "
                       "has exactly the four keys item, state, model and verdict, also review_requested, where model "
-                      "and verdict must be null; --template takes a number 1..50)",
+                      "and verdict must be null, and may add the key unseen, a list of at most 8 reason codes; "
+                      "--template and --of take a number 1..50)",
     "files_limit": "the request list names more files than the limit",
     "output_too_large": "the answer would be larger than the output limit",
     "interrupted": "the run was interrupted",
@@ -834,6 +854,31 @@ def check(guard: Guard, items: list[dict], limit: int) -> tuple[dict, int]:
 
 # ------------------------------------------------------------------------------------------- the review records
 
+REQUIRED_KEYS = frozenset({"item", "state", "model", "verdict"})
+
+
+def parse_unseen(value: object) -> list[str]:
+    """The optional unseen list of a record: a list of at most 8 strings (anything else is refused). A reserved code
+    is refused. A listed code twice is refused. A string that is not on the list is not refused (that would let the
+    caller delete it and send the record again): all of them count as ONE unknown_value, and the text typed is never
+    kept or printed back."""
+    if type(value) is not list or len(value) > MAX_UNSEEN:
+        raise Refusal("review_records")
+    found, literal = [], set()
+    for code in value:
+        if type(code) is not str or code in UNSEEN_RESERVED:
+            raise Refusal("review_records")
+        if code in UNSEEN_CODES:
+            if code in literal:
+                raise Refusal("review_records")
+            literal.add(code)
+        else:
+            code = "unknown_value"
+        if code not in found:
+            found.append(code)
+    return found
+
+
 def parse_reviews(data: bytes) -> list[dict]:
     """The review record list you typed: one fixed schema, the same strict JSON as the request list. State rules:
     review_requested has no model and no verdict yet; review_recorded has a model of the fixed list AND a verdict;
@@ -868,7 +913,7 @@ def parse_reviews(data: bytes) -> list[dict]:
         raise Refusal("review_records")
     seen = set()
     for record in reviews:
-        if not isinstance(record, dict) or set(record) != {"item", "state", "model", "verdict"}:
+        if not isinstance(record, dict) or not REQUIRED_KEYS <= set(record) <= REQUIRED_KEYS | {"unseen"}:
             raise Refusal("review_records")
         item, state, model, verdict = record["item"], record["state"], record["model"], record["verdict"]
         if type(item) is not int or not 1 <= item <= MAX_ITEMS or state not in STATES:
@@ -887,30 +932,85 @@ def parse_reviews(data: bytes) -> list[dict]:
         if key in seen:
             raise Refusal("review_records")
         seen.add(key)
+        record["unseen"] = parse_unseen(record["unseen"]) if "unseen" in record else []
     return reviews
 
 
 def numbered(records: list[dict]) -> list[dict]:
     """The numbers (review_id) are given HERE, in order, from 1: a number typed in the input is not accepted."""
     return [{"review_id": number, "item": record["item"], "state": record["state"], "model": record["model"],
-             "verdict": record["verdict"]} for number, record in enumerate(records, 1)]
+             "verdict": record["verdict"], "unseen": list(record["unseen"])} for number, record in enumerate(records, 1)]
 
 
 REVIEW_NOTICE = ("a record is only what was typed: the tool cannot know who looked or whether they did; "
-                 "nothing is stored; a verdict never blocks anything")
+                 "nothing is stored; a verdict never blocks anything; an answer with no unseen item is not proof "
+                 "that everything was seen")
 
 
-def review_report(records: list[dict], digest: str | None) -> dict:
+def unseen_items(records: list[dict]) -> list[dict]:
+    """One entry per (item, reason), counted by this program from the records (a count typed in is never read).
+    what and how are worked out from the reason. An item has at most MAX_UNSEEN reasons in the answer."""
+    found, seen, per_item = [], set(), {}
+    for record in records:
+        for code in record["unseen"]:
+            if (record["item"], code) in seen:
+                continue
+            seen.add((record["item"], code))
+            per_item[record["item"]] = per_item.get(record["item"], 0) + 1
+            if per_item[record["item"]] > MAX_UNSEEN:
+                raise Refusal("review_records")
+            found.append({"id": record["item"], "what": WHAT_OF.get(code, "image"), "reason": code,
+                          "how": HOW_OF[code]})
+    return found
+
+
+def contradictions(records: list[dict]) -> list[dict]:
+    """A pass that comes with unseen items, or with a measured-only item, is shown, not refused (a refusal would only
+    teach the caller to leave the unseen list out)."""
+    found = []
+    for number, record in enumerate(records, 1):
+        if record["verdict"] != "pass":
+            continue
+        if record["unseen"]:
+            found.append({"review_id": number, "item": record["item"], "code": "pass_with_unseen"})
+        if "measured_only" in record["unseen"]:
+            found.append({"review_id": number, "item": record["item"], "code": "measured_only_with_pass"})
+    return found
+
+
+def unreviewed_count(records: list[dict], of: int | None) -> int | None:
+    """Items 1..of that no review_recorded or human_confirmed record covers. Without --of the number of items is not
+    known, so the answer is null (not 0)."""
+    if of is None:
+        return None
+    reviewed = {record["item"] for record in records if record["state"] in ("review_recorded", "human_confirmed")}
+    return sum(1 for number in range(1, of + 1) if number not in reviewed)
+
+
+def review_report(records: list[dict], digest: str | None, of: int | None = None) -> dict:
+    items, conflicts, unreviewed = unseen_items(records), contradictions(records), unreviewed_count(records, of)
+    if len(items) + (unreviewed or 0) + len(conflicts) > 0:
+        coverage = "incomplete"
+    else:
+        coverage = "scope_unknown" if unreviewed is None else "none_recorded"  # a record not written is not proof
     return {"tool": "render_gate", "schema": SCHEMA, "command": "review", "run": "ok", "reviews": numbered(records),
-            "input_sha256": digest, "models": list(MODELS), "verdicts": list(VERDICTS), "notice": REVIEW_NOTICE}
+            "input_sha256": digest, "models": list(MODELS), "verdicts": list(VERDICTS), "notice": REVIEW_NOTICE,
+            "unseen_codes": list(UNSEEN_CODES), "contradictions": conflicts,
+            "unseen_report": {"schema": SCHEMA, "unseen_total": len(items), "unreviewed_total": unreviewed,
+                              "contradictions_total": len(conflicts), "coverage": coverage, "unseen_items": items}}
+
+
+def count_argument(text: str) -> int:
+    """A number 1..MAX_ITEMS written with one or two ASCII digits (the same rule for --template and --of)."""
+    if not re.fullmatch(r"[0-9]{1,2}", text) or not 1 <= int(text) <= MAX_ITEMS:
+        raise Refusal("review_records")
+    return int(text)
 
 
 def template_records(text: str) -> list[dict]:
     """An empty frame for items 1..N (N digits only, 1..MAX_ITEMS): nothing typed is printed back."""
-    if not re.fullmatch(r"[0-9]{1,2}", text) or not 1 <= int(text) <= MAX_ITEMS:
-        raise Refusal("review_records")
-    return [{"item": number, "state": "review_requested", "model": None, "verdict": None}
-            for number in range(1, int(text) + 1)]
+    return [{"item": number, "state": "review_requested", "model": None, "verdict": None, "unseen": []}
+            for number in range(1, count_argument(text) + 1)]
 
 
 # ----------------------------------------------------------------------------------------------- command line
@@ -937,6 +1037,12 @@ states: review_requested (no model, no verdict), review_recorded (a model of the
 human_confirmed (a verdict, no model). verdicts: pass, fail, needs_eyes. The record numbers are given by the tool.
 Every record needs all four keys item, state, model and verdict, also review_requested: there model and verdict
 must be written as null (a missing key is refused). Errors of this command start with "review:".
+A record may add "unseen": [reason codes] (at most 8) for what its reviewer could not see: not_opened,
+region_not_viewed, text_unreadable, detail_too_small, mask_inside_unchecked, reference_not_opened, measured_only,
+tool_unavailable, unknown_value. A code of video, sound or drawings is refused; a text not on the list counts as
+one unknown_value. --of N (the number of items asked for, 1..50) lets the answer count the items no record covers
+(unreviewed_total); without it that number is null, which means not known. No value of the answer says that
+everything was seen: an empty unseen list only means that nothing was written down.
 The empty-area hint: cells without edge detail; the picture border counts as detail, so a blank picture shows about
 886 per mille (not 1000) and 700 is only a hint level.
 """
@@ -986,6 +1092,8 @@ def build_parser() -> argparse.ArgumentParser:
                                  allow_abbrev=False)
     review.chosen = parser.chosen
     review.add_argument("--root", default=".", help="the work folder (used only with --record)")
+    review.add_argument("--of", help="how many items were asked for (1..50): the answer then counts the items that no "
+                        "record covers (with --record only)")
     which = review.add_mutually_exclusive_group(required=True)
     which.add_argument("--record", help="the record list you typed (relative path to a .json file): checked and "
                        "printed back with a number per record; nothing is stored")
@@ -1006,11 +1114,17 @@ def emit(report: dict) -> int:
 def execute(args: argparse.Namespace) -> int:
     if args.command == "review":
         if args.template is not None:
-            return emit(review_report(template_records(args.template), None))
+            if args.of is not None:
+                raise Refusal("review_records")
+            return emit(review_report(template_records(args.template), None, count_argument(args.template)))
+        of = None if args.of is None else count_argument(args.of)
         with Guard() as guard:
             guard.open_root(args.root)
             data, _ = read_inside(guard, args.record, MAX_REQUEST_BYTES)
-        return emit(review_report(parse_reviews(data), hashlib.sha256(data).hexdigest()))
+        records = parse_reviews(data)
+        if of is not None and any(record["item"] > of for record in records):
+            raise Refusal("review_records")
+        return emit(review_report(records, hashlib.sha256(data).hexdigest(), of))
     with Guard() as guard:
         guard.open_root(args.root)
         data, _ = read_inside(guard, args.requests, MAX_REQUEST_BYTES)

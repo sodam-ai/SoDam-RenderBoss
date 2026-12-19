@@ -177,6 +177,9 @@ The output of the `review` command. `reviews` has 1 to 150 entries; `input_sha25
 | `models` | list |
 | `verdicts` | list |
 | `notice` | str |
+| `unseen_report` | object |
+| `contradictions` | list |
+| `unseen_codes` | list |
 
 ## reviews[] entry
 
@@ -191,6 +194,7 @@ The output of the `review` command. `reviews` has 1 to 150 entries; `input_sha25
 | `state` | str |
 | `model` | str \| null |
 | `verdict` | str \| null |
+| `unseen` | list |
 
 ## derived.kind values
 
@@ -234,6 +238,97 @@ The output of the `review` command. `reviews` has 1 to 150 entries; `input_sha25
 | `gemini` |
 | `gpt` |
 | `other` |
+
+## unseen_report (review output)
+
+<!-- contract:review.unseen_report -->
+
+| name | type |
+|---|---|
+| `schema` | int |
+| `unseen_total` | int |
+| `unreviewed_total` | int \| null |
+| `contradictions_total` | int |
+| `coverage` | str |
+| `unseen_items` | list |
+
+## unseen_report.unseen_items[] entry
+
+<!-- contract:review.unseen_item -->
+
+| name | type |
+|---|---|
+| `id` | int |
+| `what` | str |
+| `reason` | str |
+| `how` | str |
+
+## contradictions[] entry
+
+<!-- contract:review.contradiction -->
+
+| name | type |
+|---|---|
+| `review_id` | int |
+| `item` | int |
+| `code` | str |
+
+## unseen code values
+
+<!-- contract:enum.unseen_codes -->
+
+| value |
+|---|
+| `detail_too_small` |
+| `mask_inside_unchecked` |
+| `measured_only` |
+| `not_opened` |
+| `reference_not_opened` |
+| `region_not_viewed` |
+| `text_unreadable` |
+| `tool_unavailable` |
+| `unknown_value` |
+
+## contradiction code values
+
+<!-- contract:enum.contradiction_codes -->
+
+| value |
+|---|
+| `measured_only_with_pass` |
+| `pass_with_unseen` |
+
+## unseen what values
+
+<!-- contract:enum.unseen_what -->
+
+| value |
+|---|
+| `image` |
+| `mask` |
+| `reference` |
+| `region` |
+| `text` |
+
+## unseen how values
+
+<!-- contract:enum.unseen_how -->
+
+| value |
+|---|
+| `measured_only` |
+| `not_checked` |
+| `viewed` |
+
+## coverage values
+
+<!-- contract:enum.coverage -->
+
+| value |
+|---|
+| `incomplete` |
+| `none_recorded` |
+| `scope_unknown` |
 
 ## derived.status values
 
