@@ -1,8 +1,61 @@
-# render_gate 연결 계약 (schema 1) — 표 틀
+# render_gate 연결 계약 (schema 1)
 
-> 이 파일의 표(`<!-- contract:… -->` 아래)는 `tests/test_render_gate_contract.py` 가 코드와 필드·값을 하나씩 대조합니다. 표의 첫 칸(역따옴표 이름)을 늘리거나 줄이면 시험이 실패합니다. 설명 문장은 문서 담당이 표 밖에 씁니다.
+> 이 파일의 표(`<!-- contract:… -->` 아래)는 `tests/test_render_gate_contract.py` 가 코드와 필드·값을 하나씩 대조합니다. 표의 첫 칸(역따옴표 이름)을 늘리거나 줄이면 시험이 실패합니다. 표 밖의 문장은 읽는 사람을 위한 설명입니다.
+
+## 이 문서는 무엇인가
+
+`render_gate`(`scripts/render_gate.py`)는 사진 파일을 읽기만 하고 **힌트**를 JSON 한 줄로 출력하는 도구입니다. 다른 도구(턴키, 소담 ARCH-GATES 등)가 이 출력을 읽어 쓸 때 지켜야 할 약속이 이 문서입니다. 약속은 **schema 1** 기준입니다.
+
+- 이 도구는 **판정을 내리지 않습니다.** 합격·불합격을 말하지 않고, 작업을 막지도 않습니다.
+- 사람이 있는지도 찾지 않습니다. `person` 은 **항상 `unknown`** 입니다.
+- 파일을 쓰지 않고, 네트워크를 쓰지 않고, 그림을 만들지 않습니다.
+- 호출하는 쪽은 이 출력으로 **PASS 를 만들어서는 안 됩니다.** 가장 좋은 결과도 "힌트 없음"이고, 확신이 없으면 `UNKNOWN` 으로 둡니다(아래 "UNKNOWN 규칙").
+
+## 먼저 알아 둘 것: 세 가지를 섞지 마세요
+
+출력에는 서로 다른 세 가지 정보가 함께 들어 있습니다. 이 셋을 하나로 합쳐 읽으면 안 됩니다.
+
+| 무엇 | 어디에 있나 | 말해 주는 것 | 말해 주지 않는 것 |
+|---|---|---|---|
+| ① 실행 상태 | 종료 코드(exit), `run` | 프로그램이 돌았는지, 파일을 모두 읽었는지 | 그림이 좋은지 나쁜지 |
+| ② 힌트 | `findings`, `problems`, `derived[].status` | 사진에서 눈에 띈 점(반복 무늬, 빈 면, 확대, 파생 사진 크기 불일치 등) | 판정. 힌트가 없다고 안전한 것도 아닙니다 |
+| ③ 사람 검수 증거 | `review` | 입력 파일에 **사람이 적은** 검수 기록 | 누가 실제로 봤는지. 도구는 검증하지 않습니다 |
+
+- **exit 0 에도 힌트가 나옵니다.** exit 0 은 "돌았고 모든 파일을 읽었다"는 뜻일 뿐, 통과가 아닙니다.
+- **exit 1 에도 `run` 이 `ok` 입니다.** exit 1 은 "돌았지만 일부 파일을 못 읽었다"(부분 결과)입니다.
+- `human_confirmed`, `pass` 같은 값은 입력 파일에 적힌 글자일 뿐입니다. 도구는 그것이 사실인지 확인하지 않습니다.
+- 선택 입력인 `result` 가 요청에 없으면 그 항목은 판단할 것이 없고 출력의 `result` 는 `null` 입니다.
+- `id`, `item`, `review_id` 는 **한 번 호출 안에서만** 쓰는 번호입니다. 호출이 달라지면 같은 번호가 같은 사진을 뜻한다는 보장이 없습니다. 호출 사이의 연결은 호출하는 쪽이 따로 확인해야 합니다. `input_sha256` 은 검수 파일 하나만 가리킵니다.
+
+## 호출 방법과 종료 코드
+
+```
+python scripts/render_gate.py check  --root <작업 폴더> --requests <요청 파일.json> [--enlarge-limit 1000..10000]
+python scripts/render_gate.py review --root <작업 폴더> --record <검수 기록.json>
+python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀을 출력)
+```
+
+모든 경로는 작업 폴더 아래의 짧은 상대 경로입니다. 요청 파일은 `{"version": 1, "items": [...]}` 모양이고 항목은 1~50 개입니다.
+
+| 종료 코드 | 뜻 | stdout |
+|---|---|---|
+| 0 | 돌았고 모든 파일을 읽음 | JSON 한 줄 |
+| 1 | 돌았지만 일부 파일을 못 읽음(`problems` 참고). `check` 에만 있음 | JSON 한 줄(부분 결과) |
+| 2 | 거부 또는 실패 | **비어 있음.** 사람용 문장이 stderr 에 나옴 |
+
+- `review` 의 종료 코드는 0 또는 2 뿐입니다.
+- `--help` 는 exit 0 이지만 JSON 이 아닙니다.
+- **stderr 의 문구·줄 수·접두사는 기계가 판정하는 조건으로 쓰지 마세요.** 사람이 읽는 글이고 바뀔 수 있습니다. 인자 오류일 때는 usage 줄이 더 나올 수도 있습니다.
+- JSON 은 줄바꿈 전 길이가 256 KiB(262144 바이트) 이하이고 키는 정렬되어 있습니다.
+- `files` 한도(400)는 한 번 호출이 읽는 파일 수이며 **요청 파일도 세어 넣습니다.**
+
+## 표를 읽는 법
+
+아래 표는 이름과 타입만 적습니다. 값의 범위와 "항상 있는가"는 표 위의 설명에 있습니다. 새 필드는 표에 **추가만** 될 수 있고(아래 "버전 규칙"), 기존 이름·타입·뜻은 바뀌지 않습니다.
 
 ## check 최상위
+
+`tool` 은 `render_gate`, `schema` 는 `1`, `command` 는 `check` 입니다. `run` 은 지금 `ok` 만 나오지만, 호출하는 쪽은 다른 값이 오면 `UNKNOWN` 으로 처리합니다. `items` 는 요청 순서대로 1~50 개입니다. `findings_total` 은 모든 항목의 `findings` 개수 합, `problems_total` 은 `problems` 개수 합이며 0 보다 크면 종료 코드가 1 입니다. `needs_other_eyes` 는 어느 항목이든 true 이면 true 입니다(사람의 눈이 필요하다는 힌트). `notice` 는 고정 문장이고 문구는 판정에 쓰지 않습니다.
 
 <!-- contract:check.top -->
 
@@ -21,6 +74,8 @@
 
 ## limits 칸
 
+모두 정수입니다. 기본값은 반복 무늬 `grid_limit_permille` 500, 빈 면 `empty_limit_permille` 700, 확대 `enlarge_limit_x1000` 1250(=1.25배, `--enlarge-limit` 으로 1000~10000), 분석 가장자리 `analysis_edge` 512, 파일 수 `files` 400 입니다. 힌트는 한도 **이상**에서, 확대는 한도 **초과**에서 나옵니다.
+
 <!-- contract:check.limits -->
 
 | 이름 | 타입 |
@@ -32,6 +87,8 @@
 | `files` | int |
 
 ## items[] 한 항목
+
+`id` 는 요청 목록에서의 자리(1부터, 1~50)입니다. 입력에 적은 `id` 글자는 출력에 다시 나오지 않습니다. `original` 은 필수 입력이고, 읽지 못하거나 해석하지 못하면 출력의 `original` 만 `null` 이 되며 `problems` 에 이유가 적힙니다. `result` 는 요청에 없거나 읽지 못하면 `null` 입니다. `person` 은 항상 `unknown`, `derived` 는 0~8 개, `findings` 와 `problems` 는 정렬되어 있고 중복이 없습니다. `needs_other_eyes` 는 `findings` 나 `problems` 가 있으면 true 입니다.
 
 <!-- contract:check.item -->
 
@@ -49,6 +106,8 @@
 
 ## original·result 사진 요약
 
+`bytes` 는 32 MiB 이하, `sha256` 은 64 자리 16진수입니다. `grid_score_permille`, `empty_permille` 은 0~1000 이고 사진이 너무 작거나 평평하면 `null` 일 수 있습니다. 점수 키 네 개(`grid_score_permille`, `empty_permille`, `grid_reason`, `empty_reason`)는 **항상 있고**, 점수만 `null` 이 될 수 있습니다. `grid_reason` 은 `null`·`too_small`·`flat`, `empty_reason` 은 `null`·`too_small` 입니다.
+
 <!-- contract:check.picture -->
 
 | 이름 | 타입 |
@@ -64,6 +123,8 @@
 
 ## result 에만 더 있는 칸
 
+`result` 에만 있습니다. 가로세로 비율이 원본과 **2% 넘게 다르면** "비율이 다름"(`aspect_changed` 가 true)이고, 이때 `scale_x1000` 과 `enlarged` 는 `null` 입니다. `original` 이 없을 때도 이 세 칸은 `null` 입니다. `scale_x1000` 은 원본의 몇 배인지를 1000 배로 적은 값(1500 = 1.5배)입니다.
+
 <!-- contract:check.result_extra -->
 
 | 이름 | 타입 |
@@ -73,6 +134,8 @@
 | `enlarged` | bool \| null |
 
 ## derived[] 항목
+
+파생 사진(썸네일, 전후 비교, 세로 자르기)을 실제 파일에서 확인한 결과입니다. 이름은 코드 그대로 `kind`, `declared`(요청이 적은 크기, 각 1~65535), `actual`(읽은 크기, 못 읽으면 `null`), `sha256`, `status`, `code` 입니다. `code` 는 `status` 가 `unchecked` 일 때만 값이 있고 아니면 `null` 입니다. 입력 요청의 파생 항목(`kind`, `path`, `size`)과 이름이 다르니 섞어 읽지 마세요.
 
 <!-- contract:check.derived -->
 
@@ -87,6 +150,8 @@
 
 ## item.review
 
+`check` 출력의 `review` 는 "다른 눈이 보면 좋겠다"는 표시일 뿐입니다. `needs_other_eyes` 가 true 이면 `state` 는 `review_requested` 이고, 아니면 `null` 입니다. `model` 과 `verdict` 는 여기서 항상 `null` 입니다. `human_confirmed` 는 이 표에서는 나오지 않습니다.
+
 <!-- contract:check.review -->
 
 | 이름 | 타입 |
@@ -96,6 +161,8 @@
 | `verdict` | null |
 
 ## review 최상위
+
+`review` 명령의 출력입니다. `reviews` 는 1~150 개이고, `input_sha256` 은 `--record` 이면 64 자리 16진수, `--template` 이면 `null` 입니다. `models` 와 `verdicts` 는 아래 고정 목록입니다. 이 명령은 아무것도 저장하지 않고, 입력에 적힌 기록을 모양만 확인해서 번호를 붙여 돌려줍니다.
 
 <!-- contract:review.top -->
 
@@ -112,6 +179,8 @@
 | `notice` | str |
 
 ## reviews[] 항목
+
+`review_id` 는 도구가 1부터 붙이는 번호입니다(입력의 번호는 받지 않습니다). `item` 은 1~50 입니다. 상태별 조합은 다음과 같습니다. `review_requested` 는 `model`·`verdict` 둘 다 `null`, `review_recorded` 는 둘 다 값이 있음, `human_confirmed` 는 `model` 이 `null` 이고 `verdict` 에 값이 있음입니다. `(item, state, model)` 이 같은 기록을 두 번 적을 수 없습니다. `--template N` 은 N 이 1..50 이고 `review_id`·`item` 이 1..N 순서로 나옵니다. **`human_confirmed` 와 `pass` 는 입력에 적힌 값일 뿐 도구가 검증하지 않습니다.**
 
 <!-- contract:review.entry -->
 
@@ -179,6 +248,8 @@
 
 ## grid_reason 값 (null 도 가능)
 
+`null` 은 점수를 낼 수 있었다는 뜻입니다. 이유 값은 점수가 `null` 일 때 왜인지를 말합니다.
+
 <!-- contract:enum.grid_reason -->
 
 | 값 |
@@ -196,6 +267,8 @@
 
 ## findings 값
 
+`original_`·`result_` 로 시작하는 값은 어느 사진에 대한 힌트인지를 뜻합니다. `derived_ok` 라는 값은 없습니다(문제 없으면 아무것도 적지 않습니다). 목록에 없는 값이 오면 호출하는 쪽은 `UNKNOWN` 으로 처리합니다.
+
 <!-- contract:enum.findings -->
 
 | 값 |
@@ -212,6 +285,8 @@
 | `result_mostly_empty` |
 
 ## problems 값
+
+`problems` 는 힌트가 아니라 **읽지 못한 이유**입니다. `problems_total` 이 0 보다 크면 종료 코드는 1 입니다. `derived_missing` 은 선언한 파생 사진이 없다는 뜻입니다.
 
 <!-- contract:enum.problems -->
 
@@ -254,3 +329,102 @@
 | `result_path` |
 | `result_too_large` |
 | `result_unreadable` |
+
+## 막을 위험과 막는 방법
+
+| 위험 | 막는 방법 |
+|---|---|
+| exit 0 이나 `run` 이 `ok` 인 것을 "통과"로 오해 | exit 0 은 "돌았고 읽었다"일 뿐입니다. 힌트는 exit 0 에도 나옵니다. 호출하는 쪽은 PASS 를 만들지 않습니다 |
+| exit 2 에서 빈 stdout 을 파싱하다 엉뚱한 결과를 얻음 | stdout 이 비었거나 JSON 한 줄이 아니면 `UNKNOWN` 입니다 |
+| exit 1 의 부분 결과를 버리거나 전부 믿음 | `items` 는 참고하되 전체는 `UNKNOWN` 입니다 |
+| `null` 이 가능한 칸이 항상 있다고 가정 | 위 설명과 표를 보고, `null` 이어도 깨지지 않게 읽습니다 |
+| 사람 검수 기록을 도구가 확인한 사실로 오해 | `human_confirmed`·`pass` 는 입력에 적힌 값입니다. 도구는 누가 봤는지 모릅니다 |
+| 호출이 다른데 같은 번호를 같은 사진으로 가정 | `id`·`item`·`review_id` 는 한 호출 안의 번호입니다. 연결은 호출하는 쪽이 따로 확인합니다 |
+| stderr 문구에 의존 | stderr 는 사람용입니다. 기계 판정에 쓰지 않습니다 |
+| 새 필드가 생겼을 때 호출 도구가 깨짐 | 모르는 추가 필드는 **무시**합니다 |
+
+## UNKNOWN 규칙
+
+`render_gate` 는 판정을 내리지 않으므로 "통과"를 만들 수 없습니다. 호출하는 쪽은 아래 중 **하나라도** 해당하면 결과를 `UNKNOWN` 으로 둡니다.
+
+1. 종료 코드가 1 또는 2 이거나 0 이 아닌 다른 값입니다. (exit 1 의 `items` 는 참고할 수 있지만 전체는 `UNKNOWN` 입니다.)
+2. 출력이 없거나, JSON 한 줄이 아니거나, 해석할 수 없습니다(잘림, 두 줄, 중복 키 포함).
+3. `schema` 가 기대하는 값(1)이 아닙니다.
+4. `tool`·`command` 가 기대와 다르거나 `run` 이 `ok` 가 아닙니다.
+5. 필수 필드가 없거나 타입이 표와 다릅니다.
+6. `id` 또는 `item` 이 1..50 밖이거나, 번호의 순서가 맞지 않습니다.
+7. 계약에 없는 열거값이 나옵니다. (새 값이 추가되는 것은 허용되지만, 호출하는 쪽은 그 값을 모르므로 `UNKNOWN` 입니다.)
+8. 검수 상태(`review.state`)가 `human_confirmed` 가 아닙니다. 사람이 확인했다는 기록 전에는 PASS 로 바꾸지 않습니다.
+9. 시간 초과 등으로 결과를 받지 못했습니다.
+
+위를 모두 피해도 얻을 수 있는 것은 **"힌트 없음"** 까지입니다. 그것을 통과로 읽지 않습니다. `person` 은 항상 `unknown` 이므로 사람에 대한 결론도 낼 수 없습니다.
+
+## 버전 규칙
+
+- **입력 `version` 과 출력 `schema` 는 별개 계약입니다.** 지금은 둘 다 1 이고 코드에서 같은 번호를 씁니다. 출력 `schema` 를 올릴 때 기존 입력 파일(`version` 1)이 계속 받아들여지는지는 **따로 보장해야** 합니다.
+- 출력에 **필드를 추가**하는 것은 `schema` 를 올리지 않습니다. 호출하는 쪽은 모르는 추가 필드를 **무시**합니다.
+- 기존 필드의 **이름·타입·뜻을 바꾸거나 삭제**하면 `schema` 를 올립니다. 호출하는 쪽은 `schema` 가 다르면 `UNKNOWN` 으로 처리합니다.
+- 기존 출력 필드는 바꾸지 않고 추가만 합니다. 이 문서의 표와 시험이 그것을 지킵니다.
+
+## 호출 예시 3개
+
+아래는 합성 그림으로 실제 실행한 결과입니다(긴 해시는 `…` 로 줄였습니다).
+
+### 예시 1. 정상 실행 (exit 0, 그래도 힌트 있음)
+
+요청 파일(`r1.json`):
+
+```json
+{"version": 1, "items": [{"id": "a", "original": "in/a.png", "result": "out/a.png",
+  "derived": [{"kind": "thumbnail", "path": "out/a-thumb.png", "size": [320, 180]}]}]}
+```
+
+```
+python scripts/render_gate.py check --root <작업 폴더> --requests r1.json      →  exit 0
+```
+
+```json
+{"command": "check", "findings_total": 2, "items": [{
+  "derived": [{"actual": [160, 120], "code": null, "declared": [320, 180], "kind": "thumbnail",
+               "sha256": "b7c1eaee…", "status": "mismatch"}],
+  "findings": ["derived_mismatch", "enlarged"], "id": 1, "needs_other_eyes": true,
+  "original": {"bytes": 90275, "empty_permille": 0, "empty_reason": null, "grid_reason": null,
+               "grid_score_permille": 8, "height": 150, "sha256": "33af7b8a…", "width": 200},
+  "person": "unknown", "problems": [],
+  "result": {"aspect_changed": false, "bytes": 108911, "empty_permille": 0, "empty_reason": null,
+             "enlarged": true, "grid_reason": null, "grid_score_permille": 3, "height": 225,
+             "scale_x1000": 1500, "sha256": "985e5322…", "width": 300},
+  "review": {"model": null, "state": "review_requested", "verdict": null}}],
+ "limits": {"analysis_edge": 512, "empty_limit_permille": 700, "enlarge_limit_x1000": 1250,
+            "files": 400, "grid_limit_permille": 500},
+ "needs_other_eyes": true, "notice": "hints only, never a verdict or a block; …", "problems_total": 0,
+ "run": "ok", "schema": 1, "tool": "render_gate"}
+```
+
+읽는 법: 종료 코드 0 이고 `run` 은 `ok` 입니다. 그래도 `findings` 에 `derived_mismatch`(요청한 썸네일 크기 320×180 과 실제 160×120 이 다름)와 `enlarged`(1.5배로 커짐)가 있습니다. 항목의 `review.state` 도 `review_requested` 입니다. 호출하는 쪽의 결과는 **PASS 가 아니라** "힌트 있음, 사람 확인 필요"입니다.
+
+### 예시 2. 실패 (exit 2, stdout 비어 있음)
+
+```
+python scripts/render_gate.py check --root <작업 폴더> --requests nothing.json   →  exit 2
+stdout: (비어 있음)
+stderr: render_gate.py: error: <사람용 고정 문장 한 줄>
+```
+
+읽는 법: 요청 파일이 없어서 거부되었습니다. stdout 에 JSON 이 없으므로 `UNKNOWN` 입니다. stderr 문장은 사람이 원인을 읽는 데만 씁니다.
+
+### 예시 3. UNKNOWN (exit 1, 일부 못 읽음)
+
+예시 1 에서 `result` 가 가리키는 파일 `out/missing.png` 가 없을 때입니다. 종료 코드는 1 이고 JSON 이 나옵니다.
+
+```json
+{"command": "check", "findings_total": 0, "items": [{
+  "derived": [], "findings": [], "id": 1, "needs_other_eyes": true,
+  "original": {"bytes": 90275, "…": "(앞 예시와 같은 칸)", "width": 200},
+  "person": "unknown", "problems": ["result_not_file"], "result": null,
+  "review": {"model": null, "state": "review_requested", "verdict": null}}],
+ "limits": {"…": "(앞 예시와 같음)"}, "needs_other_eyes": true, "notice": "hints only, …",
+ "problems_total": 1, "run": "ok", "schema": 1, "tool": "render_gate"}
+```
+
+읽는 법: `run` 은 `ok` 이고 `original` 은 읽혔지만 `result` 는 `null` 이고 `problems` 에 `result_not_file` 이 있습니다. exit 1 이므로 **전체 결과는 `UNKNOWN`** 입니다. `items` 는 참고만 합니다.
