@@ -292,14 +292,14 @@ Every field and real output examples are explained in `docs/av_check-contract.md
 
 ### Drawing/model table comparison tool (`scripts/plan_compare.py`)
 
-A reference tool that compares a flat table read from a drawing with a table read again from the 3D model and **tells only in numbers how far the wall lengths and door and window widths differ**. It gives no verdict, blocks nothing, and is not yet put into a Release.
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model and **tells only in numbers how far walls, doors and windows differ in place, how far wall lengths differ, and how far door and window widths differ**. It gives no verdict, blocks nothing, and is not yet put into a Release.
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 ```
 
-- The input is one JSON object `{drawing, model, plan_align}` on standard input. Exit 0: the report was written to the end (**not a pass**). 1: stopped, table shape error or alignment rejected. 2: input refused.
-- Limitations: it does not catch a gap of 20 mm or less or an alignment error that both tables share, it does not compare rooms, and the independent source is always "independent source not confirmed". The numbers are hints.
+- The input is one JSON object `{drawing, model, plan_align}` on standard input. Exit 0: the report was written to the end (**not a pass**). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).
+- Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.
 
 The input shape and the values from a real run are in `docs/plan_compare-contract.en.md` at the repository root.
 
