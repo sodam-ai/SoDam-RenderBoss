@@ -85,7 +85,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 |---|---|
 | 버전 | 현재 Release `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (2026-12-20, Codex `0.8.0+codex.20261220150127`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 645개 · `codex/` 549개 · `agy/` 440개가 2026-12-20 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서 건너뛴 시험은 루트 4개, `codex/`·`agy/` 각 10개입니다. 4개는 실제 ffmpeg 를 지정하지 않아(`RENDERBOSS_FFMPEG`) 실제 프로그램으로 도는 `duration` 시험을 건너뛴 것이라, **실제 ffmpeg 로 돌린 결과는 이 실행에서 확인하지 못했습니다(미확인)**. `codex/` 의 나머지 6개는 계약 문서를 대조하는 시험으로 그 문서가 저장소 루트 `docs/` 에만 있기 때문입니다(`agy/` 10개의 이유별 개수는 따로 확인하지 않았습니다). Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | 저장소 루트 645개 · `codex/` 549개 · `agy/` 440개가 2026-12-20 Windows 환경(Python 3.14.7)에서 실행되어 이 중 641개 · 539개 · 430개가 통과하고 4개 · 10개 · 10개는 건너뛰었습니다(실패 0개). 4개는 실제 ffmpeg 를 지정하지 않아(`RENDERBOSS_FFMPEG`) 실제 프로그램으로 도는 `duration` 시험을 건너뛴 것이라, **실제 ffmpeg 로 돌린 결과는 이 실행에서 확인하지 못했습니다(미확인)**. `codex/` 의 나머지 6개는 계약 문서를 대조하는 시험으로 그 문서가 저장소 루트 `docs/` 에만 있기 때문입니다(`agy/` 10개의 이유별 개수는 따로 확인하지 않았습니다). Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -502,7 +502,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 - **`coverage` 값은 `incomplete`·`none_recorded`·`scope_unknown` 셋뿐이며 "완료(complete)" 값은 없습니다.** 미확인·검토 안 한 항목·모순이 하나라도 있으면 `incomplete`, 하나도 없고 전체 개수를 모르면 `scope_unknown`, 하나도 없고 전체 개수를 알면 `none_recorded` 입니다.
 - **`unreviewed_total`(아직 검토 기록이 없는 항목 수).** `review --record 기록.json --of 3` 처럼 항목 총수 N(1~50)을 줄 때만 숫자이고, 줄 때는 1~N번 중 `review_recorded`·`human_confirmed` 기록이 없는 항목 수입니다. `--of` 가 없으면 `null` 이며 **`null` 은 0 과 다릅니다**("모른다"는 뜻). `--of` 는 `--template` 과 함께 쓸 수 없고, 기록의 항목 번호가 N 보다 크면 거부됩니다(종료 2).
 - **모순 목록 `contradictions`.** `unseen_report` 밖의 별도 칸이며 정본이 아닌 참고용입니다. 통과(`pass`)인데 미확인이 있으면 `pass_with_unseen`, 통과인데 `measured_only` 가 있으면 `measured_only_with_pass` 로 보여 줍니다. 거부하지는 않습니다.
-- **거부와 세는 법.** 아직 받지 않는 예약 코드 4개(`video_not_played`·`audio_not_heard`·`frames_not_sampled`·`drawing_unread`)는 거부합니다(종료 2). 같은 코드를 두 번 적거나 목록이 아닌 값도 거부합니다. 그 밖의 목록에 없는 문자열은 거부하지 않고 기록마다 `unknown_value` 한 건으로만 세며, 적은 원문은 출력에 보여 주지 않습니다.
+- **거부와 세는 법.** 아직 받지 않는 예약 코드 4개(`video_not_played`·`audio_not_heard`·`frames_not_sampled`·`drawing_unread`)는 거부합니다(종료 2). 알려진 코드를 두 번 적거나 목록이 아닌 값도 거부합니다. 그 밖의 목록에 없는 문자열은 거부하지 않고 몇 개를 적어도 기록마다 `unknown_value` 한 건으로만 세며(같은 문자열을 되풀이해도 한 건), 적은 원문은 출력에 보여 주지 않습니다.
 - 목록이 비어 있다고(미확인이 없다고) 모든 것을 봤다는 증거는 아닙니다. 적은 사람이 빠뜨렸을 수 있고 도구는 알 수 없습니다.
 
 한도: 요청 파일과 출력은 각각 256 KiB, 한 번에 읽는 파일은 요청 파일을 포함해 400개, 그림 한 장 32 MiB, 한 명령 합계 512 MiB, 1200만 화소, 한 변 8~8192 픽셀, PNG·JPEG·WEBP 한 장짜리 8비트 그림을 읽습니다. 16비트 PNG 중 알파 없는 회색(PNG 유형 0)만 거부하고, RGB·회색+알파·RGBA(유형 2·4·6)는 8비트로 낮춰 받는다. 거부 이유는 알파 없는 16비트 회색 PNG 와 정수·실수 모드 그림은 `depth`(자릿수), CMYK·YCbCr·LAB·HSV 그림은 `color`(색 방식) 이유로 거부합니다. 결과 쪽 그림이면 `result_depth`·`result_color`, 원본이면 `original_depth`·`original_color` 입니다. 경로는 240자 이하입니다.
@@ -544,7 +544,7 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 - **ffmpeg 는 따로 설치하는 별도 프로그램입니다.** 이 저장소와 플러그인에 들어 있지 않습니다. 직접 설치한 `ffmpeg.exe` 의 절대 경로를 `--ffmpeg` 나 환경변수 `RENDERBOSS_FFMPEG` 로 알려 주세요. 안 주면 종료 3(`ffmpeg_not_given`)입니다. 이 프로그램은 사용자가 믿고 실행하는 것이며, 도구는 받은 경로를 그대로 실행합니다. 이름은 `ffmpeg.exe` 여야 하고, 링크가 있으면 안 되며, 현재 작업 폴더나 입력 파일이 있는 폴더 안에 있어도 안 됩니다(`ffmpeg_name_rejected`·`ffmpeg_path_in_work_area`).
 - **읽는 파일.** `--input` 하나입니다: `.mp4` `.m4v` `.mov` `.m4a` `.mkv` `.webm` `.avi` `.wav` `.mp3` `.aac` `.flac`. 이름만 맞고 앞 바이트가 다르면(목록 파일이나 재생 목록의 이름을 `.mp4` 로 바꾼 것 등) ffmpeg 를 부르기 전에 거부합니다(`format_not_recognized`).
 - **나오는 숫자.** `numbers.duration` 의 `seconds`(길이), `has_video_stream`, `has_audio_stream` 입니다. 못 잰 값은 `null` 입니다. ffmpeg 는 60초 안에 끝나지 않으면 끝내고, 출력이 너무 크면 중간에 멈춥니다.
-- **종료 코드.** `pace` 와 뜻이 같습니다. 0: 길이를 쟀습니다. 2: 입력을 거부했습니다. 3: 입력은 받았지만 길이를 못 쟀습니다. 이유는 `numbers.causes` 에 닫힌 코드 하나로 나옵니다: `ffmpeg_not_given`(ffmpeg 경로를 안 줌), `ffmpeg_not_runnable`(실행하지 못함·ffmpeg 가 아님·이상 종료), `ffmpeg_timeout`(시간 초과), `ffmpeg_output_too_large`(출력이 너무 큼), `duration_unknown`(머리글에서 길이를 찾지 못함). `video_no_stream` 코드는 목록에만 있고 아직 내지 않습니다.
+- **종료 코드.** `pace` 와 뜻이 같습니다. 0: 길이를 쟀습니다. 2: 입력을 거부했습니다. 3: 입력은 받았지만 길이를 못 쟀습니다. 이유는 `numbers.causes` 에 닫힌 코드 하나로 나옵니다: `ffmpeg_not_given`(ffmpeg 경로를 안 줌), `ffmpeg_not_runnable`(실행하지 못함·ffmpeg 가 아님·이상 종료), `ffmpeg_timeout`(시간 초과), `ffmpeg_output_too_large`(출력이 너무 큼), `duration_unknown`(머리글에서 길이를 찾지 못함). 길이는 읽었는데 영상 줄기도 소리 줄기도 없는 파일은 길이를 쟀으므로 종료 0 이며, 이때 `numbers.causes` 에 `video_no_stream` 이 적히고 못 본 것 목록에는 `unknown_value`(`what` 은 `other`)가 나옵니다.
 - **경로 검사는 보안 통제가 아닙니다.** 링크·콜론·네트워크 드라이브·작업 폴더 안의 ffmpeg 를 거부하는 검사는 실수나 누군가 심어 둔 파일을 줄이려는 것입니다. 해로운 ffmpeg 를 막아 주지 못하며, 경로를 검사한 뒤 파일을 여는 사이에 파일이 바뀔 수 있는 짧은 틈이 남아 있습니다. ffmpeg 에게 `-version` 을 물어 이름이 맞는지 보는 것도 오타를 막는 정도입니다.
 - 출력에는 파일 **이름**만 나옵니다. 폴더 경로·ffmpeg 의 오류 글·환경변수는 나오지 않습니다.
 
@@ -741,7 +741,7 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 저장소 루트 645개 · `codex/` 549개 · `agy/` 440개가 2026-12-20 Windows 환경(Python 3.14.7)에서 모두 통과했습니다. 이 실행에서는 루트 4개, `codex/`·`agy/` 각 10개를 건너뛰었으며(위와 같은 이유) 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 단위 시험 | 저장소 루트 645개 · `codex/` 549개 · `agy/` 440개가 2026-12-20 Windows 환경(Python 3.14.7)에서 실행되어 이 중 641개 · 539개 · 430개가 통과하고 4개 · 10개 · 10개는 건너뛰었으며(위와 같은 이유, 실패 0개) 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
 | 시험 개수의 두 가지 기준 | 위 개수(645 · 549 · 440)는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
 | 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
@@ -775,7 +775,7 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 - `av_check.py` 에 명령 `duration` 을 더했습니다. 영상·소리 파일의 길이(초)와 영상 줄기·소리 줄기가 있는지만 알려 줍니다. 어떤 파일도 쓰지 않고, 영상을 재생하거나 보거나 듣지 않으며, 영상을 봤다는 뜻이 아닙니다([8.7](#87-av_checkpy-소리-속도-확인)).
 - ffmpeg 는 따로 설치하는 별도 프로그램이며 저장소와 플러그인에 들어 있지 않습니다. 사용자가 절대 경로를 알려 주고, 도구는 그 프로그램을 믿고 실행합니다. GPL 빌드일 수 있어 제3자 고지에 ffmpeg(선택) 한 줄을 더했습니다(라이선스는 설치한 빌드를 확인해야 하며 미확인).
 - 경로 규칙이 바뀌었습니다(`pace` 포함). 콜론은 드라이브 문자 바로 뒤에만 허용하고 네트워크 드라이브는 거부합니다. 거부 원인 코드는 18개에서 22개가 되었습니다. 경로 검사는 보안 통제가 아닙니다.
-- `render_gate.py review`(UNSEEN-R PR2): 같은 항목의 같은 이유가 두 기록에 있으면 거부하고(`unknown_value` 만 한 번으로 셈), 한 항목의 이유는 모든 기록을 합쳐 서로 다른 8개까지입니다. 한 기록 안에 같은 코드를 두 번 쓰면 거부하는 것은 전과 같습니다. 거부 문구에 안내 한 문장을 더했습니다([8.6](#86-render_gatepy-렌더-확인)).
+- `render_gate.py review`(UNSEEN-R PR2): 같은 항목의 같은 이유가 두 기록에 있으면 거부하고(`unknown_value` 만 한 번으로 셈), 한 항목의 이유는 모든 기록을 합쳐 서로 다른 8개까지입니다. 한 기록 안에 알려진 코드를 두 번 쓰면 거부하는 것은 전과 같습니다(목록에 없는 문자열은 되풀이해도 `unknown_value` 한 건). 거부 문구에 안내 한 문장을 더했습니다([8.6](#86-render_gatepy-렌더-확인)).
 - 승인 문구 5문장·주장 문구 27종을 검사하는 시험을 더했습니다(제품 동작 변화 없음).
 - Codex판 플러그인 스크립트(`av_check.py`·`render_gate.py`)가 바뀌었으므로 갱신 뒤 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.
 - 세 판 모두 버전이 올랐습니다(Claude 0.8.0, Codex `0.8.0+codex.20261220150127`, Antigravity 0.7.0). 자세한 내용은 [CHANGELOG](CHANGELOG.md)에 있습니다.
