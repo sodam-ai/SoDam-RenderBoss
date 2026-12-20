@@ -13,11 +13,14 @@ import importlib.util
 import io
 import json
 import math
+import os
 import re
 import subprocess
 import sys
 import threading
+import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
@@ -75,6 +78,20 @@ def align(drawing, model, pairs, floor="1F"):
 
 
 A, B, C = (0, 0), (6000, 0), (0, 4000)
+
+
+def window(ident, x, y):
+    return {**door(ident, x, y), "outward_deg": K(0)}
+
+
+def anchored(drawing, model, shift, jitter=(0, 0, 0), points=(A, B, C)):
+    """Both tables get one window at each alignment point; the points name those windows. Returns the three run arguments."""
+    drawing = {**drawing, "windows": list(drawing["windows"]) + [window(f"a{i}", *p) for i, p in enumerate(points)]}
+    model = {**model, "windows": list(model["windows"])
+             + [window(f"a{i}", p[0] + shift[0], p[1] + shift[1] + jitter[i]) for i, p in enumerate(points)]}
+    entries = [{"drawing": list(p), "model": [p[0] + shift[0], p[1] + shift[1] + jitter[i]],
+                "refs": {"drawing": f"windows:a{i}", "model": f"windows:a{i}"}} for i, p in enumerate(points)]
+    return drawing, model, {"floor": "1F", "drawing_digest": digest(drawing), "model_digest": digest(model), "points": entries}
 
 
 def moved(points, dx, dy):
@@ -266,8 +283,8 @@ class ReadingTheInput(unittest.TestCase):
             "dup_zero_width": (raw_input('{"ab":1,"a\\u200bb":2}'), "duplicate_key"),
             "dup_fullwidth": (raw_input('{"ab":1,"\\uff41b":2}'), "duplicate_key"),
             "float": (raw_input('{"a":1.5}'), "integer_form"), "exponent": (raw_input('{"a":1e3}'), "integer_form"),
-            "minus_zero": (raw_input('{"a":-0}'), "integer_form"), "leading_zero": (raw_input('{"a":01}'), "integer_form"),
-            "plus_sign": (raw_input('{"a":+1}'), "integer_form"), "nan": (raw_input('{"a":NaN}'), "integer_form"),
+            "minus_zero": (raw_input('{"a":-0}'), "integer_form"), "leading_zero": (raw_input('{"a":01}'), "json_syntax"),
+            "plus_sign": (raw_input('{"a":+1}'), "json_syntax"), "nan": (raw_input('{"a":NaN}'), "integer_form"),
             "infinity": (raw_input('{"a":Infinity}'), "integer_form"),
             "eleven_digits": (raw_input('{"a":12345678901}'), "integer_form"),
             "string_65": (raw_input('{"a":"' + "x" * 65 + '"}'), "string_too_long"),
@@ -551,7 +568,9 @@ def walls_of(report):
 
 class Comparison(unittest.TestCase):
     def go(self, drawing, model, pairs):
-        return run(drawing, model, align(drawing, model, pairs))
+        """Runs with three anchor windows at A, B and C that the alignment points name (so that the numbers are reported)."""
+        shift = (pairs[0][1][0] - pairs[0][0][0], pairs[0][1][1] - pairs[0][0][1])
+        return run(*anchored(drawing, model, shift))
 
     def test_ten_wall_pairs_exact_numbers(self) -> None:
         drawing, model, pairs = wall_pair_input()
@@ -560,8 +579,8 @@ class Comparison(unittest.TestCase):
         self.assertEqual((code, report["state"], walls["pairs"]), (0, "compared", 10))
         self.assertEqual(walls["offset_mm"], {"median": 0, "max": 0})
         self.assertEqual(walls["length_diff_mm"], {"median": 0, "max": 0})
-        self.assertEqual(walls["items"]["drawing"], {"items": 10, "other_floor": 0, "cell_unknown": 0, "cell_absent": 0,
-                                                     "unmatched": 0, "paired": 10})
+        self.assertEqual(walls["items"]["drawing"], {"items": 10, "other_floor": 0, "align_used": 0, "cell_unknown": 0,
+                                                     "cell_absent": 0, "unmatched": 0, "paired": 10})
         self.assertEqual(report["align"]["numbers"]["shift_mm"], [1000, 500])
 
     def test_an_unknown_cell_changes_the_numbers_and_an_absent_cell_is_counted_apart(self) -> None:
@@ -636,7 +655,7 @@ class Comparison(unittest.TestCase):
         self.assertEqual((doors["pairs"], doors["items"]["drawing"]["other_floor"]), (1, 1))
 
     def test_empty_results_say_why(self) -> None:
-        code, report = self.go(table(), table(), moved([A, B, C], 0, 0))
+        code, report = run_pairs(moved([A, B, C], 0, 0))
         self.assertEqual((code, report["state"], report["compare"]["empty_reason"]), (0, "compared_empty", "table_empty"))
         code, report = self.go(table(doors=[door("d1", 0, 0)]), table(doors=[door("d1", 9000, 0)]), moved([A, B, C], 0, 0))
         self.assertEqual((code, report["state"], report["compare"]["empty_reason"]), (0, "compared_empty", "no_pairs"))
@@ -754,8 +773,9 @@ class Answers(unittest.TestCase):
         self.assertEqual(mod.ALIGN_REASONS, ("align_shape", "align_mismatch", "align_too_few", "align_duplicate",
                                              "align_points_too_close", "align_collinear", "align_scale_anomaly",
                                              "align_residual_too_large"))
-        self.assertEqual(mod.CAUSES, ("cell_unknown", "cell_absent", "unmatched", "other_floor", "rooms_not_compared",
-                                      "wall_reference_unknown", "no_door_window_height_in_contract",
+        self.assertEqual(mod.CAUSES, ("cell_unknown", "cell_absent", "unmatched", "other_floor", "align_used",
+                                      "rooms_not_compared", "wall_reference_unknown",
+                                      "no_door_window_height_in_contract", "stats_held",
                                       "independent_sources_unconfirmed"))
         self.assertEqual(set(mod.UNSEEN_REASONS), OWN_REASONS)
         self.assertEqual((mod.ALIGN_RESIDUAL_MM, mod.ALIGN_MIN_PAIR_MM, mod.MATCH_RADIUS_MM), (20, 2000, 1000))
@@ -776,7 +796,7 @@ class SourceScan(unittest.TestCase):
         code = re.sub(r'""".*?"""', "", source, count=1, flags=re.DOTALL)  # the description at the top is not code
         for pattern in (r"\bopen\s*\(", r"io\.open", r"os\.open", r"pathlib", r"\bPath\b", r"subprocess", r"socket",
                         r"urllib", r"http", r"requests", r"write_text", r"write_bytes", r"__import__", r"\beval\s*\(",
-                        r"\bexec\s*\(", r"json\.loads", r"\bpickle\b", r"tempfile", r"shutil", r"os\.(remove|rename|system|popen)",
+                        r"\bexec\s*\(", r"\bpickle\b", r"tempfile", r"shutil", r"os\.(remove|rename|system|popen)",
                         r"environ", r"getenv"):
             with self.subTest(pattern=pattern):
                 self.assertIsNone(re.search(pattern, code), pattern)
@@ -791,6 +811,265 @@ class SourceScan(unittest.TestCase):
         self.assertIsNone(re.search(r"[A-Za-z]:[\\/]{1,2}(Users|AI_)", source))
         self.assertTrue(source.startswith("#!/usr/bin/env python3"))
         self.assertTrue(math.isqrt(16) == 4)
+
+
+# --------------------------------------------------------------------- the alignment points are not a sample of the gap
+class AlignmentSample(unittest.TestCase):
+    def test_elements_named_by_the_alignment_are_left_out_of_the_numbers(self) -> None:
+        # the anchors are 9 mm off in the model; if they were counted, the largest offset would show it
+        drawing, model, _pairs = wall_pair_input(3)
+        drawing_in, model_in, plan = anchored(drawing, model, (1000, 500), jitter=(9, -9, 0))
+        code, report = run(drawing_in, model_in, plan)
+        windows = report["compare"]["categories"]["windows"]
+        self.assertEqual((code, report["compare"]["stats"]), (0, "reported"))
+        self.assertEqual((windows["pairs"], windows["offset_mm"], windows["items"]["drawing"]["align_used"],
+                          windows["items"]["model"]["align_used"]), (0, None, 3, 3))
+        self.assertEqual(walls_of(report)["offset_mm"], {"median": 0, "max": 0})
+        causes = {c["cause"]: c for c in report["unseen_causes"]}
+        self.assertEqual(causes["align_used"]["scope"], [f"{side}.windows#{n}" for side in ("drawing", "model")
+                                                         for n in (1, 2, 3)])
+        for side in ("drawing", "model"):  # every element is counted exactly once
+            counts = windows["items"][side]
+            self.assertEqual(counts["items"], counts["paired"] + counts["unmatched"] + counts["cell_unknown"]
+                             + counts["cell_absent"] + counts["other_floor"] + counts["align_used"])
+
+    def test_points_that_name_no_element_hold_the_difference_numbers_back(self) -> None:
+        drawing, model, pairs = wall_pair_input(3)
+        code, report = run(drawing, model, align(drawing, model, pairs))
+        self.assertEqual((code, report["state"], report["compare"]["stats"]), (0, "compared", "held_points_not_linked"))
+        walls = walls_of(report)
+        self.assertEqual((walls["pairs"], walls["offset_mm"], walls["length_diff_mm"]), (3, None, None))
+        causes = {c["cause"]: c for c in report["unseen_causes"]}
+        self.assertEqual(causes["stats_held"]["count"], 1)
+        sheet = report["unseen_report"]["unseen_items"]
+        self.assertEqual([(i["id"], i["reason"], i["how"]) for i in sheet],
+                         [(1, "unknown_value", "not_checked"), (2, "unknown_value", "not_checked")])
+
+    def test_one_unnamed_point_is_enough_to_hold_them_back(self) -> None:
+        drawing, model, plan = anchored(*wall_pair_input(3)[:2], (1000, 500))
+        del plan["points"][2]["refs"]
+        _code, report = run(drawing, model, plan)
+        self.assertEqual(report["compare"]["stats"], "held_points_not_linked")
+
+    def test_a_wall_may_be_named_by_an_end_or_its_middle(self) -> None:
+        for spot in ((0, 0), (6000, 0), (3000, 0)):
+            with self.subTest(spot=spot):
+                drawing = table(walls=[wall("w1", 0)])
+                model = table(walls=[wall("w1", 0)])
+                points = [{"drawing": list(p), "model": list(p)} for p in (spot, (0, 4000), (6000, 4000))]
+                points[0]["refs"] = {"drawing": "walls:w1", "model": "walls:w1"}
+                code, report = run(drawing, model, {"floor": "1F", "drawing_digest": digest(drawing),
+                                                    "model_digest": digest(model), "points": points})
+                self.assertEqual(code, 0)
+                self.assertEqual(report["compare"]["categories"]["walls"]["items"]["drawing"]["align_used"], 1)
+
+    def test_a_name_that_does_not_stand_at_the_point_is_a_mismatch(self) -> None:
+        drawing, model, plan = anchored(*wall_pair_input(1)[:2], (1000, 500))
+        cases = {
+            "missing_element": ("drawing", "windows:zz"), "wrong_category": ("model", "doors:a0"),
+            "other_place": ("drawing", "windows:a1"),
+        }
+        for name, (side, ref) in cases.items():
+            with self.subTest(case=name):
+                bad = json.loads(json.dumps(plan))
+                bad["points"][0]["refs"][side] = ref
+                code, report = run(drawing, model, bad)
+                self.assertEqual((code, report["align"]["reason"]), (1, "align_mismatch"))
+
+    def test_the_form_of_the_names(self) -> None:
+        drawing, model, plan = anchored(*wall_pair_input(1)[:2], (1000, 500))
+        forms = {"room": {"drawing": "rooms:r1", "model": "rooms:r1"}, "one_side": {"drawing": "windows:a0"},
+                 "extra": {"drawing": "windows:a0", "model": "windows:a0", "more": "x"}, "number": {"drawing": 1, "model": 2},
+                 "upper": {"drawing": "windows:A0", "model": "windows:A0"}, "text": "windows:a0"}
+        for name, refs in forms.items():
+            with self.subTest(case=name):
+                bad = json.loads(json.dumps(plan))
+                bad["points"][0]["refs"] = refs
+                self.assertEqual(run(drawing, model, bad)[1]["align"]["reason"], "align_shape")
+
+
+# --------------------------------------------------------------------- what the sheet of unseen things says
+class UnseenSheet(unittest.TestCase):
+    def sheet(self, report):
+        return [(i["id"], i["what"], i["reason"], i["how"]) for i in report["unseen_report"]["unseen_items"]]
+
+    def test_nothing_unknown_means_both_sides_measured(self) -> None:
+        drawing, model, _ = wall_pair_input(2)
+        _code, report = run(*anchored(drawing, model, (1000, 500)))
+        self.assertEqual(self.sheet(report), [(1, "drawing", "measured_only", "measured_only"),
+                                              (2, "other", "measured_only", "measured_only")])
+
+    def test_an_unread_cell_on_the_model_side_only_marks_the_model_side(self) -> None:
+        drawing, model, _ = wall_pair_input(2)
+        model["walls"][1]["segment_mm"] = U
+        _code, report = run(*anchored(drawing, model, (1000, 500)))
+        self.assertEqual(self.sheet(report), [(1, "drawing", "measured_only", "measured_only"),
+                                              (2, "other", "unknown_value", "not_checked")])
+
+    def test_an_unread_cell_on_the_drawing_side_only_marks_the_drawing_side(self) -> None:
+        drawing, model, _ = wall_pair_input(2)
+        drawing["walls"][1]["segment_mm"] = N
+        _code, report = run(*anchored(drawing, model, (1000, 500)))
+        self.assertEqual(self.sheet(report), [(1, "drawing", "unknown_value", "not_checked"),
+                                              (2, "other", "measured_only", "measured_only")])
+
+    def test_states_without_numbers_do_not_read_as_zero_left(self) -> None:
+        answers = [run(table(scale="unknown"), table(), {}), run(with_(tool="x"), table(), {}),
+                   run(table(), table(), {"floor": "1F"})]
+        for code, report in answers:
+            with self.subTest(state=report["state"]):
+                self.assertEqual(code, 1)
+                self.assertIsNone(report["unconfirmed_total"])
+                self.assertNotIn("0 remain", report["summary"])
+                self.assertEqual(self.sheet(report), [(1, "drawing", "unknown_value", "not_checked"),
+                                                      (2, "other", "unknown_value", "not_checked")])
+                self.assertIs(report["independent_sources"], False)
+
+
+# --------------------------------------------------------------------- the reader
+class Reader(unittest.TestCase):
+    def test_a_matching_escaped_pair_is_the_same_as_the_character_written_directly(self) -> None:
+        def with_name(raw_name):
+            base = json.dumps({"drawing": table(rooms=[GOOD_ROOM]), "model": table(), "plan_align": {}})
+            return base.replace('"Hall"', raw_name).encode("utf-8")
+
+        direct = run_raw(with_name('"\U0001F600"'))
+        escaped = run_raw(with_name('"\\ud83d\\ude00"'))
+        bmp_direct = run_raw(with_name('"\u00e9"'))
+        bmp_escaped = run_raw(with_name('"\\u00e9"'))
+        # the byte sizes of the two inputs differ by design; everything else must be the same
+        for left, right in ((direct, escaped), (bmp_direct, bmp_escaped)):
+            self.assertEqual(left[0], right[0])
+            self.assertEqual(left[1]["state"], right[1]["state"])
+            self.assertEqual(left[1].get("align"), right[1].get("align"))
+            self.assertEqual(left[1]["digests"], right[1]["digests"])
+        self.assertNotEqual(direct[1]["state"], "shape_invalid")
+        for lone in ('"\\ud83d"', '"\\ude00"', '"\\ud83dx"', '"\\ude00\\ud83d"'):
+            with self.subTest(lone=lone):
+                self.assertEqual(run_raw(with_name(lone))[1]["cause"], "encoding")
+
+    def test_the_standard_reader_is_called_once_and_only_with_every_strict_hook(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        calls = re.findall(r"json\.loads\((.*?)\)\n", source, flags=re.DOTALL)
+        self.assertEqual(len(calls), 1)  # the reasons: whole numbers only, repeated keys refused, no NaN
+        for hook in ("object_pairs_hook=", "parse_int=", "parse_float=", "parse_constant="):
+            self.assertIn(hook, calls[0])
+
+    def test_a_pipe_that_stays_open_after_the_limit_is_a_too_big_input_not_a_silent_one(self) -> None:
+        class OpenPipe:
+            """Gives the bytes at once, then waits for more (as an open pipe does)."""
+
+            def __init__(self, size):
+                self.first, self.release = size, threading.Event()
+
+            def read1(self, size=-1):
+                if self.first:
+                    piece, self.first = b" " * min(size, self.first), self.first - min(size, self.first)
+                    return piece
+                self.release.wait(10)
+                return b""
+
+        old = mod.READ_SECONDS
+        mod.READ_SECONDS = 8
+        pipe = OpenPipe(mod.MAX_STDIN_BYTES + 1)
+        out = io.StringIO()
+        started = time.monotonic()
+        try:
+            with contextlib.redirect_stdout(out):
+                code = mod.main([], pipe)
+        finally:
+            mod.READ_SECONDS = old
+            pipe.release.set()
+            mod._stalled = False
+        self.assertEqual((code, json.loads(out.getvalue())["cause"]), (2, "stdin_too_big"))
+        self.assertLess(time.monotonic() - started, 4)
+
+    def test_a_real_open_pipe(self) -> None:
+        env = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY",)}
+        process = subprocess.Popen([sys.executable, "-X", "utf8", str(SCRIPT)], stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        try:
+            process.stdin.write(b" " * (mod.MAX_STDIN_BYTES + 1))
+            process.stdin.flush()  # the pipe stays open: no end of input is ever sent
+            started = time.monotonic()
+            process.wait(timeout=8)  # a silent-input timeout would take 10 seconds
+            took = time.monotonic() - started
+            answer = json.loads(process.stdout.read())
+        finally:
+            if process.poll() is None:
+                process.kill()
+            for handle in (process.stdin, process.stdout, process.stderr):
+                with contextlib.suppress(OSError):
+                    handle.close()
+        self.assertEqual((process.returncode, answer["cause"]), (2, "stdin_too_big"))
+        self.assertLess(took, 6)
+
+
+class Deadline(unittest.TestCase):
+    def parsed(self, drawing, model):
+        raw = json.dumps({"drawing": drawing, "model": model, "plan_align": align(drawing, model, moved([A, B, C], 0, 0))})
+        return mod.parse_input(raw.encode("utf-8"))
+
+    def clock(self, late):
+        calls = {"n": 0}
+
+        def now():
+            calls["n"] += 1
+            return 100.0 if calls["n"] == 1 else 100.0 + mod.COMPUTE_SECONDS + late
+
+        return now
+
+    def test_the_last_check_is_after_the_last_piece_of_work(self) -> None:
+        cases = {"empty": (table(), table()), "all_unknown": (table(doors=[{**door("d1", 0, 0), "position_mm": U}]), table()),
+                 "no_candidates": (table(walls=[wall("w1", 0)]), table())}
+        for name, (drawing, model) in cases.items():
+            root, sizes = self.parsed(drawing, model)
+            with self.subTest(case=name, late=0), unittest.mock.patch.object(mod.time, "monotonic", self.clock(0)):
+                mod.compare(root, sizes)  # exactly at the end of the time: still fine
+            with self.subTest(case=name, late=0.001):
+                with unittest.mock.patch.object(mod.time, "monotonic", self.clock(0.001)), \
+                        self.assertRaises(mod.Refusal) as caught:
+                    mod.compare(root, sizes)
+                self.assertEqual(caught.exception.cause, "compute_timeout")
+
+    def test_only_the_very_last_check_is_late(self) -> None:
+        # the clock jumps past the end only once the last piece of work (the judging) is over: the check after it must refuse
+        cases = {"empty": (table(), table()), "walls": (table(walls=[wall("w1", 0)]), table())}
+        for name, (drawing, model) in cases.items():
+            root, sizes = self.parsed(drawing, model)
+            clock = {"now": 100.0}
+            real = mod.compare_aligned
+
+            def judged(*args, clock=clock, real=real):
+                result = real(*args)
+                clock["now"] = 100.0 + mod.COMPUTE_SECONDS + 0.001
+                return result
+
+            with self.subTest(case=name), unittest.mock.patch.object(mod.time, "monotonic", lambda clock=clock: clock["now"]), \
+                    unittest.mock.patch.object(mod, "compare_aligned", judged), self.assertRaises(mod.Refusal) as caught:
+                mod.compare(root, sizes)
+            self.assertEqual(caught.exception.cause, "compute_timeout")
+
+    def test_stopped_and_shape_answers_are_also_bounded(self) -> None:
+        for name, drawing in (("stopped", table(scale="unknown")), ("shape", with_(tool="x"))):
+            root, sizes = self.parsed(table(), table())
+            root["drawing"] = drawing
+            with self.subTest(case=name), unittest.mock.patch.object(mod.time, "monotonic", self.clock(0.001)), \
+                    self.assertRaises(mod.Refusal):
+                mod.compare(root, sizes)
+
+    def test_the_time_starts_at_the_first_step(self) -> None:
+        root, sizes = self.parsed(table(), table())
+        calls = []
+        real = mod.time.monotonic
+
+        def spy():
+            calls.append(real())
+            return calls[-1]
+
+        with unittest.mock.patch.object(mod.time, "monotonic", spy):
+            mod.compare(root, sizes)
+        self.assertGreaterEqual(len(calls), 3)  # the start, and checks after the shape check and after the last work
 
 
 if __name__ == "__main__":

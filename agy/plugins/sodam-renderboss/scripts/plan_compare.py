@@ -9,6 +9,9 @@ One JSON object arrives on the standard input (nothing else is read, no file is 
 the plan_evidence v1 contract (unit mm, whole numbers only). "plan_align" says which points of the two tables are the same
 place: {"floor": "1F", "drawing_digest": <hex>, "model_digest": <hex>, "points": [{"drawing": [x, y], "model": [x, y]}, ...]}.
 The digests are printed in every answer ("digests"): they only tie the alignment input to this very pair of tables.
+A point may also carry "refs": {"drawing": "walls:w1", "model": "walls:m1"} (category:id, walls doors or windows) naming the
+element that stands at that point. Elements named by the alignment are left out of the numbers (the alignment was fitted on
+them); when some point names no element, the difference numbers are held back ("stats": "held_points_not_linked").
 
 What it does: reads the input strictly, checks the shape of both tables (all reasons are listed, never repeating a typed
 text), stops with a closed reason when the floor, the units or the scale is unknown, checks the alignment (at least 3
@@ -98,8 +101,8 @@ ALIGN_REASONS = ("align_shape", "align_mismatch", "align_too_few", "align_duplic
 REFUSALS = ("usage", "stdin_is_terminal", "stdin_empty", "stdin_timeout", "stdin_too_big", "encoding", "json_syntax",
             "duplicate_key", "depth", "string_too_long", "integer_form", "too_many_items", "input_shape", "table_too_big",
             "compute_timeout", "interrupted", "internal")
-CAUSES = ("cell_unknown", "cell_absent", "unmatched", "other_floor", "rooms_not_compared", "wall_reference_unknown",
-          "no_door_window_height_in_contract", "independent_sources_unconfirmed")
+CAUSES = ("cell_unknown", "cell_absent", "unmatched", "other_floor", "align_used", "rooms_not_compared",
+          "wall_reference_unknown", "no_door_window_height_in_contract", "stats_held", "independent_sources_unconfirmed")
 COMPARED_CATEGORIES = ("walls", "doors", "windows")
 UNSEEN_REASONS = ("measured_only", "unknown_value")
 
@@ -117,23 +120,24 @@ class Refusal(Exception):
 # ---------------------------------------------------------------- reading: bytes, then text, then values
 
 def read_bytes(stream) -> bytes:
-    """Reads the whole input in pieces, giving up at the size limit or after READ_SECONDS."""
+    """Reads the whole input in pieces. The size limit is judged first, as soon as the bytes are there (a pipe that stays
+    open after more than the limit has arrived is a too big input, not a silent one); silence is judged after READ_SECONDS."""
     global _stalled
     if getattr(stream, "isatty", lambda: False)():
         raise Refusal("stdin_is_terminal")
-    box: dict = {}
+    box: dict = {"total": 0}
+    pull = getattr(stream, "read1", None) or stream.read  # read1 gives what has arrived instead of waiting for a full piece
 
     def work() -> None:
         try:
-            chunks, total = [], 0
+            chunks = []
             while True:
-                piece = stream.read(65536)
+                piece = pull(65536)
                 if not piece:
                     break
                 chunks.append(piece)
-                total += len(piece)
-                if total > MAX_STDIN_BYTES:
-                    box["big"] = True
+                box["total"] += len(piece)
+                if box["total"] > MAX_STDIN_BYTES:
                     return
             box["data"] = b"".join(chunks)
         except Exception:  # noqa: BLE001 - a fixed cause below
@@ -141,12 +145,17 @@ def read_bytes(stream) -> bytes:
 
     reader = threading.Thread(target=work, daemon=True)
     reader.start()
-    reader.join(READ_SECONDS)
-    if reader.is_alive():
-        _stalled = True
-        raise Refusal("stdin_timeout")
-    if box.get("big"):
-        raise Refusal("stdin_too_big")
+    end = time.monotonic() + READ_SECONDS
+    while True:
+        reader.join(0.02)
+        if box["total"] > MAX_STDIN_BYTES:
+            _stalled = reader.is_alive()
+            raise Refusal("stdin_too_big")
+        if not reader.is_alive():
+            break
+        if time.monotonic() > end:
+            _stalled = True
+            raise Refusal("stdin_timeout")
     if box.get("failed"):
         raise Refusal("internal")
     return box["data"]
@@ -175,161 +184,105 @@ def fold_key(key: str) -> str:
     return "".join(ch for ch in text if not ch.isspace() and unicodedata.category(ch) != "Cf")
 
 
-INT_TOKEN = re.compile(r"-?(0|[1-9][0-9]*)")
-TOKEN_CHARS = re.compile(r"[0-9A-Za-z.+\-_]*")
-LETTERS = re.compile(r"[A-Za-z]+")
-STRING_ESCAPES = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
-
-
-class Reader:
-    """A strict JSON reader: whole numbers only, duplicate keys (also after folding) refused, depth and size limited."""
-
-    def __init__(self, text: str) -> None:
-        self.text, self.pos, self.spans = text, 0, {}
-
-    def skip(self) -> None:
-        text, pos = self.text, self.pos
-        while pos < len(text) and text[pos] in " \t\n\r":
-            pos += 1
-        self.pos = pos
-
-    def string(self) -> str:
-        text = self.text
-        self.pos += 1
-        out: list[str] = []
-        while True:
-            if self.pos >= len(text):
-                raise Refusal("json_syntax")
-            ch = text[self.pos]
-            if ch == '"':
-                self.pos += 1
-                break
-            if ch == "\\":
-                code = text[self.pos + 1:self.pos + 2]
-                if code in STRING_ESCAPES:
-                    out.append(STRING_ESCAPES[code])
-                    self.pos += 2
-                elif code == "u" and re.fullmatch(r"[0-9a-fA-F]{4}", text[self.pos + 2:self.pos + 6]):
-                    out.append(chr(int(text[self.pos + 2:self.pos + 6], 16)))
-                    self.pos += 6
-                else:
-                    raise Refusal("json_syntax")
-            else:
-                out.append(ch)
-                self.pos += 1
-            if len(out) > 2 * MAX_STRING:
-                raise Refusal("string_too_long")
-        value = "".join(out)
-        if BAD_TEXT_CHARS.search(value) or any(0xD800 <= ord(ch) <= 0xDFFF for ch in value):
-            raise Refusal("encoding")
-        if len(value) > MAX_STRING:
-            raise Refusal("string_too_long")
-        return value
-
-    def value(self, depth: int):
-        self.skip()
-        text = self.text
-        ch = text[self.pos:self.pos + 1]
-        if ch == "{":
-            return self.mapping(depth + 1)
-        if ch == "[":
-            return self.sequence(depth + 1)
+def scan_shape(text: str) -> tuple[int, list[tuple[int, int]]]:
+    """Before parsing: the deepest nesting, and where each member value of the outer object starts and ends."""
+    depth = peak = 0
+    in_string = escaped = False
+    start = None
+    spans: list[tuple[int, int]] = []
+    for pos, ch in enumerate(text):
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
         if ch == '"':
-            return self.string()
-        if ch and (ch in "-+." or ch.isdigit() and ch.isascii()):
-            token = TOKEN_CHARS.match(text, self.pos).group()
-            self.pos += len(token)
-            if not INT_TOKEN.fullmatch(token) or token == "-0":
-                raise Refusal("integer_form")
-            if len(token.lstrip("-")) > MAX_DIGITS:
-                raise Refusal("integer_form")
-            return int(token)
-        if ch and ch.isascii() and ch.isalpha():
-            word = LETTERS.match(text, self.pos).group()
-            self.pos += len(word)
-            if word in ("true", "false", "null"):
-                return {"true": True, "false": False, "null": None}[word]
-            raise Refusal("integer_form" if word in ("NaN", "Infinity") else "json_syntax")
-        raise Refusal("json_syntax")
+            in_string = True
+        elif ch in "{[":
+            depth += 1
+            peak = max(peak, depth)
+        elif ch in "}]":
+            if depth == 1 and ch == "}" and start is not None:
+                spans.append((start, pos))
+                start = None
+            depth -= 1
+        elif depth == 1 and ch == ":":
+            start = pos + 1
+        elif depth == 1 and ch == "," and start is not None:
+            spans.append((start, pos))
+            start = None
+    return peak, spans
 
-    def mapping(self, depth: int) -> dict:
-        if depth > MAX_DEPTH:
-            raise Refusal("depth")
-        text = self.text
-        self.pos += 1
-        result: dict = {}
-        seen: set[str] = set()
-        self.skip()
-        if text[self.pos:self.pos + 1] == "}":
-            self.pos += 1
-            return result
-        while True:
-            self.skip()
-            if text[self.pos:self.pos + 1] != '"':
-                raise Refusal("json_syntax")
-            key = self.string()
-            folded = fold_key(key)
-            if key == "__proto__":
-                raise Refusal("json_syntax")
-            if key in result or folded in seen:
-                raise Refusal("duplicate_key")
-            seen.add(folded)
-            self.skip()
-            if text[self.pos:self.pos + 1] != ":":
-                raise Refusal("json_syntax")
-            self.pos += 1
-            self.skip()
-            start = self.pos
-            result[key] = self.value(depth)
-            if depth == 1:
-                self.spans[key] = (start, self.pos)
-            self.skip()
-            end = text[self.pos:self.pos + 1]
-            self.pos += 1
-            if end == ",":
-                continue
-            if end == "}":
-                return result
-            raise Refusal("json_syntax")
 
-    def sequence(self, depth: int) -> list:
-        if depth > MAX_DEPTH:
-            raise Refusal("depth")
-        text = self.text
-        self.pos += 1
-        result: list = []
-        self.skip()
-        if text[self.pos:self.pos + 1] == "]":
-            self.pos += 1
-            return result
-        while True:
-            result.append(self.value(depth))
-            if len(result) > MAX_ITEMS:
-                raise Refusal("too_many_items")
-            self.skip()
-            end = text[self.pos:self.pos + 1]
-            self.pos += 1
-            if end == ",":
-                continue
-            if end == "]":
-                return result
+def members_hook(pairs: list) -> dict:
+    """Called by the standard json module for every object: refuses a repeated key, also one that only looks the same."""
+    result: dict = {}
+    seen: set[str] = set()
+    for key, value in pairs:
+        if key == "__proto__":
             raise Refusal("json_syntax")
+        folded = fold_key(key)
+        if key in result or folded in seen:
+            raise Refusal("duplicate_key")
+        seen.add(folded)
+        result[key] = value
+    return result
+
+
+def whole_number_hook(token: str) -> int:
+    if token == "-0" or len(token.lstrip("-")) > MAX_DIGITS:
+        raise Refusal("integer_form")
+    return int(token)
+
+
+def not_a_whole_number(_token: str):
+    raise Refusal("integer_form")  # fractions, exponents, NaN and Infinity
+
+
+def check_values(node) -> None:
+    """After parsing (at most MAX_DEPTH levels deep): string length, item count, characters."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            check_text(key)
+            check_values(value)
+    elif isinstance(node, list):
+        if len(node) > MAX_ITEMS:
+            raise Refusal("too_many_items")
+        for value in node:
+            check_values(value)
+    elif isinstance(node, str):
+        check_text(node)
+
+
+def check_text(value: str) -> None:
+    if len(value) > MAX_STRING:
+        raise Refusal("string_too_long")
+    if BAD_TEXT_CHARS.search(value) or any(0xD800 <= ord(ch) <= 0xDFFF for ch in value):
+        raise Refusal("encoding")  # a lone half of a surrogate pair; a matching pair is one ordinary character
 
 
 def parse_input(data: bytes) -> tuple[dict, dict[str, int]]:
     """Returns the wrapping object and the byte size of each of its three parts."""
     text = decode(data)
-    reader = Reader(text)
-    reader.skip()
-    if text[reader.pos:reader.pos + 1] != "{":
+    peak, spans = scan_shape(text)
+    if peak > MAX_DEPTH:
+        raise Refusal("depth")
+    try:
+        root = json.loads(text, object_pairs_hook=members_hook, parse_int=whole_number_hook,
+                          parse_float=not_a_whole_number, parse_constant=not_a_whole_number)
+    except (ValueError, RecursionError):
+        raise Refusal("json_syntax") from None
+    if not isinstance(root, dict):
         raise Refusal("json_syntax")
-    root = reader.value(0)
-    reader.skip()
-    if reader.pos < len(text):
-        raise Refusal("json_syntax")
+    check_values(root)
     if sorted(root) != ["drawing", "model", "plan_align"]:
         raise Refusal("input_shape")
-    sizes = {name: len(text[a:b].encode("utf-8")) for name, (a, b) in reader.spans.items()}
+    if len(spans) != len(root):
+        raise Refusal("internal")
+    sizes = {name: len(text[a:b].strip(" \t\n\r").encode("utf-8")) for name, (a, b) in zip(root, spans, strict=True)}
     if sizes["drawing"] > MAX_TABLE_BYTES or sizes["model"] > MAX_TABLE_BYTES or sizes["plan_align"] > MAX_ALIGN_BYTES:
         raise Refusal("table_too_big")
     if not isinstance(root["drawing"], dict) or not isinstance(root["model"], dict):
@@ -512,29 +465,62 @@ def median_of(values: list[int]) -> int:
 
 # ---------------------------------------------------------------- the alignment input
 
+REF_FORM = re.compile(r"(walls|doors|windows):([a-z0-9_-]{1,64})")
+
+
+def ref_spots(category: str, item: dict) -> list[tuple[int, int]]:
+    """The places of an element that an alignment point may name: both ends and the middle of a wall, the place of a door or window."""
+    cell = item["segment_mm"] if category == "walls" else item["position_mm"]
+    if cell["state"] != "known":
+        return []
+    value = cell["value"]
+    if category != "walls":
+        return [(value[0], value[1])]
+    spots = [(value[0], value[1]), (value[2], value[3])]
+    if (value[0] + value[2]) % 2 == 0 and (value[1] + value[3]) % 2 == 0:
+        spots.append(((value[0] + value[2]) // 2, (value[1] + value[3]) // 2))
+    return spots
+
+
 def check_align(align, tables: dict[str, dict], digests: dict[str, str]):
-    """Returns (reason, numbers). reason is None when the alignment holds."""
+    """Returns (reason, numbers, linked). reason is None when the alignment holds. linked: the elements that the
+    alignment points name, per table, as (category, id); they are left out of the comparison."""
+    linked: dict[str, set] = {"drawing": set(), "model": set()}
     if not (isinstance(align, dict) and sorted(align) == ["drawing_digest", "floor", "model_digest", "points"]
             and isinstance(align["floor"], str) and isinstance(align["points"], list)
             and len(align["points"]) <= MAX_ALIGN_POINTS
             and all(isinstance(align[k], str) and HEX64.fullmatch(align[k]) for k in ("drawing_digest", "model_digest"))):
-        return "align_shape", None
-    points = []
+        return "align_shape", None, linked
+    points, refs = [], []
     for entry in align["points"]:
-        if not (isinstance(entry, dict) and sorted(entry) == ["drawing", "model"]
+        if not (isinstance(entry, dict) and sorted(entry) in (["drawing", "model"], ["drawing", "model", "refs"])
                 and is_number_list(entry["drawing"], 2) and is_number_list(entry["model"], 2)):
-            return "align_shape", None
+            return "align_shape", None, linked
+        ref = entry.get("refs")
+        if "refs" in entry and not (isinstance(ref, dict) and sorted(ref) == ["drawing", "model"]
+                                    and all(isinstance(ref[s], str) and REF_FORM.fullmatch(ref[s]) for s in ref)):
+            return "align_shape", None, linked
         points.append((tuple(entry["drawing"]), tuple(entry["model"])))
+        refs.append(ref)
     floor = align["floor"]
     if (floor not in FLOOR_NAMES or any(floor not in {f["id"] for f in t["floors"]} for t in tables.values())
             or align["drawing_digest"] != digests["drawing"] or align["model_digest"] != digests["model"]):
-        return "align_mismatch", None
+        return "align_mismatch", None, linked
+    for side, name in ((0, "drawing"), (1, "model")):
+        for point, ref in zip(points, refs, strict=True):
+            if ref is None:
+                continue
+            category, ident = REF_FORM.fullmatch(ref[name]).groups()
+            found = [i for i in tables[name][category] if i["id"] == ident and i["floor"] == floor]
+            if not found or point[side] not in ref_spots(category, found[0]):
+                return "align_mismatch", None, linked  # a name that is not there, or not at the place of the point
+            linked[name].add((category, ident))
     if len(points) < 3:
-        return "align_too_few", None
+        return "align_too_few", None, linked
     for side in (0, 1):
         spots = [p[side] for p in points]
         if len(set(spots)) != len(spots):
-            return "align_duplicate", None
+            return "align_duplicate", None, linked
     pairs = [(a, b) for a in range(len(points)) for b in range(a + 1, len(points))]
     minimum = ALIGN_MIN_PAIR_MM ** 2
 
@@ -542,20 +528,21 @@ def check_align(align, tables: dict[str, dict], digests: dict[str, str]):
         return sum((points[a][side][k] - points[b][side][k]) ** 2 for k in (0, 1))
 
     if any(square(side, a, b) < minimum for side in (0, 1) for a, b in pairs):
-        return "align_points_too_close", None
+        return "align_points_too_close", None, linked
     for side in (0, 1):
         first, second = points[0][side], points[1][side]
         if all((second[0] - first[0]) * (p[side][1] - first[1]) == (second[1] - first[1]) * (p[side][0] - first[0])
                for p in points):
-            return "align_collinear", None
+            return "align_collinear", None, linked
     if any(spread_exceeds(square(0, a, b), square(1, a, b), ALIGN_RESIDUAL_MM) for a, b in pairs):
-        return "align_scale_anomaly", None
+        return "align_scale_anomaly", None, linked
     shift = tuple(rounded_mean([m[k] - d[k] for d, m in points]) for k in (0, 1))
     worst = max((m[0] - d[0] - shift[0]) ** 2 + (m[1] - d[1] - shift[1]) ** 2 for d, m in points)
-    numbers = {"floor": floor, "points_used": len(points), "shift_mm": list(shift), "residual_mm": ceil_root(worst)}
+    numbers = {"floor": floor, "points_used": len(points), "points_linked": sum(1 for r in refs if r is not None),
+               "shift_mm": list(shift), "residual_mm": ceil_root(worst)}
     if worst > ALIGN_RESIDUAL_MM ** 2:
-        return "align_residual_too_large", numbers
-    return None, numbers
+        return "align_residual_too_large", numbers, linked
+    return None, numbers, linked
 
 
 # ---------------------------------------------------------------- pairing and the numbers
@@ -566,18 +553,22 @@ def check_time(deadline: float) -> None:
 
 
 def compare_category(category: str, tables: dict[str, dict], floor: str, shift: tuple[int, int], deadline: float,
-                     causes: dict[str, list[str]]) -> dict:
+                     causes: dict[str, list[str]], linked: dict[str, set], held: bool) -> dict:
     field = "segment_mm" if category == "walls" else "position_mm"
     usable: dict[str, list] = {}
     counts: dict = {}
     for name in ("drawing", "model"):
         items = tables[name][category]
-        counts[name] = {"items": len(items), "other_floor": 0, "cell_unknown": 0, "cell_absent": 0}
+        counts[name] = {"items": len(items), "other_floor": 0, "align_used": 0, "cell_unknown": 0, "cell_absent": 0}
         usable[name] = []
         for index, item in enumerate(items, 1):
+            if index % 64 == 0:
+                check_time(deadline)
             scope = f"{name}.{category}#{index}"
             if item["floor"] != floor:
                 cause = "other_floor"
+            elif (category, item["id"]) in linked[name]:
+                cause = "align_used"  # the alignment was fitted on this element: it cannot also be a sample of the gap
             elif item[field]["state"] == "unknown":
                 cause = "cell_unknown"
             elif item[field]["state"] == "not_in_key":
@@ -591,12 +582,12 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
                 continue
             counts[name][cause] += 1
             causes[cause].append(scope)
+    check_time(deadline)
     drawn, built = usable["drawing"], usable["model"]
     best_d: list = [None] * len(drawn)
     best_m: list = [None] * len(built)
     for a, (_, _, (ax, ay)) in enumerate(drawn):
-        if a % 32 == 0:
-            check_time(deadline)
+        check_time(deadline)
         for b, (_, _, (bx, by)) in enumerate(built):
             gap = (ax - bx) ** 2 + (ay - by) ** 2
             if best_d[a] is None or gap < best_d[a][0]:
@@ -640,26 +631,33 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
         counts[name]["unmatched"] = len(left)
         counts[name]["paired"] = len(paired)
         causes["unmatched"].extend(f"{name}.{category}#{index}" for index in left)
-    result = {
-        "pairs": len(offsets),
-        "items": {name: counts[name] for name in ("drawing", "model")},
-        "offset_mm": {"median": median_of(offsets), "max": max(offsets)} if offsets else None,
-    }
-    key = "length_diff_mm" if category == "walls" else "width_diff_mm"
-    result[key] = {"median": median_of(sizes), "max": max(sizes)} if sizes else None
+    check_time(deadline)
+    result = {"pairs": len(offsets), "items": {name: counts[name] for name in ("drawing", "model")}}
+    if held:  # the alignment points are not tied to elements: no sample can be called independent of the fit
+        result["offset_mm"] = None
+        result["length_diff_mm" if category == "walls" else "width_diff_mm"] = None
+    else:
+        result["offset_mm"] = {"median": median_of(offsets), "max": max(offsets)} if offsets else None
+        result["length_diff_mm" if category == "walls" else "width_diff_mm"] = (
+            {"median": median_of(sizes), "max": max(sizes)} if sizes else None)
     if category != "walls":
         result["width_not_compared"] = width_unread
     return result
 
 
-def unseen_numbers(causes: dict[str, list[str]], tables: dict[str, dict], compared: bool) -> tuple[list[dict], int]:
-    if compared:
-        causes["rooms_not_compared"] = [f"{name}.rooms#{i}" for name in ("drawing", "model")
-                                        for i in range(1, len(tables[name]["rooms"]) + 1)]
+ALWAYS = ("wall_reference_unknown", "no_door_window_height_in_contract", "independent_sources_unconfirmed")
+
+
+def unseen_numbers(causes: dict[str, list[str]], tables: dict[str, dict], held: bool) -> tuple[list[dict], int]:
+    causes["rooms_not_compared"] = [f"{name}.rooms#{i}" for name in ("drawing", "model")
+                                    for i in range(1, len(tables[name]["rooms"]) + 1)]
     listed, total = [], 0
     for cause in CAUSES:
         scopes = causes.get(cause, [])
-        count = len(scopes) if scopes else (1 if cause in CAUSES[5:] and (compared or cause == CAUSES[7]) else 0)
+        if cause in ALWAYS or (cause == "stats_held" and held):
+            count = 1
+        else:
+            count = len(scopes)
         if not count:
             continue
         total += count
@@ -676,16 +674,25 @@ def table_facts(table: dict) -> dict:
             "scale_use": "display_only", "items": {c: len(table[c]) for c in CATEGORIES}}
 
 
+def unseen_sheet(measured: bool, unknown_sides: set[str]) -> dict:
+    """One line per producer of numbers: input 1 is the drawing table, input 2 the model table. A side that has cells
+    nobody read (or that was not compared at all) is "not checked", never "measured"."""
+    items = []
+    for ident, what, side in ((1, "drawing", "drawing"), (2, "other", "model")):
+        read = measured and side not in unknown_sides
+        items.append({"id": ident, "what": what, "reason": "measured_only" if read else "unknown_value",
+                      "how": "measured_only" if read else "not_checked"})
+    return {"schema": 1, "unseen_total": len(items), "unreviewed_total": None, "contradictions_total": 0,
+            "coverage": "incomplete", "unseen_items": items}
+
+
 def build_report(state: str, sizes: dict, digests: dict, **extra) -> dict:
     measured = state in ("compared", "compared_empty")
     causes = extra.pop("unseen_causes", [])
-    total = extra.pop("unseen_total", 0)
-    items = [{"id": 1, "what": "drawing", "reason": "measured_only" if measured else "unknown_value",
-              "how": "measured_only" if measured else "not_checked"},
-             {"id": 2, "what": "drawing", "reason": "measured_only" if measured else "unknown_value",
-              "how": "measured_only" if measured else "not_checked"}]
-    if measured and any(c["cause"] in ("cell_unknown", "cell_absent") for c in causes):
-        items.append({"id": 1, "what": "drawing", "reason": "unknown_value", "how": "measured_only"})
+    total = extra.pop("unseen_total", None)
+    unknown_sides = {s.split(".")[0] for c in causes if c["cause"] in ("cell_unknown", "cell_absent") for s in c["scope"]}
+    if extra.pop("held", False):
+        unknown_sides = {"drawing", "model"}
     report = {
         "schema": SCHEMA, "tool": "plan_compare", "command": "compare", "state": state, "human_review_required": True,
         "notice": NOTICE, "exit_note": EXIT_NOTE,
@@ -693,11 +700,11 @@ def build_report(state: str, sizes: dict, digests: dict, **extra) -> dict:
                    {"id": 3, "role": "plan_align", "bytes": sizes["plan_align"]}],
         "digests": digests,
         "independent_sources": False,  # never raised from the input: "not confirmed as independent", not "the same source"
-        "unconfirmed_total": total,
-        "summary": f"unconfirmed {total} remain, check before use",
+        "unconfirmed_total": total if measured else None,
+        "summary": (f"unconfirmed {total} remain, check before use" if measured
+                    else "nothing was compared: everything stays unconfirmed, check before use"),
         "unseen_causes": causes,
-        "unseen_report": {"schema": 1, "unseen_total": len(items), "unreviewed_total": None, "contradictions_total": 0,
-                          "coverage": "incomplete", "unseen_items": items},
+        "unseen_report": unseen_sheet(measured, unknown_sides),
         "thresholds": {"align_residual_mm": ALIGN_RESIDUAL_MM, "align_min_pair_mm": ALIGN_MIN_PAIR_MM,
                        "match_radius_mm": MATCH_RADIUS_MM, "max_stdin_bytes": MAX_STDIN_BYTES,
                        "read_seconds": READ_SECONDS, "compute_seconds": COMPUTE_SECONDS},
@@ -709,39 +716,50 @@ def build_report(state: str, sizes: dict, digests: dict, **extra) -> dict:
 
 
 def compare(root: dict, sizes: dict) -> tuple[dict, int]:
+    deadline = time.monotonic() + COMPUTE_SECONDS  # from the first step on, not from the pairing
     tables = {"drawing": root["drawing"], "model": root["model"]}
     digests = {name: digest_of(table) for name, table in tables.items()}
     verdicts = {name: judge(table) for name, table in tables.items()}
+    check_time(deadline)
     if any(problems for problems, _ in verdicts.values()):
         reasons = {name: [{"code": code, "where": where} for code, where in problems] for name, (problems, _) in verdicts.items()}
-        return build_report("shape_invalid", sizes, digests, reasons=reasons), 1
-    stops = {name: stop for name, (_, stop) in verdicts.items() if stop}
-    if stops:
-        chosen = next(code for code in STOP_CODES if code in stops.values())
-        listed = sorted(name for name, stop in stops.items() if stop == chosen)
-        return build_report("stopped_unknown", sizes, digests, stop={"reason": chosen, "tables": listed},
-                            tables={name: table_facts(table) for name, table in tables.items()}), 1
-    facts = {name: table_facts(table) for name, table in tables.items()}
-    reason, numbers = check_align(root["plan_align"], tables, digests)
+        report, code = build_report("shape_invalid", sizes, digests, reasons=reasons), 1
+    else:
+        stops = {name: stop for name, (_, stop) in verdicts.items() if stop}
+        facts = {name: table_facts(table) for name, table in tables.items()}
+        if stops:
+            chosen = next(code for code in STOP_CODES if code in stops.values())
+            listed = sorted(name for name, stop in stops.items() if stop == chosen)
+            report, code = build_report("stopped_unknown", sizes, digests, stop={"reason": chosen, "tables": listed},
+                                        tables=facts), 1
+        else:
+            report, code = compare_aligned(root, sizes, tables, digests, facts, deadline)
+    check_time(deadline)  # after the last piece of work too
+    return report, code
+
+
+def compare_aligned(root: dict, sizes: dict, tables: dict, digests: dict, facts: dict, deadline: float):
+    reason, numbers, linked = check_align(root["plan_align"], tables, digests)
+    check_time(deadline)
     if reason:
         return build_report("align_rejected", sizes, digests, align={"reason": reason, "note": ALIGN_NOTE, "numbers": numbers},
                             tables=facts), 1
-    deadline = time.monotonic() + COMPUTE_SECONDS
+    held = numbers["points_linked"] != numbers["points_used"]
     causes: dict[str, list[str]] = {cause: [] for cause in CAUSES}
-    results = {category: compare_category(category, tables, numbers["floor"], tuple(numbers["shift_mm"]), deadline, causes)
+    results = {category: compare_category(category, tables, numbers["floor"], tuple(numbers["shift_mm"]), deadline, causes,
+                                          linked, held)
                for category in COMPARED_CATEGORIES}
     pairs_total = sum(r["pairs"] for r in results.values())
     empty = None
     if not pairs_total:
         emptied = any(not any(tables[name][c] for c in ("walls", "rooms", "doors", "windows")) for name in tables)
         empty = "table_empty" if emptied else "no_pairs"
-    listed, total = unseen_numbers(causes, tables, True)
-    state = "compared" if pairs_total else "compared_empty"
+    listed, total = unseen_numbers(causes, tables, held)
     extra = {"align": {"reason": None, "note": ALIGN_NOTE, "numbers": numbers}, "tables": facts,
              "compare": {"floor": numbers["floor"], "pairs_total": pairs_total, "categories": results,
-                         "empty_reason": empty},
-             "unseen_causes": listed, "unseen_total": total}
-    return build_report(state, sizes, digests, **extra), 0
+                         "stats": "held_points_not_linked" if held else "reported", "empty_reason": empty},
+             "unseen_causes": listed, "unseen_total": total, "held": held}
+    return build_report("compared" if pairs_total else "compared_empty", sizes, digests, **extra), 0
 
 
 def emit(report: dict) -> None:
