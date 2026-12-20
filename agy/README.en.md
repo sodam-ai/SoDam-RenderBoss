@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [HTML](README.html) · [English HTML](README.en.html) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.7.0** (Antigravity **0.6.0**, 2026-12-20).
+> Status: Current Release **v0.8.0** (Antigravity **0.7.0**, 2026-12-20).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)` (2026-12-20) |
-| Previous Release | `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19) |
-| AGY manifest version | `0.6.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (2026-12-20) |
+| Previous Release | `v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)` (2026-12-20) |
+| AGY manifest version | `0.7.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -116,7 +116,7 @@ python "<plugin folder>/scripts/render_gate.py" review --record records.json
 
 ## Pace check tool
 
-A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its `pace` command are included since v0.7.0. One more command, `duration`, asks for the length of a video or sound file; it is not in a Release yet (see below). Picking pictures out of a video does not exist yet.
+A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its `pace` command are included since v0.7.0. One more command, `duration`, asks for the length of a video or sound file; it has been in a Release since v0.8.0 (see below). Picking pictures out of a video does not exist yet.
 
 ```powershell
 python "<plugin folder>/scripts/av_check.py" pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
@@ -129,7 +129,7 @@ python "<plugin folder>/scripts/av_check.py" pace --audio "C:\work\narration.wav
 - **Sound it can read.** Integer (PCM) WAV: 8, 16, 24 and 32 bit, 1 to 8 channels, 8000 to 192000 Hz, at most 1 GiB and 2 hours. Floating point and compressed WAV cannot be read (`audio_format_unsupported`). The script is at most 1 MiB; a path is at most 240 characters. An extensible-format WAV (WAVE_FORMAT_EXTENSIBLE, common for 24 bit) is read only on Python 3.12 or newer; on 3.10 it could not be read (`audio_format_unsupported`; 3.11 not checked). Reading a 1 GiB file may take around 30 seconds (an estimate scaled up from 11.5 MB in 0.36 s; 1 GiB was not measured).
 - **Exit codes.** 0: at least one number was produced (**not everything was measured**: look at `measured` and `unmeasured`). 2: the input was refused (nothing measured, nothing written; one fixed-cause JSON line on screen, `{"cause": …, "command": "pace", "error": "input_rejected", …}`; the typed path or content is not repeated). 3: the input was accepted but nothing could be measured (a JSON line is still printed). Code 3 exists only in `av_check.py`.
 
-**Length check `duration` (not in a Release yet)**
+**Length check `duration` (since v0.8.0)**
 
 It only tells the **length (seconds)** of a video or sound file and **whether it has a video stream and a sound stream**. It asks ffmpeg for the values written in the file header; it does not play, watch or listen to the video. **It does not mean the video was watched.** It writes no file (writes: 0).
 

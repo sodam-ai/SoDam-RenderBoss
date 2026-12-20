@@ -4,7 +4,7 @@
 
 ## What this is
 
-`av_check` (`scripts/av_check.py`) only **reads** a narration sound (WAV) and a script (a UTF-8 text file) and prints pace and pause numbers as one JSON line. It reports numbers only. The commands now are `pace` and `duration` (the length of a video or sound file; see the `duration` section below; not in a Release yet). It does not make videos; it only checks with numbers. The first sections below describe `pace`. This file is the promise for whoever reads that output, for **schema 1**.
+`av_check` (`scripts/av_check.py`) only **reads** a narration sound (WAV) and a script (a UTF-8 text file) and prints pace and pause numbers as one JSON line. It reports numbers only. The commands now are `pace` and `duration` (the length of a video or sound file; see the `duration` section below; since v0.8.0). It does not make videos; it only checks with numbers. The first sections below describe `pace`. This file is the promise for whoever reads that output, for **schema 1**.
 
 - **No verdict.** It never says passed, failed, fast or slow, and it blocks nothing. `human_review_required` is always `true`.
 - **No speech recognition.** Pace is `Hangul syllables in the script ÷ sound length in seconds`. If the script differs from what was read, the numbers are wrong too.
@@ -131,7 +131,7 @@ They are not pass lines. They are printed again in the output.
 
 Reserved codes (not printed in PR-A): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. These four are only in the closed list of 7 this tool may use and `pace` does not print them (`duration` prints `tool_unavailable` and `video_not_played` of them; see the `duration` section below). This tool does not watch or review video, and having these codes does not mean a video was reviewed (they only mark what was not seen).
 
-## `duration` (length check, not in a Release yet)
+## `duration` (length check, since v0.8.0)
 
 A command that only gives the **length (seconds)** of a video or sound file and **whether it has a video stream and a sound stream**. It reads the values written in the file header by asking the ffmpeg program that the user names. It writes no file (writes: 0) and does not play, watch or listen to the video. **It does not mean the video was watched**, and the caller must not say that a video review was done on the strength of this output.
 

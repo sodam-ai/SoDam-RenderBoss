@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.7.0** (Claude 0.7.0 · Codex `0.7.0+codex.20261220061546` · Antigravity 0.6.0, 2026-12-20). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.8.0** (Claude 0.8.0 · Codex `0.8.0+codex.20261220150127` · Antigravity 0.7.0, 2026-12-20). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -52,7 +52,7 @@ Think of a building site:
 | Painter | The tool you choose (Codex, Antigravity, ComfyUI) | Reads the job sheet and draws the picture. |
 | Inspector | `render_guard.py` and `renderboss-reviewer` | Measures size and proportions and paints the area outside the mask back with the original photo's pixels (compositing). The review AI (`renderboss-reviewer`) then compares the original and the result side by side. |
 
-**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only **checks** with numbers (and pictures). What exists now is the narration pace number (`av_check.py pace`) and `av_check.py duration` (not in a Release yet), which only gives the length of a video or sound file and whether it has a video or sound stream (writes no file; it does not mean the video was watched); picking pictures out of a video does not exist yet.
+**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only **checks** with numbers (and pictures). What exists now is the narration pace number (`av_check.py pace`) and `av_check.py duration` (since v0.8.0), which only gives the length of a video or sound file and whether it has a video or sound stream (writes no file; it does not mean the video was watched); picking pictures out of a video does not exist yet.
 
 ### Glossary
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)` (2026-12-20, Codex `0.7.0+codex.20261220061546`) |
+| Version | Current Release `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (2026-12-20, Codex `0.8.0+codex.20261220150127`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 577 · `codex/` 481 · `agy/` 372. All passed on Windows with Python 3.14.7 on 2026-12-20, with no skips at the root and 6 skips each in `codex/` and `agy/` in this run (those tests compare the render check contract documents, which exist only in the root `docs/`; on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 645 · `codex/` 549 · `agy/` 440. All passed on Windows with Python 3.14.7 on 2026-12-20. In this run 4 tests were skipped at the root and 10 each in `codex/` and `agy/`. 4 of them are the `duration` tests that run a real program; they were skipped because no real ffmpeg was given (`RENDERBOSS_FFMPEG`), so **a run with a real ffmpeg was not checked in this run (unverified)**. The other 6 in `codex/` compare contract documents that exist only in the root `docs/` (the split of the 10 in `agy/` was not checked separately). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -520,7 +520,7 @@ Values from a real run on test pictures (the same in every edition): a 640×360 
 
 ### 8.7 av_check.py (narration pace check)
 
-A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its `pace` command are included since v0.7.0. One more command, `duration`, asks for the length of a video or sound file; it is not in a Release yet (see below). Picking pictures out of a video does not exist yet.
+A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its `pace` command are included since v0.7.0. One more command, `duration`, asks for the length of a video or sound file; it has been in a Release since v0.8.0 (see below). Picking pictures out of a video does not exist yet.
 
 ```powershell
 python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
@@ -533,7 +533,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 - **Sound it can read.** Integer (PCM) WAV: 8, 16, 24 and 32 bit, 1 to 8 channels, 8000 to 192000 Hz, at most 1 GiB and 2 hours. Floating point and compressed WAV cannot be read (`audio_format_unsupported`). The script is at most 1 MiB; a path is at most 240 characters. An extensible-format WAV (WAVE_FORMAT_EXTENSIBLE, common for 24 bit) is read only on Python 3.12 or newer; on 3.10 it could not be read (`audio_format_unsupported`; 3.11 not checked). Reading a 1 GiB file may take around 30 seconds (an estimate scaled up from 11.5 MB in 0.36 s; 1 GiB was not measured).
 - **Exit codes.** 0: at least one number was produced (**not everything was measured**: look at `measured` and `unmeasured`). 2: the input was refused (nothing measured, nothing written; one fixed-cause JSON line on screen, `{"cause": …, "command": "pace", "error": "input_rejected", …}`; the typed path or content is not repeated). 3: the input was accepted but nothing could be measured (a JSON line is still printed). Code 3 exists only in `av_check.py`.
 
-**Length check `duration` (not in a Release yet)**
+**Length check `duration` (since v0.8.0)**
 
 It only tells the **length (seconds)** of a video or sound file and **whether it has a video stream and a sound stream**. It asks ffmpeg for the values written in the file header; it does not play, watch or listen to the video. **It does not mean the video was watched.** It writes no file (writes: 0).
 
@@ -683,7 +683,7 @@ Please read these.
 - **Test environment** We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.
 - **The retouch check tool (`retouch_check.py`) only marks suspicion.** On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".
 - **The render check tool (`render_gate.py`) is only a reference mark.** A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (`unknown`), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty `unseen` list of `review` is not proof that everything was seen. Even when it passes, check by eye.
-- **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. `duration` (not in a Release yet) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. The values in this document come from a synthetic tone sound and are unverified with a real human voice.
+- **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. `duration` (since v0.8.0) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. The values in this document come from a synthetic tone sound and are unverified with a real human voice.
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
 ### Measured results (one development PC, 2026-11-20, ComfyUI)
@@ -741,8 +741,8 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 577 · `codex/` 481 · `agy/` 372. All passed on Windows with Python 3.14.7 on 2026-12-20, no root test was skipped and 6 each were skipped in `codex/` and `agy/` in this run (same reason as above), and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above (577 · 481 · 372) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Unit tests | Repository root 645 · `codex/` 549 · `agy/` 440. All passed on Windows with Python 3.14.7 on 2026-12-20, with 4 skipped at the root and 10 each in `codex/` and `agy/` in this run (same reasons as above), and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Two kinds of test counts | The counts above (645 · 549 · 440) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -767,7 +767,20 @@ The files used are in `docs/readme-html/`: `template.html` (the look), `links.lu
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.7.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.8.0.
+
+<details>
+<summary><strong>Claude Code 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0</strong> (2026-12-20, Release v0.8.0) Video and sound length check added, repeat rules of review records tightened</summary>
+
+- The command `duration` is added to `av_check.py`. It only gives the length (seconds) of a video or sound file and whether it has a video stream or a sound stream. It writes no file, it does not play, watch or listen to the video, and it does not mean the video was watched ([8.7](#87-av_checkpy-narration-pace-check)).
+- ffmpeg is a separate program that you install yourself; it is not in the repository or the plugin. You give its absolute path, and the tool runs that program on trust. It can be a GPL build, so one line for ffmpeg (optional) was added to the third-party notices (the license depends on the build you install and is unverified).
+- The path rules changed (also for `pace`). A colon is allowed only right after the drive letter, and network drives are refused. The refusal causes grew from 18 to 22 codes. The path checks are not a security control.
+- `render_gate.py review` (UNSEEN-R PR2): the same reason for the same item in two records is refused (only `unknown_value` is counted once), and one item has at most 8 different reasons in all its records together. Writing the same code twice in one record is refused as before. One hint sentence was added to the refusal text ([8.6](#86-render_gatepy-render-check)).
+- A test was added that checks the 5 approved sentences and the 27 claim wordings (no change in product behavior).
+- The Codex plugin scripts (`av_check.py` and `render_gate.py`) changed, so after updating, check the hook state under `/hooks` in a new Codex session and, only if it shows 'modified' (review needed), approve this one plugin hook again.
+- All three editions moved to a new version (Claude 0.8.0, Codex `0.8.0+codex.20261220150127`, Antigravity 0.7.0). Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0</strong> (2026-12-20, Release v0.7.0) Narration pace check and unseen box added</summary>
@@ -1073,7 +1086,7 @@ You can request it with `--resolution`, but it is not guaranteed. ComfyUI edits 
 <details>
 <summary>Does it handle video, CAD or 3D?</summary>
 
-No. The plugin's scope is building, architecture and interior **images**. It makes no video. There is only `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)): `pace`, which measures the pace of a narration sound in numbers, and `duration` (not in a Release yet), which only gives the length of a video or sound file and does not mean the video was watched. It gives no verdict.
+No. The plugin's scope is building, architecture and interior **images**. It makes no video. There is only `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)): `pace`, which measures the pace of a narration sound in numbers, and `duration` (since v0.8.0), which only gives the length of a video or sound file and does not mean the video was watched. It gives no verdict.
 
 </details>
 

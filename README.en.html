@@ -85,7 +85,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><a href="README.html">한국어</a> · <a href="README.html">Korean HTML</a> · <a href="README.en.html">English HTML</a></p>
 <p><strong>A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.</strong> The plugin does not handle any image-generation API key.</p>
 <blockquote>
-<p>Status: Current Release <strong>v0.7.0</strong> (Claude 0.7.0 · Codex <code>0.7.0+codex.20261220061546</code> · Antigravity 0.6.0, 2026-12-20). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
+<p>Status: Current Release <strong>v0.8.0</strong> (Claude 0.8.0 · Codex <code>0.8.0+codex.20261220150127</code> · Antigravity 0.7.0, 2026-12-20). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is <strong>public</strong> (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.</p>
 </blockquote>
 <p><strong>Three editions — pick the one for the AI tool you use.</strong></p>
 <table>
@@ -170,7 +170,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 </tbody>
 </table>
-<p><strong>Not included:</strong> video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only <strong>checks</strong> with numbers (and pictures). What exists now is the narration pace number (<code>av_check.py pace</code>) and <code>av_check.py duration</code> (not in a Release yet), which only gives the length of a video or sound file and whether it has a video or sound stream (writes no file; it does not mean the video was watched); picking pictures out of a video does not exist yet.</p>
+<p><strong>Not included:</strong> video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only <strong>checks</strong> with numbers (and pictures). What exists now is the narration pace number (<code>av_check.py pace</code>) and <code>av_check.py duration</code> (since v0.8.0), which only gives the length of a video or sound file and whether it has a video or sound stream (writes no file; it does not mean the video was watched); picking pictures out of a video does not exist yet.</p>
 <h3 id="glossary">Glossary</h3>
 <table>
 <thead>
@@ -273,7 +273,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tbody>
 <tr>
 <td data-label="Item">Version</td>
-<td data-label="Details">Current Release <code>v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)</code> (2026-12-20, Codex <code>0.7.0+codex.20261220061546</code>)</td>
+<td data-label="Details">Current Release <code>v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)</code> (2026-12-20, Codex <code>0.8.0+codex.20261220150127</code>)</td>
 </tr>
 <tr>
 <td data-label="Item">Tested environment</td>
@@ -281,7 +281,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td data-label="Item">Automated tests</td>
-<td data-label="Details">Repository root 577 · <code>codex/</code> 481 · <code>agy/</code> 372. All passed on Windows with Python 3.14.7 on 2026-12-20, with no skips at the root and 6 skips each in <code>codex/</code> and <code>agy/</code> in this run (those tests compare the render check contract documents, which exist only in the root <code>docs/</code>; on a machine where Pillow is visible in isolated mode, one root test is skipped; see the unit tests row). GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
+<td data-label="Details">Repository root 645 · <code>codex/</code> 549 · <code>agy/</code> 440. All passed on Windows with Python 3.14.7 on 2026-12-20. In this run 4 tests were skipped at the root and 10 each in <code>codex/</code> and <code>agy/</code>. 4 of them are the <code>duration</code> tests that run a real program; they were skipped because no real ffmpeg was given (<code>RENDERBOSS_FFMPEG</code>), so <strong>a run with a real ffmpeg was not checked in this run (unverified)</strong>. The other 6 in <code>codex/</code> compare contract documents that exist only in the root <code>docs/</code> (the split of the 10 in <code>agy/</code> was not checked separately). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to <code>main</code> (<a href="#14-testing-and-release">chapter 14</a>)</td>
 </tr>
 <tr>
 <td data-label="Item">Repository</td>
@@ -1229,7 +1229,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </ul>
 <p>Values from a real run on test pictures (the same in every edition): a 640×360 picture made 800×450 is exactly 1.25× and is not marked, 806×453 is <code>enlarged</code>, a 652×360 result is accepted as the same shape, 653×360 is <code>aspect_changed</code>, and a 16-pixel tile pattern scores 1000 and gets <code>grid_repeat</code>. How it decides and the test results are in the <a href="CHANGELOG.en.md">CHANGELOG 0.6.0</a>.</p>
 <h3 id="87-av_checkpy-narration-pace-check">8.7 av_check.py (narration pace check)</h3>
-<p>A reference tool that tells you <strong>in numbers how fast a narration is</strong>, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries <code>human_review_required: true</code> (a person has to look). The tool <strong>cannot hear</strong> the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its <code>pace</code> command are included since v0.7.0. One more command, <code>duration</code>, asks for the length of a video or sound file; it is not in a Release yet (see below). Picking pictures out of a video does not exist yet.</p>
+<p>A reference tool that tells you <strong>in numbers how fast a narration is</strong>, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries <code>human_review_required: true</code> (a person has to look). The tool <strong>cannot hear</strong> the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its <code>pace</code> command are included since v0.7.0. One more command, <code>duration</code>, asks for the length of a video or sound file; it has been in a Release since v0.8.0 (see below). Picking pictures out of a video does not exist yet.</p>
 <pre class="powershell"><code>python scripts/av_check.py pace --audio &quot;C:\work\narration.wav&quot; --script &quot;C:\work\script.txt&quot;</code></pre>
 <ul>
 <li><strong>Files <code>pace</code> reads.</strong> Only two. <code>--audio</code> is a <code>.wav</code> file and <code>--script</code> is a UTF-8 text file <code>.txt</code> (a BOM is allowed). Both must be <strong>absolute paths</strong> (starting with a drive letter). A relative path, <code>..</code>, a network share (UNC), a link, a special name such as <code>CON</code>, and the same file given twice are refused. A colon anywhere except right after the drive letter (<code>C:\</code>), such as <code>a.wav:x</code> (a hidden data stream) or <code>C:a.wav</code> (a drive-relative path), and a network drive (also a mapped one) are refused too (<code>path_colon_rejected</code>, <code>remote_drive_rejected</code>). The same rules hold for the paths of <code>duration</code>.</li>
@@ -1239,7 +1239,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><strong>Sound it can read.</strong> Integer (PCM) WAV: 8, 16, 24 and 32 bit, 1 to 8 channels, 8000 to 192000 Hz, at most 1 GiB and 2 hours. Floating point and compressed WAV cannot be read (<code>audio_format_unsupported</code>). The script is at most 1 MiB; a path is at most 240 characters. An extensible-format WAV (WAVE_FORMAT_EXTENSIBLE, common for 24 bit) is read only on Python 3.12 or newer; on 3.10 it could not be read (<code>audio_format_unsupported</code>; 3.11 not checked). Reading a 1 GiB file may take around 30 seconds (an estimate scaled up from 11.5 MB in 0.36 s; 1 GiB was not measured).</li>
 <li><strong>Exit codes.</strong> 0: at least one number was produced (<strong>not everything was measured</strong>: look at <code>measured</code> and <code>unmeasured</code>). 2: the input was refused (nothing measured, nothing written; one fixed-cause JSON line on screen, <code>{"cause": …, "command": "pace", "error": "input_rejected", …}</code>; the typed path or content is not repeated). 3: the input was accepted but nothing could be measured (a JSON line is still printed). Code 3 exists only in <code>av_check.py</code>.</li>
 </ul>
-<p><strong>Length check <code>duration</code> (not in a Release yet)</strong></p>
+<p><strong>Length check <code>duration</code> (since v0.8.0)</strong></p>
 <p>It only tells the <strong>length (seconds)</strong> of a video or sound file and <strong>whether it has a video stream and a sound stream</strong>. It asks ffmpeg for the values written in the file header; it does not play, watch or listen to the video. <strong>It does not mean the video was watched.</strong> It writes no file (writes: 0).</p>
 <pre class="powershell"><code>python scripts/av_check.py duration --input &quot;C:\work\clip.mp4&quot; --ffmpeg &quot;C:\tools\ffmpeg\bin\ffmpeg.exe&quot;</code></pre>
 <ul>
@@ -1466,7 +1466,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><strong>Test environment</strong> We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.</li>
 <li><strong>The retouch check tool (<code>retouch_check.py</code>) only marks suspicion.</strong> On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".</li>
 <li><strong>The render check tool (<code>render_gate.py</code>) is only a reference mark.</strong> A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (<code>unknown</code>), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty <code>unseen</code> list of <code>review</code> is not proof that everything was seen. Even when it passes, check by eye.</li>
-<li><strong>The pace check tool (<code>av_check.py</code>) only gives numbers.</strong> There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. <code>duration</code> (not in a Release yet) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. The values in this document come from a synthetic tone sound and are unverified with a real human voice.</li>
+<li><strong>The pace check tool (<code>av_check.py</code>) only gives numbers.</strong> There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. <code>duration</code> (since v0.8.0) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. The values in this document come from a synthetic tone sound and are unverified with a real human voice.</li>
 <li><strong>Tool speed and quality:</strong> the numbers in the table in <a href="#2-main-features">chapter 2</a> come from one measurement (one edit observed). They change with the tool version and your account.</li>
 </ul>
 <h3 id="measured-results-one-development-pc-2026-11-20-comfyui">Measured results (one development PC, 2026-11-20, ComfyUI)</h3>
@@ -1607,11 +1607,11 @@ claude plugin validate .</code></pre>
 <tbody>
 <tr>
 <td data-label="Item">Unit tests</td>
-<td data-label="Details">Repository root 577 · <code>codex/</code> 481 · <code>agy/</code> 372. All passed on Windows with Python 3.14.7 on 2026-12-20, no root test was skipped and 6 each were skipped in <code>codex/</code> and <code>agy/</code> in this run (same reason as above), and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
+<td data-label="Details">Repository root 645 · <code>codex/</code> 549 · <code>agy/</code> 440. All passed on Windows with Python 3.14.7 on 2026-12-20, with 4 skipped at the root and 10 each in <code>codex/</code> and <code>agy/</code> in this run (same reasons as above), and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (<code>Pillow is visible in isolated mode on this machine</code>). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, <code>codex/</code> skips 7 checks that need Python 3.11 or newer</td>
 </tr>
 <tr>
 <td data-label="Item">Two kinds of test counts</td>
-<td data-label="Details">The counts above (577 · 481 · 372) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
+<td data-label="Details">The counts above (645 · 549 · 440) are dated <strong>measurements</strong> and grow when tests are added. The team's internal check also has a separate <strong>minimum</strong> (root 168 · <code>codex/</code> 92 · <code>agy/</code> 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other.</td>
 </tr>
 <tr>
 <td data-label="Item">Code check</td>
@@ -1647,7 +1647,21 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <p>The files used are in <code>docs/readme-html/</code>: <code>template.html</code> (the look), <code>links.lua</code> (turns README.md links into README.html links), and <code>ko.yaml</code> / <code>en.yaml</code> (the title and short guide texts).</p>
 <h2 id="15-update-summary">15. Update summary</h2>
 <p>Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.</p>
-<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.7.0.</p>
+<p>See the <a href="CHANGELOG.en.md">changelog by edition</a> for versions 0.2.0 through 0.8.0.</p>
+<details>
+<summary><strong>Claude Code 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0</strong> (2026-12-20, Release v0.8.0) Video and sound length check added, repeat rules of review records tightened</summary>
+
+<ul>
+<li>The command <code>duration</code> is added to <code>av_check.py</code>. It only gives the length (seconds) of a video or sound file and whether it has a video stream or a sound stream. It writes no file, it does not play, watch or listen to the video, and it does not mean the video was watched (<a href="#87-av_checkpy-narration-pace-check">8.7</a>).</li>
+<li>ffmpeg is a separate program that you install yourself; it is not in the repository or the plugin. You give its absolute path, and the tool runs that program on trust. It can be a GPL build, so one line for ffmpeg (optional) was added to the third-party notices (the license depends on the build you install and is unverified).</li>
+<li>The path rules changed (also for <code>pace</code>). A colon is allowed only right after the drive letter, and network drives are refused. The refusal causes grew from 18 to 22 codes. The path checks are not a security control.</li>
+<li><code>render_gate.py review</code> (UNSEEN-R PR2): the same reason for the same item in two records is refused (only <code>unknown_value</code> is counted once), and one item has at most 8 different reasons in all its records together. Writing the same code twice in one record is refused as before. One hint sentence was added to the refusal text (<a href="#86-render_gatepy-render-check">8.6</a>).</li>
+<li>A test was added that checks the 5 approved sentences and the 27 claim wordings (no change in product behavior).</li>
+<li>The Codex plugin scripts (<code>av_check.py</code> and <code>render_gate.py</code>) changed, so after updating, check the hook state under <code>/hooks</code> in a new Codex session and, only if it shows 'modified' (review needed), approve this one plugin hook again.</li>
+<li>All three editions moved to a new version (Claude 0.8.0, Codex <code>0.8.0+codex.20261220150127</code>, Antigravity 0.7.0). Details are in the <a href="CHANGELOG.en.md">changelog</a>.</li>
+</ul>
+</details>
+
 <details>
 <summary><strong>Claude Code 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0</strong> (2026-12-20, Release v0.7.0) Narration pace check and unseen box added</summary>
 
@@ -1971,7 +1985,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <details>
 <summary>Does it handle video, CAD or 3D?</summary>
 
-<p>No. The plugin's scope is building, architecture and interior <strong>images</strong>. It makes no video. There is only <code>av_check.py</code> (<a href="#87-av_checkpy-narration-pace-check">8.7</a>): <code>pace</code>, which measures the pace of a narration sound in numbers, and <code>duration</code> (not in a Release yet), which only gives the length of a video or sound file and does not mean the video was watched. It gives no verdict.</p>
+<p>No. The plugin's scope is building, architecture and interior <strong>images</strong>. It makes no video. There is only <code>av_check.py</code> (<a href="#87-av_checkpy-narration-pace-check">8.7</a>): <code>pace</code>, which measures the pace of a narration sound in numbers, and <code>duration</code> (since v0.8.0), which only gives the length of a video or sound file and does not mean the video was watched. It gives no verdict.</p>
 </details>
 
 <details>
