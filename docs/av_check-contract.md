@@ -142,7 +142,7 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 - `--input`: `.mp4` `.m4v` `.m4a` `.mov` `.mkv` `.webm` `.avi` `.wav` `.mp3` `.aac` `.flac` 파일 하나. 확장자가 뜻하는 종류와 앞 바이트가 맞지 않으면(이름만 `.mp4` 인 목록 파일 등) ffmpeg 를 부르기 전에 `format_not_recognized` 로 거절합니다. 100 GiB 이하(이 프로그램은 파일의 앞부분만 읽습니다).
 - `--ffmpeg`: ffmpeg 의 절대 경로(없으면 환경변수 `RENDERBOSS_FFMPEG`). 둘 다 없으면 종료 3 과 `ffmpeg_not_given` 입니다. 파일 이름은 `ffmpeg.exe`(다른 시스템에서는 `ffmpeg`)여야 하고, 링크가 없어야 하며, 현재 작업 폴더와 입력 파일이 있는 폴더 안에 있으면 안 됩니다(폴더 이름을 한 칸씩 비교하므로 `b` 폴더는 `bc` 폴더 안이 아닙니다. 드라이브 루트가 작업 폴더이면 루트 바로 아래의 ffmpeg 만 거절합니다).
 - ffmpeg 는 **이 저장소에 들어 있지 않은, 사용자가 따로 설치하는 별도 프로그램**입니다(GPL 빌드일 수 있음, `THIRD_PARTY_NOTICES.md` 참고). 사용자가 믿고 실행하는 프로그램이며 도구는 받은 경로를 그대로 실행합니다.
-- 실행은 셸 없이 고정된 인자 목록으로 합니다. 읽는 방식은 `file` 뿐이고(`-protocol_whitelist file`), 확인한 종류를 `-f` 로 고정하며, MOV 계열은 다른 파일을 가리키는 외부 참조를 쓰지 못하게 합니다. 길이를 묻기 전에 `-version` 으로 이름이 맞는지 한 번 봅니다(오타 방지일 뿐이며, 거짓말하는 프로그램은 통과합니다). 그래서 정상 경로에서 ffmpeg 는 두 번(`-version` 한 번, 길이 묻기 한 번) 실행됩니다. 한 번의 실행은 60초 안에 끝나야 하고, stdout(표준 출력)이 64 MiB 한도를 넘으면 끝냅니다. ffmpeg 에는 작은 환경변수 묶음만 넘깁니다.
+- 실행은 셸 없이 고정된 인자 목록으로 합니다. 읽는 방식은 `file` 뿐이고(`-protocol_whitelist file`), 확인한 종류를 `-f` 로 고정하며, MOV 계열은 다른 파일을 가리키는 외부 참조를 쓰지 못하게 합니다. 길이를 묻기 전에 `-version` 으로 이름이 맞는지 한 번 봅니다(오타 방지일 뿐이며, 거짓말하는 프로그램은 통과합니다). 그래서 정상 경로에서 ffmpeg 는 두 번(`-version` 한 번, 길이 묻기 한 번) 실행됩니다. 길이 조회는 60초 안에 끝나야 하고 stdout(표준 출력)이 64 MiB 를 넘으면 끝냅니다. `-version` 확인은 따로 10초·출력 64 KiB 한도입니다. ffmpeg 에는 작은 환경변수 묶음만 넘깁니다.
 - 머리글의 `Duration:` 줄은 `Input #0` 줄 뒤에 있고 모양이 정확히 같은 줄이 **하나뿐일 때만** 길이로 씁니다. 제목·주석에 적힌 글은 길이로 읽지 않습니다.
 
 **경로 검사는 보안 통제가 아닙니다.** 콜론·링크·네트워크 드라이브·작업 폴더 안 ffmpeg 를 거절하는 검사는 **실수나 누가 심어 둔 파일을 줄이려는 것**이며, 해로운 ffmpeg 를 막아 주지 않습니다. 경로를 검사한 뒤 파일을 여는 사이에 파일이 바뀔 수 있는 **짧은 경쟁 구간이 남아 있습니다**. 완전히 막는다고 주장하지 않습니다.
@@ -176,7 +176,7 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 |---|---|
 | `ffmpeg_not_given` | ffmpeg 경로를 주지 않음 |
 | `ffmpeg_not_runnable` | ffmpeg 를 실행하지 못함, `-version` 이 ffmpeg 가 아니라고 답함, 또는 종료 코드가 0·1 이 아님(길이만 묻고 끝날 때 ffmpeg 는 1 로 끝나는 것이 정상이라 1 도 허용) |
-| `ffmpeg_timeout` | 시간(60초) 안에 끝나지 않아 끝냄 |
+| `ffmpeg_timeout` | 길이 조회가 시간(60초) 안에 끝나지 않아 끝냄(`-version` 확인이 10초 안에 끝나지 않으면 `ffmpeg_not_runnable`) |
 | `ffmpeg_output_too_large` | 출력이 한도를 넘어 끝냄 |
 | `duration_unknown` | 머리글에서 길이를 읽지 못함(줄이 없거나 `N/A`, 여러 줄, 값이 이상함) |
 | `video_no_stream` | 길이는 읽었지만 영상 줄기도 소리 줄기도 없음. **길이를 쟀으므로 종료 0** 이고 이 코드는 `numbers.causes` 에 적힙니다(종료 3 의 원인이 아닙니다). 소리 줄기만 있는 파일은 이 코드가 아니라 `has_video_stream: false` 로 나옵니다 |
