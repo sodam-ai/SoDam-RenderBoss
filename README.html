@@ -170,7 +170,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 </tbody>
 </table>
-<p><strong>하지 않는 일:</strong> 영상·CAD·BIM·3D, ComfyUI를 대신 켜는 일, 이미 열려 있는 다른 대화창에 작업을 보내는 일, 이미지 해상도 보장. 영상을 만들지 않고, 숫자(와 사진)로 <strong>점검만</strong> 합니다. 지금 있는 것은 나레이션 속도 숫자 하나뿐이고(<code>av_check.py</code>), 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
+<p><strong>하지 않는 일:</strong> 영상·CAD·BIM·3D, ComfyUI를 대신 켜는 일, 이미 열려 있는 다른 대화창에 작업을 보내는 일, 이미지 해상도 보장. 영상을 만들지 않고, 숫자(와 사진)로 <strong>점검만</strong> 합니다. 지금 있는 것은 나레이션 속도 숫자(<code>av_check.py pace</code>)와, 영상·소리 파일의 길이와 영상·소리 줄기가 있는지만 내는 <code>av_check.py duration</code>(아직 Release 로 내지 않음, 파일 쓰기 0, 영상을 봤다는 뜻이 아님)이고, 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
 <h3 id="용어-풀이">용어 풀이</h3>
 <table>
 <thead>
@@ -1229,15 +1229,26 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 </ul>
 <p>시험 그림으로 실제 실행한 값(각 판에서 같은 결과): 640×360 그림을 800×450 으로 키우면 정확히 1.25배라 표시 없음, 806×453 은 <code>enlarged</code>, 모양이 652×360 이면 허용, 653×360 이면 <code>aspect_changed</code>, 16 픽셀 타일을 깔면 반복무늬 1000 으로 <code>grid_repeat</code>. 판단 방법과 시험 결과는 <a href="CHANGELOG.md">CHANGELOG 0.6.0</a>에 있습니다.</p>
 <h3 id="87-av_checkpy-소리-속도-확인">8.7 av_check.py (소리 속도 확인)</h3>
-<p>나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 <strong>말이 얼마나 빠른지 숫자로 알려 주는 참고 도구</strong>입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 <code>human_review_required: true</code>(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 <strong>들을 수 없어서</strong>, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. v0.7.0 부터 들어 있는 기능입니다. 지금 명령은 <code>pace</code> 하나이고, 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
+<p>나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 <strong>말이 얼마나 빠른지 숫자로 알려 주는 참고 도구</strong>입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 <code>human_review_required: true</code>(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 <strong>들을 수 없어서</strong>, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. 이 도구와 <code>pace</code> 명령은 v0.7.0 부터 들어 있습니다. 영상·소리 파일의 길이를 묻는 <code>duration</code> 명령이 하나 더 있으며 아직 Release 로 내지 않은 기능입니다(아래). 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.</p>
 <pre class="powershell"><code>python scripts/av_check.py pace --audio &quot;C:\work\narration.wav&quot; --script &quot;C:\work\script.txt&quot;</code></pre>
 <ul>
-<li><strong>읽는 파일.</strong> 두 개뿐입니다. <code>--audio</code> 는 <code>.wav</code>, <code>--script</code> 는 UTF-8 글 파일 <code>.txt</code>(BOM 허용)입니다. 둘 다 <strong>절대 경로</strong>(드라이브 문자로 시작)여야 합니다. 상대 경로·<code>..</code>·네트워크 공유(UNC)·링크·<code>CON</code> 같은 특수 이름·같은 파일을 두 번 주는 것은 거부합니다.</li>
-<li><strong>쓰는 것은 없습니다.</strong> 어떤 파일도 쓰지 않고(<code>__pycache__</code> 도 만들지 않음) 인터넷과 다른 프로그램을 쓰지 않습니다(코드가 쓰는 모듈에 네트워크가 없는 것을 코드로 확인했습니다). 결과는 화면에 JSON 한 줄이며, 파일 <strong>이름</strong>만 나오고 폴더 경로는 나오지 않습니다.</li>
+<li><strong><code>pace</code> 가 읽는 파일.</strong> 두 개뿐입니다. <code>--audio</code> 는 <code>.wav</code>, <code>--script</code> 는 UTF-8 글 파일 <code>.txt</code>(BOM 허용)입니다. 둘 다 <strong>절대 경로</strong>(드라이브 문자로 시작)여야 합니다. 상대 경로·<code>..</code>·네트워크 공유(UNC)·링크·<code>CON</code> 같은 특수 이름·같은 파일을 두 번 주는 것은 거부합니다. 드라이브 문자 바로 뒤(<code>C:\</code>)가 아닌 곳의 콜론(<code>a.wav:x</code> 같은 숨은 데이터 줄, <code>C:a.wav</code> 같은 드라이브 상대 경로)과 네트워크 드라이브(연결해 둔 것 포함)도 거부합니다(<code>path_colon_rejected</code>·<code>remote_drive_rejected</code>). 이 규칙은 <code>duration</code> 의 경로에도 같습니다.</li>
+<li><strong>쓰는 것은 없습니다.</strong> 어떤 파일도 쓰지 않고(<code>__pycache__</code> 도 만들지 않음) 인터넷을 쓰지 않으며, <code>pace</code> 는 다른 프로그램도 쓰지 않습니다(<code>duration</code> 만 아래의 ffmpeg 하나를 따로 실행합니다). 코드가 쓰는 모듈에 네트워크가 없는 것을 코드로 확인했습니다. 결과는 화면에 JSON 한 줄이며, 파일 <strong>이름</strong>만 나오고 폴더 경로는 나오지 않습니다.</li>
 <li><strong>음성 인식이 없습니다.</strong> 속도는 "대본의 한글 글자 수 ÷ 소리 길이(초)"입니다. 한글 한 글자를 한 음절로 셉니다. 대본이 실제로 읽은 말과 다르면 숫자도 틀립니다.</li>
 <li><strong>나오는 숫자.</strong> 대본 음절 수, 소리 길이, 쉼 목록(시작 초·길이 초, 최대 200개)과 쉼 개수·합계, 초당 음절 수 세 가지(<code>…_with_pauses</code> 쉼 포함 = 처음 소리부터 마지막 소리까지 기준, <code>…_without_pauses</code> 쉼 제외, <code>…_whole_file</code> 파일 전체). 괄호 안 글자를 뺀 값(<code>…_excl_brackets</code>)도 함께 나옵니다. 못 잰 것은 <code>null</code> 이고, <code>measured</code>(잰 것)·<code>unmeasured</code>(못 잰 것)·<code>numbers.causes</code>(이유 코드)에 적힙니다.</li>
 <li><strong>읽을 수 있는 소리.</strong> 정수(PCM) WAV: 8·16·24·32비트, 1~8채널, 8000~192000 Hz, 1 GiB·2시간 이하. 소수점(float)·압축 WAV 는 읽지 못합니다(<code>audio_format_unsupported</code>). 대본은 1 MiB 이하, 경로는 240자 이하입니다. 24비트 등에 쓰이는 확장형(WAVE_FORMAT_EXTENSIBLE) WAV 는 Python 3.12 이상에서만 읽히고, 3.10 에서는 읽지 못했습니다(<code>audio_format_unsupported</code>, 3.11 은 미확인). 1 GiB 파일을 읽는 데는 30초 안팎이 걸릴 수 있습니다(추정: 11.5 MB 를 0.36초에 읽은 값을 단순히 늘린 것이며 1 GiB 는 재지 않았습니다).</li>
 <li><strong>종료 코드.</strong> 0: 숫자가 하나라도 나왔습니다(<strong>전부 잰 것은 아닙니다</strong>: <code>measured</code>·<code>unmeasured</code> 를 보세요). 2: 입력을 거부했습니다(아무것도 재지 않고 아무것도 쓰지 않음, 화면에 고정 원인 한 줄 JSON <code>{"cause": …, "command": "pace", "error": "input_rejected", …}</code>, 입력한 경로·내용은 되풀이하지 않음). 3: 입력은 받았지만 아무것도 못 쟀습니다(JSON 한 줄은 나옴). 3 은 <code>av_check.py</code> 에만 있는 코드입니다.</li>
+</ul>
+<p><strong>길이 확인 <code>duration</code> (아직 Release 로 내지 않은 기능입니다)</strong></p>
+<p>영상이나 소리 파일의 <strong>길이(초)</strong> 와 <strong>영상 줄기·소리 줄기(스트림)가 들어 있는지</strong>만 알려 줍니다. 파일 머리글에 적힌 값을 ffmpeg 에게 물어볼 뿐이며, 영상을 재생하거나 보거나 듣지 않습니다. <strong>영상을 봤다는 뜻이 아닙니다.</strong> 어떤 파일도 쓰지 않습니다(쓰기 0).</p>
+<pre class="powershell"><code>python scripts/av_check.py duration --input &quot;C:\work\clip.mp4&quot; --ffmpeg &quot;C:\tools\ffmpeg\bin\ffmpeg.exe&quot;</code></pre>
+<ul>
+<li><strong>ffmpeg 는 따로 설치하는 별도 프로그램입니다.</strong> 이 저장소와 플러그인에 들어 있지 않습니다. 직접 설치한 <code>ffmpeg.exe</code> 의 절대 경로를 <code>--ffmpeg</code> 나 환경변수 <code>RENDERBOSS_FFMPEG</code> 로 알려 주세요. 안 주면 종료 3(<code>ffmpeg_not_given</code>)입니다. 이 프로그램은 사용자가 믿고 실행하는 것이며, 도구는 받은 경로를 그대로 실행합니다. 이름은 <code>ffmpeg.exe</code> 여야 하고, 링크가 있으면 안 되며, 현재 작업 폴더나 입력 파일이 있는 폴더 안에 있어도 안 됩니다(<code>ffmpeg_name_rejected</code>·<code>ffmpeg_path_in_work_area</code>).</li>
+<li><strong>읽는 파일.</strong> <code>--input</code> 하나입니다: <code>.mp4</code> <code>.m4v</code> <code>.mov</code> <code>.m4a</code> <code>.mkv</code> <code>.webm</code> <code>.avi</code> <code>.wav</code> <code>.mp3</code> <code>.aac</code> <code>.flac</code>. 이름만 맞고 앞 바이트가 다르면(목록 파일이나 재생 목록의 이름을 <code>.mp4</code> 로 바꾼 것 등) ffmpeg 를 부르기 전에 거부합니다(<code>format_not_recognized</code>).</li>
+<li><strong>나오는 숫자.</strong> <code>numbers.duration</code> 의 <code>seconds</code>(길이), <code>has_video_stream</code>, <code>has_audio_stream</code> 입니다. 못 잰 값은 <code>null</code> 입니다. ffmpeg 는 60초 안에 끝나지 않으면 끝내고, 출력이 너무 크면 중간에 멈춥니다.</li>
+<li><strong>종료 코드.</strong> <code>pace</code> 와 뜻이 같습니다. 0: 길이를 쟀습니다. 2: 입력을 거부했습니다. 3: 입력은 받았지만 길이를 못 쟀습니다. 이유는 <code>numbers.causes</code> 에 닫힌 코드 하나로 나옵니다: <code>ffmpeg_not_given</code>(ffmpeg 경로를 안 줌), <code>ffmpeg_not_runnable</code>(실행하지 못함·ffmpeg 가 아님·이상 종료), <code>ffmpeg_timeout</code>(시간 초과), <code>ffmpeg_output_too_large</code>(출력이 너무 큼), <code>duration_unknown</code>(머리글에서 길이를 찾지 못함). <code>video_no_stream</code> 코드는 목록에만 있고 아직 내지 않습니다.</li>
+<li><strong>경로 검사는 보안 통제가 아닙니다.</strong> 링크·콜론·네트워크 드라이브·작업 폴더 안의 ffmpeg 를 거부하는 검사는 실수나 누군가 심어 둔 파일을 줄이려는 것입니다. 해로운 ffmpeg 를 막아 주지 못하며, 경로를 검사한 뒤 파일을 여는 사이에 파일이 바뀔 수 있는 짧은 틈이 남아 있습니다. ffmpeg 에게 <code>-version</code> 을 물어 이름이 맞는지 보는 것도 오타를 막는 정도입니다.</li>
+<li>출력에는 파일 <strong>이름</strong>만 나옵니다. 폴더 경로·ffmpeg 의 오류 글·환경변수는 나오지 않습니다.</li>
 </ul>
 <p><strong>꼭 알아 둘 한계</strong></p>
 <ul>
@@ -1455,7 +1466,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace</code></pre>
 <li><strong>시험 환경</strong> 정식 시험은 Windows 11의 격리 환경에서 진행했습니다. Linux 호환성은 WSL2의 Ubuntu에서 단위 시험으로 추가 확인했습니다. macOS, 독립 설치한 Linux, 22GB보다 작은 그래픽카드는 시험하지 않았습니다.</li>
 <li><strong>보정 확인 도구(<code>retouch_check.py</code>)는 의심 표시일 뿐입니다.</strong> 시험 그림에서 9×9 픽셀 작은 물체와 41×31 픽셀 중간 물체는 기본 한도로 못 찾았고, 선이 하나도 없는 그림(전체 흰색 ↔︎ 전체 검정)은 면적이 전부 바뀌어도 "못 찾음"으로 나왔습니다. 아주 센 빛 기울기나 강한 JPEG 재저장(시험 그림의 품질 30)은 "의심"으로 나올 수 있습니다. 합성 시험 그림 한 장씩으로 본 값이므로, "못 찾음"이어도 눈으로 확인하세요.</li>
 <li><strong>렌더 확인 도구(<code>render_gate.py</code>)는 참고용 표시일 뿐입니다.</strong> 점수와 표시(소견)만으로는 작업을 막지 않고 종료 코드도 바꾸지 않으며(못 읽은 그림이 있을 때만 종료 1), 표시가 없다고 안전한 것도 아닙니다. 하얀 빈 그림도 빈 면 점수가 약 886 으로 높게 나와 700 은 "눈으로 보세요" 수준의 힌트이고, 반복무늬는 8~64 픽셀 간격만 봅니다. 사람이 찍혔는지는 판단하지 않고(<code>unknown</code>), 검토 기록은 입력한 값일 뿐 누가 봤는지 도구는 알 수 없습니다. 공유 폴더(UNC)·원격 폴더 읽기(운영체제가 처리함)와 Windows 밖에서 폴더를 지키는 방식은 이 PC에서 실행해 확인하지 못했습니다(미확인). 외부 생성 서비스로 보내지 않는 것은 코드로 확인했습니다. <code>review</code> 의 <code>unseen</code> 목록이 비어 있어도 모든 것을 봤다는 증거가 아닙니다. 통과해도 눈으로 확인하세요.</li>
-<li><strong>소리 속도 확인 도구(<code>av_check.py</code>)는 숫자만 줍니다.</strong> 음성 인식이 없어 속도는 대본 글자 수 ÷ 소리 길이이고, 쉼은 0.26초 이상만 찾으며, 기준값은 모두 시작값(추정)입니다. 숫자·영문은 세지 않고, 판정은 없으며, 사람이 들어야 합니다. 이 문서의 실행값은 합성 톤 소리로 낸 것이고 실제 사람 목소리에서는 미확인입니다.</li>
+<li><strong>소리 속도 확인 도구(<code>av_check.py</code>)는 숫자만 줍니다.</strong> 음성 인식이 없어 속도는 대본 글자 수 ÷ 소리 길이이고, 쉼은 0.26초 이상만 찾으며, 기준값은 모두 시작값(추정)입니다. 숫자·영문은 세지 않고, 판정은 없으며, 사람이 들어야 합니다. <code>duration</code>(아직 Release 로 내지 않음)은 길이와 영상·소리 줄기 유무만 내며 영상을 봤다는 뜻이 아니고, 쓰려면 ffmpeg 를 따로 설치해야 합니다. 이 문서의 실행값은 합성 톤 소리로 낸 것이고 실제 사람 목소리에서는 미확인입니다.</li>
 <li><strong>도구 속도·품질:</strong> <a href="#2-주요-기능">2장</a> 표의 수치는 1회 측정(1회 관측)입니다. 도구 버전과 계정 상태에 따라 달라집니다.</li>
 </ul>
 <h3 id="실측-결과-개발-pc-1대-2026-11-20-comfyui">실측 결과 (개발 PC 1대, 2026-11-20, ComfyUI)</h3>
@@ -1960,7 +1971,7 @@ pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter d
 <details>
 <summary>영상·CAD·3D도 되나요?</summary>
 
-<p>아니요. 이 플러그인의 범위는 건물·건축·인테리어 <strong>이미지</strong>입니다. 영상을 만들지 않습니다. 나레이션 소리의 속도를 숫자로 재는 <code>av_check.py</code>(<a href="#87-av_checkpy-소리-속도-확인">8.7</a>)만 있고, 판정은 하지 않습니다.</p>
+<p>아니요. 이 플러그인의 범위는 건물·건축·인테리어 <strong>이미지</strong>입니다. 영상을 만들지 않습니다. <code>av_check.py</code>(<a href="#87-av_checkpy-소리-속도-확인">8.7</a>)만 있습니다. 나레이션 소리의 속도를 숫자로 재는 <code>pace</code> 와, 영상·소리 파일의 길이만 알려 주는 <code>duration</code>(아직 Release 로 내지 않음, 영상을 봤다는 뜻이 아님)이며 판정은 하지 않습니다.</p>
 </details>
 
 <details>

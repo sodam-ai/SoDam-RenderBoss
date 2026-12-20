@@ -52,7 +52,7 @@ Think of a building site:
 | Painter | The tool you choose (Codex, Antigravity, ComfyUI) | Reads the job sheet and draws the picture. |
 | Inspector | `render_guard.py` and `renderboss-reviewer` | Measures size and proportions and paints the area outside the mask back with the original photo's pixels (compositing). The review AI (`renderboss-reviewer`) then compares the original and the result side by side. |
 
-**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only **checks** with numbers (and pictures). What exists now is one narration pace number (`av_check.py`); picking pictures out of a video does not exist yet.
+**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only **checks** with numbers (and pictures). What exists now is the narration pace number (`av_check.py pace`) and `av_check.py duration` (not in a Release yet), which only gives the length of a video or sound file and whether it has a video or sound stream (writes no file; it does not mean the video was watched); picking pictures out of a video does not exist yet.
 
 ### Glossary
 
@@ -520,18 +520,33 @@ Values from a real run on test pictures (the same in every edition): a 640×360 
 
 ### 8.7 av_check.py (narration pace check)
 
-A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This feature is included since v0.7.0. The only command now is `pace`; picking pictures out of a video does not exist yet.
+A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its `pace` command are included since v0.7.0. One more command, `duration`, asks for the length of a video or sound file; it is not in a Release yet (see below). Picking pictures out of a video does not exist yet.
 
 ```powershell
 python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
 ```
 
-- **Files it reads.** Only two. `--audio` is a `.wav` file and `--script` is a UTF-8 text file `.txt` (a BOM is allowed). Both must be **absolute paths** (starting with a drive letter). A relative path, `..`, a network share (UNC), a link, a special name such as `CON`, and the same file given twice are refused.
-- **It writes nothing.** No file is written (not even `__pycache__`), and neither the internet nor another program is used (the modules the code uses contain no network module; this is checked in the code). The result is one JSON line on screen, and only the file **name** is shown, never the folder path.
+- **Files `pace` reads.** Only two. `--audio` is a `.wav` file and `--script` is a UTF-8 text file `.txt` (a BOM is allowed). Both must be **absolute paths** (starting with a drive letter). A relative path, `..`, a network share (UNC), a link, a special name such as `CON`, and the same file given twice are refused. A colon anywhere except right after the drive letter (`C:\`), such as `a.wav:x` (a hidden data stream) or `C:a.wav` (a drive-relative path), and a network drive (also a mapped one) are refused too (`path_colon_rejected`, `remote_drive_rejected`). The same rules hold for the paths of `duration`.
+- **It writes nothing.** No file is written (not even `__pycache__`), and the internet is not used, and `pace` calls no other program (only `duration` runs the one ffmpeg program described below). The modules the code uses contain no network module; this is checked in the code. The result is one JSON line on screen, and only the file **name** is shown, never the folder path.
 - **There is no speech recognition.** The pace is "Hangul letters in the script ÷ length of the sound in seconds". One Hangul letter counts as one syllable. If the script differs from what was really read, the numbers are wrong too.
 - **The numbers.** Script syllables, sound length, a list of pauses (start second and length in seconds, at most 200), the pause count and total, and three syllables-per-second values (`…_with_pauses` = from the first sound to the last sound, `…_without_pauses`, `…_whole_file`). The values without the letters in brackets (`…_excl_brackets`) come too. What could not be measured is `null` and is listed in `measured`, `unmeasured` and `numbers.causes` (cause codes).
 - **Sound it can read.** Integer (PCM) WAV: 8, 16, 24 and 32 bit, 1 to 8 channels, 8000 to 192000 Hz, at most 1 GiB and 2 hours. Floating point and compressed WAV cannot be read (`audio_format_unsupported`). The script is at most 1 MiB; a path is at most 240 characters. An extensible-format WAV (WAVE_FORMAT_EXTENSIBLE, common for 24 bit) is read only on Python 3.12 or newer; on 3.10 it could not be read (`audio_format_unsupported`; 3.11 not checked). Reading a 1 GiB file may take around 30 seconds (an estimate scaled up from 11.5 MB in 0.36 s; 1 GiB was not measured).
 - **Exit codes.** 0: at least one number was produced (**not everything was measured**: look at `measured` and `unmeasured`). 2: the input was refused (nothing measured, nothing written; one fixed-cause JSON line on screen, `{"cause": …, "command": "pace", "error": "input_rejected", …}`; the typed path or content is not repeated). 3: the input was accepted but nothing could be measured (a JSON line is still printed). Code 3 exists only in `av_check.py`.
+
+**Length check `duration` (not in a Release yet)**
+
+It only tells the **length (seconds)** of a video or sound file and **whether it has a video stream and a sound stream**. It asks ffmpeg for the values written in the file header; it does not play, watch or listen to the video. **It does not mean the video was watched.** It writes no file (writes: 0).
+
+```powershell
+python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+- **ffmpeg is a separate program that you install yourself.** It is not in this repository or the plugin. Give the absolute path of the `ffmpeg.exe` you installed with `--ffmpeg` or the environment variable `RENDERBOSS_FFMPEG`. Without it the exit code is 3 (`ffmpeg_not_given`). You trust this program and run it yourself; the tool runs the path it is given. The name must be `ffmpeg.exe`, there must be no link on the way, and it must not stand in the current working folder or the folder of the input file (`ffmpeg_name_rejected`, `ffmpeg_path_in_work_area`).
+- **File it reads.** One `--input`: `.mp4` `.m4v` `.mov` `.m4a` `.mkv` `.webm` `.avi` `.wav` `.mp3` `.aac` `.flac`. If only the name fits but the first bytes do not (a list file or a playlist renamed to `.mp4`), it is refused before ffmpeg is called (`format_not_recognized`).
+- **The numbers.** `seconds` (length), `has_video_stream` and `has_audio_stream` in `numbers.duration`. A value that could not be measured is `null`. ffmpeg is ended when it does not finish within 60 seconds, and reading stops when its output grows too large.
+- **Exit codes.** Same meaning as for `pace`. 0: the length was measured. 2: the input was refused. 3: the input was accepted but the length could not be measured. The reason is one closed code in `numbers.causes`: `ffmpeg_not_given` (no ffmpeg path given), `ffmpeg_not_runnable` (could not be run, is not ffmpeg, or ended abnormally), `ffmpeg_timeout`, `ffmpeg_output_too_large`, `duration_unknown` (no length found in the header). The code `video_no_stream` is only in the list and is not produced yet.
+- **The path checks are not a security control.** The checks that refuse a link, a colon, a network drive or an ffmpeg inside the working folder only reduce mistakes and planted files. They do not stop a harmful ffmpeg, and a short gap remains between checking a path and opening the file, in which the file can be swapped. Asking ffmpeg for `-version` to see that the name fits only prevents typos.
+- The output shows file **names** only. Folder paths, ffmpeg error text and environment variables are never shown.
 
 **Limits to know**
 
@@ -668,7 +683,7 @@ Please read these.
 - **Test environment** We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.
 - **The retouch check tool (`retouch_check.py`) only marks suspicion.** On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".
 - **The render check tool (`render_gate.py`) is only a reference mark.** A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (`unknown`), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty `unseen` list of `review` is not proof that everything was seen. Even when it passes, check by eye.
-- **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. The values in this document come from a synthetic tone sound and are unverified with a real human voice.
+- **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. `duration` (not in a Release yet) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. The values in this document come from a synthetic tone sound and are unverified with a real human voice.
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
 ### Measured results (one development PC, 2026-11-20, ComfyUI)
@@ -1058,7 +1073,7 @@ You can request it with `--resolution`, but it is not guaranteed. ComfyUI edits 
 <details>
 <summary>Does it handle video, CAD or 3D?</summary>
 
-No. The plugin's scope is building, architecture and interior **images**. It makes no video. There is only `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)), which measures the pace of a narration sound in numbers and gives no verdict.
+No. The plugin's scope is building, architecture and interior **images**. It makes no video. There is only `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)): `pace`, which measures the pace of a narration sound in numbers, and `duration` (not in a Release yet), which only gives the length of a video or sound file and does not mean the video was watched. It gives no verdict.
 
 </details>
 
