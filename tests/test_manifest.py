@@ -349,7 +349,11 @@ class PackageContentTests(unittest.TestCase):
         # 2026-12-21 RECOG-R1 PR1: raised from 4 MiB to 4.25 MiB (4,456,448 bytes) because plan_compare.py (about 35 KB)
         # must exist once per edition (4 copies) plus its test (about 46 KB, 3 copies): measured 4,375,948 bytes with
         # both. A size budget, not a safety check.
-        self.assertLess(total, 4456448)
+        # 2026-12-21 RECOG-R1 PR1 rework: raised from 4.25 MiB to 4.5 MiB (4,718,592 bytes) because the plan_compare
+        # contract documents (ko/en), the three README editions, and the reworked plan_compare.py and its tests were
+        # added on the same branch: measured about 4,470,000 bytes (sum of tracked file sizes in the working tree).
+        # A size budget, not a safety check.
+        self.assertLess(total, 4718592)
 
 
 if __name__ == "__main__":
