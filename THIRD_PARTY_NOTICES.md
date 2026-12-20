@@ -11,7 +11,7 @@
 | 이 저장소에 **들어 있는** 외부 저작물 | 업스트림 `architectural-render-guard` (MIT)에서 이어받은 코드와 문서 |
 | 저장소의 이미지 자료 | Antigravity판의 [제품 로고 SVG 1개](agy/plugins/sodam-renderboss/assets/logo.svg). 로고의 권리 귀속은 별도 확인 대상입니다. |
 | 포함하지 않는 자료 | 고객·예시 사진, 외부 폰트, 모델 가중치, 데이터셋, 아래 별도 설치 프로그램의 소스 코드 |
-| 별도로 설치·내려받는 것 | Python, Pillow, Node.js, Claude Code, Codex CLI, Antigravity, ComfyUI, ComfyUI-GGUF, 모델 파일 4종 (3장) |
+| 별도로 설치·내려받는 것 | Python, Pillow, Node.js, Claude Code, Codex CLI, Antigravity, ComfyUI, ComfyUI-GGUF, ffmpeg(선택), 모델 파일 4종 (3장) |
 | 시험 전용 | PyYAML 6.0.3 (`requirements-test.txt`) |
 | 이 저장소 자체의 라이선스 | Apache-2.0 (새로 만든 부분) — [`LICENSE`](LICENSE), [`NOTICE`](NOTICE) |
 
@@ -38,6 +38,7 @@
 | Antigravity | 사용자가 고를 수 있는 그림 도구 | **미확인** — 설치 때 보이는 약관을 직접 확인하세요 | (확인하지 않음) | https://antigravity.google/ |
 | Claude Code | 이 플러그인이 올라타는 프로그램 | **미확인** — Anthropic의 약관을 직접 확인하세요 | (확인하지 않음) | https://code.claude.com/docs/en/overview |
 | Python 및 pip | 스크립트 실행과 패키지 설치 | PSF 및 포함 구성요소별 고지, pip는 MIT | 배포처 고지 | [Python](https://docs.python.org/3/license.html) · [pip](https://github.com/pypa/pip/blob/main/LICENSE.txt) |
+| ffmpeg | `av_check.py duration` 이 영상·소리 길이를 물을 때 사용자가 `--ffmpeg` 로 알려 준 프로그램을 실행합니다. 이 저장소와 플러그인에 **들어 있지 않고**(번들 안 함) 사용자가 따로 설치하는 별도 프로그램이며, 설치한 빌드에 따라 **GPL 빌드일 수 있습니다** | 빌드마다 다름. **미확인** — 설치한 빌드의 라이선스 표시를 직접 확인하세요 | 설치한 빌드의 `ffmpeg -version` 과 라이선스 안내 | [FFmpeg](https://ffmpeg.org/legal.html) |
 | Node.js | 안내 훅에서 내장 모듈과 자체 코드 사용 | 22 계열 본체 MIT, 포함 구성요소별 별도 고지 | 배포처 고지 | [Node.js](https://github.com/nodejs/node/blob/v22.x/LICENSE) |
 | PyYAML 6.0.3 | GitHub Actions 설정 시험 전용 | MIT | 패키지 표시 | [PyPI](https://pypi.org/project/PyYAML/6.0.3/) |
 

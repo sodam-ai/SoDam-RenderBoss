@@ -11,7 +11,7 @@
 | External works **contained** in this repository | Code and documents inherited from the upstream `architectural-render-guard` (MIT) |
 | Image assets | One [SVG product logo](agy/plugins/sodam-renderboss/assets/logo.svg) in the Antigravity edition. Ownership still needs verification. |
 | Excluded | Customer and sample photos, external fonts, model weights, datasets and source code for the separately installed programs below |
-| Installed or downloaded separately | Python, Pillow, Node.js, Claude Code, Codex CLI, Antigravity, ComfyUI, ComfyUI-GGUF, 4 model files (chapter 3) |
+| Installed or downloaded separately | Python, Pillow, Node.js, Claude Code, Codex CLI, Antigravity, ComfyUI, ComfyUI-GGUF, ffmpeg (optional), 4 model files (chapter 3) |
 | Tests only | PyYAML 6.0.3 (`requirements-test.txt`) |
 | License of this repository itself | Apache-2.0 (new work) — [`LICENSE`](LICENSE), [`NOTICE`](NOTICE) |
 
@@ -38,6 +38,7 @@ The plugin distribution excludes the code of the items below. Each item is subje
 | Antigravity | A drawing tool you may choose | **Unchecked** — read the terms shown when you install it | (not checked) | https://antigravity.google/ |
 | Claude Code | The program this plugin plugs into | **Unchecked** — read Anthropic's terms yourself | (not checked) | https://code.claude.com/docs/en/overview |
 | Python and pip | Run scripts and install packages | PSF and bundled component notices, MIT for pip | Distribution notices | [Python](https://docs.python.org/3/license.html) · [pip](https://github.com/pypa/pip/blob/main/LICENSE.txt) |
+| ffmpeg | When `av_check.py duration` asks for the length of a video or sound file it runs the program that the user names with `--ffmpeg`. It is **not included** in this repository or the plugin (not bundled); it is a separate program that the user installs, and depending on the installed build it **may be a GPL build** | Differs by build. **Unchecked** — read the license notice of the build you installed | `ffmpeg -version` and the license notice of the installed build | [FFmpeg](https://ffmpeg.org/legal.html) |
 | Node.js | The hint hook uses built-in modules and project code | MIT for the Node.js 22 core, separate notices for bundled components | Distribution notices | [Node.js](https://github.com/nodejs/node/blob/v22.x/LICENSE) |
 | PyYAML 6.0.3 | Tests for GitHub Actions workflows only | MIT | Package metadata | [PyPI](https://pypi.org/project/PyYAML/6.0.3/) |
 
