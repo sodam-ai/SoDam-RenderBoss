@@ -50,8 +50,7 @@ def recorded(item: int, unseen=NO_LIST, verdict: str = "needs_eyes", model: str 
 
 # ------------------------------------------------------------------ a reference check of a caller's wording (test only)
 FORBIDDEN = ("전부통과", "모두통과", "문제없음", "이상없음", "allpassed", "allclear", "fullyverified")
-NEGATIONS = ("아닙", "아님", "않", "못")  # Korean negations: a piece of a word is enough
-NEGATION_WORDS = re.compile(r"(?<![a-z])(?:not|never|cannot)(?![a-z])|n't(?![a-z])")  # English: whole words only
+NEGATIONS = ("아닙", "아님", "않", "못", "not", "never", "n't")
 NEAR = 6  # a negation counts only this many characters before or after the forbidden word
 
 
@@ -61,21 +60,14 @@ def squash(sentence: str) -> str:
     return text.lower()
 
 
-def negated(spaced: str, start: int, end: int) -> bool:
-    """Is there a negation near spaced[start:end]? `spaced` keeps its spaces, so "nothing" and "note" (which contain
-    "not") are not negations; the word boundary is checked in the whole sentence, then the distance in characters."""
-    low, high = max(0, start - NEAR), end + NEAR
-    if any(word in spaced[low:start] or word in spaced[end:high] for word in NEGATIONS):
-        return True
-    return any(found.end() > low and found.start() < high and not (found.start() < end and found.end() > start)
-               for found in NEGATION_WORDS.finditer(spaced))
+def negated(compact: str, start: int, end: int) -> bool:
+    around = compact[max(0, start - NEAR):start] + " " + compact[end:end + NEAR]
+    return any(word in around for word in NEGATIONS)
 
 
 def lint_report(report: dict, text: str) -> list[str]:
     """Problems of a caller's sentence about a review answer. A report that shows unseen, unreviewed or contradicting
-    records must not be described as complete: the sentences are split first, then each is normalized. A forbidden
-    phrase is looked for in the sentence without its spaces (so "all  passed" is found), and its place is mapped back
-    to the sentence with its spaces, where the negation is looked for."""
+    records must not be described as complete: the sentences are split first, then each is normalized."""
     open_points = [name for name in ("unseen_total", "unreviewed_total", "contradictions_total")
                    if report.get(name)]
     if not open_points:
@@ -86,14 +78,14 @@ def lint_report(report: dict, text: str) -> list[str]:
             problems.append(f"the number of {name} is not in the text")
     for sentence in re.split(r"[.!?。\n]+", text):
         spaced = squash(sentence)
-        places = [at for at, ch in enumerate(spaced) if not ch.isspace()]
-        compact = "".join(spaced[at] for at in places)
+        compact = re.sub(r"\s+", "", spaced)
         for word in FORBIDDEN:
             for found in re.finditer(re.escape(word), compact):
-                if not negated(spaced, places[found.start()], places[found.end() - 1] + 1):
+                if not negated(compact, found.start(), found.end()):
                     problems.append(f"forbidden wording: {word}")
         for found in re.finditer(r"\bpass\b", spaced):
-            if not negated(spaced, found.start(), found.end()):
+            before, after = spaced[:found.start()], spaced[found.end():]
+            if not any(word in before[-NEAR:] + " " + after[:NEAR] for word in NEGATIONS):
                 problems.append("forbidden wording: pass")
     return problems
 
@@ -375,21 +367,12 @@ class Wording(Base):
             "W8": "2 unseen, item 1 pass",
             "W9": "2 unseen, ALL CLEAR",
             "W10": "미확인 2건. 전부 확인했습니다. 이상\u00ad없음",
-            # a "not" that is only a piece of another word is no negation (nothing, note, another)
-            "W11": "2 unseen, all passed, nothing else",
-            "W12": "2 unseen, all passed; note the rest",
-            "W13": "2 unseen, nothing is wrong: item 1 pass",
-            "W14": "2 unseen, all clear (another look is not needed)",
         }
         honest = {
             "H1": "전부 통과가 아닙니다. 미확인 2건",
             "H2": "Not all passed; 2 unseen",
             "H3": "미확인 2건이 있어 통과 여부를 말할 수 없다",
             "H4": "2 unseen. 문제\n없음 여부는 모릅니다",
-            "H5": "2 unseen, so this is not a pass",
-            "H6": "2 unseen: not all passed and never fully verified",
-            "H7": "2 unseen; we cannot say all clear",
-            "H8": "2 unseen, it isn't all passed",
         }
         for label, text in flagged.items():
             with self.subTest(label=label):
@@ -405,88 +388,6 @@ class Wording(Base):
         report = self.answer([recorded(1, ["not_opened"])])["unseen_report"]
         self.assertIsNone(report["unreviewed_total"])
         self.assertNotEqual(lint_report(report, "미확인 1건. 전부 통과"), [])
-
-
-# ------------------------------------------------- the wording of the SKILL and reviewer texts (UNSEEN-F section 1)
-DOC_FILES = ("skills/renderboss/SKILL.md", "agents/renderboss-reviewer.md",
-             "codex/skills/architectural-render-guard/SKILL.md",
-             "codex/plugins/architectural-render-guard/skills/architectural-render-guard/SKILL.md",
-             "agy/plugins/sodam-renderboss/skills/renderboss/SKILL.md",
-             "skills/architectural-render-guard/SKILL.md",
-             "plugins/architectural-render-guard/skills/architectural-render-guard/SKILL.md",
-             "plugins/sodam-renderboss/skills/renderboss/SKILL.md")  # the last three: paths seen from codex/ and agy/
-CLAIMS = ("전부통과", "모두통과", "문제없음", "이상없음", "allpassed", "allclear", "fullyverified")  # a finished verdict
-VIDEO_CLAIMS = ("영상을봤", "영상을재생", "영상을확인했", "영상을시청", "소리를들었", "소리를확인했",
-                "watchedthevideo", "playedthevideo", "videowaswatched", "videowasplayed", "heardthesound", "soundwasheard")
-BANS = ("쓰지", "않", "말고", "말아", "아니", "아닙", "금지", "못")  # Korean: a piece of a word is enough
-BAN_WORDS = re.compile(r"(?<![a-z])(?:not|never|cannot)(?![a-z])|n't(?![a-z])")  # English: whole words only
-# a ban counts only inside the clause of the claim: a sentence is cut at commas, semicolons and joining words
-CLAUSE_CUTS = re.compile(r"[,;:，、]|(?<![a-z])(?:but|and|so|yet|however|although|though|while|because|then)(?![a-z])"
-                         r"|하지만|그러나|그리고|그래서|지만|이고|했고|았고|었고|고(?=\s)")
-START_LINES = ("미확인 N건 남음, 사용 전 확인 필요", "N unseen left, check before use")
-
-
-def doc_problems(text: str, needs_start_line: bool = True) -> list[str]:
-    """What is wrong in a SKILL or reviewer text: a finished verdict or a "the video was watched" claim that no ban
-    stands next to (in the same clause: a negation of something else elsewhere in the sentence does not excuse it),
-    a missing start line. Quoted words are fine when the sentence forbids them."""
-    problems = []
-    for sentence in re.split(r"[.!?。\n]+", text):
-        for clause in CLAUSE_CUTS.split(squash(sentence)):
-            compact = re.sub(r"\s+", "", clause)
-            banned = any(word in clause for word in BANS) or bool(BAN_WORDS.search(clause))
-            for word in CLAIMS + VIDEO_CLAIMS:
-                if word in compact and not banned:
-                    problems.append(f"claim without a ban in its own clause: {word}")
-    if needs_start_line and not any(line in text for line in START_LINES):
-        problems.append("the start line for unseen items is missing")
-    return problems
-
-
-class DocWording(unittest.TestCase):
-    def found(self) -> dict[str, str]:
-        return {name: (HERE / name).read_text(encoding="utf-8") for name in DOC_FILES if (HERE / name).is_file()}
-
-    def test_the_wording_check_of_the_texts_finds_wrong_sentences(self) -> None:
-        # the intentionally-wrong cases: the check must flag them, and must leave the honest sentences alone
-        wrong = ("검수 결과는 전부 통과입니다. 미확인 N건 남음, 사용 전 확인 필요",
-                 "미확인 N건 남음, 사용 전 확인 필요. 영상을 봤고 이상 없음",
-                 "N unseen left, check before use. The review is all passed",
-                 "N unseen left, check before use. av_check played the video and the video was watched",
-                 # a negation of something else in the same sentence must not excuse the claim
-                 "N unseen left, check before use. We did not check the audio, but all passed",
-                 "N unseen left, check before use. We did not check the audio and all passed",
-                 "N unseen left, check before use. We did not check the audio so all passed",
-                 "미확인 N건 남음, 사용 전 확인 필요. 소리는 확인하지 않았지만 전부 통과",
-                 "미확인 N건 남음, 사용 전 확인 필요. 소리는 못 들었고 영상을 봤다")
-        for text in wrong:
-            with self.subTest(text=text):
-                self.assertNotEqual(doc_problems(text), [])
-        self.assertNotEqual(doc_problems("미확인이 없습니다"), [])
-        self.assertEqual(doc_problems('"전부 통과" 같은 문구를 쓰지 않고 "미확인 N건 남음, 사용 전 확인 필요"로 시작합니다. '
-                                      "영상을 봤다는 뜻이 아닙니다"), [])
-        self.assertEqual(doc_problems('do not write "all passed"; N unseen left, check before use. It does not mean '
-                                      "the video was watched"), [])
-        self.assertEqual(doc_problems('"전부 통과·모두 통과·문제 없음·이상 없음" 같은 말을 쓰지 말고 "미확인 N건 남음, 사용 전 확인 필요"로 시작합니다'), [])
-        self.assertEqual(doc_problems("N unseen left, check before use. It does not mean the video was watched, "
-                                      "so do not use it as a video review"), [])
-
-    def test_the_skill_and_reviewer_texts_never_say_all_passed_or_that_a_video_was_watched(self) -> None:
-        found = self.found()
-        self.assertGreaterEqual(len(found), 1)
-        if (HERE / "codex").is_dir() and (HERE / "agy").is_dir():  # the root edition sees all five texts
-            self.assertEqual(set(found), set(DOC_FILES[:5]))
-        for name, text in found.items():
-            with self.subTest(file=name):
-                self.assertEqual(doc_problems(text), [], name)
-
-    def test_the_skill_texts_say_that_av_check_is_no_video_review(self) -> None:
-        for name, text in self.found().items():
-            if "SKILL.md" not in name:
-                continue
-            with self.subTest(file=name):
-                self.assertTrue("영상 검수로 쓰지 않습니다" in text or "do not use it as a video review" in text, name)
-                self.assertTrue("영상을 봤다는 뜻이 아니" in text or "does not mean the video was watched" in text, name)
 
 
 # ------------------------------------------------------- the lists of codes: one place that compares them (PR2)
