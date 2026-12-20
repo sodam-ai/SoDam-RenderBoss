@@ -19,6 +19,7 @@ FILES = (
     "scripts/retouch_check.py",
     "scripts/render_gate.py",
     "scripts/av_check.py",
+    "scripts/plan_compare.py",
     "requirements.txt",
     "LICENSE",
     "LICENSES/MIT-upstream.txt",

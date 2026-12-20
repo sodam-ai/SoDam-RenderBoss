@@ -41,6 +41,10 @@ SAME = (
     # the four copies are byte-identical.
     ("scripts/av_check.py", "codex/scripts/av_check.py", f"{CODEX_PLUGIN}/scripts/av_check.py",
      f"{AGY_PLUGIN}/scripts/av_check.py"),
+    # RECOG-R1 PR1: plan_compare.py (numbers that compare two plan tables) has no edition wording, reads only the standard
+    # input and opens no file: the four copies are byte-identical.
+    ("scripts/plan_compare.py", "codex/scripts/plan_compare.py", f"{CODEX_PLUGIN}/scripts/plan_compare.py",
+     f"{AGY_PLUGIN}/scripts/plan_compare.py"),
 )
 
 # Differ on purpose. Reason: the Claude edition names "the tool the user chose" and writes to outputs/renderboss,
