@@ -246,6 +246,8 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 - 받는 이유 코드는 9개(표 "unseen 코드 값")이고, 도구가 이유에서 묶음(`what`)과 본 정도(`how`)를 계산합니다.
 - 예약 코드 4개(`video_not_played`·`audio_not_heard`·`frames_not_sampled`·`drawing_unread`)는 지금은 받지 않으며 거부합니다(종료 2, stdout 비어 있음).
 - 같은 알려진 코드를 한 기록에 두 번 적거나, 목록이 아니거나, 문자열이 아닌 값이 있으면 거부합니다(종료 2).
+- 한 항목의 이유는 그 항목의 모든 기록을 합쳐 서로 다른 것 8개까지입니다. 9개째부터는 거부합니다(종료 2).
+- 같은 항목에서 같은 이유가 두 기록에 있어도 거부합니다(종료 2). 예외로 `unknown_value` 만 몇 번 나오든 한 번으로 셉니다.
 - 위 목록에도 예약 목록에도 없는 문자열은 거부하지 않습니다. 한 기록 안의 그런 문자열은 모두 합쳐 `unknown_value` 한 건으로 세고, 적은 원문은 출력에 보여 주지 않습니다.
 - `--of N`(1~50, 숫자 1~2자리)은 `--record` 와 함께만 쓸 수 있습니다. 주면 `unreviewed_total` 이 1~N번 중 `review_recorded`·`human_confirmed` 기록이 없는 항목 수가 되고, 주지 않으면 `null` 입니다(0 이 아님). `--template` 과 함께 쓰거나 항목 번호가 N 보다 크면 거부합니다(종료 2).
 - `--template N` 출력은 기록마다 `unseen` 이 `[]`, `unreviewed_total` 이 N, `coverage` 가 `incomplete` 입니다.

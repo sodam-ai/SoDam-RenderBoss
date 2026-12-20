@@ -137,7 +137,9 @@ SENTENCES = {
     "review_records": "the review record list is not valid (version 1 with a list of records is required; every record "
                       "has exactly the four keys item, state, model and verdict, also review_requested, where model "
                       "and verdict must be null, and may add the key unseen, a list of at most 8 reason codes; "
-                      "--template and --of take a number 1..50)",
+                      "one item has at most 8 different reasons in all its records; the same reason for one item in two "
+                      "records is refused (only unknown_value is counted once), and so is a code written twice in one "
+                      "record; --template and --of take a number 1..50)",
     "files_limit": "the request list names more files than the limit",
     "output_too_large": "the answer would be larger than the output limit",
     "interrupted": "the run was interrupted",
@@ -949,12 +951,15 @@ REVIEW_NOTICE = ("a record is only what was typed: the tool cannot know who look
 
 def unseen_items(records: list[dict]) -> list[dict]:
     """One entry per (item, reason), counted by this program from the records (a count typed in is never read).
-    what and how are worked out from the reason. An item has at most MAX_UNSEEN reasons in the answer."""
+    what and how are worked out from the reason. An item has at most MAX_UNSEEN reasons in the answer. The same
+    (item, reason) in two records is refused; only unknown_value (many unreadable texts) is counted once."""
     found, seen, per_item = [], set(), {}
     for record in records:
         for code in record["unseen"]:
             if (record["item"], code) in seen:
-                continue
+                if code == "unknown_value":  # a count of texts that could not be read, not a reason chosen twice
+                    continue
+                raise Refusal("review_records")  # UNSEEN-F: the same (id, reason) twice is refused, also across records
             seen.add((record["item"], code))
             per_item[record["item"]] = per_item.get(record["item"], 0) + 1
             if per_item[record["item"]] > MAX_UNSEEN:

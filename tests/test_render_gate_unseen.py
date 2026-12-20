@@ -215,9 +215,24 @@ class Report(Base):
             (3, "text_unreadable"): ("text", "viewed"), (3, "detail_too_small"): ("image", "viewed"),
             (4, "measured_only"): ("image", "measured_only"), (4, "tool_unavailable"): ("image", "not_checked")})
 
-    def test_u3_the_same_item_and_reason_in_two_records_is_counted_once(self) -> None:
-        report = self.answer([recorded(1, ["not_opened"]), recorded(1, ["not_opened"], model="gpt")])["unseen_report"]
+    def test_u3_the_same_item_and_reason_in_two_records_is_refused(self) -> None:
+        # UNSEEN-F: the same (id, reason) twice is refused, also when the two lines come from two records
+        self.refused([recorded(1, ["not_opened"]), recorded(1, ["not_opened"], model="gpt")])
+        self.refused([recorded(1, ["not_opened", "measured_only"]), recorded(1, ["tool_unavailable", "measured_only"], model="gpt")])
+        self.refused([recorded(1, ["not_opened"]), recorded(2), recorded(1, ["not_opened"], model="claude")])
+        # the same reason for two different items, and two different reasons for one item, stay allowed
+        report = self.answer([recorded(1, ["not_opened"]), recorded(2, ["not_opened"], model="gpt"),
+                              recorded(1, ["measured_only"], model="claude")])["unseen_report"]
+        self.assertEqual(report["unseen_total"], 3)
+
+    def test_u3b_a_value_that_is_not_known_counts_once_per_item_across_records(self) -> None:
+        # the one exception: unknown_value is a count of texts that could not be read, not a reason someone chose twice
+        report = self.answer([recorded(1, ["strange one"]), recorded(1, ["unknown_value"], model="gpt"),
+                              recorded(1, ["/tmp/other text"], model="claude")])["unseen_report"]
+        self.assertEqual([(i["id"], i["reason"]) for i in report["unseen_items"]], [(1, "unknown_value")])
         self.assertEqual(report["unseen_total"], 1)
+        # inside ONE record a code written twice is still refused, also unknown_value
+        self.refused([recorded(1, ["unknown_value", "unknown_value"])])
 
     def test_u4_without_of_the_unreviewed_total_is_null_and_the_scope_is_unknown(self) -> None:
         report = self.answer([recorded(1)])["unseen_report"]
@@ -274,12 +289,27 @@ class Report(Base):
         self.assertEqual(answer["contradictions"], [])
 
     def test_u13_more_than_eight_reasons_for_one_item_across_records_are_refused(self) -> None:
+        # eight different reasons over two records are allowed, a ninth different one is refused (no repeated reason)
+        self.answer([recorded(1, list(CODES[:4])), recorded(1, list(CODES[4:8]), model="gpt")])
+        self.refused([recorded(1, list(CODES[:4])), recorded(1, list(CODES[4:8]), model="gpt"),
+                      recorded(1, ["unknown_value"], model="claude")])
         self.refused([recorded(1, list(CODES[:8])), recorded(1, ["unknown_value"], model="gpt")])
-        self.answer([recorded(1, list(CODES[:8])), recorded(1, ["not_opened"], model="gpt")])
+
+    def test_u13b_the_refusal_of_a_review_record_tells_the_limit_and_the_repeat_rule(self) -> None:
+        done = self.review([recorded(1, list(CODES[:8])), recorded(1, ["unknown_value"], model="gpt")])
+        self.assertEqual(done.returncode, 2)
+        hint = ("one item has at most 8 different reasons in all its records; the same reason for one item in two "
+                "records is refused (only unknown_value is counted once), and so is a code written twice in one record")
+        self.assertIn(hint, done.stderr)
+        self.assertEqual(done.stderr, "render_gate.py: error: review: " + mod.SENTENCES["review_records"] + "\n")
+        for text in ("not_opened", "reviews.json", str(self.root)):  # nothing that was typed is printed back
+            self.assertNotIn(text, done.stderr)
 
     def test_u14_the_largest_answer_stays_below_the_output_limit(self) -> None:
-        records = [recorded(item, list(CODES[:8]), verdict="pass", model=model)
-                   for item in range(1, 51) for model in ("claude", "codex", "gpt")]
+        # three models write down different reasons of one item (8 in all): no (item, reason) is written twice
+        parts = (("claude", CODES[:3]), ("codex", CODES[3:6]), ("gpt", CODES[6:8]))
+        records = [recorded(item, list(codes), verdict="pass", model=model)
+                   for item in range(1, 51) for model, codes in parts]
         done = self.review(records, "--of", "50")
         self.assertEqual((done.returncode, done.stderr), (0, ""))
         self.assertLessEqual(len(done.stdout) - 1, mod.MAX_OUTPUT_BYTES)
@@ -358,6 +388,37 @@ class Wording(Base):
         report = self.answer([recorded(1, ["not_opened"])])["unseen_report"]
         self.assertIsNone(report["unreviewed_total"])
         self.assertNotEqual(lint_report(report, "미확인 1건. 전부 통과"), [])
+
+
+# ------------------------------------------------------- the lists of codes: one place that compares them (PR2)
+class CodeLists(unittest.TestCase):
+    def av_check(self):
+        spec = importlib.util.spec_from_file_location("av_check_for_lists", SCRIPT_DIR / "av_check.py")
+        loaded = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(loaded)
+        return loaded
+
+    def test_the_thirteen_codes_of_the_format_split_into_allowed_and_reserved(self) -> None:
+        self.assertEqual(len(set(CODES) | set(RESERVED)), 13)
+        self.assertEqual(tuple(mod.UNSEEN_CODES), CODES)
+        self.assertEqual(tuple(mod.UNSEEN_RESERVED), RESERVED)
+        self.assertEqual(set(mod.UNSEEN_CODES) & set(mod.UNSEEN_RESERVED), set())
+
+    def test_the_reasons_of_av_check_are_among_the_thirteen_and_only_it_may_use_the_video_ones(self) -> None:
+        reasons = set(self.av_check().REASONS)
+        self.assertLessEqual(reasons, set(CODES) | set(RESERVED))
+        # exactly the closed list of seven (design memo and UNSEEN-F amendment); a missing or a new one is a change
+        self.assertEqual(reasons, {"measured_only", "tool_unavailable", "video_not_played", "audio_not_heard",
+                                   "frames_not_sampled", "reference_not_opened", "unknown_value"})
+        # the reserved ones that av_check may use are exactly three; drawing_unread is not one of them
+        self.assertEqual(reasons & set(RESERVED), {"video_not_played", "audio_not_heard", "frames_not_sampled"})
+
+    def test_render_gate_refuses_every_reserved_code_alone_and_in_a_list(self) -> None:
+        for code in RESERVED:
+            with self.subTest(code=code):
+                for value in ([code], ["not_opened", code], [code, "not_opened"]):
+                    with self.assertRaises(mod.Refusal):
+                        mod.parse_unseen(value)
 
 
 if __name__ == "__main__":

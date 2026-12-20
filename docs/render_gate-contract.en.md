@@ -246,6 +246,8 @@ A line of the review record has the four keys `item`, `state`, `model` and `verd
 - 9 reason codes are accepted (table "unseen code values"); the tool computes the group (`what`) and how far it was seen (`how`) from the reason.
 - The 4 reserved codes (`video_not_played`, `audio_not_heard`, `frames_not_sampled`, `drawing_unread`) are not accepted for now and are refused (exit 2, empty stdout).
 - The same known code twice in one record, a value that is not a list, or an entry that is not a string is refused (exit 2).
+- One item has at most 8 different reasons in all its records together. The 9th is refused (exit 2).
+- The same reason for the same item in two records is also refused (exit 2). The one exception is `unknown_value`, which is counted once however often it appears.
 - A string that is on neither list is not refused. All such strings in one record together count as one `unknown_value`, and the typed text is never shown in the output.
 - `--of N` (1 to 50, 1 or 2 digits) can be used only with `--record`. When given, `unreviewed_total` is the number of items 1 to N that have no `review_recorded` or `human_confirmed` record; when not given it is `null` (not 0). It is refused (exit 2) together with `--template`, or when an item number is larger than N.
 - The output of `--template N` has `unseen` as `[]` in every record, `unreviewed_total` equal to N and `coverage` equal to `incomplete`.
