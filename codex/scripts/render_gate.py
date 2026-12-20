@@ -137,8 +137,9 @@ SENTENCES = {
     "review_records": "the review record list is not valid (version 1 with a list of records is required; every record "
                       "has exactly the four keys item, state, model and verdict, also review_requested, where model "
                       "and verdict must be null, and may add the key unseen, a list of at most 8 reason codes; "
-                      "one item has at most 8 different reasons in all its records, and the same reason twice for one "
-                      "item is refused; --template and --of take a number 1..50)",
+                      "one item has at most 8 different reasons in all its records; the same reason for one item in two "
+                      "records is refused (only unknown_value is counted once), and so is a code written twice in one "
+                      "record; --template and --of take a number 1..50)",
     "files_limit": "the request list names more files than the limit",
     "output_too_large": "the answer would be larger than the output limit",
     "interrupted": "the run was interrupted",

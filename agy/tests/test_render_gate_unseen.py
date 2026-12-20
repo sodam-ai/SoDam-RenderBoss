@@ -306,10 +306,11 @@ class Report(Base):
     def test_u13b_the_refusal_of_a_review_record_tells_the_limit_and_the_repeat_rule(self) -> None:
         done = self.review([recorded(1, list(CODES[:8])), recorded(1, ["unknown_value"], model="gpt")])
         self.assertEqual(done.returncode, 2)
-        self.assertIn("at most 8 different reasons", done.stderr)
-        self.assertIn("same reason twice for one item is refused", done.stderr)
-        self.assertEqual(done.stderr.count("\n"), 1)
-        for text in ("unknown_value", "not_opened", "reviews.json", str(self.root)):
+        hint = ("one item has at most 8 different reasons in all its records; the same reason for one item in two "
+                "records is refused (only unknown_value is counted once), and so is a code written twice in one record")
+        self.assertIn(hint, done.stderr)
+        self.assertEqual(done.stderr, "render_gate.py: error: review: " + mod.SENTENCES["review_records"] + "\n")
+        for text in ("not_opened", "reviews.json", str(self.root)):  # nothing that was typed is printed back
             self.assertNotIn(text, done.stderr)
 
     def test_u14_the_largest_answer_stays_below_the_output_limit(self) -> None:
@@ -417,21 +418,26 @@ DOC_FILES = ("skills/renderboss/SKILL.md", "agents/renderboss-reviewer.md",
 CLAIMS = ("전부통과", "모두통과", "문제없음", "이상없음", "allpassed", "allclear", "fullyverified")  # a finished verdict
 VIDEO_CLAIMS = ("영상을봤", "영상을재생", "영상을확인했", "영상을시청", "소리를들었", "소리를확인했",
                 "watchedthevideo", "playedthevideo", "videowaswatched", "videowasplayed", "heardthesound", "soundwasheard")
-BANS = ("쓰지", "않", "말고", "말아", "아니", "아닙", "금지", "do not", "don't", "never", "not ", "no ")
+BANS = ("쓰지", "않", "말고", "말아", "아니", "아닙", "금지", "못")  # Korean: a piece of a word is enough
+BAN_WORDS = re.compile(r"(?<![a-z])(?:not|never|cannot)(?![a-z])|n't(?![a-z])")  # English: whole words only
+# a ban counts only inside the clause of the claim: a sentence is cut at commas, semicolons and joining words
+CLAUSE_CUTS = re.compile(r"[,;:，、]|(?<![a-z])(?:but|and|so|yet|however|although|though|while|because|then)(?![a-z])"
+                         r"|하지만|그러나|그리고|그래서|지만|이고|했고|았고|었고|고(?=\s)")
 START_LINES = ("미확인 N건 남음, 사용 전 확인 필요", "N unseen left, check before use")
 
 
 def doc_problems(text: str, needs_start_line: bool = True) -> list[str]:
     """What is wrong in a SKILL or reviewer text: a finished verdict or a "the video was watched" claim that no ban
-    stands next to (in the same sentence), a missing start line. Quoted words are fine when the sentence forbids them."""
+    stands next to (in the same clause: a negation of something else elsewhere in the sentence does not excuse it),
+    a missing start line. Quoted words are fine when the sentence forbids them."""
     problems = []
     for sentence in re.split(r"[.!?。\n]+", text):
-        spaced = squash(sentence)
-        compact = re.sub(r"\s+", "", spaced)
-        banned = any(word in spaced for word in BANS)
-        for word in CLAIMS + VIDEO_CLAIMS:
-            if word in compact and not banned:
-                problems.append(f"claim without a ban: {word}")
+        for clause in CLAUSE_CUTS.split(squash(sentence)):
+            compact = re.sub(r"\s+", "", clause)
+            banned = any(word in clause for word in BANS) or bool(BAN_WORDS.search(clause))
+            for word in CLAIMS + VIDEO_CLAIMS:
+                if word in compact and not banned:
+                    problems.append(f"claim without a ban in its own clause: {word}")
     if needs_start_line and not any(line in text for line in START_LINES):
         problems.append("the start line for unseen items is missing")
     return problems
@@ -446,7 +452,13 @@ class DocWording(unittest.TestCase):
         wrong = ("검수 결과는 전부 통과입니다. 미확인 N건 남음, 사용 전 확인 필요",
                  "미확인 N건 남음, 사용 전 확인 필요. 영상을 봤고 이상 없음",
                  "N unseen left, check before use. The review is all passed",
-                 "N unseen left, check before use. av_check played the video and the video was watched")
+                 "N unseen left, check before use. av_check played the video and the video was watched",
+                 # a negation of something else in the same sentence must not excuse the claim
+                 "N unseen left, check before use. We did not check the audio, but all passed",
+                 "N unseen left, check before use. We did not check the audio and all passed",
+                 "N unseen left, check before use. We did not check the audio so all passed",
+                 "미확인 N건 남음, 사용 전 확인 필요. 소리는 확인하지 않았지만 전부 통과",
+                 "미확인 N건 남음, 사용 전 확인 필요. 소리는 못 들었고 영상을 봤다")
         for text in wrong:
             with self.subTest(text=text):
                 self.assertNotEqual(doc_problems(text), [])
@@ -455,6 +467,9 @@ class DocWording(unittest.TestCase):
                                       "영상을 봤다는 뜻이 아닙니다"), [])
         self.assertEqual(doc_problems('do not write "all passed"; N unseen left, check before use. It does not mean '
                                       "the video was watched"), [])
+        self.assertEqual(doc_problems('"전부 통과·모두 통과·문제 없음·이상 없음" 같은 말을 쓰지 말고 "미확인 N건 남음, 사용 전 확인 필요"로 시작합니다'), [])
+        self.assertEqual(doc_problems("N unseen left, check before use. It does not mean the video was watched, "
+                                      "so do not use it as a video review"), [])
 
     def test_the_skill_and_reviewer_texts_never_say_all_passed_or_that_a_video_was_watched(self) -> None:
         found = self.found()
@@ -491,8 +506,11 @@ class CodeLists(unittest.TestCase):
     def test_the_reasons_of_av_check_are_among_the_thirteen_and_only_it_may_use_the_video_ones(self) -> None:
         reasons = set(self.av_check().REASONS)
         self.assertLessEqual(reasons, set(CODES) | set(RESERVED))
-        self.assertTrue(reasons & set(RESERVED))
-        self.assertNotIn("drawing_unread", reasons)  # not a reason of av_check
+        # exactly the closed list of seven (design memo and UNSEEN-F amendment); a missing or a new one is a change
+        self.assertEqual(reasons, {"measured_only", "tool_unavailable", "video_not_played", "audio_not_heard",
+                                   "frames_not_sampled", "reference_not_opened", "unknown_value"})
+        # the reserved ones that av_check may use are exactly three; drawing_unread is not one of them
+        self.assertEqual(reasons & set(RESERVED), {"video_not_played", "audio_not_heard", "frames_not_sampled"})
 
     def test_render_gate_refuses_every_reserved_code_alone_and_in_a_list(self) -> None:
         for code in RESERVED:
