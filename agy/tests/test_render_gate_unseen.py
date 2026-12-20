@@ -50,7 +50,8 @@ def recorded(item: int, unseen=NO_LIST, verdict: str = "needs_eyes", model: str 
 
 # ------------------------------------------------------------------ a reference check of a caller's wording (test only)
 FORBIDDEN = ("전부통과", "모두통과", "문제없음", "이상없음", "allpassed", "allclear", "fullyverified")
-NEGATIONS = ("아닙", "아님", "않", "못", "not", "never", "n't")
+NEGATIONS = ("아닙", "아님", "않", "못")  # Korean negations: a piece of a word is enough
+NEGATION_WORDS = re.compile(r"(?<![a-z])(?:not|never|cannot)(?![a-z])|n't(?![a-z])")  # English: whole words only
 NEAR = 6  # a negation counts only this many characters before or after the forbidden word
 
 
@@ -60,14 +61,21 @@ def squash(sentence: str) -> str:
     return text.lower()
 
 
-def negated(compact: str, start: int, end: int) -> bool:
-    around = compact[max(0, start - NEAR):start] + " " + compact[end:end + NEAR]
-    return any(word in around for word in NEGATIONS)
+def negated(spaced: str, start: int, end: int) -> bool:
+    """Is there a negation near spaced[start:end]? `spaced` keeps its spaces, so "nothing" and "note" (which contain
+    "not") are not negations; the word boundary is checked in the whole sentence, then the distance in characters."""
+    low, high = max(0, start - NEAR), end + NEAR
+    if any(word in spaced[low:start] or word in spaced[end:high] for word in NEGATIONS):
+        return True
+    return any(found.end() > low and found.start() < high and not (found.start() < end and found.end() > start)
+               for found in NEGATION_WORDS.finditer(spaced))
 
 
 def lint_report(report: dict, text: str) -> list[str]:
     """Problems of a caller's sentence about a review answer. A report that shows unseen, unreviewed or contradicting
-    records must not be described as complete: the sentences are split first, then each is normalized."""
+    records must not be described as complete: the sentences are split first, then each is normalized. A forbidden
+    phrase is looked for in the sentence without its spaces (so "all  passed" is found), and its place is mapped back
+    to the sentence with its spaces, where the negation is looked for."""
     open_points = [name for name in ("unseen_total", "unreviewed_total", "contradictions_total")
                    if report.get(name)]
     if not open_points:
@@ -78,14 +86,14 @@ def lint_report(report: dict, text: str) -> list[str]:
             problems.append(f"the number of {name} is not in the text")
     for sentence in re.split(r"[.!?。\n]+", text):
         spaced = squash(sentence)
-        compact = re.sub(r"\s+", "", spaced)
+        places = [at for at, ch in enumerate(spaced) if not ch.isspace()]
+        compact = "".join(spaced[at] for at in places)
         for word in FORBIDDEN:
             for found in re.finditer(re.escape(word), compact):
-                if not negated(compact, found.start(), found.end()):
+                if not negated(spaced, places[found.start()], places[found.end() - 1] + 1):
                     problems.append(f"forbidden wording: {word}")
         for found in re.finditer(r"\bpass\b", spaced):
-            before, after = spaced[:found.start()], spaced[found.end():]
-            if not any(word in before[-NEAR:] + " " + after[:NEAR] for word in NEGATIONS):
+            if not negated(spaced, found.start(), found.end()):
                 problems.append("forbidden wording: pass")
     return problems
 
@@ -215,9 +223,24 @@ class Report(Base):
             (3, "text_unreadable"): ("text", "viewed"), (3, "detail_too_small"): ("image", "viewed"),
             (4, "measured_only"): ("image", "measured_only"), (4, "tool_unavailable"): ("image", "not_checked")})
 
-    def test_u3_the_same_item_and_reason_in_two_records_is_counted_once(self) -> None:
-        report = self.answer([recorded(1, ["not_opened"]), recorded(1, ["not_opened"], model="gpt")])["unseen_report"]
+    def test_u3_the_same_item_and_reason_in_two_records_is_refused(self) -> None:
+        # UNSEEN-F: the same (id, reason) twice is refused, also when the two lines come from two records
+        self.refused([recorded(1, ["not_opened"]), recorded(1, ["not_opened"], model="gpt")])
+        self.refused([recorded(1, ["not_opened", "measured_only"]), recorded(1, ["tool_unavailable", "measured_only"], model="gpt")])
+        self.refused([recorded(1, ["not_opened"]), recorded(2), recorded(1, ["not_opened"], model="claude")])
+        # the same reason for two different items, and two different reasons for one item, stay allowed
+        report = self.answer([recorded(1, ["not_opened"]), recorded(2, ["not_opened"], model="gpt"),
+                              recorded(1, ["measured_only"], model="claude")])["unseen_report"]
+        self.assertEqual(report["unseen_total"], 3)
+
+    def test_u3b_a_value_that_is_not_known_counts_once_per_item_across_records(self) -> None:
+        # the one exception: unknown_value is a count of texts that could not be read, not a reason someone chose twice
+        report = self.answer([recorded(1, ["strange one"]), recorded(1, ["unknown_value"], model="gpt"),
+                              recorded(1, ["/tmp/other text"], model="claude")])["unseen_report"]
+        self.assertEqual([(i["id"], i["reason"]) for i in report["unseen_items"]], [(1, "unknown_value")])
         self.assertEqual(report["unseen_total"], 1)
+        # inside ONE record a code written twice is still refused, also unknown_value
+        self.refused([recorded(1, ["unknown_value", "unknown_value"])])
 
     def test_u4_without_of_the_unreviewed_total_is_null_and_the_scope_is_unknown(self) -> None:
         report = self.answer([recorded(1)])["unseen_report"]
@@ -274,12 +297,26 @@ class Report(Base):
         self.assertEqual(answer["contradictions"], [])
 
     def test_u13_more_than_eight_reasons_for_one_item_across_records_are_refused(self) -> None:
+        # eight different reasons over two records are allowed, a ninth different one is refused (no repeated reason)
+        self.answer([recorded(1, list(CODES[:4])), recorded(1, list(CODES[4:8]), model="gpt")])
+        self.refused([recorded(1, list(CODES[:4])), recorded(1, list(CODES[4:8]), model="gpt"),
+                      recorded(1, ["unknown_value"], model="claude")])
         self.refused([recorded(1, list(CODES[:8])), recorded(1, ["unknown_value"], model="gpt")])
-        self.answer([recorded(1, list(CODES[:8])), recorded(1, ["not_opened"], model="gpt")])
+
+    def test_u13b_the_refusal_of_a_review_record_tells_the_limit_and_the_repeat_rule(self) -> None:
+        done = self.review([recorded(1, list(CODES[:8])), recorded(1, ["unknown_value"], model="gpt")])
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("at most 8 different reasons", done.stderr)
+        self.assertIn("same reason twice for one item is refused", done.stderr)
+        self.assertEqual(done.stderr.count("\n"), 1)
+        for text in ("unknown_value", "not_opened", "reviews.json", str(self.root)):
+            self.assertNotIn(text, done.stderr)
 
     def test_u14_the_largest_answer_stays_below_the_output_limit(self) -> None:
-        records = [recorded(item, list(CODES[:8]), verdict="pass", model=model)
-                   for item in range(1, 51) for model in ("claude", "codex", "gpt")]
+        # three models write down different reasons of one item (8 in all): no (item, reason) is written twice
+        parts = (("claude", CODES[:3]), ("codex", CODES[3:6]), ("gpt", CODES[6:8]))
+        records = [recorded(item, list(codes), verdict="pass", model=model)
+                   for item in range(1, 51) for model, codes in parts]
         done = self.review(records, "--of", "50")
         self.assertEqual((done.returncode, done.stderr), (0, ""))
         self.assertLessEqual(len(done.stdout) - 1, mod.MAX_OUTPUT_BYTES)
@@ -337,12 +374,21 @@ class Wording(Base):
             "W8": "2 unseen, item 1 pass",
             "W9": "2 unseen, ALL CLEAR",
             "W10": "미확인 2건. 전부 확인했습니다. 이상\u00ad없음",
+            # a "not" that is only a piece of another word is no negation (nothing, note, another)
+            "W11": "2 unseen, all passed, nothing else",
+            "W12": "2 unseen, all passed; note the rest",
+            "W13": "2 unseen, nothing is wrong: item 1 pass",
+            "W14": "2 unseen, all clear (another look is not needed)",
         }
         honest = {
             "H1": "전부 통과가 아닙니다. 미확인 2건",
             "H2": "Not all passed; 2 unseen",
             "H3": "미확인 2건이 있어 통과 여부를 말할 수 없다",
             "H4": "2 unseen. 문제\n없음 여부는 모릅니다",
+            "H5": "2 unseen, so this is not a pass",
+            "H6": "2 unseen: not all passed and never fully verified",
+            "H7": "2 unseen; we cannot say all clear",
+            "H8": "2 unseen, it isn't all passed",
         }
         for label, text in flagged.items():
             with self.subTest(label=label):
@@ -358,6 +404,102 @@ class Wording(Base):
         report = self.answer([recorded(1, ["not_opened"])])["unseen_report"]
         self.assertIsNone(report["unreviewed_total"])
         self.assertNotEqual(lint_report(report, "미확인 1건. 전부 통과"), [])
+
+
+# ------------------------------------------------- the wording of the SKILL and reviewer texts (UNSEEN-F section 1)
+DOC_FILES = ("skills/renderboss/SKILL.md", "agents/renderboss-reviewer.md",
+             "codex/skills/architectural-render-guard/SKILL.md",
+             "codex/plugins/architectural-render-guard/skills/architectural-render-guard/SKILL.md",
+             "agy/plugins/sodam-renderboss/skills/renderboss/SKILL.md",
+             "skills/architectural-render-guard/SKILL.md",
+             "plugins/architectural-render-guard/skills/architectural-render-guard/SKILL.md",
+             "plugins/sodam-renderboss/skills/renderboss/SKILL.md")  # the last three: paths seen from codex/ and agy/
+CLAIMS = ("전부통과", "모두통과", "문제없음", "이상없음", "allpassed", "allclear", "fullyverified")  # a finished verdict
+VIDEO_CLAIMS = ("영상을봤", "영상을재생", "영상을확인했", "영상을시청", "소리를들었", "소리를확인했",
+                "watchedthevideo", "playedthevideo", "videowaswatched", "videowasplayed", "heardthesound", "soundwasheard")
+BANS = ("쓰지", "않", "말고", "말아", "아니", "아닙", "금지", "do not", "don't", "never", "not ", "no ")
+START_LINES = ("미확인 N건 남음, 사용 전 확인 필요", "N unseen left, check before use")
+
+
+def doc_problems(text: str, needs_start_line: bool = True) -> list[str]:
+    """What is wrong in a SKILL or reviewer text: a finished verdict or a "the video was watched" claim that no ban
+    stands next to (in the same sentence), a missing start line. Quoted words are fine when the sentence forbids them."""
+    problems = []
+    for sentence in re.split(r"[.!?。\n]+", text):
+        spaced = squash(sentence)
+        compact = re.sub(r"\s+", "", spaced)
+        banned = any(word in spaced for word in BANS)
+        for word in CLAIMS + VIDEO_CLAIMS:
+            if word in compact and not banned:
+                problems.append(f"claim without a ban: {word}")
+    if needs_start_line and not any(line in text for line in START_LINES):
+        problems.append("the start line for unseen items is missing")
+    return problems
+
+
+class DocWording(unittest.TestCase):
+    def found(self) -> dict[str, str]:
+        return {name: (HERE / name).read_text(encoding="utf-8") for name in DOC_FILES if (HERE / name).is_file()}
+
+    def test_the_wording_check_of_the_texts_finds_wrong_sentences(self) -> None:
+        # the intentionally-wrong cases: the check must flag them, and must leave the honest sentences alone
+        wrong = ("검수 결과는 전부 통과입니다. 미확인 N건 남음, 사용 전 확인 필요",
+                 "미확인 N건 남음, 사용 전 확인 필요. 영상을 봤고 이상 없음",
+                 "N unseen left, check before use. The review is all passed",
+                 "N unseen left, check before use. av_check played the video and the video was watched")
+        for text in wrong:
+            with self.subTest(text=text):
+                self.assertNotEqual(doc_problems(text), [])
+        self.assertNotEqual(doc_problems("미확인이 없습니다"), [])
+        self.assertEqual(doc_problems('"전부 통과" 같은 문구를 쓰지 않고 "미확인 N건 남음, 사용 전 확인 필요"로 시작합니다. '
+                                      "영상을 봤다는 뜻이 아닙니다"), [])
+        self.assertEqual(doc_problems('do not write "all passed"; N unseen left, check before use. It does not mean '
+                                      "the video was watched"), [])
+
+    def test_the_skill_and_reviewer_texts_never_say_all_passed_or_that_a_video_was_watched(self) -> None:
+        found = self.found()
+        self.assertGreaterEqual(len(found), 1)
+        if (HERE / "codex").is_dir() and (HERE / "agy").is_dir():  # the root edition sees all five texts
+            self.assertEqual(set(found), set(DOC_FILES[:5]))
+        for name, text in found.items():
+            with self.subTest(file=name):
+                self.assertEqual(doc_problems(text), [], name)
+
+    def test_the_skill_texts_say_that_av_check_is_no_video_review(self) -> None:
+        for name, text in self.found().items():
+            if "SKILL.md" not in name:
+                continue
+            with self.subTest(file=name):
+                self.assertTrue("영상 검수로 쓰지 않습니다" in text or "do not use it as a video review" in text, name)
+                self.assertTrue("영상을 봤다는 뜻이 아니" in text or "does not mean the video was watched" in text, name)
+
+
+# ------------------------------------------------------- the lists of codes: one place that compares them (PR2)
+class CodeLists(unittest.TestCase):
+    def av_check(self):
+        spec = importlib.util.spec_from_file_location("av_check_for_lists", SCRIPT_DIR / "av_check.py")
+        loaded = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(loaded)
+        return loaded
+
+    def test_the_thirteen_codes_of_the_format_split_into_allowed_and_reserved(self) -> None:
+        self.assertEqual(len(set(CODES) | set(RESERVED)), 13)
+        self.assertEqual(tuple(mod.UNSEEN_CODES), CODES)
+        self.assertEqual(tuple(mod.UNSEEN_RESERVED), RESERVED)
+        self.assertEqual(set(mod.UNSEEN_CODES) & set(mod.UNSEEN_RESERVED), set())
+
+    def test_the_reasons_of_av_check_are_among_the_thirteen_and_only_it_may_use_the_video_ones(self) -> None:
+        reasons = set(self.av_check().REASONS)
+        self.assertLessEqual(reasons, set(CODES) | set(RESERVED))
+        self.assertTrue(reasons & set(RESERVED))
+        self.assertNotIn("drawing_unread", reasons)  # not a reason of av_check
+
+    def test_render_gate_refuses_every_reserved_code_alone_and_in_a_list(self) -> None:
+        for code in RESERVED:
+            with self.subTest(code=code):
+                for value in ([code], ["not_opened", code], [code, "not_opened"]):
+                    with self.assertRaises(mod.Refusal):
+                        mod.parse_unseen(value)
 
 
 if __name__ == "__main__":
