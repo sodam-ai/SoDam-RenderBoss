@@ -4,7 +4,7 @@
 
 ## What this is
 
-`av_check` (`scripts/av_check.py`) only **reads** a narration sound (WAV) and a script (a UTF-8 text file) and prints pace and pause numbers as one JSON line. It reports numbers only. The commands now are `pace` and `duration` (the length of a video or sound file; see the `duration` section below; not in a Release yet). It does not make videos; it only checks with numbers. The first sections below describe `pace`. This file is the promise for whoever reads that output, for **schema 1**.
+`av_check` (`scripts/av_check.py`) only **reads** a narration sound (WAV) and a script (a UTF-8 text file) and prints pace and pause numbers as one JSON line. It reports numbers only. The commands now are `pace` and `duration` (the length of a video or sound file; see the `duration` section below; since v0.8.0). It does not make videos; it only checks with numbers. The first sections below describe `pace`. This file is the promise for whoever reads that output, for **schema 1**.
 
 - **No verdict.** It never says passed, failed, fast or slow, and it blocks nothing. `human_review_required` is always `true`.
 - **No speech recognition.** Pace is `Hangul syllables in the script ÷ sound length in seconds`. If the script differs from what was read, the numbers are wrong too.
@@ -131,7 +131,7 @@ They are not pass lines. They are printed again in the output.
 
 Reserved codes (not printed in PR-A): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. These four are only in the closed list of 7 this tool may use and `pace` does not print them (`duration` prints `tool_unavailable` and `video_not_played` of them; see the `duration` section below). This tool does not watch or review video, and having these codes does not mean a video was reviewed (they only mark what was not seen).
 
-## `duration` (length check, not in a Release yet)
+## `duration` (length check, since v0.8.0)
 
 A command that only gives the **length (seconds)** of a video or sound file and **whether it has a video stream and a sound stream**. It reads the values written in the file header by asking the ffmpeg program that the user names. It writes no file (writes: 0) and does not play, watch or listen to the video. **It does not mean the video was watched**, and the caller must not say that a video review was done on the strength of this output.
 
@@ -142,18 +142,18 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 - `--input`: one `.mp4` `.m4v` `.m4a` `.mov` `.mkv` `.webm` `.avi` `.wav` `.mp3` `.aac` or `.flac` file. If the first bytes do not fit the kind that the extension means (a list file that is only named `.mp4`), it is refused with `format_not_recognized` before ffmpeg is called. At most 100 GiB (this program reads only the start of the file).
 - `--ffmpeg`: the absolute path of ffmpeg (else the environment variable `RENDERBOSS_FFMPEG`). With neither, the exit code is 3 and the cause is `ffmpeg_not_given`. The file name must be `ffmpeg.exe` (`ffmpeg` on other systems), there must be no link on the way, and it must not stand in the current working folder or the folder of the input file (folders are compared name by name, so folder `b` is not inside folder `bc`; when the working folder is a drive root, only an ffmpeg right in the root is refused).
 - ffmpeg is a **separate program that is not in this repository and that the user installs** (it may be a GPL build; see `THIRD_PARTY_NOTICES.en.md`). The user trusts and runs it, and the tool runs the path it is given.
-- It runs with no shell and a fixed argument list. Only the `file` way of reading is allowed (`-protocol_whitelist file`), the checked kind is fixed with `-f`, and a MOV-family file may not use external references that point to other files. Before asking for the length it asks `-version` once to see that the name fits (this only prevents typos; a program that lies passes). One run must end within 60 seconds, and it is ended when its output passes the limit. Only a small set of environment variables is handed to ffmpeg.
+- It runs with no shell and a fixed argument list. Only the `file` way of reading is allowed (`-protocol_whitelist file`), the checked kind is fixed with `-f`, and a MOV-family file may not use external references that point to other files. Before asking for the length it asks `-version` once to see that the name fits (this only prevents typos; a program that lies passes). So on the normal path ffmpeg is run twice (one `-version`, one length query). The length query must end within 60 seconds, and it is ended when its stdout (standard output) passes 64 MiB. The `-version` check has its own limits of 10 seconds and 64 KiB of output. Only a small set of environment variables is handed to ffmpeg.
 - A `Duration:` line of the header is used as the length only when it comes after the `Input #0` line and **exactly one** line has the exact shape. Text written in a title or a comment is never read as the length.
 
 **The path checks are not a security control.** The checks that refuse a colon, a link, a network drive or an ffmpeg inside the working folder **only reduce mistakes and planted files**; they do not stop a harmful ffmpeg. **A short race window remains** between checking a path and opening the file, in which the file can be swapped. It is not claimed to be fully blocked.
 
 ### Exit codes
 
-The same as `pace`. 0: the length was measured (`measured` has `duration.seconds` and `duration.streams`). 2: the input was refused (one line `{"cause": …, "command": "duration", "error": "input_rejected", …}`). 3: the input was accepted but the length could not be measured (`measured` is an empty list, the reason is in `numbers.causes`).
+The same as `pace`. 0: the length was measured (`measured` has `duration.seconds` and `duration.streams`). A file with neither a video nor a sound stream still gives 0 when its length was read. 2: the input was refused (one line `{"cause": …, "command": "duration", "error": "input_rejected", …}`; it has no `limits`). 3: the input was accepted but the length could not be measured (`measured` is an empty list, the reason is in `numbers.causes`).
 
 ### Output
 
-`schema`, `tool`, `human_review_required`, `unseen_report` and `limits` mean the same as above; the other fields are:
+`schema`, `tool`, `human_review_required` and `unseen_report` mean the same as above; the other fields are the following. The JSON of a refused input (exit 2) has no `limits`.
 
 | Field | Meaning |
 |---|---|
@@ -161,8 +161,8 @@ The same as `pace`. 0: the length was measured (`measured` has `duration.seconds
 | `inputs` | `[{id: 1, role: media, name, bytes}]` (file name only, no folder path) |
 | `measured` / `unmeasured` | of `duration.seconds` and `duration.streams`, what was measured / what was not |
 | `numbers.duration` | `seconds` (length, a number with 2 decimals, `null` if not measured), `has_video_stream` and `has_audio_stream` (true or false, `null` if not measured) |
-| `numbers.causes` | one closed code when it could not be measured |
-| `limits` | `duration_from_file_header`, `ffmpeg_is_trusted_by_the_user`, `nothing_was_played` |
+| `numbers.causes` | one closed code when it could not be measured. When the length was read but there is neither a video nor a sound stream, it is `video_no_stream` with exit 0 |
+| `limits` | only in the normal output (exit 0 or 3): `duration_from_file_header`, `ffmpeg_is_trusted_by_the_user`, `nothing_was_played` (not in the JSON of a refused input) |
 
 `numbers` has no `pace` and no `thresholds`.
 
@@ -170,20 +170,20 @@ The same as `pace`. 0: the length was measured (`measured` has `duration.seconds
 
 Four refusal causes (exit 2): `path_colon_rejected` (a colon anywhere except right after the drive letter; the two paths of `pace` get the same check), `remote_drive_rejected` (a network drive), `ffmpeg_name_rejected` (the file is not named ffmpeg), `ffmpeg_path_in_work_area` (ffmpeg stands in the working folder or in the folder of the input file).
 
-Six `numbers.causes` causes (exit 3, only one of them appears):
+Six `numbers.causes` causes (only one of them appears; the first five give exit 3, `video_no_stream` gives exit 0):
 
 | Cause | Meaning |
 |---|---|
 | `ffmpeg_not_given` | no ffmpeg path was given |
 | `ffmpeg_not_runnable` | ffmpeg could not be run, `-version` did not say ffmpeg, or the exit code was not 0 or 1 (when it is only asked for the length ffmpeg normally ends with 1, so 1 is allowed too) |
-| `ffmpeg_timeout` | it did not end within the time limit (60 seconds) and was ended |
+| `ffmpeg_timeout` | the length query did not end within the time limit (60 seconds) and was ended (a `-version` check that does not end within 10 seconds gives `ffmpeg_not_runnable`) |
 | `ffmpeg_output_too_large` | the output passed the limit and it was ended |
 | `duration_unknown` | the length could not be read from the header (no such line, `N/A`, several lines, or an odd value) |
-| `video_no_stream` | **only in the list and not produced yet.** A file with no video stream shows only as `has_video_stream: false` |
+| `video_no_stream` | the length was read but there is neither a video nor a sound stream. **The length counts as measured, so the exit code is 0**, and this code is written in `numbers.causes` (it is not an exit 3 cause). A file with only a sound stream does not get this code; it shows `has_video_stream: false` |
 
 ### What `duration` did not see (`unseen_report`)
 
-`unreviewed_total` is `null`, `coverage` is `incomplete` and `complete` never appears. When the length was measured there are two items: one is `measured_only`, the other is `video_not_played` when there is a video stream or `audio_not_heard` when there is not (`what` is `video` or `audio`, `how` is `measured_only`). When the length could not be measured there is one item with `what` `video` and `how` `not_checked`; its `reason` is `tool_unavailable` when ffmpeg was missing or could not be run (`ffmpeg_not_given`, `ffmpeg_not_runnable`) and `video_not_played` otherwise. `pace` never prints `tool_unavailable` or `video_not_played`.
+`unreviewed_total` is `null`, `coverage` is `incomplete` and `complete` never appears. When the length was measured there are two items: one is `measured_only`, the other is `video_not_played` when there is a video stream, `audio_not_heard` when there is only a sound stream, or `unknown_value` when there is neither (`what` is `video`, `audio` or `other`, `how` is `measured_only`). When the length could not be measured there is one item and no `measured_only`, with `what` `video` and `how` `not_checked`; its `reason` is `tool_unavailable` when ffmpeg was missing or could not be run (`ffmpeg_not_given`, `ffmpeg_not_runnable`) and `video_not_played` otherwise. `pace` never prints `tool_unavailable` or `video_not_played`.
 
 ## Real run examples
 

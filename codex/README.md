@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-20 · 현재 Release: `v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)` (플러그인 버전 `0.7.0+codex.20261220061546`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-20 · 현재 Release: `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (플러그인 버전 `0.8.0+codex.20261220150127`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.7.0+codex.20261220061546`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.8.0+codex.20261220150127`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -246,7 +246,7 @@ python scripts/render_gate.py review --record records.json
 
 ### 소리 속도 확인 도구 (`scripts/av_check.py`)
 
-나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 **말이 얼마나 빠른지 숫자로 알려 주는 참고 도구**입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 `human_review_required: true`(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 **들을 수 없어서**, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. 이 도구와 `pace` 명령은 v0.7.0 부터 들어 있습니다. 영상·소리 파일의 길이를 묻는 `duration` 명령이 하나 더 있으며 아직 Release 로 내지 않은 기능입니다(아래). 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.
+나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 **말이 얼마나 빠른지 숫자로 알려 주는 참고 도구**입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 `human_review_required: true`(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 **들을 수 없어서**, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. 이 도구와 `pace` 명령은 v0.7.0 부터 들어 있습니다. 영상·소리 파일의 길이를 묻는 `duration` 명령이 하나 더 있습니다(v0.8.0 부터, 아래). 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.
 
 ```powershell
 python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
@@ -259,7 +259,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 - **읽을 수 있는 소리.** 정수(PCM) WAV: 8·16·24·32비트, 1~8채널, 8000~192000 Hz, 1 GiB·2시간 이하. 소수점(float)·압축 WAV 는 읽지 못합니다(`audio_format_unsupported`). 대본은 1 MiB 이하, 경로는 240자 이하입니다. 24비트 등에 쓰이는 확장형(WAVE_FORMAT_EXTENSIBLE) WAV 는 Python 3.12 이상에서만 읽히고, 3.10 에서는 읽지 못했습니다(`audio_format_unsupported`, 3.11 은 미확인). 1 GiB 파일을 읽는 데는 30초 안팎이 걸릴 수 있습니다(추정: 11.5 MB 를 0.36초에 읽은 값을 단순히 늘린 것이며 1 GiB 는 재지 않았습니다).
 - **종료 코드.** 0: 숫자가 하나라도 나왔습니다(**전부 잰 것은 아닙니다**: `measured`·`unmeasured` 를 보세요). 2: 입력을 거부했습니다(아무것도 재지 않고 아무것도 쓰지 않음, 화면에 고정 원인 한 줄 JSON `{"cause": …, "command": "pace", "error": "input_rejected", …}`, 입력한 경로·내용은 되풀이하지 않음). 3: 입력은 받았지만 아무것도 못 쟀습니다(JSON 한 줄은 나옴). 3 은 `av_check.py` 에만 있는 코드입니다.
 
-**길이 확인 `duration` (아직 Release 로 내지 않은 기능입니다)**
+**길이 확인 `duration` (v0.8.0 에서 더했습니다)**
 
 영상이나 소리 파일의 **길이(초)** 와 **영상 줄기·소리 줄기(스트림)가 들어 있는지**만 알려 줍니다. 파일 머리글에 적힌 값을 ffmpeg 에게 물어볼 뿐이며, 영상을 재생하거나 보거나 듣지 않습니다. **영상을 봤다는 뜻이 아닙니다.** 어떤 파일도 쓰지 않습니다(쓰기 0).
 
@@ -269,8 +269,8 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 
 - **ffmpeg 는 따로 설치하는 별도 프로그램입니다.** 이 저장소와 플러그인에 들어 있지 않습니다. 직접 설치한 `ffmpeg.exe` 의 절대 경로를 `--ffmpeg` 나 환경변수 `RENDERBOSS_FFMPEG` 로 알려 주세요. 안 주면 종료 3(`ffmpeg_not_given`)입니다. 이 프로그램은 사용자가 믿고 실행하는 것이며, 도구는 받은 경로를 그대로 실행합니다. 이름은 `ffmpeg.exe` 여야 하고, 링크가 있으면 안 되며, 현재 작업 폴더나 입력 파일이 있는 폴더 안에 있어도 안 됩니다(`ffmpeg_name_rejected`·`ffmpeg_path_in_work_area`).
 - **읽는 파일.** `--input` 하나입니다: `.mp4` `.m4v` `.mov` `.m4a` `.mkv` `.webm` `.avi` `.wav` `.mp3` `.aac` `.flac`. 이름만 맞고 앞 바이트가 다르면(목록 파일이나 재생 목록의 이름을 `.mp4` 로 바꾼 것 등) ffmpeg 를 부르기 전에 거부합니다(`format_not_recognized`).
-- **나오는 숫자.** `numbers.duration` 의 `seconds`(길이), `has_video_stream`, `has_audio_stream` 입니다. 못 잰 값은 `null` 입니다. ffmpeg 는 60초 안에 끝나지 않으면 끝내고, 출력이 너무 크면 중간에 멈춥니다.
-- **종료 코드.** `pace` 와 뜻이 같습니다. 0: 길이를 쟀습니다. 2: 입력을 거부했습니다. 3: 입력은 받았지만 길이를 못 쟀습니다. 이유는 `numbers.causes` 에 닫힌 코드 하나로 나옵니다: `ffmpeg_not_given`(ffmpeg 경로를 안 줌), `ffmpeg_not_runnable`(실행하지 못함·ffmpeg 가 아님·이상 종료), `ffmpeg_timeout`(시간 초과), `ffmpeg_output_too_large`(출력이 너무 큼), `duration_unknown`(머리글에서 길이를 찾지 못함). `video_no_stream` 코드는 목록에만 있고 아직 내지 않습니다.
+- **나오는 숫자.** `numbers.duration` 의 `seconds`(길이), `has_video_stream`, `has_audio_stream` 입니다. 못 잰 값은 `null` 입니다. 길이 조회 한 번은 60초 안에 끝나지 않으면 끝내고, 그 출력(stdout)이 64 MiB 를 넘으면 중간에 멈춥니다. 앞선 `-version` 확인은 따로 10초·64 KiB 한도입니다.
+- **종료 코드.** `pace` 와 뜻이 같습니다. 0: 길이를 쟀습니다. 2: 입력을 거부했습니다. 3: 입력은 받았지만 길이를 못 쟀습니다. 이유는 `numbers.causes` 에 닫힌 코드 하나로 나옵니다: `ffmpeg_not_given`(ffmpeg 경로를 안 줌), `ffmpeg_not_runnable`(실행하지 못함·ffmpeg 가 아님·이상 종료), `ffmpeg_timeout`(시간 초과), `ffmpeg_output_too_large`(출력이 너무 큼), `duration_unknown`(머리글에서 길이를 찾지 못함). 길이는 읽었는데 영상 줄기도 소리 줄기도 없는 파일은 길이를 쟀으므로 종료 0 이며, 이때 `numbers.causes` 에 `video_no_stream` 이 적히고 못 본 것 목록에는 `unknown_value`(`what` 은 `other`)가 나옵니다.
 - **경로 검사는 보안 통제가 아닙니다.** 링크·콜론·네트워크 드라이브·작업 폴더 안의 ffmpeg 를 거부하는 검사는 실수나 누군가 심어 둔 파일을 줄이려는 것입니다. 해로운 ffmpeg 를 막아 주지 못하며, 경로를 검사한 뒤 파일을 여는 사이에 파일이 바뀔 수 있는 짧은 틈이 남아 있습니다. ffmpeg 에게 `-version` 을 물어 이름이 맞는지 보는 것도 오타를 막는 정도입니다.
 - 출력에는 파일 **이름**만 나옵니다. 폴더 경로·ffmpeg 의 오류 글·환경변수는 나오지 않습니다.
 
@@ -394,6 +394,7 @@ HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어�
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.8.0 (2026-12-20, Release v0.8.0)</strong> <code>scripts/av_check.py</code> 에 명령 <code>duration</code> 을 더했습니다. 영상·소리 파일의 길이(초)와 영상 줄기·소리 줄기가 있는지만 알려 주며, 파일을 쓰지 않고 영상을 재생하거나 보거나 듣지 않습니다. 영상을 봤다는 뜻이 아닙니다. ffmpeg 는 따로 설치하는 별도 프로그램이며 플러그인에 들어 있지 않습니다. 경로 규칙이 바뀌어(<code>pace</code> 포함) 콜론은 드라이브 문자 바로 뒤에만 허용하고 네트워크 드라이브는 거부합니다. <code>render_gate.py review</code> 는 같은 항목의 같은 이유가 두 기록에 있으면 거부하고(<code>unknown_value</code> 만 한 번으로 셈) 한 항목의 이유는 모든 기록을 합쳐 서로 다른 8개까지만 받습니다. 플러그인 스크립트(<code>av_check.py</code>·<code>render_gate.py</code>)가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.</p>
 <p><strong>0.7.0 (2026-12-20, Release v0.7.0)</strong> 소리 속도 확인 도구 <code>scripts/av_check.py</code>(명령 <code>pace</code> 하나)를 더했습니다. 나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 주는 참고 도구이며 음성 인식과 판정이 없고 사람이 들어야 합니다. Codex판 플러그인 폴더에 파일이 더해지므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요. 또 <code>render_gate.py review</code> 에 선택 칸 <code>unseen</code>(직접 본 것/못 본 것 상자)을 더했습니다. 미확인이 하나라도 있으면 "전부 통과" 류 문구를 쓰지 않으며, 그림 검토 전용이라 영상·소리 검수가 되지는 않습니다.</p>
 <p><strong>0.6.1 (2026-12-19, Release v0.6.1)</strong> <code>check_hook_trust.py</code>(Codex 개발 도구, <code>codex/scripts/</code>)의 출력 문구를 고쳤습니다. <code>WITHDRAWN</code> 은 "설치본의 폴더 지문이 승인 기록의 지문과 다릅니다(이 스크립트는 폴더 지문만 비교합니다)" 라고 말하고, 이어서 Codex 의 실제 승인 상태는 훅 정의 해시(<code>trusted_hash</code>)로 판단되며 이 스크립트는 그 계산법을 몰라 비교하지 않으니, 먼저 새 Codex 세션에서 <code>/hooks</code> 로 Trusted 인지 확인하고 'modified'(검토 필요)로 보일 때만 이 플러그인 훅 하나만 다시 승인하라고 안내합니다. <code>TRUSTED</code> 는 "설치본의 폴더 지문이 승인 기록과 같고 훅이 꺼져 있지 않습니다(실제 /hooks 상태는 새 세션에서 확인)" 라고 말해, 실제 승인이 유효하다는 뜻이 아님을 밝힙니다. 판정값과 종료 코드(TRUSTED 0 · WITHDRAWN 1)는 그대로입니다. 이 도구는 폴더 지문만 달라진 경우와 훅 정의가 달라진 경우를 구분하지 못합니다. 설치되는 플러그인 파일이 아닌 저장소의 개발 도구입니다. <code>render_gate.py review</code> 의 오류 문구를 정비했습니다. <code>review</code> 의 오류는 모두 <code>review:</code> 로 시작해 <code>check</code> 의 오류와 헷갈리지 않고, 검토 기록 목록이 규칙에 맞지 않으면 고정된 한 문장으로 거부합니다(버전 1과 기록 목록, 모든 기록에 <code>item</code>·<code>state</code>·<code>model</code>·<code>verdict</code> 네 칸이 필요하고 <code>review_requested</code> 도 <code>model</code>·<code>verdict</code> 를 <code>null</code> 로 써야 함, <code>--template</code> 은 1~50). 전에는 <code>check</code> 와 같은 "요청 목록" 문장이 나왔습니다. <code>review</code> 의 명령줄 인자 오류(<code>review</code> 만 쓴 경우, <code>--template</code> 값 없음, 없는 옵션, <code>--record</code> 와 <code>--template</code> 동시 사용 등)도 모두 <code>review:</code> 로 시작합니다. 칸이 빠진 기록은 이전처럼 거부하며(종료 2) 입력한 값은 되풀이하지 않습니다. <code>--help</code> 에 같은 설명을 더했습니다. 점검·판정 동작은 그대로입니다. Codex판 플러그인 스크립트(<code>render_gate.py</code>)가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요. 기능은 더하지 않았습니다.</p>
 <p><strong>0.6.0 (2026-12-19, Release v0.6.0)</strong> 렌더 확인 도구 <code>scripts/render_gate.py</code> 를 더했습니다. 원본과 결과 그림의 크기를 기록하고 크게 늘어남·모양 변화·반복무늬·빈 면을 참고용으로 표시하며, 만든 그림(썸네일 등)의 실제 크기를 확인합니다. <code>review</code> 명령은 사람이나 다른 AI 의 검토 기록을 규칙에 맞게 정리할 뿐 저장하지도 막지도 않습니다. 점수는 참고용이라 표시(소견)만으로는 작업을 막지 않고 종료 코드도 안 바뀌며(못 읽은 그림이 있으면 종료 1), 통과해도 안전하다는 뜻이 아닙니다. 그림을 만들거나 고치지 않고 파일을 쓰지 않고 외부 생성 서비스나 인터넷으로 아무것도 보내지 않습니다. Codex판은 0.6.0 으로 올랐습니다.</p>
