@@ -65,12 +65,12 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 - 대상은 맞춤 입력의 **한 층**에 있는 벽·문·창입니다. 방(`rooms`)은 견주지 않고 개수만 못 본 것으로 셉니다.
 - 모델 쪽 좌표에 이동량을 한 번 빼 준 뒤, **양쪽에서 서로 가장 가까운 것끼리**, 거리가 1000 mm 이내일 때만 한 쌍으로 묶습니다. 벽은 선분의 가운데, 문·창은 위치로 잽니다.
 - 보고서에는 범주(`walls`·`doors`·`windows`)마다 짝 수(`pairs`)와 항목별 `items` 만 나옵니다: 전체 수(`items`), 층이 달라 뺀 수(`other_floor`), 칸을 모름(`cell_unknown`)·칸이 없음(`cell_absent`), 짝이 없음(`unmatched`), 짝이 된 수(`paired`).
-- **이번 버전은 짝 사이의 거리·벽 길이 차·문·창 폭 차를 보고하지 않습니다.** 종료 0 보고(`compared`·`compared_empty`)에서 `compare.difference_numbers` 는 `not_reported_in_this_version` 이고, 못 본 것에 `difference_numbers_not_reported` 가 한 건 들어 있으며(종료 1 보고에는 `compare` 칸이 없습니다), `limits` 에 `difference_numbers_not_reported_in_this_version` 이 있습니다. 차이 수치는 다음 작업(PR2)으로 미룬 항목이며 시기는 정하지 않았습니다.
+- **이번 버전은 짝 사이의 거리·벽 길이 차·문·창 폭 차를 보고하지 않습니다.** 종료 0 보고(`compared`·`compared_empty`)에서 `compare.difference_numbers` 는 `not_reported_in_this_version` 이고, 못 본 것에 `difference_numbers_not_reported` 가 한 건 들어 있으며(종료 1 보고에는 `compare` 칸이 없습니다). `limits` 의 `difference_numbers_not_reported_in_this_version` 은 종료 0·1 보고 모두에 있습니다(`limits` 는 종료 0·1 보고에만 있고 종료 2 출력에는 없습니다). 차이 수치는 다음 작업(PR2)으로 미룬 항목이며 시기는 정하지 않았습니다.
 - 짝이 하나도 없으면(`compared_empty`: 멀리 떨어져 있거나, 다른 층이거나, 표가 비어 있음) 아무것도 재지 못한 것입니다.
 
 ## 못 본 것(`unseen_causes`)
 
-원인별로 프로그램이 센 수와 위치(`drawing.walls#2` 꼴)입니다. 위치 목록은 **최대 50개까지만 공개**하고(`scope_truncated` 가 `true` 면 잘린 것) 센 수는 전체입니다. 칸을 모르는 쪽이 있는지는 잘리기 전 전체 목록에서 양쪽 각각 판정하므로, 목록이 잘려도 그 쪽이 가려지지 않습니다. 보고서 맨 위 `summary` 는 `unconfirmed N remain, check before use` 로 시작합니다. 원인 9가지: `cell_unknown` · `cell_absent` · `unmatched` · `other_floor` · `rooms_not_compared` · `wall_reference_unknown`(벽 기준면을 계약이 정하지 않음) · `no_door_window_height_in_contract`(문·창 높이 칸이 계약에 없음) · `difference_numbers_not_reported`(이번 버전은 차이 수치를 보고하지 않음, 종료 0 보고에서는 1건) · `independent_sources_unconfirmed`.
+원인별로 프로그램이 센 수와 위치(`drawing.walls#2` 꼴)입니다. 위치 목록은 **최대 50개까지만 공개**하고(`scope_truncated` 가 `true` 면 잘린 것) 센 수는 전체입니다. 칸을 모르는 쪽이 있는지는 잘리기 전 전체 목록에서 양쪽 각각 판정하므로, 목록이 잘려도 그 쪽이 가려지지 않습니다. `summary` 는 종료 0 보고(`compared`·`compared_empty`)에서 `unconfirmed N remain, check before use` 이고(`unconfirmed_total` 은 그 N), 종료 1 보고에서는 `nothing was compared: everything stays unconfirmed, check before use` 이며 `unconfirmed_total` 은 null 입니다. 원인 9가지: `cell_unknown` · `cell_absent` · `unmatched` · `other_floor` · `rooms_not_compared` · `wall_reference_unknown`(벽 기준면을 계약이 정하지 않음) · `no_door_window_height_in_contract`(문·창 높이 칸이 계약에 없음) · `difference_numbers_not_reported`(이번 버전은 차이 수치를 보고하지 않음, 종료 0 보고에서는 1건) · `independent_sources_unconfirmed`.
 
 `independent_sources` 는 **언제나 false**입니다. 입력에 적혀 있어도 올리지 않으며 "독립 출처 미확인"으로만 셉니다. 두 표가 같은 그림에서 나왔는지는 이 도구가 알 수 없습니다.
 
