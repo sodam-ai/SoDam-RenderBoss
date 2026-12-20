@@ -80,20 +80,6 @@ def align(drawing, model, pairs, floor="1F"):
 A, B, C = (0, 0), (6000, 0), (0, 4000)
 
 
-def window(ident, x, y):
-    return {**door(ident, x, y), "outward_deg": K(0)}
-
-
-def anchored(drawing, model, shift, jitter=(0, 0, 0), points=(A, B, C)):
-    """Both tables get one window at each alignment point; the points name those windows. Returns the three run arguments."""
-    drawing = {**drawing, "windows": list(drawing["windows"]) + [window(f"a{i}", *p) for i, p in enumerate(points)]}
-    model = {**model, "windows": list(model["windows"])
-             + [window(f"a{i}", p[0] + shift[0], p[1] + shift[1] + jitter[i]) for i, p in enumerate(points)]}
-    entries = [{"drawing": list(p), "model": [p[0] + shift[0], p[1] + shift[1] + jitter[i]],
-                "refs": {"drawing": f"windows:a{i}", "model": f"windows:a{i}"}} for i, p in enumerate(points)]
-    return drawing, model, {"floor": "1F", "drawing_digest": digest(drawing), "model_digest": digest(model), "points": entries}
-
-
 def moved(points, dx, dy):
     return [(p, (p[0] + dx, p[1] + dy)) for p in points]
 
@@ -236,7 +222,6 @@ class AlignCases(unittest.TestCase):
     def test_exact_arithmetic_helpers(self) -> None:
         self.assertEqual([mod.rounded_mean(v) for v in ([1, 0, 0, 0], [-1, 0, 0, 0], [1, 1, 0, 0], [-1, -1, 0, 0], [3])],
                          [0, 0, 1, -1, 3])
-        self.assertEqual([mod.median_of(v) for v in ([1, 2], [5], [1, 2, 4], [2, 3], [0, 0])], [2, 5, 2, 3, 0])
         self.assertFalse(mod.spread_exceeds(5980 ** 2, 6000 ** 2, 20))  # exactly 20: not more
         self.assertTrue(mod.spread_exceeds(5979 ** 2, 6000 ** 2, 20))
         self.assertTrue(mod.spread_exceeds(6021 ** 2, 6000 ** 2, 20))
@@ -568,19 +553,16 @@ def walls_of(report):
 
 class Comparison(unittest.TestCase):
     def go(self, drawing, model, pairs):
-        """Runs with three anchor windows at A, B and C that the alignment points name (so that the numbers are reported)."""
-        shift = (pairs[0][1][0] - pairs[0][0][0], pairs[0][1][1] - pairs[0][0][1])
-        return run(*anchored(drawing, model, shift))
+        return run(drawing, model, align(drawing, model, pairs))
 
     def test_ten_wall_pairs_exact_numbers(self) -> None:
         drawing, model, pairs = wall_pair_input()
         code, report = self.go(drawing, model, pairs)
         walls = walls_of(report)
         self.assertEqual((code, report["state"], walls["pairs"]), (0, "compared", 10))
-        self.assertEqual(walls["offset_mm"], {"median": 0, "max": 0})
-        self.assertEqual(walls["length_diff_mm"], {"median": 0, "max": 0})
-        self.assertEqual(walls["items"]["drawing"], {"items": 10, "other_floor": 0, "align_used": 0, "cell_unknown": 0,
+        self.assertEqual(walls["items"]["drawing"], {"items": 10, "other_floor": 0, "cell_unknown": 0,
                                                      "cell_absent": 0, "unmatched": 0, "paired": 10})
+        self.assertEqual(walls["items"]["model"], walls["items"]["drawing"])
         self.assertEqual(report["align"]["numbers"]["shift_mm"], [1000, 500])
 
     def test_an_unknown_cell_changes_the_numbers_and_an_absent_cell_is_counted_apart(self) -> None:
@@ -606,7 +588,7 @@ class Comparison(unittest.TestCase):
                 self.assertEqual(causes[key]["scope"], ["drawing.walls#4"])
                 self.assertEqual(causes["unmatched"]["scope"], ["model.walls#4"])
 
-    def test_distances_and_lengths(self) -> None:
+    def test_a_stretched_wall_is_still_a_pair_and_no_distance_is_reported(self) -> None:
         def stretch(drawing, model):
             model["walls"][2]["segment_mm"] = K([1000, 6500, 7100, 6500])
 
@@ -614,32 +596,27 @@ class Comparison(unittest.TestCase):
         _code, report = self.go(drawing, model, pairs)
         walls = walls_of(report)
         self.assertEqual(walls["pairs"], 3)
-        self.assertEqual(walls["offset_mm"]["max"], 50)
-        self.assertEqual(walls["length_diff_mm"]["max"], 100)
-        self.assertEqual(walls["offset_mm"]["median"], 0)
+        self.assertEqual(set(walls), {"pairs", "items"})  # counts only: no offset, length or width numbers
 
-    def test_median_of_two_rounds_half_away_from_zero(self) -> None:
-        drawing = table(doors=[door("d1", 1000, 0), door("d2", 1000, 3000)])
-        model = table(doors=[door("d1", 1001, 0, width=900), door("d2", 1002, 3000, width=905)])
-        _code, report = self.go(drawing, model, moved([A, B, C], 0, 0))
-        doors = report["compare"]["categories"]["doors"]
-        self.assertEqual((doors["pairs"], doors["offset_mm"]), (2, {"median": 2, "max": 2}))
-        self.assertEqual(doors["width_diff_mm"], {"median": 3, "max": 5})
+    def test_the_wall_radius_edge(self) -> None:
+        # the middles of the two walls are exactly MATCH_RADIUS_MM apart (still a pair) or one more (not a pair)
+        for gap, pairs in ((mod.MATCH_RADIUS_MM, 1), (mod.MATCH_RADIUS_MM + 1, 0)):
+            with self.subTest(gap=gap):
+                _code, report = run_pairs(moved([A, B, C], 0, 0), table(walls=[wall("w1", 0)]), table(walls=[wall("w1", gap)]))
+                self.assertEqual(walls_of(report)["pairs"], pairs)
 
-    def test_a_door_with_an_unknown_width_is_paired_but_its_width_is_not_compared(self) -> None:
+    def test_a_door_with_an_unknown_width_is_still_paired(self) -> None:
         drawing = table(doors=[door("d1", 1000, 0)])
         model = table(doors=[{**door("d1", 1000, 0), "width_mm": U}])
         _code, report = self.go(drawing, model, moved([A, B, C], 0, 0))
-        doors = report["compare"]["categories"]["doors"]
-        self.assertEqual((doors["pairs"], doors["width_diff_mm"], doors["width_not_compared"]), (1, None, 1))
-        self.assertIn("model.doors#1", {c["cause"]: c for c in report["unseen_causes"]}["cell_unknown"]["scope"])
+        self.assertEqual(report["compare"]["categories"]["doors"]["pairs"], 1)  # the width is not looked at in this version
 
     def test_the_nearest_on_both_sides_and_the_radius(self) -> None:
         drawing = table(doors=[door("d1", 1000, 0), door("d2", 1400, 0)])
         model = table(doors=[door("d1", 1100, 0)])  # nearest to d1 (100), d2 is nearer to nobody
         _code, report = self.go(drawing, model, moved([A, B, C], 0, 0))
         doors = report["compare"]["categories"]["doors"]
-        self.assertEqual((doors["pairs"], doors["offset_mm"]["max"], doors["items"]["drawing"]["unmatched"]), (1, 100, 1))
+        self.assertEqual((doors["pairs"], doors["items"]["drawing"]["unmatched"], doors["items"]["model"]["unmatched"]), (1, 1, 0))
         far = table(doors=[door("d1", 1000, 0)])
         farther = table(doors=[door("d1", 1000 + mod.MATCH_RADIUS_MM + 1, 0)])
         self.assertEqual(self.go(far, farther, moved([A, B, C], 0, 0))[1]["compare"]["pairs_total"], 0)
@@ -660,6 +637,9 @@ class Comparison(unittest.TestCase):
         code, report = self.go(table(doors=[door("d1", 0, 0)]), table(doors=[door("d1", 9000, 0)]), moved([A, B, C], 0, 0))
         self.assertEqual((code, report["state"], report["compare"]["empty_reason"]), (0, "compared_empty", "no_pairs"))
         self.assertEqual(consume(report, code), "no_numbers")
+        # nothing was paired: nothing was measured against anything, so neither table is called "measured"
+        self.assertEqual([(i["id"], i["reason"], i["how"]) for i in report["unseen_report"]["unseen_items"]],
+                         [(1, "unknown_value", "not_checked"), (2, "unknown_value", "not_checked")])
 
     def test_rooms_are_counted_not_compared(self) -> None:
         drawing = table(rooms=[GOOD_ROOM])
@@ -773,10 +753,9 @@ class Answers(unittest.TestCase):
         self.assertEqual(mod.ALIGN_REASONS, ("align_shape", "align_mismatch", "align_too_few", "align_duplicate",
                                              "align_points_too_close", "align_collinear", "align_scale_anomaly",
                                              "align_residual_too_large"))
-        self.assertEqual(mod.CAUSES, ("cell_unknown", "cell_absent", "unmatched", "other_floor", "align_used",
-                                      "rooms_not_compared", "wall_reference_unknown",
-                                      "no_door_window_height_in_contract", "stats_held",
-                                      "independent_sources_unconfirmed"))
+        self.assertEqual(mod.CAUSES, ("cell_unknown", "cell_absent", "unmatched", "other_floor", "rooms_not_compared",
+                                      "wall_reference_unknown", "no_door_window_height_in_contract",
+                                      "difference_numbers_not_reported", "independent_sources_unconfirmed"))
         self.assertEqual(set(mod.UNSEEN_REASONS), OWN_REASONS)
         self.assertEqual((mod.ALIGN_RESIDUAL_MM, mod.ALIGN_MIN_PAIR_MM, mod.MATCH_RADIUS_MM), (20, 2000, 1000))
         self.assertEqual(mod.REFUSALS, ("usage", "stdin_is_terminal", "stdin_empty", "stdin_timeout", "stdin_too_big",
@@ -813,79 +792,58 @@ class SourceScan(unittest.TestCase):
         self.assertTrue(math.isqrt(16) == 4)
 
 
-# --------------------------------------------------------------------- the alignment points are not a sample of the gap
-class AlignmentSample(unittest.TestCase):
-    def test_elements_named_by_the_alignment_are_left_out_of_the_numbers(self) -> None:
-        # the anchors are 9 mm off in the model; if they were counted, the largest offset would show it
-        drawing, model, _pairs = wall_pair_input(3)
-        drawing_in, model_in, plan = anchored(drawing, model, (1000, 500), jitter=(9, -9, 0))
-        code, report = run(drawing_in, model_in, plan)
-        windows = report["compare"]["categories"]["windows"]
-        self.assertEqual((code, report["compare"]["stats"]), (0, "reported"))
-        self.assertEqual((windows["pairs"], windows["offset_mm"], windows["items"]["drawing"]["align_used"],
-                          windows["items"]["model"]["align_used"]), (0, None, 3, 3))
-        self.assertEqual(walls_of(report)["offset_mm"], {"median": 0, "max": 0})
-        causes = {c["cause"]: c for c in report["unseen_causes"]}
-        self.assertEqual(causes["align_used"]["scope"], [f"{side}.windows#{n}" for side in ("drawing", "model")
-                                                         for n in (1, 2, 3)])
-        for side in ("drawing", "model"):  # every element is counted exactly once
-            counts = windows["items"][side]
-            self.assertEqual(counts["items"], counts["paired"] + counts["unmatched"] + counts["cell_unknown"]
-                             + counts["cell_absent"] + counts["other_floor"] + counts["align_used"])
+# --------------------------------------------------------------------- the difference numbers are not reported in this version
+def keys_of(node) -> set[str]:
+    found: set[str] = set()
+    if isinstance(node, dict):
+        for key, value in node.items():
+            found.add(key)
+            found |= keys_of(value)
+    elif isinstance(node, list):
+        for value in node:
+            found |= keys_of(value)
+    return found
 
-    def test_points_that_name_no_element_hold_the_difference_numbers_back(self) -> None:
+
+class NoDifferenceNumbers(unittest.TestCase):
+    def test_no_distance_length_or_width_number_is_in_the_answer(self) -> None:
         drawing, model, pairs = wall_pair_input(3)
+        drawing["doors"] = [door("d1", 1000, 0)]
+        model["doors"] = [door("d1", 2000, 500, width=950)]
         code, report = run(drawing, model, align(drawing, model, pairs))
-        self.assertEqual((code, report["state"], report["compare"]["stats"]), (0, "compared", "held_points_not_linked"))
-        walls = walls_of(report)
-        self.assertEqual((walls["pairs"], walls["offset_mm"], walls["length_diff_mm"]), (3, None, None))
+        self.assertEqual((code, report["state"]), (0, "compared"))
+        self.assertFalse(keys_of(report) & {"offset_mm", "length_diff_mm", "width_diff_mm", "width_not_compared", "stats",
+                                            "refs", "align_used", "stats_held"})
+        self.assertEqual(report["compare"]["difference_numbers"], "not_reported_in_this_version")
         causes = {c["cause"]: c for c in report["unseen_causes"]}
-        self.assertEqual(causes["stats_held"]["count"], 1)
-        sheet = report["unseen_report"]["unseen_items"]
-        self.assertEqual([(i["id"], i["reason"], i["how"]) for i in sheet],
-                         [(1, "unknown_value", "not_checked"), (2, "unknown_value", "not_checked")])
+        self.assertEqual(causes["difference_numbers_not_reported"]["count"], 1)
+        self.assertIn("difference_numbers_not_reported_in_this_version", report["limits"])
+        self.assertEqual(report["unconfirmed_total"], sum(c["count"] for c in report["unseen_causes"]))
 
-    def test_one_unnamed_point_is_enough_to_hold_them_back(self) -> None:
-        drawing, model, plan = anchored(*wall_pair_input(3)[:2], (1000, 500))
-        del plan["points"][2]["refs"]
-        _code, report = run(drawing, model, plan)
-        self.assertEqual(report["compare"]["stats"], "held_points_not_linked")
-
-    def test_a_wall_may_be_named_by_an_end_or_its_middle(self) -> None:
-        for spot in ((0, 0), (6000, 0), (3000, 0)):
-            with self.subTest(spot=spot):
-                drawing = table(walls=[wall("w1", 0)])
-                model = table(walls=[wall("w1", 0)])
-                points = [{"drawing": list(p), "model": list(p)} for p in (spot, (0, 4000), (6000, 4000))]
-                points[0]["refs"] = {"drawing": "walls:w1", "model": "walls:w1"}
-                code, report = run(drawing, model, {"floor": "1F", "drawing_digest": digest(drawing),
-                                                    "model_digest": digest(model), "points": points})
-                self.assertEqual(code, 0)
-                self.assertEqual(report["compare"]["categories"]["walls"]["items"]["drawing"]["align_used"], 1)
-
-    def test_a_name_that_does_not_stand_at_the_point_is_a_mismatch(self) -> None:
-        drawing, model, plan = anchored(*wall_pair_input(1)[:2], (1000, 500))
-        cases = {
-            "missing_element": ("drawing", "windows:zz"), "wrong_category": ("model", "doors:a0"),
-            "other_place": ("drawing", "windows:a1"),
-        }
-        for name, (side, ref) in cases.items():
+    def test_the_reason_is_the_same_whether_or_not_anything_was_paired(self) -> None:
+        for name, (drawing, model) in {"paired": (table(doors=[door("d1", 1000, 0)]), table(doors=[door("d1", 1000, 0)])),
+                                       "none": (table(), table())}.items():
             with self.subTest(case=name):
-                bad = json.loads(json.dumps(plan))
-                bad["points"][0]["refs"][side] = ref
-                code, report = run(drawing, model, bad)
-                self.assertEqual((code, report["align"]["reason"]), (1, "align_mismatch"))
+                _code, report = run(drawing, model, align(drawing, model, moved([A, B, C], 0, 0)))
+                self.assertEqual(report["compare"]["difference_numbers"], "not_reported_in_this_version")
+                self.assertIn("difference_numbers_not_reported", {c["cause"] for c in report["unseen_causes"]})
 
-    def test_the_form_of_the_names(self) -> None:
-        drawing, model, plan = anchored(*wall_pair_input(1)[:2], (1000, 500))
-        forms = {"room": {"drawing": "rooms:r1", "model": "rooms:r1"}, "one_side": {"drawing": "windows:a0"},
-                 "extra": {"drawing": "windows:a0", "model": "windows:a0", "more": "x"}, "number": {"drawing": 1, "model": 2},
-                 "upper": {"drawing": "windows:A0", "model": "windows:A0"}, "text": "windows:a0"}
-        for name, refs in forms.items():
-            with self.subTest(case=name):
-                bad = json.loads(json.dumps(plan))
-                bad["points"][0]["refs"] = refs
-                self.assertEqual(run(drawing, model, bad)[1]["align"]["reason"], "align_shape")
+    def test_alignment_points_take_no_refs_any_more(self) -> None:
+        drawing, model, pairs = wall_pair_input(1)
+        plan = align(drawing, model, pairs)
+        plan["points"][0]["refs"] = {"drawing": "walls:w0", "model": "walls:m0"}
+        code, report = run(drawing, model, plan)
+        self.assertEqual((code, report["state"], report["align"]["reason"]), (1, "align_rejected", "align_shape"))
+
+    def test_the_help_text_does_not_claim_digests_or_limits_in_every_answer(self) -> None:
+        self.assertNotIn("in every answer", mod.__doc__)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(mod.main(["--help"]), 0)
+        self.assertNotIn('"digests"', out.getvalue().split("exit 0 and 1")[0])
+        code, refused = run_raw(b"")
+        self.assertEqual(code, 2)
+        self.assertFalse({"digests", "thresholds", "limits"} & set(refused))
 
 
 # --------------------------------------------------------------------- what the sheet of unseen things says
@@ -893,25 +851,39 @@ class UnseenSheet(unittest.TestCase):
     def sheet(self, report):
         return [(i["id"], i["what"], i["reason"], i["how"]) for i in report["unseen_report"]["unseen_items"]]
 
-    def test_nothing_unknown_means_both_sides_measured(self) -> None:
-        drawing, model, _ = wall_pair_input(2)
-        _code, report = run(*anchored(drawing, model, (1000, 500)))
+    def test_pairs_without_unread_cells_mean_both_sides_measured(self) -> None:
+        drawing, model, pairs = wall_pair_input(2)
+        _code, report = run(drawing, model, align(drawing, model, pairs))
         self.assertEqual(self.sheet(report), [(1, "drawing", "measured_only", "measured_only"),
                                               (2, "other", "measured_only", "measured_only")])
 
     def test_an_unread_cell_on_the_model_side_only_marks_the_model_side(self) -> None:
-        drawing, model, _ = wall_pair_input(2)
+        drawing, model, pairs = wall_pair_input(2)
         model["walls"][1]["segment_mm"] = U
-        _code, report = run(*anchored(drawing, model, (1000, 500)))
+        _code, report = run(drawing, model, align(drawing, model, pairs))
         self.assertEqual(self.sheet(report), [(1, "drawing", "measured_only", "measured_only"),
                                               (2, "other", "unknown_value", "not_checked")])
 
     def test_an_unread_cell_on_the_drawing_side_only_marks_the_drawing_side(self) -> None:
-        drawing, model, _ = wall_pair_input(2)
+        drawing, model, pairs = wall_pair_input(2)
         drawing["walls"][1]["segment_mm"] = N
-        _code, report = run(*anchored(drawing, model, (1000, 500)))
+        _code, report = run(drawing, model, align(drawing, model, pairs))
         self.assertEqual(self.sheet(report), [(1, "drawing", "unknown_value", "not_checked"),
                                               (2, "other", "measured_only", "measured_only")])
+
+    def test_no_pair_at_all_is_not_checked_on_both_sides(self) -> None:
+        other_floor = [{"id": "1F", "level_mm": K(0)}, {"id": "2F", "level_mm": K(3000)}]
+        cases = {"all_far_apart": (table(doors=[door("d1", 0, 0)]), table(doors=[door("d1", 9000, 0)])),
+                 "all_on_another_floor": (table(floors=other_floor, doors=[door("d1", 0, 0, floor="2F")]),
+                                          table(floors=other_floor, doors=[door("d1", 0, 0, floor="2F")])),
+                 "nothing_in_the_tables": (table(), table())}
+        for name, (drawing, model) in cases.items():
+            with self.subTest(case=name):
+                code, report = run(drawing, model, align(drawing, model, moved([A, B, C], 0, 0)))
+                self.assertEqual((code, report["state"]), (0, "compared_empty"))
+                self.assertEqual(self.sheet(report), [(1, "drawing", "unknown_value", "not_checked"),
+                                                      (2, "other", "unknown_value", "not_checked")])
+                self.assertGreaterEqual(report["unconfirmed_total"], 3)
 
     def test_states_without_numbers_do_not_read_as_zero_left(self) -> None:
         answers = [run(table(scale="unknown"), table(), {}), run(with_(tool="x"), table(), {}),
@@ -983,6 +955,22 @@ class Reader(unittest.TestCase):
             mod._stalled = False
         self.assertEqual((code, json.loads(out.getvalue())["cause"]), (2, "stdin_too_big"))
         self.assertLess(time.monotonic() - started, 4)
+
+    def test_the_end_of_the_input_seen_at_the_time_limit(self) -> None:
+        # the end of the input is seen (the thread has finished) but the clock says it was late: that is a time out
+        def read_with_clock(finished_at):
+            ticks = iter([100.0, finished_at])  # the start, then the moment the end was seen
+
+            def now():
+                return next(ticks, finished_at)
+
+            with unittest.mock.patch.object(mod.time, "monotonic", now):
+                return mod.read_bytes(io.BytesIO(b"{}"))
+
+        self.assertEqual(read_with_clock(100.0 + mod.READ_SECONDS), b"{}")  # exactly at the limit is still in time
+        with self.assertRaises(mod.Refusal) as caught:
+            read_with_clock(100.0 + mod.READ_SECONDS + 0.001)
+        self.assertEqual(caught.exception.cause, "stdin_timeout")
 
     def test_a_real_open_pipe(self) -> None:
         env = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY",)}
