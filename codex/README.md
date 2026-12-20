@@ -290,6 +290,19 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 
 **Codex 갱신 안내.** 이 도구가 Codex판 플러그인 폴더(`codex/plugins/architectural-render-guard/scripts/`)에 더해지므로 갱신한 뒤에는 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.
 
+### 도면·모델 표 비교 도구 (`scripts/plan_compare.py`)
+
+도면에서 읽은 평면 표와 3D 모델에서 다시 읽은 표를 견주어 **벽·문·창이 서로 짝이 되는지 세어 알려 주고, 못 본 것을 적는 참고 도구**입니다. 판정이 없고 아무것도 막지 않으며, 아직 Release 로 내지 않은 기능입니다. 이번 버전은 짝 사이의 차이 수치(거리·길이 차·폭 차)를 보고하지 않습니다.
+
+```powershell
+cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
+```
+
+- 입력은 표준 입력으로 JSON 한 덩어리 `{drawing, model, plan_align}` 입니다. 종료 0: 보고서를 끝까지 썼습니다(**통과가 아닙니다**). 1: 아무것도 비교하지 않았습니다(멈춤·표 모양 오류·맞춤 거부). 2: 입력 거부(읽기 실패와 계산 시간 초과 포함, JSON 한 줄).
+- 한계: 20 mm 는 맞춤 검사의 기준이라 20 mm 이하의 어긋남은 그 검사로 잡히지 않습니다. 두 표가 같이 틀린 맞춤 오류도 잡지 못하고, 방은 견주지 않으며, 독립 출처는 언제나 "독립 출처 미확인"입니다. 숫자는 힌트입니다.
+
+입력 모양과 실제 실행한 값은 저장소 루트의 `docs/plan_compare-contract.md` 에 있습니다.
+
 <a id="workflow"></a>
 ## 6. 작동 원리·워크플로우·아키텍처
 
@@ -329,7 +342,7 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 
 HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어도 플러그인이 실행되거나 이미지가 생성되지는 않습니다.**
 
-로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 검사 스크립트 2개, `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 4개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
+로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 6개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`av_check`·`plan_compare`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 4개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
 
 <a id="security"></a>
 ## 8. 보안과 데이터 흐름

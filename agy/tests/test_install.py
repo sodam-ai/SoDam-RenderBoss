@@ -141,6 +141,10 @@ class InstallerTests(unittest.TestCase):
             pace = subprocess.run([sys.executable, "-X", "utf8", "scripts/av_check.py", "-h"], text=True,
                                   encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
             self.assertEqual(pace.returncode, 0, pace.stderr)
+            self.assertIn("scripts/plan_compare.py", marker["files"])  # RECOG-R1 PR1: the plan comparison is installed too
+            plans = subprocess.run([sys.executable, "-X", "utf8", "scripts/plan_compare.py", "-h"], text=True,
+                                   encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
+            self.assertEqual(plans.returncode, 0, plans.stderr)
             self.assertFalse(any("__pycache__" in k or k.endswith(".pyc") for k in marker["files"]))
 
             # 두 번째 실행 -> 안전 업데이트

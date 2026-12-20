@@ -102,6 +102,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 | 보정 확인 | 보정 전후 그림을 견주어 건물 모양(선)이 바뀐 것 같으면 "의심"으로 표시합니다([8.5](#85-retouch_checkpy-보정-확인)). 판정이 아니라 표시이며 놓치는 경우가 있습니다. |
 | 렌더 확인 | 만든 그림의 크기·늘어난 정도·모양 변화·반복무늬·빈 면을 표시하고, 다른 눈이 볼 검토 기록을 정리합니다([8.6](#86-render_gatepy-렌더-확인)). 참고용 표시이며 막지도 판정하지도 않습니다. |
 | 소리 속도 확인 | 나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 음성 인식이 없고 판정도 없으며 사람이 들어야 합니다. |
+| 도면·모델 표 비교 | 도면에서 읽은 표와 모델에서 읽은 표에서 벽·문·창이 짝이 되는 수를 세고 못 본 것을 적습니다([8.8](#88-plan_comparepy-도면모델-표-비교)). 차이 수치는 이번 버전에서 보고하지 않습니다. 판정이 없고 사람이 확인해야 하며, 아직 Release 로 내지 않았습니다. |
 | 자동 안내 | "건물 외관 렌더링을 석양으로 바꿔줘"처럼 건축 이미지 작업을 말하면 한 줄 안내가 붙습니다. 작업을 막지 않습니다. |
 
 ### 그림은 누가 만드나요
@@ -562,6 +563,26 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 
 필드 하나하나의 설명과 실제 출력 예시는 [av_check 호출 계약](docs/av_check-contract.md)에 있습니다.
 
+### 8.8 plan_compare.py (도면·모델 표 비교)
+
+도면에서 읽은 평면 표와 3D 모델에서 다시 읽은 표를 견주어 **벽·문·창이 서로 짝이 되는지 세어 알려 주고, 못 본 것을 적는 참고 도구**입니다. 좋다·나쁘다를 가리지 않고 아무것도 막지 않습니다. 아직 Release 로 내지 않은 기능이며, **이번 버전은 짝 사이의 차이 수치(거리·길이 차·폭 차)를 보고하지 않습니다**(다음 작업으로 미룬 항목이며 시기는 정하지 않았습니다). 표의 모양은 소담 쪽 계약 `plan_evidence` v1 만 따르며, 소담 프로그램의 코드는 이 저장소에 없습니다.
+
+```powershell
+cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
+```
+
+- **입력.** 표준 입력으로 JSON 한 덩어리 `{"drawing": <표>, "model": <표>, "plan_align": <맞춤 입력>}`. 명령줄 인자는 받지 않고(`-h` 만 도움말), 파일을 열거나 쓰지 않으며 네트워크도 쓰지 않습니다. `plan_align` 은 두 표에서 같은 자리를 가리키는 점 3개 이상(64개까지)과 두 표의 지문(`digests`)입니다. 점에 `drawing`·`model` 밖의 키(예: `refs`)를 넣으면 `align_shape` 로 거부합니다.
+- **상태 5가지.** `compared`·`compared_empty`(종료 0), `stopped_unknown`·`shape_invalid`·`align_rejected`(종료 1: 아무것도 비교하지 않았고 모두 미확인). 입력을 읽지 못했거나 계산을 끝내지 못하면(`compute_timeout` 포함) 종료 2 와 JSON 한 줄(`input_rejected`)만 냅니다. 지문과 `thresholds` 는 끝난 보고(종료 0·1)에만 있고 도움말과 종료 2 출력에는 없습니다. **종료 0 은 보고서를 끝까지 썼다는 뜻일 뿐, 통과나 합격이 아닙니다.**
+- **한도.** 표 한 장 256 KiB, 맞춤 입력 16 KiB, 전체 입력 528 KiB, 읽기·계산 각 10초, 목록 하나에 1024개까지. 전체 입력이 바이트 한도를 넘으면 읽는 도중 곧바로 거부하고(`stdin_too_big`), 표별 한도(`table_too_big`)는 다 읽은 뒤에 판단합니다. 읽기가 10초를 넘으면(10.000초 딱 맞으면 통과) `stdin_timeout` 입니다.
+- **한계.**
+  - 20 mm 는 맞춤 검사의 기준입니다(같은 두 점 사이 거리가 두 표에서 다른 정도, 그리고 평균 이동 뒤 점마다 남는 거리). 그래서 20 mm 이하의 어긋남은 그 검사로 잡히지 않습니다.
+  - 방(`rooms`)은 견주지 않습니다.
+  - 독립 출처 여부는 언제나 "독립 출처 미확인"입니다.
+  - 두 표가 같은 방향으로 같이 틀린 맞춤 오류는 잡지 못합니다.
+  - 짝이 하나도 없으면(`compared_empty`) 두 표 모두 확인하지 못한 것으로 적습니다. 숫자는 힌트이며 판정이 아닙니다. 실제 도면과 모델로는 시험하지 못했습니다(미확인).
+
+입력 모양·맞춤 거부 이유 8가지·상태와 종료 코드·실제 실행한 값은 [plan_compare 호출 계약](docs/plan_compare-contract.md)에 있습니다.
+
 ## 9. 작동 방법과 워크플로우
 
 ```
@@ -615,10 +636,10 @@ SoDam-RenderBoss/
   agents/            renderboss-reviewer.md            읽기 전용 검수자
   hooks/             hooks.json, renderboss-hint.mjs   안내 한 줄 훅 (Node.js)
   skills/renderboss/ SKILL.md, generators.md           절차서, 도구별 명령·지시문 틀
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI 작업 설계도 틀
   tests/             단위 시험 (unittest)
-  docs/              HANDOVER-archviz-router.md, readme-html/ (HTML 문서를 만드는 틀)
+  docs/              HANDOVER-archviz-router.md, plan_compare-contract.md, readme-html/ (HTML 문서를 만드는 틀)
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 이상 13 미만
   README.md, README.en.md, README.html, README.en.html
@@ -684,6 +705,7 @@ Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `ho
 - **보정 확인 도구(`retouch_check.py`)는 의심 표시일 뿐입니다.** 시험 그림에서 9×9 픽셀 작은 물체와 41×31 픽셀 중간 물체는 기본 한도로 못 찾았고, 선이 하나도 없는 그림(전체 흰색 ↔ 전체 검정)은 면적이 전부 바뀌어도 "못 찾음"으로 나왔습니다. 아주 센 빛 기울기나 강한 JPEG 재저장(시험 그림의 품질 30)은 "의심"으로 나올 수 있습니다. 합성 시험 그림 한 장씩으로 본 값이므로, "못 찾음"이어도 눈으로 확인하세요.
 - **렌더 확인 도구(`render_gate.py`)는 참고용 표시일 뿐입니다.** 점수와 표시(소견)만으로는 작업을 막지 않고 종료 코드도 바꾸지 않으며(못 읽은 그림이 있을 때만 종료 1), 표시가 없다고 안전한 것도 아닙니다. 하얀 빈 그림도 빈 면 점수가 약 886 으로 높게 나와 700 은 "눈으로 보세요" 수준의 힌트이고, 반복무늬는 8~64 픽셀 간격만 봅니다. 사람이 찍혔는지는 판단하지 않고(`unknown`), 검토 기록은 입력한 값일 뿐 누가 봤는지 도구는 알 수 없습니다. 공유 폴더(UNC)·원격 폴더 읽기(운영체제가 처리함)와 Windows 밖에서 폴더를 지키는 방식은 이 PC에서 실행해 확인하지 못했습니다(미확인). 외부 생성 서비스로 보내지 않는 것은 코드로 확인했습니다. `review` 의 `unseen` 목록이 비어 있어도 모든 것을 봤다는 증거가 아닙니다. 통과해도 눈으로 확인하세요.
 - **소리 속도 확인 도구(`av_check.py`)는 숫자만 줍니다.** 음성 인식이 없어 속도는 대본 글자 수 ÷ 소리 길이이고, 쉼은 0.26초 이상만 찾으며, 기준값은 모두 시작값(추정)입니다. 숫자·영문은 세지 않고, 판정은 없으며, 사람이 들어야 합니다. `duration`(v0.8.0 부터)은 길이와 영상·소리 줄기 유무만 내며 영상을 봤다는 뜻이 아니고, 쓰려면 ffmpeg 를 따로 설치해야 합니다. 이 문서의 실행값은 합성 톤 소리로 낸 것이고 실제 사람 목소리에서는 미확인입니다.
+- **도면·모델 표 비교 도구(`plan_compare.py`)는 짝 수와 못 본 것만 줍니다.** 이번 버전은 차이 수치를 보고하지 않습니다. 20 mm 는 맞춤 검사의 기준이라 20 mm 이하의 어긋남은 그 검사로 잡지 못하고, 두 표가 같이 틀린 맞춤 오류도 잡지 못합니다. 방은 견주지 않고 독립 출처는 언제나 미확인이며, 종료 0 을 통과로 읽으면 안 됩니다([8.8](#88-plan_comparepy-도면모델-표-비교)).
 - **도구 속도·품질:** [2장](#2-주요-기능) 표의 수치는 1회 측정(1회 관측)입니다. 도구 버전과 계정 상태에 따라 달라집니다.
 
 ### 실측 결과 (개발 PC 1대, 2026-11-20, ComfyUI)

@@ -585,6 +585,14 @@ not run and checked (unverified). Check by eye.</li>
 <p><strong>Values from a real run on a synthetic sound.</strong> A 16 kHz synthetic tone of 8.5 seconds (sound 2.0 s, pause 0.6 s, sound 2.5 s, pause 0.4 s, sound 3.0 s) and a script of 57 syllables (5 inside brackets; 5 digits and 3 Latin letters are not counted) gave exit 0, 2 pauses (0.6 s and 0.4 s, 1.0 s in total), and syllables per second of 6.706 with pauses, 7.6 without pauses, 6.706 for the whole file and 6.118 for the whole file without the bracket letters. A broken file that only imitates a WAV header together with a script without Hangul gave exit 3, and a relative path gave exit 2 (<code>path_not_absolute</code>). It is a synthetic tone, so this does not guarantee the same with a real human voice (unverified). The full output and the field explanations are in <code>docs/av_check-contract.md</code>.</p>
 <p>Every field and real output examples are explained in <code>docs/av_check-contract.md</code> at the repository root.</p>
 
+<h2>Drawing/model table comparison tool</h2>
+<p>A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, <strong>counts which walls, doors and windows form pairs, and lists what was not seen</strong>. It gives no verdict, blocks nothing, and is not yet put into a Release. This version does not report the difference numbers between pairs (distance, length gap, width gap).</p>
+<pre><code class="language-powershell">cmd /c &quot;python scripts\plan_compare.py &lt; C:\work\pair.json&quot;</code></pre>
+<ul>
+<li>The input is one JSON object <code>{drawing, model, plan_align}</code> on standard input. Exit 0: the report was written to the end (<strong>not a pass</strong>). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).</li>
+<li>Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.</li>
+</ul>
+<p>The input shape and the values from a real run are in <code>docs/plan_compare-contract.en.md</code> at the repository root.</p>
 <h2 id="the-user-approves-once">The user approves once</h2>
 <p>Picture generation in Antigravity needs the user to <strong>approve
 once</strong> on the agy screen. This plugin never clicks the approval

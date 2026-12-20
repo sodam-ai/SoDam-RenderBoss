@@ -307,6 +307,7 @@ class KeylessWorkflowTests(unittest.TestCase):
         self.assertIn("retouch_check.py", listed)
         self.assertIn("render_gate.py", listed)  # R-057
         self.assertIn("av_check.py", listed)  # AV-CHECK-A
+        self.assertIn("plan_compare.py", listed)  # RECOG-R1 PR1
 
     def test_plugin_folder_ships_no_readme_copies(self) -> None:
         # Codex hashes the whole installed plugin folder and compares it with the approved hook hash on every run,
@@ -343,6 +344,10 @@ class KeylessWorkflowTests(unittest.TestCase):
                                   encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
             self.assertEqual(pace.returncode, 0, pace.stderr)
             self.assertIn("pace", pace.stdout)
+            self.assertTrue((plugin / "scripts/plan_compare.py").is_file())  # RECOG-R1 PR1
+            plans = subprocess.run([sys.executable, "-X", "utf8", "scripts/plan_compare.py", "-h"], text=True,
+                                   encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
+            self.assertEqual(plans.returncode, 0, plans.stderr)
             work = Path(folder) / "gate-work"
             work.mkdir()
             from PIL import Image

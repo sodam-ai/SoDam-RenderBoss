@@ -62,7 +62,7 @@ class PluginManifestTests(unittest.TestCase):
     def test_every_component_the_plugin_relies_on_exists(self) -> None:
         for relative in ("hooks/hooks.json", "hooks/renderboss-hint.mjs", "skills/renderboss/SKILL.md",
                          "agents/renderboss-reviewer.md", "scripts/render_guard.py", "scripts/builtin_guard.py",
-                         "scripts/retouch_check.py", "scripts/render_gate.py", "scripts/av_check.py",
+                         "scripts/retouch_check.py", "scripts/render_gate.py", "scripts/av_check.py", "scripts/plan_compare.py",
                          "scripts/comfy_connector.py", "workflows/qwen-image-edit-2511.api.json",
                          "workflows/qwen-image-2512.api.json", "LICENSE", "NOTICE", "requirements.txt"):
             with self.subTest(path=relative):
@@ -346,7 +346,14 @@ class PackageContentTests(unittest.TestCase):
         # in 3 editions and the contract documents (ko/en, about 44 KB) were added: measured 3,256,794 bytes.
         # 2026-12-20 UNSEEN-R PR1: raised from 3.5 MiB to 4 MiB because render_gate.py (4 copies) and its unseen test
         # (3 copies) grew: measured 3,700,868 bytes. A size budget, not a safety check.
-        self.assertLess(total, 4 * 1024 * 1024)
+        # 2026-12-21 RECOG-R1 PR1: raised from 4 MiB to 4.25 MiB (4,456,448 bytes) because plan_compare.py (about 35 KB)
+        # must exist once per edition (4 copies) plus its test (about 46 KB, 3 copies): measured 4,375,948 bytes with
+        # both. A size budget, not a safety check.
+        # 2026-12-21 RECOG-R1 PR1 rework: raised from 4.25 MiB to 4.5 MiB (4,718,592 bytes) because the plan_compare
+        # contract documents (ko/en), the three README editions, and the reworked plan_compare.py and its tests were
+        # added on the same branch: measured about 4,470,000 bytes (sum of tracked file sizes in the working tree).
+        # A size budget, not a safety check.
+        self.assertLess(total, 4718592)
 
 
 if __name__ == "__main__":

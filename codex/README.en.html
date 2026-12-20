@@ -364,6 +364,14 @@ python scripts/render_gate.py review --record records.json</code></pre>
 <p>Every field and real output examples are explained in <code>docs/av_check-contract.md</code> at the repository root.</p>
 <p><strong>Codex update note.</strong> This tool is added to the Codex plugin folder (<code>codex/plugins/architectural-render-guard/scripts/</code>), so after updating check the guidance hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review).</p>
 
+<h3>Drawing/model table comparison tool (<code>scripts/plan_compare.py</code>)</h3>
+<p>A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, <strong>counts which walls, doors and windows form pairs, and lists what was not seen</strong>. It gives no verdict, blocks nothing, and is not yet put into a Release. This version does not report the difference numbers between pairs (distance, length gap, width gap).</p>
+<pre><code class="language-powershell">cmd /c &quot;python scripts\plan_compare.py &lt; C:\work\pair.json&quot;</code></pre>
+<ul>
+<li>The input is one JSON object <code>{drawing, model, plan_align}</code> on standard input. Exit 0: the report was written to the end (<strong>not a pass</strong>). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).</li>
+<li>Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.</li>
+</ul>
+<p>The input shape and the values from a real run are in <code>docs/plan_compare-contract.en.md</code> at the repository root.</p>
 <p><a id="workflow"></a></p>
 <h2>6. How it works, workflow, and architecture</h2>
 <pre><code class="language-text">User request + optional original, references, and mask
@@ -445,7 +453,7 @@ python scripts/render_gate.py review --record records.json</code></pre>
 </tbody>
 </table>
 <p>Open the HTML document in a browser to read it. <strong>Opening HTML does not run the plugin or create images.</strong></p>
-<p>The local package builder copies the plugin manifest, skill, hooks, two guard scripts, <code>requirements.txt</code>, <code>LICENSE</code>, <code>LICENSES/MIT-upstream.txt</code> and <code>NOTICE</code>. It creates <code>.agents/plugins/marketplace.json</code> separately. The four README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use <code>--prepare</code> to create a new job because existing job JSON files may still contain old absolute paths.</p>
+<p>The local package builder copies the plugin manifest, skill, hooks, six scripts (<code>render_guard</code>, <code>builtin_guard</code>, <code>retouch_check</code>, <code>render_gate</code>, <code>av_check</code> and <code>plan_compare</code>), <code>requirements.txt</code>, <code>LICENSE</code>, <code>LICENSES/MIT-upstream.txt</code> and <code>NOTICE</code>. It creates <code>.agents/plugins/marketplace.json</code> separately. The four README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use <code>--prepare</code> to create a new job because existing job JSON files may still contain old absolute paths.</p>
 <p><a id="security"></a></p>
 <h2>8. Security and data flow</h2>
 <ul>

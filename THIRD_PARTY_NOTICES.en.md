@@ -10,6 +10,7 @@
 |---|---|
 | External works **contained** in this repository | Code and documents inherited from the upstream `architectural-render-guard` (MIT) |
 | Image assets | One [SVG product logo](agy/plugins/sodam-renderboss/assets/logo.svg) in the Antigravity edition. Ownership still needs verification. |
+| Code of `plan_compare.py` | No SoDam code. Only the contract `plan_evidence` v1 is referenced for the table shape, and the code and the JSON reading were newly written in this repository with the standard library |
 | Excluded | Customer and sample photos, external fonts, model weights, datasets and source code for the separately installed programs below |
 | Installed or downloaded separately | Python, Pillow, Node.js, Claude Code, Codex CLI, Antigravity, ComfyUI, ComfyUI-GGUF, ffmpeg (optional), 4 model files (chapter 3) |
 | Tests only | PyYAML 6.0.3 (`requirements-test.txt`) |

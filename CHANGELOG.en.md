@@ -4,6 +4,13 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Changes for the next Release (Unreleased)
+
+The version numbers have not been raised yet. The feature below is not yet put into a Release and is not in "Current Release" of the table above.
+
+- **New tool `scripts/plan_compare.py` (drawing and model table comparison).** From a flat table read from a drawing and a table read again from the model, it counts which walls, doors and windows form pairs and lists what was not seen. **This version does not report the difference numbers between pairs (distance, length gap, width gap)** (an item put off to the next piece of work; no time has been set). It takes one JSON object `{drawing, model, plan_align}` on standard input. Exit 0 only means the report was written to the end (not a pass), 1 means nothing was compared (stopped, table shape error or alignment rejected), and 2 means the input was refused (an unreadable input and a compute timeout included). 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check; rooms are not compared and the independent source is always unconfirmed. The table shape follows only the contract `plan_evidence` v1, there is no SoDam code, and the JSON reading was newly written in this repository with the standard library. See [`docs/plan_compare-contract.en.md`](docs/plan_compare-contract.en.md).
+- **The size budget was raised from 4 MiB to 4.5 MiB (4,718,592 bytes).** `plan_compare.py` (about 35 KB) lives in four places (the root and the plugin folder of each of the three editions) and its test file in three; the usage documents and the larger README texts were added on top, so even 4.25 MiB was too small (measured about 4,465,374 bytes). Only that much was added and no other limit changed.
+
 ## Claude Code 0.8.0 (2026-12-20, Release v0.8.0)
 
 Codex `0.8.0+codex.20261220150127` · Antigravity 0.7.0 · Current Release: `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (2026-12-20)

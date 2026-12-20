@@ -10,6 +10,7 @@
 |---|---|
 | 이 저장소에 **들어 있는** 외부 저작물 | 업스트림 `architectural-render-guard` (MIT)에서 이어받은 코드와 문서 |
 | 저장소의 이미지 자료 | Antigravity판의 [제품 로고 SVG 1개](agy/plugins/sodam-renderboss/assets/logo.svg). 로고의 권리 귀속은 별도 확인 대상입니다. |
+| `plan_compare.py` 의 코드 | SoDam 코드 없음. 표 모양은 계약 `plan_evidence` v1 만 참조하고, 코드와 JSON 읽기는 표준 라이브러리로 이 저장소에서 새로 썼습니다 |
 | 포함하지 않는 자료 | 고객·예시 사진, 외부 폰트, 모델 가중치, 데이터셋, 아래 별도 설치 프로그램의 소스 코드 |
 | 별도로 설치·내려받는 것 | Python, Pillow, Node.js, Claude Code, Codex CLI, Antigravity, ComfyUI, ComfyUI-GGUF, ffmpeg(선택), 모델 파일 4종 (3장) |
 | 시험 전용 | PyYAML 6.0.3 (`requirements-test.txt`) |
