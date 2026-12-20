@@ -65,12 +65,12 @@ For `stopped_unknown`, `shape_invalid` and `align_rejected`, `summary` is "nothi
 - Walls, doors and windows on the **one floor** of the alignment input. Rooms (`rooms`) are not compared; they are only counted as unseen.
 - After the shift is subtracted once from the model side, **the mutually nearest items** are paired, only when they are within 1000 mm. A wall is measured at the middle of its segment, a door or window at its position.
 - The report gives, per category (`walls`, `doors`, `windows`), only the number of pairs (`pairs`) and `items`: the total (`items`), left out for another floor (`other_floor`), with an unknown cell (`cell_unknown`), with an absent cell (`cell_absent`), without a partner (`unmatched`), and paired (`paired`).
-- **This version does not report the distance of a pair, the wall length gap or the door and window width gap.** `compare.difference_numbers` is always `not_reported_in_this_version`, `difference_numbers_not_reported` is always listed once among the unseen causes, and `limits` has `difference_numbers_not_reported_in_this_version`. The difference numbers are an item put off to the next piece of work (PR2); no time has been set.
+- **This version does not report the distance of a pair, the wall length gap or the door and window width gap.** in an exit 0 report (`compared` and `compared_empty`) `compare.difference_numbers` is `not_reported_in_this_version` and `difference_numbers_not_reported` is listed once among the unseen causes (an exit 1 report has no `compare` field), and `limits` has `difference_numbers_not_reported_in_this_version`. The difference numbers are an item put off to the next piece of work (PR2); no time has been set.
 - With no pair at all (`compared_empty`: far apart, another floor, or an empty table) nothing was measured.
 
 ## What was not seen (`unseen_causes`)
 
-For each cause, the number the program counted and the places (like `drawing.walls#2`, up to 50). `summary` at the top of the report starts with `unconfirmed N remain, check before use`. The 9 causes: `cell_unknown` · `cell_absent` · `unmatched` · `other_floor` · `rooms_not_compared` · `wall_reference_unknown` (the contract does not fix the wall reference plane) · `no_door_window_height_in_contract` (the contract has no height cell for doors and windows) · `difference_numbers_not_reported` (this version does not report difference numbers, always 1) · `independent_sources_unconfirmed`.
+For each cause, the number the program counted and the places (like `drawing.walls#2`). **At most 50 places are listed** (`scope_truncated` is `true` when the list was cut); the count is the full count. Whether a side has a cell nobody read is judged for each side from the full list before any cut, so a cut list never hides that side. `summary` at the top of the report starts with `unconfirmed N remain, check before use`. The 9 causes: `cell_unknown` · `cell_absent` · `unmatched` · `other_floor` · `rooms_not_compared` · `wall_reference_unknown` (the contract does not fix the wall reference plane) · `no_door_window_height_in_contract` (the contract has no height cell for doors and windows) · `difference_numbers_not_reported` (this version does not report difference numbers; 1 in an exit 0 report) · `independent_sources_unconfirmed`.
 
 `independent_sources` is **always false**. Even if the input says otherwise it is not raised, and it is counted only as "independent source not confirmed". The tool cannot know whether the two tables came from the same picture.
 
@@ -84,17 +84,17 @@ For each cause, the number the program counted and the places (like `drawing.wal
 - Whether the two tables have independent sources cannot be known (above).
 - Walls are compared at their middle point only, because the reference plane (center line, outer face and so on) is unknown. Door and window heights are not in the contract and are not compared.
 - `scale` is for display only and is not used in the computation.
-- All values below are **start values (estimates)** and are printed again under `thresholds` in the report (all five states). The help and the refused-input output do not have them.
+- Of the values below, **six are printed under `thresholds`** (`align_residual_mm`, `align_min_pair_mm`, `match_radius_mm`, `max_stdin_bytes`, `read_seconds`, `compute_seconds`) and these six are **start values (estimates)**. They are only in a finished report (exit 0 and 1, all five states), not in the help or the refused-input output (exit 2). The size of one table and of the alignment input and the other limits are **fixed in the program and not printed**.
 
 | Start value | Value |
 |---|---|
 | Alignment residual (`align_residual_mm`) | 20 mm |
 | Minimum distance between alignment points (`align_min_pair_mm`) | 2000 mm |
 | Pairing radius (`match_radius_mm`) | 1000 mm |
-| One table / alignment input / whole input | 262,144 B / 16,384 B / 540,672 B |
-| Reading time / compute time | 10 seconds each |
+| Whole input (`max_stdin_bytes`) | 540,672 B |
+| Reading time / compute time (`read_seconds`, `compute_seconds`) | 10 seconds each |
 
-Also: 1024 items per list, 64 characters per text, whole numbers up to 10⁹ (10 digits), 3 to 64 points per room outline, 64 alignment points, output up to 256 KiB. An input over a limit is refused, never partly processed. The `limits` list in the report (7 entries) restates the limitations by name; like the digests, it is not in the help or the refused-input output.
+Fixed limits that are not printed: 262,144 B for one table, 16,384 B for the alignment input, 1024 items per list, 64 characters per text, whole numbers up to 10⁹ (10 digits), 3 to 64 points per room outline, 64 alignment points, output up to 256 KiB. An input over a limit is refused, never partly processed. The `limits` list in the report (7 entries) restates the limitations by name; like the digests, it is not in the help or the refused-input output.
 
 ## Values from a real run
 
