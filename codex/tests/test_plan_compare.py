@@ -733,6 +733,21 @@ class Answers(unittest.TestCase):
                                                 "max_stdin_bytes": 540672, "read_seconds": 10, "compute_seconds": 10})
         self.assertIn("20 mm", report["align"]["note"])
 
+    def test_the_help_text_names_exactly_the_printed_values(self) -> None:
+        printed = ("align_residual_mm", "align_min_pair_mm", "match_radius_mm", "max_stdin_bytes", "read_seconds",
+                   "compute_seconds")
+        self.assertEqual(set(self.finished()[1]["thresholds"]), set(printed))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(mod.main(["-h"]), 0)
+        text = " ".join(out.getvalue().split())
+        for name in printed:
+            self.assertIn(name, text)
+        self.assertIn("The six values printed", text)
+        self.assertIn("the other limits", text.lower())
+        self.assertIn("are not printed", text)
+        self.assertNotIn("All limits and thresholds below are START VALUES", text)
+
     def test_digest_is_printed_and_stable(self) -> None:
         drawing, model, pairs = wall_pair_input(1)
         first = run(drawing, model, align(drawing, model, pairs))[1]
@@ -870,6 +885,34 @@ class UnseenSheet(unittest.TestCase):
         _code, report = run(drawing, model, align(drawing, model, pairs))
         self.assertEqual(self.sheet(report), [(1, "drawing", "unknown_value", "not_checked"),
                                               (2, "other", "measured_only", "measured_only")])
+
+    def test_a_cut_place_list_does_not_hide_the_side_that_was_cut_away(self) -> None:
+        # more unread cells than places that are listed (MAX_SCOPE_LISTED): the sides come from the full counts
+        limit = mod.MAX_SCOPE_LISTED
+
+        def unread(count, offset=0):
+            return [{**wall(f"u{i + offset}", 20000 + i * 100), "segment_mm": U} for i in range(count)]
+
+        cases = {
+            "drawing_only": (limit + 1, 0, [(1, "unknown_value"), (2, "measured_only")]),
+            "model_only": (0, limit + 1, [(1, "measured_only"), (2, "unknown_value")]),
+            "both_across_the_limit": (limit, 1, [(1, "unknown_value"), (2, "unknown_value")]),
+            "both_across_the_limit_reversed": (1, limit, [(1, "unknown_value"), (2, "unknown_value")]),
+            "each_below_the_limit": (3, 2, [(1, "unknown_value"), (2, "unknown_value")]),
+        }
+        for name, (drawn, built, expected) in cases.items():
+            with self.subTest(case=name):
+                drawing = table(walls=[wall("n1", 0)] + unread(drawn))
+                model = table(walls=[wall("n1", 0)] + unread(built))
+                code, report = run(drawing, model, align(drawing, model, moved([A, B, C], 0, 0)))
+                self.assertEqual((code, report["state"]), (0, "compared"))
+                unknown = {c["cause"]: c for c in report["unseen_causes"]}["cell_unknown"]
+                self.assertEqual(unknown["count"], drawn + built)
+                self.assertEqual(len(unknown["scope"]), min(limit, drawn + built))
+                self.assertEqual(unknown["scope_truncated"], drawn + built > limit)
+                self.assertEqual([(i["id"], i["reason"]) for i in report["unseen_report"]["unseen_items"]], expected)
+                for item in report["unseen_report"]["unseen_items"]:
+                    self.assertEqual(item["how"], "measured_only" if item["reason"] == "measured_only" else "not_checked")
 
     def test_no_pair_at_all_is_not_checked_on_both_sides(self) -> None:
         other_floor = [{"id": "1F", "level_mm": K(0)}, {"id": "2F", "level_mm": K(3000)}]

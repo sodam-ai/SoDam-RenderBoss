@@ -25,8 +25,10 @@ Exit code: 0 the comparison was made (state "compared", or "compared_empty" when
 JSON line with a fixed cause, nothing typed is repeated).
 
 Uses only the standard library and no network. Opens no file and writes no file (not even compiled Python files).
-All limits and thresholds below are START VALUES (estimates), printed again in every finished report under "thresholds"
-(not in the help text and not in a refusal).
+The six values printed in every finished report under "thresholds" (align_residual_mm, align_min_pair_mm,
+match_radius_mm, max_stdin_bytes, read_seconds, compute_seconds) are START VALUES (estimates); they are not printed in the
+help text or in a refusal. The other limits (the size of each table and of the alignment input, the depth, the length of a
+text, the number of items, the size of the answer) are fixed in the program and are not printed.
 """
 
 from __future__ import annotations
@@ -67,7 +69,7 @@ MAX_ALIGN_POINTS = 64
 MAX_SCOPE_LISTED = 50
 MAX_OUTPUT_BYTES = 256 * 1024
 
-# ---- start values (estimates, not pass lines); printed again under "thresholds" ----
+# ---- start values (estimates, not pass lines); the first three are printed under "thresholds" ----
 ALIGN_RESIDUAL_MM = 20
 ALIGN_MIN_PAIR_MM = 2000
 MATCH_RADIUS_MM = 1000
@@ -573,10 +575,13 @@ ALWAYS = ("wall_reference_unknown", "no_door_window_height_in_contract", "differ
           "independent_sources_unconfirmed")
 
 
-def unseen_numbers(causes: dict[str, list[str]], tables: dict[str, dict]) -> tuple[list[dict], int]:
+def unseen_numbers(causes: dict[str, list[str]], tables: dict[str, dict]) -> tuple[list[dict], int, set[str]]:
+    """The listed causes (each place list cut at MAX_SCOPE_LISTED), the total, and the sides that have a cell nobody read.
+    The sides are taken from the full lists, before any cut: a cut list must never hide a side."""
     causes["rooms_not_compared"] = [f"{name}.rooms#{i}" for name in ("drawing", "model")
                                     for i in range(1, len(tables[name]["rooms"]) + 1)]
     listed, total = [], 0
+    unknown_sides = {scope.split(".")[0] for cause in ("cell_unknown", "cell_absent") for scope in causes[cause]}
     for cause in CAUSES:
         scopes = causes.get(cause, [])
         count = 1 if cause in ALWAYS else len(scopes)
@@ -585,7 +590,7 @@ def unseen_numbers(causes: dict[str, list[str]], tables: dict[str, dict]) -> tup
         total += count
         listed.append({"cause": cause, "count": count, "scope": scopes[:MAX_SCOPE_LISTED],
                        "scope_truncated": len(scopes) > MAX_SCOPE_LISTED})
-    return listed, total
+    return listed, total, unknown_sides
 
 
 # ---------------------------------------------------------------- the report
@@ -614,7 +619,7 @@ def build_report(state: str, sizes: dict, digests: dict, **extra) -> dict:
     paired = state == "compared"  # at least one pair: only then did a measurement reach a result
     causes = extra.pop("unseen_causes", [])
     total = extra.pop("unseen_total", None)
-    unknown_sides = {s.split(".")[0] for c in causes if c["cause"] in ("cell_unknown", "cell_absent") for s in c["scope"]}
+    unknown_sides = extra.pop("unknown_sides", set())
     report = {
         "schema": SCHEMA, "tool": "plan_compare", "command": "compare", "state": state, "human_review_required": True,
         "notice": NOTICE, "exit_note": EXIT_NOTE,
@@ -675,11 +680,11 @@ def compare_aligned(root: dict, sizes: dict, tables: dict, digests: dict, facts:
     if not pairs_total:
         emptied = any(not any(tables[name][c] for c in ("walls", "rooms", "doors", "windows")) for name in tables)
         empty = "table_empty" if emptied else "no_pairs"
-    listed, total = unseen_numbers(causes, tables)
+    listed, total, unknown_sides = unseen_numbers(causes, tables)
     extra = {"align": {"reason": None, "note": ALIGN_NOTE, "numbers": numbers}, "tables": facts,
              "compare": {"floor": numbers["floor"], "pairs_total": pairs_total, "categories": results,
                          "difference_numbers": "not_reported_in_this_version", "empty_reason": empty},
-             "unseen_causes": listed, "unseen_total": total}
+             "unseen_causes": listed, "unseen_total": total, "unknown_sides": unknown_sides}
     return build_report("compared" if pairs_total else "compared_empty", sizes, digests, **extra), 0
 
 
