@@ -55,24 +55,6 @@ if ARGS == ["-version"]:
 SHOW_HEADER = "sys.stderr.write(HEADER.replace('INPUTPATH', ARGS[-1])); sys.stderr.flush(); sys.exit(1)\n"
 
 
-def alive(pid: int) -> bool:
-    if NT:
-        import ctypes
-
-        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
-        if not handle:
-            return False
-        code = ctypes.c_ulong()
-        ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
-        ctypes.windll.kernel32.CloseHandle(handle)
-        return code.value == 259
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    return True
-
-
 class Fake(unittest.TestCase):
     """A folder with a fake ffmpeg program and an input folder; the real Popen starts a Python program instead."""
 
@@ -88,19 +70,18 @@ class Fake(unittest.TestCase):
         self.exe.write_bytes(b"")
         self.log = self.root / "fake.log"
         self.calls: list[tuple[list[str], dict]] = []
+        self.children: list[subprocess.Popen] = []
         self.real_popen = subprocess.Popen
         self.media = self.inputs / "clip.mp4"
         self.media.write_bytes(MP4)
         self.addCleanup(self.kill_left)
 
     def kill_left(self) -> None:
-        """Whatever a failing test left running is ended here (a passing test leaves nothing)."""
-        for entry in self.logged():
-            if alive(entry["pid"]):
-                if NT:
-                    subprocess.run(["taskkill", "/F", "/PID", str(entry["pid"])], capture_output=True, check=False)
-                else:
-                    os.kill(entry["pid"], 9)
+        """Only the children this test itself started (the Popen objects kept in self.children) are ended here."""
+        for child in self.children:
+            if child.poll() is None:
+                child.kill()
+            child.wait(timeout=30)
 
     def fake(self, body: str = SHOW_HEADER, header: str = HEADER, version: str = "ffmpeg version 7.0-fake\nbuilt\n"):
         code = PRELUDE % {"header": header, "log": str(self.log), "version": version} + body
@@ -108,7 +89,9 @@ class Fake(unittest.TestCase):
 
         def start(command, **options):
             self.calls.append((list(command), options))
-            return real([sys.executable, "-c", code, *command[1:]], **options)
+            child = real([sys.executable, "-c", code, *command[1:]], **options)
+            self.children.append(child)
+            return child
 
         patcher = mock.patch.object(mod.subprocess, "Popen", side_effect=start)
         patcher.start()
@@ -135,8 +118,9 @@ class Fake(unittest.TestCase):
         self.assertIn(cause, mod.REFUSALS)
 
     def assert_no_child_left(self) -> None:
-        for entry in self.logged():
-            self.assertFalse(alive(entry["pid"]), "a child process is still running")
+        self.assertTrue(self.children, "no child was started")
+        for child in self.children:
+            self.assertIsNotNone(child.poll(), "a child process is still running")
 
 
 class DurationWithFakeProgramTests(Fake):
@@ -297,10 +281,24 @@ class DurationWithFakeProgramTests(Fake):
                     raise KeyboardInterrupt
             return real_wait(event, timeout)
 
-        with mock.patch.object(mod.threading.Event, "wait", interrupted):
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                code = mod.main(["duration", "--input", str(self.media), "--ffmpeg", str(self.exe)])
+        fired = threading.Event()
+
+        def watchdog() -> None:  # a program that does not clean up would wait for ever: the test ends its own children to fail instead
+            fired.set()
+            for child in list(self.children):
+                if child.poll() is None:
+                    child.kill()
+
+        timer = threading.Timer(20, watchdog)
+        timer.start()
+        try:
+            with mock.patch.object(mod.threading.Event, "wait", interrupted):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    code = mod.main(["duration", "--input", str(self.media), "--ffmpeg", str(self.exe)])
+        finally:
+            timer.cancel()
+        self.assertFalse(fired.is_set(), "the program did not end its child by itself")
         self.assertEqual((code, json.loads(out.getvalue())["cause"]), (2, "interrupted"))
         self.assert_no_child_left()
         time.sleep(0.2)
