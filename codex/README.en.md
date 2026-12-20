@@ -292,7 +292,7 @@ Every field and real output examples are explained in `docs/av_check-contract.md
 
 ### Drawing/model table comparison tool (`scripts/plan_compare.py`)
 
-A reference tool that compares a flat table read from a drawing with a table read again from the 3D model and **tells only in numbers how far walls, doors and windows differ in place, how far wall lengths differ, and how far door and window widths differ**. It gives no verdict, blocks nothing, and is not yet put into a Release.
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, and lists what was not seen**. It gives no verdict, blocks nothing, and is not yet put into a Release. This version does not report the difference numbers between pairs (distance, length gap, width gap).
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"

@@ -292,7 +292,7 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 
 ### 도면·모델 표 비교 도구 (`scripts/plan_compare.py`)
 
-도면에서 읽은 평면 표와 3D 모델에서 다시 읽은 표를 견주어 **벽·문·창의 자리 차이, 벽 길이 차이, 문·창 폭 차이를 숫자로만 알려 주는 참고 도구**입니다. 판정이 없고 아무것도 막지 않으며, 아직 Release 로 내지 않은 기능입니다.
+도면에서 읽은 평면 표와 3D 모델에서 다시 읽은 표를 견주어 **벽·문·창이 서로 짝이 되는지 세어 알려 주고, 못 본 것을 적는 참고 도구**입니다. 판정이 없고 아무것도 막지 않으며, 아직 Release 로 내지 않은 기능입니다. 이번 버전은 짝 사이의 차이 수치(거리·길이 차·폭 차)를 보고하지 않습니다.
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"

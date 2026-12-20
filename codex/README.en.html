@@ -365,7 +365,7 @@ python scripts/render_gate.py review --record records.json</code></pre>
 <p><strong>Codex update note.</strong> This tool is added to the Codex plugin folder (<code>codex/plugins/architectural-render-guard/scripts/</code>), so after updating check the guidance hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review).</p>
 
 <h3>Drawing/model table comparison tool (<code>scripts/plan_compare.py</code>)</h3>
-<p>A reference tool that compares a flat table read from a drawing with a table read again from the 3D model and <strong>tells only in numbers how far walls, doors and windows differ in place, how far wall lengths differ, and how far door and window widths differ</strong>. It gives no verdict, blocks nothing, and is not yet put into a Release.</p>
+<p>A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, <strong>counts which walls, doors and windows form pairs, and lists what was not seen</strong>. It gives no verdict, blocks nothing, and is not yet put into a Release. This version does not report the difference numbers between pairs (distance, length gap, width gap).</p>
 <pre><code class="language-powershell">cmd /c &quot;python scripts\plan_compare.py &lt; C:\work\pair.json&quot;</code></pre>
 <ul>
 <li>The input is one JSON object <code>{drawing, model, plan_align}</code> on standard input. Exit 0: the report was written to the end (<strong>not a pass</strong>). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).</li>
