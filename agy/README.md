@@ -158,6 +158,19 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 
 필드 하나하나의 설명과 실제 출력 예시는 저장소 루트의 `docs/av_check-contract.md` 에 있습니다.
 
+## 도면·모델 표 비교 도구
+
+도면에서 읽은 평면 표와 3D 모델에서 다시 읽은 표를 견주어 **벽 길이와 문·창 폭의 어긋남을 숫자로만 알려 주는 참고 도구**입니다. 판정이 없고 아무것도 막지 않으며, 아직 Release 로 내지 않은 기능입니다.
+
+```powershell
+cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
+```
+
+- 입력은 표준 입력으로 JSON 한 덩어리 `{drawing, model, plan_align}` 입니다. 종료 0: 보고서를 끝까지 썼습니다(**통과가 아닙니다**). 1: 멈춤·표 모양 오류·맞춤 거부. 2: 입력 거부.
+- 한계: 20 mm 이하의 어긋남과 두 표가 같이 틀린 맞춤 오류는 잡지 못하고, 방은 견주지 않으며, 독립 출처는 언제나 "독립 출처 미확인"입니다. 숫자는 힌트입니다.
+
+입력 모양과 실제 실행한 값은 저장소 루트의 `docs/plan_compare-contract.md` 에 있습니다.
+
 ## 승인은 사용자가 한 번
 
 Antigravity 의 그림 생성은 사용자가 agy 화면에서 **한 번 승인**해야 합니다. 이 플러그인은 승인을 대신 누르지 않고, 승인을 건너뛰는 옵션도 쓰지 않으며, agy 를 대신 실행하지 않습니다.

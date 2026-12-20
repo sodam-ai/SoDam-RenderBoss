@@ -102,6 +102,7 @@ Think of a building site:
 | Retouch check | Compares the picture before and after retouching and marks "suspected" when the building shape (its lines) seems to have changed ([8.5](#85-retouch_checkpy-retouch-check)). It is a mark, not a verdict, and it can miss changes. |
 | Render check | Marks the size, enlargement, shape change, repeat pattern and empty area of a made picture, and tidies the review records another pair of eyes should add ([8.6](#86-render_gatepy-render-check)). A reference mark: it neither blocks nor judges. |
 | Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
+| Drawing/model table comparison | Compares a table read from a drawing with a table read from the model and tells the gaps in wall length and door and window width in numbers ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check, and it is not yet in a Release. |
 | Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
 
 ### Who draws the picture?
@@ -562,6 +563,26 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 
 Every field and real output examples are explained in [the av_check calling contract](docs/av_check-contract.en.md).
 
+### 8.8 plan_compare.py (comparing a drawing table and a model table)
+
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, and **tells only in numbers how far the wall lengths and door and window widths differ**. It does not say good or bad and blocks nothing. It is not yet put into a Release. The table shape follows only the SoDam-side contract `plan_evidence` v1; no SoDam program code is in this repository.
+
+```powershell
+cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
+```
+
+- **Input.** One JSON object on standard input: `{"drawing": <table>, "model": <table>, "plan_align": <alignment input>}`. It takes no command-line arguments, opens or writes no file and uses no network. `plan_align` is three or more points (up to 64) that mark the same place in both tables, plus the digests of both tables (`digests`).
+- **Five states.** `compared` and `compared_empty` (exit 0), `stopped_unknown`, `shape_invalid` and `align_rejected` (exit 1). If the input cannot be read it gives exit 2 and one JSON line (`input_rejected`). **Exit 0 only says that the report was written to the end. It is not a pass.**
+- **Limits.** 256 KiB per table, 16 KiB for the alignment input, 528 KiB in total, 10 seconds each for reading and computing, up to 1024 items per list.
+- **Limitations.**
+  - A gap of 20 mm or less is not caught by the alignment check.
+  - Rooms (`rooms`) are not compared.
+  - The independent source is always "independent source not confirmed".
+  - An alignment error that both tables share is not caught.
+  - The numbers are hints, not a verdict. It was not tried with a real drawing and model (unconfirmed).
+
+The input shape, the 8 alignment rejection reasons, the states and exit codes, and the values from a real run are in [the plan_compare calling contract](docs/plan_compare-contract.en.md).
+
 ## 9. How it works and workflow
 
 ```
@@ -615,10 +636,10 @@ SoDam-RenderBoss/
   agents/            renderboss-reviewer.md            read-only reviewer
   hooks/             hooks.json, renderboss-hint.mjs   hint-line hook (Node.js)
   skills/renderboss/ SKILL.md, generators.md           procedure, per-tool commands and instruction templates
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI job templates
   tests/             unit tests (unittest)
-  docs/              HANDOVER-archviz-router.md, readme-html/ (templates that build the HTML documents)
+  docs/              HANDOVER-archviz-router.md, plan_compare-contract.en.md, readme-html/ (templates that build the HTML documents)
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 or newer, below 13
   README.md, README.en.md, README.html, README.en.html
@@ -684,6 +705,7 @@ Please read these.
 - **The retouch check tool (`retouch_check.py`) only marks suspicion.** On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".
 - **The render check tool (`render_gate.py`) is only a reference mark.** A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (`unknown`), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty `unseen` list of `review` is not proof that everything was seen. Even when it passes, check by eye.
 - **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. `duration` (since v0.8.0) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. The values in this document come from a synthetic tone sound and are unverified with a real human voice.
+- **The drawing/model table comparison tool (`plan_compare.py`) gives hint numbers only.** It does not catch a gap of 20 mm or less or an alignment error that both tables share, it does not compare rooms, and the independent source is always unconfirmed. Do not read exit 0 as a pass ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)).
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
 ### Measured results (one development PC, 2026-11-20, ComfyUI)

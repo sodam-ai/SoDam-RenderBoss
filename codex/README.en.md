@@ -290,6 +290,19 @@ Every field and real output examples are explained in `docs/av_check-contract.md
 
 **Codex update note.** This tool is added to the Codex plugin folder (`codex/plugins/architectural-render-guard/scripts/`), so after updating check the guidance hook in `/hooks` in a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review).
 
+### Drawing/model table comparison tool (`scripts/plan_compare.py`)
+
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model and **tells only in numbers how far the wall lengths and door and window widths differ**. It gives no verdict, blocks nothing, and is not yet put into a Release.
+
+```powershell
+cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
+```
+
+- The input is one JSON object `{drawing, model, plan_align}` on standard input. Exit 0: the report was written to the end (**not a pass**). 1: stopped, table shape error or alignment rejected. 2: input refused.
+- Limitations: it does not catch a gap of 20 mm or less or an alignment error that both tables share, it does not compare rooms, and the independent source is always "independent source not confirmed". The numbers are hints.
+
+The input shape and the values from a real run are in `docs/plan_compare-contract.en.md` at the repository root.
+
 <a id="workflow"></a>
 ## 6. How it works, workflow, and architecture
 
@@ -329,7 +342,7 @@ There are two kinds of checks. **Automatic checks** cover file existence, mask f
 
 Open the HTML document in a browser to read it. **Opening HTML does not run the plugin or create images.**
 
-The local package builder copies the plugin manifest, skill, hooks, two guard scripts, `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The four README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
+The local package builder copies the plugin manifest, skill, hooks, six scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `av_check` and `plan_compare`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The four README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
 
 <a id="security"></a>
 ## 8. Security and data flow

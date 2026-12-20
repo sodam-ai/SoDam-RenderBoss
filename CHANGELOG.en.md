@@ -4,6 +4,13 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Changes for the next Release (Unreleased)
+
+The version numbers have not been raised yet. The feature below is not yet put into a Release and is not in "Current Release" of the table above.
+
+- **New tool `scripts/plan_compare.py` (drawing and model table comparison).** It compares a flat table read from a drawing with a table read again from the model and tells only in numbers how far the wall lengths and door and window widths differ. It takes one JSON object `{drawing, model, plan_align}` on standard input. Exit 0 only means the report was written to the end (not a pass), 1 means stopped, table shape error or alignment rejected, and 2 means the input was refused. It does not catch a gap of 20 mm or less, does not compare rooms, and the independent source is always unconfirmed. The table shape follows only the contract `plan_evidence` v1 and there is no SoDam code. See [`docs/plan_compare-contract.en.md`](docs/plan_compare-contract.en.md).
+- **The size budget was raised from 4 MiB to 4.25 MiB (4,456,448 bytes).** `plan_compare.py` (about 35 KB) lives once in the plugin folder of each of the three editions plus the root, so there are four copies, and its test file (about 46 KB) has three copies; the old budget was too small. Only that much was added and no other limit changed.
+
 ## Claude Code 0.8.0 (2026-12-20, Release v0.8.0)
 
 Codex `0.8.0+codex.20261220150127` · Antigravity 0.7.0 · Current Release: `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (2026-12-20)

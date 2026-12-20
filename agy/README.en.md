@@ -158,6 +158,19 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 
 Every field and real output examples are explained in `docs/av_check-contract.md` at the repository root.
 
+## Drawing/model table comparison tool
+
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model and **tells only in numbers how far the wall lengths and door and window widths differ**. It gives no verdict, blocks nothing, and is not yet put into a Release.
+
+```powershell
+cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
+```
+
+- The input is one JSON object `{drawing, model, plan_align}` on standard input. Exit 0: the report was written to the end (**not a pass**). 1: stopped, table shape error or alignment rejected. 2: input refused.
+- Limitations: it does not catch a gap of 20 mm or less or an alignment error that both tables share, it does not compare rooms, and the independent source is always "independent source not confirmed". The numbers are hints.
+
+The input shape and the values from a real run are in `docs/plan_compare-contract.en.md` at the repository root.
+
 ## The user approves once
 
 Picture generation in Antigravity needs the user to **approve once** on the agy screen. This plugin never clicks the approval for them, never uses an option that skips approval, and never starts agy itself.
