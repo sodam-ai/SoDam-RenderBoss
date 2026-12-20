@@ -18,6 +18,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -90,6 +91,16 @@ class Fake(unittest.TestCase):
         self.real_popen = subprocess.Popen
         self.media = self.inputs / "clip.mp4"
         self.media.write_bytes(MP4)
+        self.addCleanup(self.kill_left)
+
+    def kill_left(self) -> None:
+        """Whatever a failing test left running is ended here (a passing test leaves nothing)."""
+        for entry in self.logged():
+            if alive(entry["pid"]):
+                if NT:
+                    subprocess.run(["taskkill", "/F", "/PID", str(entry["pid"])], capture_output=True, check=False)
+                else:
+                    os.kill(entry["pid"], 9)
 
     def fake(self, body: str = SHOW_HEADER, header: str = HEADER, version: str = "ffmpeg version 7.0-fake\nbuilt\n"):
         code = PRELUDE % {"header": header, "log": str(self.log), "version": version} + body
@@ -232,6 +243,13 @@ class DurationWithFakeProgramTests(Fake):
             "zero": (plain + "  Duration: 00:00:00.00, start: 0.000000, bitrate: 1 kb/s\n" + stream, None),
             "absurd": (plain + "  Duration: 99999:00:00.00, start: 0.000000, bitrate: 1 kb/s\n" + stream, None),
             "long_line": (plain + "  Duration: " + "9" * 20000 + "\n" + stream, None),
+            "not_available_then_a_formal_line_in_the_header": (plain + "  Duration: N/A, bitrate: N/A\n"
+                                                              "  Duration: 00:59:00.00, start: 0.000000, bitrate: 1 kb/s\n" + stream, None),
+            "not_available_then_a_formal_line_in_the_log": (plain + "  Duration: N/A, bitrate: N/A\n" + stream +
+                                                           "Output #0, null, to 'x':\n"
+                                                           "  Duration: 00:59:00.00, start: 0.000000, bitrate: 1 kb/s\n", None),
+            "a_formal_line_after_the_summary_is_not_taken": (plain + stream + "Output #0, null, to 'x':\n"
+                                                             "  Duration: 00:59:00.00, start: 0.000000, bitrate: 1 kb/s\n", None),
             "wav_style_without_start": (plain + "  Duration: 00:00:05.00, bitrate: 128 kb/s\n" + stream, 5.0),
             "normal": (plain + "  Duration: 01:02:03.04, start: 0.000000, bitrate: N/A\n" + stream, 3723.04),
         }
@@ -255,6 +273,38 @@ class DurationWithFakeProgramTests(Fake):
         self.assertEqual(code, 0)
         self.assertEqual(answer["numbers"]["duration"], {"seconds": 5.0, "has_video_stream": False, "has_audio_stream": True})
         self.assertEqual([item["what"] for item in answer["unseen_report"]["unseen_items"]], ["audio", "audio"])
+
+    def test_a_file_with_a_length_and_no_stream_is_not_called_audio(self) -> None:
+        text = "Input #0, wav, from 'file:X':\n  Duration: 00:00:05.00, bitrate: 128 kb/s\n"
+        self.fake("sys.stderr.write(HEADER); sys.exit(1)\n", header=text)
+        code, answer = self.go()
+        self.assertEqual(code, 0)
+        self.assertEqual(answer["numbers"]["duration"]["seconds"], 5.0)
+        self.assertEqual(answer["numbers"]["causes"], ["video_no_stream"])
+        self.assertEqual([(item["what"], item["reason"]) for item in answer["unseen_report"]["unseen_items"]],
+                         [("other", "measured_only"), ("other", "unknown_value")])
+
+    def test_an_interrupt_while_waiting_ends_the_child_and_leaves_no_thread(self) -> None:
+        self.fake("time.sleep(3600)\n")
+        before = {thread.ident for thread in threading.enumerate()}
+        real_wait = mod.threading.Event.wait
+        count = {"n": 0}
+
+        def interrupted(event, timeout=None):
+            if len(self.calls) >= 2:  # the second program is the one that waits: the interrupt comes while it runs
+                count["n"] += 1
+                if count["n"] > 3:
+                    raise KeyboardInterrupt
+            return real_wait(event, timeout)
+
+        with mock.patch.object(mod.threading.Event, "wait", interrupted):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = mod.main(["duration", "--input", str(self.media), "--ffmpeg", str(self.exe)])
+        self.assertEqual((code, json.loads(out.getvalue())["cause"]), (2, "interrupted"))
+        self.assert_no_child_left()
+        time.sleep(0.2)
+        self.assertEqual({thread.ident for thread in threading.enumerate()} - before, set())
 
     def test_both_streams_flooding_at_once_does_not_block(self) -> None:
         body = (
@@ -584,9 +634,9 @@ class WorkFolderTests(Fake):
     def test_when_the_work_folder_is_a_drive_root_only_a_program_right_in_it_counts(self) -> None:
         drive = os.path.splitdrive(str(self.root))[0]
         root = drive + os.sep
-        self.assertTrue(mod.ffmpeg_in_area(root + EXE, root))
-        self.assertFalse(mod.ffmpeg_in_area(os.path.join(root, "tools", EXE), root))
-        self.assertFalse(mod.ffmpeg_in_area(str(self.exe), root))
+        self.assertTrue(mod.ffmpeg_in_area(root + EXE, root, True))
+        self.assertFalse(mod.ffmpeg_in_area(os.path.join(root, "tools", EXE), root, True))
+        self.assertFalse(mod.ffmpeg_in_area(str(self.exe), root, True))
         here = Path.cwd()
         self.addCleanup(os.chdir, here)
         os.chdir(root)
@@ -594,6 +644,20 @@ class WorkFolderTests(Fake):
         code, answer = self.go()  # the program stands deep below the root, the input too: accepted
         self.assertEqual(code, 0)
         self.assertEqual(answer["numbers"]["duration"]["seconds"], 100.5)
+
+    def test_the_root_exception_is_for_the_current_folder_only_not_for_the_folder_of_the_input(self) -> None:
+        drive = os.path.splitdrive(str(self.root))[0]
+        root = drive + os.sep
+        # the input stands right in a drive root: a program below that root is inside the folder of the input
+        self.assertTrue(mod.ffmpeg_in_area(str(self.exe), root))
+        self.assertTrue(mod.ffmpeg_in_area(os.path.join(root, "tools", EXE), root))
+        with self.assertRaises(mod.Refusal) as caught:
+            mod.check_ffmpeg(str(self.exe), str(self.inputs), root)
+        self.assertEqual(caught.exception.cause, "ffmpeg_path_in_work_area")
+        # the current folder is a root: the exception holds there (a program deep below it is accepted)
+        self.assertEqual(mod.check_ffmpeg(str(self.exe), root, str(self.inputs / "other")), str(self.exe))
+        # and the same program, current folder elsewhere, input elsewhere: accepted
+        self.assertEqual(mod.check_ffmpeg(str(self.exe), str(self.inputs), str(self.inputs)), str(self.exe))
 
 
 class PieceTests(unittest.TestCase):

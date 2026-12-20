@@ -98,6 +98,65 @@ def words_of(value: object) -> set[str]:
     return found
 
 
+ALLOWED_IMPORTS = frozenset({"__future__", "sys", "argparse", "array", "json", "math", "operator", "os", "re", "stat", "subprocess",
+                             "threading", "time", "unicodedata", "warnings", "wave", "ctypes"})
+FORBIDDEN_CALLS = frozenset({"eval", "exec", "compile", "__import__", "open_process", "system", "popen", "startfile", "posix_spawn",
+                             "posix_spawnp", "run", "call", "check_call", "check_output", "getoutput", "getstatusoutput", "fork",
+                             "forkpty", "import_module"})
+
+
+def run_findings(source: str) -> list[str]:
+    """Every way, in this source, to start a program or to run code that is not the one allowed place:
+    subprocess.Popen only inside run_limited (once), ctypes only inside is_remote_drive, no other import of a module
+    that can start a program, no eval/exec/__import__, no os.system/exec*/spawn*, no getattr trick on os/subprocess."""
+    import ast
+    found: list[str] = []
+    tree = ast.parse(source)
+    inside: dict[int, str] = {}
+    for function in ast.walk(tree):
+        if isinstance(function, ast.FunctionDef):
+            for node in ast.walk(function):
+                inside[id(node)] = function.name
+    popen = 0
+    for node in ast.walk(tree):
+        where = inside.get(id(node), "")
+        if isinstance(node, ast.Import):
+            found += [f"import {alias.name}" for alias in node.names if alias.name.split(".")[0] not in ALLOWED_IMPORTS]
+        elif isinstance(node, ast.ImportFrom):
+            if node.level or (node.module or "").split(".")[0] not in ALLOWED_IMPORTS or (node.module or "") in ("os", "subprocess", "ctypes"):
+                found.append(f"from {node.module} import")
+        elif isinstance(node, ast.Call):
+            function = node.func
+            name = function.attr if isinstance(function, ast.Attribute) else function.id if isinstance(function, ast.Name) else ""
+            owner = function.value.id if isinstance(function, ast.Attribute) and isinstance(function.value, ast.Name) else ""
+            if owner == "subprocess" and name == "Popen":
+                popen += 1
+                if where != "run_limited":
+                    found.append("Popen outside run_limited")
+            elif name in FORBIDDEN_CALLS and (owner in ("os", "subprocess", "importlib", "ctypes", "") or name in ("system", "popen")):
+                found.append(f"call {owner}.{name}")
+            elif name.startswith(("exec", "spawn")) and owner == "os":
+                found.append(f"call os.{name}")
+            elif name == "getattr" and node.args and isinstance(node.args[0], ast.Name) and node.args[0].id in ("os", "subprocess", "ctypes"):
+                if not (len(node.args) == 3 and isinstance(node.args[1], ast.Constant) and node.args[1].value == "CREATE_NO_WINDOW"):
+                    found.append("getattr on a module that starts programs")
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "ctypes" and where != "is_remote_drive":
+            found.append("ctypes outside is_remote_drive")
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "ctypes" and node.attr not in ("windll",):
+            found.append("ctypes call other than windll")
+    if popen != 1:
+        found.append(f"{popen} Popen calls")
+    tree_calls = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    if "run_pace" in {f.name for f in tree.body if isinstance(f, ast.FunctionDef)}:
+        for function in tree.body:
+            if isinstance(function, ast.FunctionDef) and function.name == "run_pace":
+                for node in ast.walk(function):
+                    if isinstance(node, ast.Name) and node.id in ("run_limited", "subprocess", "probe_duration", "check_ffmpeg"):
+                        found.append("pace reaches the runner")
+    del tree_calls
+    return found
+
+
 class Base(unittest.TestCase):
 
     def setUp(self) -> None:
@@ -593,6 +652,34 @@ class WritesNothingTests(Base):
         # since AV-CHECK B1 one other program may be started (the ffmpeg of the user), at exactly one place, without a shell
         self.assertEqual(source.count("subprocess.Popen("), 1)
         self.assertEqual(source.count("shell=False"), 1)
+        self.assertEqual(run_findings(source), [])
+
+    def test_the_finder_of_ways_to_start_a_program_finds_them(self) -> None:
+        """The check above is only worth something if it sees every other way. Each snippet is a wrong program."""
+        base = SCRIPT.read_text(encoding="utf-8")
+        wrong = ("subprocess.run(['x'])", "subprocess.check_output(['x'])", "subprocess.call(['x'])", "os.system('x')",
+                 "os.popen('x')", "os.execv('x', [])", "os.spawnl(0, 'x')", "os.startfile('x')", "ctypes.windll.shell32.ShellExecuteW(0)",
+                 "ctypes.CDLL('x')", "eval('1')", "exec('1')", "__import__('subprocess')", "getattr(os, 'system')('x')",
+                 "getattr(subprocess, 'run')(['x'])", "importlib.import_module('subprocess')", "compile('1', 'x', 'eval')")
+        for snippet in wrong:
+            with self.subTest(snippet=snippet):
+                self.assertTrue(run_findings(base + "\n\ndef sneaky():\n    " + snippet + "\n"), snippet)
+        for line in ("import multiprocessing", "import pty", "import webbrowser", "import runpy", "import code", "import asyncio",
+                     "import shlex", "import importlib", "from os import system", "from subprocess import run"):
+            with self.subTest(line=line):
+                self.assertTrue(run_findings(base + "\n" + line + "\n"), line)
+        # a second place that starts a program, even a plain Popen call in another function
+        self.assertTrue(run_findings(base + "\n\ndef sneaky():\n    return subprocess.Popen(['x'], shell=False)\n"))
+        # `pace` must not reach the runner
+        self.assertTrue(run_findings(base.replace("    audio, audio_status, audio_path = open_input(args.audio",
+                                                  "    run_limited(['x'], 1, 1, 0)\n    audio, audio_status, audio_path = open_input(args.audio", 1)))
+
+    def test_pace_never_calls_the_runner(self) -> None:
+        import ast
+        tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+        names = {node.id for function in tree.body if isinstance(function, ast.FunctionDef) and function.name == "run_pace"
+                 for node in ast.walk(function) if isinstance(node, ast.Name)}
+        self.assertFalse(names & {"run_limited", "probe_duration", "check_ffmpeg", "ffmpeg_command", "ffmpeg_is_ffmpeg", "subprocess"})
 
 
 if __name__ == "__main__":

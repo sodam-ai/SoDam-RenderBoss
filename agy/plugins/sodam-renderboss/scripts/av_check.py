@@ -254,26 +254,27 @@ def folder_parts(folder: str) -> list[str]:
     return [drive] + [part for part in re.split(r"[\\/]+", rest) if part]
 
 
-def ffmpeg_in_area(program: str, area: str) -> bool:
+def ffmpeg_in_area(program: str, area: str, root_exception: bool = False) -> bool:
     """True when the program stands in the folder `area` or below it. Compared folder by folder (b is not inside bc).
-    When the area is a drive root every path would be inside it, so then only a program right in the root counts."""
+    A drive root as the area has an exception ONLY when asked for (root_exception, used for the current folder): then
+    only a program right in the root counts. Without it, everything on that drive is inside a root."""
     home = folder_parts(os.path.dirname(program))
     wanted = folder_parts(area)
-    if len(wanted) == 1:
+    if len(wanted) == 1 and root_exception:
         return home == wanted
     return home[:len(wanted)] == wanted
 
 
-def check_ffmpeg(text: object, areas: list[str]) -> str:
+def check_ffmpeg(text: object, work_folder: str, input_folder: str) -> str:
     """The checked absolute path of the ffmpeg program, or a refusal. It must be called ffmpeg(.exe), be a plain file
     without a link on the way, and stand outside the folder we work in, the folder of the input and the output folder."""
     _, parts = split_absolute(text)
     if parts[-1].casefold() != FFMPEG_FILE_NAME:
         raise Refusal("ffmpeg_name_rejected")
     _, current, _ = walk_file(text, (os.path.splitext(FFMPEG_FILE_NAME)[1],), MAX_MEDIA_BYTES)
-    for area in areas:
-        if ffmpeg_in_area(current, area):
-            raise Refusal("ffmpeg_path_in_work_area")
+    # the root exception is for the current folder only: a program under the drive root of the input is inside it
+    if ffmpeg_in_area(current, work_folder, True) or ffmpeg_in_area(current, input_folder):
+        raise Refusal("ffmpeg_path_in_work_area")
     return current
 
 
@@ -363,36 +364,38 @@ def run_limited(command: list[str], timeout: float, out_limit: int, err_keep: in
     readers = [threading.Thread(target=drain, args=(child.stdout, out_parts, out_limit, True), daemon=True)]
     if err_keep:
         readers.append(threading.Thread(target=drain, args=(child.stderr, err_parts, err_keep, False), daemon=True))
-    for reader in readers:
-        reader.start()
     state = "done"
-    deadline = time.monotonic() + timeout
-    while child.poll() is None:
-        if over.is_set():
-            state = "too_large"
-            break
-        if time.monotonic() >= deadline:
-            state = "timeout"
-            break
-        over.wait(0.02)
-    if state != "done":
-        stop_child(child)
-    else:
+    try:  # whatever happens below (also an interrupt from the keyboard), the finally part ends and collects the child
         for reader in readers:
-            reader.join(max(0.0, deadline - time.monotonic()) + FFMPEG_STOP_WAIT_SECONDS)
-        if over.is_set():
-            state = "too_large"
-        elif any(reader.is_alive() for reader in readers):
-            state = "timeout"
+            reader.start()
+        deadline = time.monotonic() + timeout
+        while child.poll() is None:
+            if over.is_set():
+                state = "too_large"
+                break
+            if time.monotonic() >= deadline:
+                state = "timeout"
+                break
+            over.wait(0.02)
+        if state == "done":
+            for reader in readers:
+                reader.join(max(0.0, deadline - time.monotonic()) + FFMPEG_STOP_WAIT_SECONDS)
+            if over.is_set():
+                state = "too_large"
+            elif any(reader.is_alive() for reader in readers):
+                state = "timeout"
+    finally:
+        if child.poll() is None:
             stop_child(child)
-    for reader in readers:
-        reader.join(FFMPEG_STOP_WAIT_SECONDS)
-    for stream in (child.stdout, child.stderr):
-        try:
-            if stream is not None:
-                stream.close()
-        except (OSError, ValueError):
-            pass
+        for reader in readers:
+            if reader.ident is not None:
+                reader.join(FFMPEG_STOP_WAIT_SECONDS)
+        for stream in (child.stdout, child.stderr):
+            try:
+                if stream is not None:
+                    stream.close()
+            except (OSError, ValueError):
+                pass
     return {"state": state, "code": child.returncode, "out": b"".join(out_parts), "err": b"".join(err_parts)}
 
 
@@ -405,26 +408,33 @@ def ffmpeg_is_ffmpeg(program: str) -> bool:
 
 
 def parse_duration(text: str) -> tuple[float | None, bool, bool]:
-    """(seconds or None, has video, has sound) from the header text of ffmpeg. Only a line shaped exactly like the
-    real Duration line counts, only after the Input #0 line, and only when there is one such line: a Duration written
-    in a title or a comment (other shape, or twice) is never taken as the length."""
+    """(seconds or None, has video, has sound) from the header of ffmpeg. Only the summary of input 0 is read: the
+    indented lines right after the "Input #0" line, up to the first line that is not indented. In it there must be
+    exactly one line that starts with two spaces and "Duration:", and that line alone gives the length: when it says
+    N/A or is not shaped like the real one, the length is unknown (no other line is looked at: a Duration written in
+    a title, a comment or the log after the summary is never taken as the length)."""
     lines = text.replace("\r", "").split("\n")
     start = next((number for number, line in enumerate(lines) if INPUT_LINE.match(line)), None)
     if start is None:
         return None, False, False
-    found = [DURATION_LINE.fullmatch(line) for line in lines[start + 1:]]
-    found = [match for match in found if match]
+    block = []
+    for line in lines[start + 1:]:
+        if not line.startswith(" "):
+            break
+        block.append(line)
+    own = [line for line in block if line.startswith("  Duration:") and not line.startswith("   ")]
     seconds = None
-    if len(found) == 1:
-        hours, minutes, whole, hundredths = (int(group) for group in found[0].groups())
+    match = DURATION_LINE.fullmatch(own[0]) if len(own) == 1 else None
+    if match:
+        hours, minutes, whole, hundredths = (int(group) for group in match.groups())
         total = hours * 3600 + minutes * 60 + whole + hundredths / 100
         if minutes < 60 and whole < 60 and 0 < total <= MAX_VIDEO_SECONDS:
             seconds = total
     kinds = set()
-    for line in lines[start + 1:]:
-        match = STREAM_LINE.match(line)
-        if match and "(attached pic)" not in line:
-            kinds.add(match.group(1))
+    for line in block:
+        found = STREAM_LINE.match(line)
+        if found and "(attached pic)" not in line:
+            kinds.add(found.group(1))
     return seconds, "Video" in kinds, "Audio" in kinds
 
 
@@ -814,10 +824,12 @@ def build_duration_report(name: str, size: int, found: dict | None, cause: str |
         reason = "tool_unavailable" if cause in ("ffmpeg_not_given", "ffmpeg_not_runnable") else "video_not_played"
         items.append({"id": 1, "what": "video", "reason": reason, "how": "not_checked"})
     else:
-        what = "video" if found["video"] else "audio"
+        what = "video" if found["video"] else "audio" if found["audio"] else "other"
+        second = "video_not_played" if found["video"] else "audio_not_heard" if found["audio"] else "unknown_value"
         items.append({"id": 1, "what": what, "reason": "measured_only", "how": "measured_only"})
-        items.append({"id": 1, "what": what, "reason": "video_not_played" if found["video"] else "audio_not_heard",
-                      "how": "measured_only"})
+        items.append({"id": 1, "what": what, "reason": second, "how": "measured_only"})
+        if what == "other":
+            cause = "video_no_stream"  # a length, but no stream of video or sound was found in the header
     order = {reason: number for number, reason in enumerate(REASONS)}
     items.sort(key=lambda entry: order[entry["reason"]])
     block = {"seconds": round(found["seconds"], 2) if found else None,
@@ -856,7 +868,7 @@ def run_duration(args: argparse.Namespace) -> int:
         if not given:
             cause = "ffmpeg_not_given"
         else:
-            program = check_ffmpeg(given, [os.getcwd(), os.path.dirname(path)])
+            program = check_ffmpeg(given, os.getcwd(), os.path.dirname(path))
             found, cause = probe_duration(program, path, kind)
         if not same_identity(status, os.fstat(handle.fileno())):
             raise Refusal("changed_while_reading")
