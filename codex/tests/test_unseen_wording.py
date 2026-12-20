@@ -28,9 +28,37 @@ START_LINES = ('"미확인 N건 남음, 사용 전 확인 필요"', '"N unseen l
 # which approved sentences each kind of guide carries
 KINDS = {"reviewer": (S1,), "ko_skill": (S2, S3), "en_skill": (S4, S5)}
 
-# whitespace removed, lower case; a new phrase is a one-line change here
-PHRASES = ("전부통과", "모두통과", "문제없음", "이상없음", "allpassed", "allclear", "fullyverified",
-           "영상을확인", "영상을봤", "소리를들었", "소리를확인", "videowaswatched", "audiowasheard")
+# every claim phrase (whitespace removed, lower case) with one sentence that holds it; a new phrase is a one-line change here
+CLAIMS = {
+    "전부통과": "검수 결과는 전부 통과입니다",
+    "모두통과": "검수 결과는 모두 통과했습니다",
+    "문제없음": "검수 결과 문제 없음",
+    "이상없음": "검수 결과 이상 없음",
+    "allpassed": "We did not check the audio, but all passed",
+    "allclear": "The review is all clear",
+    "fullyverified": "The result is fully verified",
+    "영상을확인": "영상을 확인했고 결과를 적었다",
+    "영상을봤": "소리는 못 들었고 영상을 봤다",
+    "영상을보았": "영상을 보았다",
+    "영상을재생": "영상을 재생했다",
+    "영상을시청": "영상을 시청했다",
+    "소리를들었": "소리를 들었다",
+    "소리를확인": "소리를 확인했다",
+    "소리를청취": "소리를 청취했다",
+    "소리를재생": "소리를 재생했다",
+    "음성을들었": "음성을 들었다",
+    "playedthevideo": "av_check played the video",
+    "watchedthevideo": "We watched the video",
+    "sawthevideo": "We saw the video",
+    "heardtheaudio": "We heard the audio",
+    "listenedtotheaudio": "We listened to the audio",
+    "listenedtothesound": "We listened to the sound",
+    "videowaswatched": "the video was watched",
+    "videowasplayed": "the video was played",
+    "audiowasheard": "the audio was heard",
+    "audiowasplayed": "the audio was played",
+}
+PHRASES = tuple(CLAIMS)
 
 # (path from the edition folder, kind): the root edition holds all five, the other two hold their own
 FILES = {
@@ -98,8 +126,7 @@ class TheRealGuides(unittest.TestCase):
         """Delete, edit, repeat or add: each one must make the check fail, in every real guide."""
         for path, kind in FILES[edition()]:
             text = (HERE / path).read_text(encoding="utf-8")
-            mutations = {"claim added": text + "\n검수 결과는 전부 통과입니다\n",
-                         "video claim added": text + "\n영상을 확인했고 결과를 적었다\n"}
+            mutations = {f"claim added: {phrase}": text + "\n" + sentence + "\n" for phrase, sentence in CLAIMS.items()}
             for number, sentence in enumerate(KINDS[kind], 1):
                 mutations[f"sentence {number} deleted"] = text.replace(sentence, "")
                 mutations[f"sentence {number} edited"] = text.replace(sentence, sentence[:-6] + sentence[-1:])
@@ -118,15 +145,18 @@ class TheCheckItself(unittest.TestCase):
         for kind in KINDS:
             self.assertEqual(problems(kind, good(kind)), [], kind)
 
-    def test_forbidden_sentences_are_caught_even_with_a_normal_start_line(self):
-        cases = (("en_skill", "We did not check the audio, but all passed", "claim:allpassed"),
-                 ("ko_skill", "영상을 확인했고 결과를 적었다", "claim:영상을확인"),
-                 ("ko_skill", "미확인 N건 남음. 소리는 못 들었고 영상을 봤다", "claim:영상을봤"),
-                 ("ko_skill", "검수 결과는 전부 통과입니다", "claim:전부통과"),
-                 ("en_skill", "av_check played the video and the video was watched", "claim:videowaswatched"))
-        for kind, sentence, expected in cases:
-            found = problems(kind, good(kind) + "- " + sentence + "\n")
-            self.assertIn(expected, found, sentence)
+    def test_every_claim_phrase_is_caught_alone_with_the_normal_approved_text(self):
+        """One claim at a time, appended to the untouched approved sentences: exactly that phrase must be reported."""
+        for phrase, sentence in CLAIMS.items():
+            self.assertIn(phrase, squash(sentence), sentence)
+            for kind in KINDS:
+                found = problems(kind, good(kind) + "- " + sentence + "\n")
+                self.assertIn("claim:" + phrase, found, f"{kind}: {sentence}")
+
+    def test_the_claim_list_covers_every_watch_play_and_listen_claim_of_the_plan(self):
+        for must in ("playedthevideo", "watchedthevideo", "heardtheaudio", "videowaswatched", "audiowasheard", "영상을재생",
+                     "영상을봤", "영상을확인", "소리를들었", "allpassed", "fullyverified", "전부통과"):
+            self.assertIn(must, CLAIMS)
 
     def test_a_ban_that_is_not_an_approved_sentence_is_an_error_on_purpose(self):
         """Policy: only the approved sentences are allowed; a new ban is a deliberate change of the list above."""
