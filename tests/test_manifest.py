@@ -346,7 +346,10 @@ class PackageContentTests(unittest.TestCase):
         # in 3 editions and the contract documents (ko/en, about 44 KB) were added: measured 3,256,794 bytes.
         # 2026-12-20 UNSEEN-R PR1: raised from 3.5 MiB to 4 MiB because render_gate.py (4 copies) and its unseen test
         # (3 copies) grew: measured 3,700,868 bytes. A size budget, not a safety check.
-        self.assertLess(total, 4 * 1024 * 1024)
+        # 2026-12-21 RECOG-R1 PR1: raised from 4 MiB to 4.25 MiB (4,456,448 bytes) because plan_compare.py (about 35 KB)
+        # must exist once per edition (4 copies) plus its test (about 46 KB, 3 copies): measured 4,375,948 bytes with
+        # both. A size budget, not a safety check.
+        self.assertLess(total, 4456448)
 
 
 if __name__ == "__main__":
