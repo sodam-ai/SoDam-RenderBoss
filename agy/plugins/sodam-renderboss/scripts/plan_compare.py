@@ -499,11 +499,14 @@ def check_refs(points: list, refs_list: list, floor: str, tables: dict[str, dict
     missing = unverifiable = False
     seen: dict[str, set[tuple[str, str]]] = {"drawing": set(), "model": set()}
     for (drawn, built), refs in zip(points, refs_list, strict=True):
-        if refs is None or len(refs) != len(REF_KEYS):
+        if refs is None or "category" not in refs:
             missing = True
             continue
+        category = refs["category"]
         for side, spot in (("drawing", drawn), ("model", built)):
-            category = refs["category"]
+            if side not in refs:
+                missing = True  # the other side is not named: only the numbers are withheld, what is named is checked
+                continue
             item = next((it for it in tables[side][category] if it["id"] == refs[side]), None)
             if item is None or item["floor"] != floor or (category, refs[side]) in seen[side]:
                 return "align_mismatch", None

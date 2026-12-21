@@ -1157,6 +1157,55 @@ class AlignmentReferences(unittest.TestCase):
                 code, report = run(*with_anchors(refs=refs))
                 self.assertEqual((code, report["state"], report["align"]["reason"]), (1, "align_rejected", "align_mismatch"))
 
+    def test_a_reference_that_is_given_on_one_side_only_is_checked_and_the_other_side_is_withheld(self) -> None:
+        d_over, m_over = self.sample()
+        floors = [{"id": "1F", "level_mm": K(0)}, {"id": "2F", "level_mm": K(3000)}]
+
+        def other_floor(side):
+            def change(drawing, model):
+                (drawing if side == "drawing" else model)["doors"][2]["floor"] = "2F"
+            return change
+
+        def off_the_point(side):
+            def change(drawing, model):
+                (drawing if side == "drawing" else model)["doors"][2]["position_mm"] = K([1, 1])
+            return change
+
+        for side in ("drawing", "model"):
+            prefix = "a" if side == "drawing" else "b"
+            named = {"category": "doors", side: f"{prefix}3"}
+            full = refs_for()
+            with self.subTest(case=f"valid_{side}_only"):
+                code, report = run(*with_anchors(d_over, m_over, refs=[full[0], full[1], named]))
+                self.assertEqual((code, report["state"]), (0, "compared"))
+                self.assertEqual(self.stats_state(report), (True, "align_refs_missing"))
+            wrong = {
+                "no_such_id": ({**named, side: "zz"}, None, {}),
+                "named_twice": ({**named, side: f"{prefix}1"}, None, {}),
+                "another_floor": (named, other_floor(side), {"floors": floors}),
+                "not_on_the_point": (named, off_the_point(side), {}),
+            }
+            for name, (refs, mutate, extra) in wrong.items():
+                with self.subTest(case=f"{name}_{side}_only"):
+                    code, report = run(*with_anchors({**d_over, **extra}, {**m_over, **extra},
+                                                     refs=[full[0], full[1], refs], mutate=mutate))
+                    self.assertEqual((code, report["state"], report["align"]["reason"]),
+                                     (1, "align_rejected", "align_mismatch"))
+
+    def test_the_largest_valid_references_are_accepted_and_keep_the_numbers(self) -> None:
+        spots = [(n * 2500, (n % 3) * 2500) for n in range(mod.MAX_ALIGN_POINTS)]
+        names = {side: [f"{side[0]}{n:02d}".ljust(64, "x") for n in range(len(spots))] for side in ("drawing", "model")}
+        drawing = table(doors=[door(i, *s) for i, s in zip(names["drawing"], spots, strict=True)])
+        model = table(doors=[door(i, *s) for i, s in zip(names["model"], spots, strict=True)])
+        refs = [{"category": "doors", "drawing": d, "model": m} for d, m in zip(names["drawing"], names["model"], strict=True)]
+        plan = align(drawing, model, [(s, s) for s in spots], refs=refs)
+        self.assertEqual(len(plan["points"]), mod.MAX_ALIGN_POINTS)
+        self.assertLessEqual(len(json.dumps(plan).encode("ascii")), mod.MAX_ALIGN_BYTES)
+        code, report = run(drawing, model, plan)
+        self.assertEqual((code, report["state"]), (0, "compared"))
+        self.assertEqual(self.stats_state(report), (False, None))
+        self.assertEqual(report["compare"]["categories"]["doors"]["pairs_on_alignment_points"], mod.MAX_ALIGN_POINTS)
+
     def test_a_reference_on_another_floor_is_a_mismatch(self) -> None:
         floors = [{"id": "1F", "level_mm": K(0)}, {"id": "2F", "level_mm": K(3000)}]
 
