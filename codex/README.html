@@ -365,7 +365,7 @@ python scripts/render_gate.py review --record records.json</code></pre>
 <p><strong>Codex 갱신 안내.</strong> 이 도구가 Codex판 플러그인 폴더(<code>codex/plugins/architectural-render-guard/scripts/</code>)에 더해지므로 갱신한 뒤에는 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.</p>
 
 <h3>도면·모델 표 비교 도구 (<code>scripts/plan_compare.py</code>)</h3>
-<p>도면에서 읽은 평면 표와 3D 모델에서 다시 읽은 표를 견주어 <strong>벽·문·창이 서로 짝이 되는지 세고, 짝마다 위치 차·벽 길이 차·문·창 폭 차를 정수 mm 로 알려 주며, 못 본 것을 적는 참고 도구</strong>입니다. 판정이 없고 아무것도 막지 않으며, 아직 Release 로 내지 않은 기능입니다.</p>
+<p>도면에서 읽은 평면 표와 3D 모델에서 다시 읽은 표를 견주어 <strong>벽·문·창이 서로 짝이 되는지 세고, 짝에서 위치 차·벽 길이 차·문·창 폭 차를 계산해 범주별 개수·중앙값·최댓값(정수 mm)으로만 알려 주며, 못 본 것을 적는 참고 도구</strong>입니다. 판정이 없고 아무것도 막지 않으며, 아직 Release 로 내지 않은 기능입니다.</p>
 <pre><code class="language-powershell">cmd /c &quot;python scripts\plan_compare.py &lt; C:\work\pair.json&quot;</code></pre>
 <ul>
 <li>입력은 표준 입력으로 JSON 한 덩어리 <code>{drawing, model, plan_align}</code> 입니다. 맞춤 점마다 <code>refs</code>(그 점이 놓인 요소의 범주와 두 표의 id)를 적어야 차이 수치를 냅니다. 종료 0: 보고서를 끝까지 썼습니다(<strong>통과가 아닙니다</strong>). 1: 아무것도 비교하지 않았습니다(멈춤·표 모양 오류·맞춤 거부). 2: 입력 거부(읽기 실패와 계산 시간 초과 포함, JSON 한 줄).</li>

@@ -160,7 +160,7 @@ Every field and real output examples are explained in `docs/av_check-contract.md
 
 ## Drawing/model table comparison tool
 
-A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, gives for each pair the offset, the wall length gap and the door and window width gap in whole mm, and lists what was not seen**. It gives no verdict, blocks nothing, and is not yet put into a Release.
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, works out the offset, the wall length gap and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen**. It gives no verdict, blocks nothing, and is not yet put into a Release.
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"

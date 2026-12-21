@@ -2,7 +2,7 @@
 
 [English](plan_compare-contract.en.md) · [README 8.8](../README.md#88-plan_comparepy-도면모델-표-비교)
 
-`scripts/plan_compare.py` 는 같은 모양의 **평면 표 두 장**(도면에서 읽은 표, 3D 모델에서 다시 읽은 표)에서 벽·문·창이 **서로 짝이 되는지 세고, 짝마다 위치 차·벽 길이 차·문·창 폭 차를 정수 mm 로 알려 주고, 못 본 것을 적는** 참고 도구입니다. (아직 Release 로 내지 않은 기능입니다.) 짝은 "서로 가장 가까운 것"일 뿐 진짜 대응 요소로 확인된 것이 아닙니다. 판정하지 않고, 파일을 열거나 쓰지 않고, 인터넷을 쓰지 않으며, 표준 라이브러리만 씁니다. 보고서에는 언제나 `human_review_required: true` 와 `hints only, never a verdict or a block` 이 들어 있습니다. **모든 숫자는 사람이 볼 힌트이며 종료 코드 0 을 통과로 읽으면 안 됩니다.**
+`scripts/plan_compare.py` 는 같은 모양의 **평면 표 두 장**(도면에서 읽은 표, 3D 모델에서 다시 읽은 표)에서 벽·문·창이 **서로 짝이 되는지 세고, 짝에서 위치 차·벽 길이 차·문·창 폭 차를 계산해 범주별 개수·중앙값·최댓값(정수 mm)으로만 알려 주고, 못 본 것을 적는** 참고 도구입니다. (아직 Release 로 내지 않은 기능입니다.) 짝은 "서로 가장 가까운 것"일 뿐 진짜 대응 요소로 확인된 것이 아닙니다. 판정하지 않고, 파일을 열거나 쓰지 않고, 인터넷을 쓰지 않으며, 표준 라이브러리만 씁니다. 보고서에는 언제나 `human_review_required: true` 와 `hints only, never a verdict or a block` 이 들어 있습니다. **모든 숫자는 사람이 볼 힌트이며 종료 코드 0 을 통과로 읽으면 안 됩니다.**
 
 표의 모양은 소담 쪽 계약 `plan_evidence` v1 만 따릅니다(단위 mm, 정수만). 소담 프로그램의 코드는 이 저장소에 없고, 입력 읽기(JSON 해석)도 이 저장소에서 표준 라이브러리로 새로 구현했습니다.
 
@@ -43,7 +43,7 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 - `drawing_digest`·`model_digest` 는 이 한 쌍의 표에 맞춤 입력을 묶는 지문입니다. 끝난 보고(종료 0·1)의 `digests` 에 나오므로, 먼저 한 번 돌려 받은 값을 적습니다. 도움말(종료 0)과 입력 거부(종료 2) 출력에는 지문이 없습니다.
 - 점의 `refs` 는 그 점이 놓인 요소를 가리킵니다: `category`(`walls`·`doors`·`windows`), 도면 표의 요소 id(`drawing`), 모델 표의 요소 id(`model`). id 는 계약 규칙(`[a-z0-9_-]` 1~64자)입니다. 점은 그 요소의 자리(벽은 두 끝점 중 하나, 문·창은 위치) 위에 **정확히** 있어야 하고, 요소는 `floor` 와 같은 층이어야 하며, 같은 요소를 두 점이 가리킬 수 없습니다.
 - `refs` 의 모양이 틀리면(모르는 키·범주, id 모양) `align_shape` 로, 가리킨 요소가 없거나 다른 층이거나 점이 그 요소의 자리 위가 아니거나 같은 요소를 두 번 가리키면 `align_mismatch` 로 맞춤을 거부합니다.
-- `refs` 를 생략하거나 일부 점에만 적거나 한쪽 표만 적어도 맞춤은 받아들이지만, **차이 수치는 내지 않고** 사유 `align_refs_missing` 을 적습니다. 가리킨 요소의 자리 칸을 모르면 `align_refs_unverifiable` 입니다(아래).
+- `refs` 를 생략하거나 일부 점에만 적거나 한쪽 표의 id 만 적어도 맞춤은 받아들이지만(적은 쪽은 위 규칙대로 검증하며 값이 틀리면 `align_mismatch`), **차이 수치는 내지 않고** 사유 `align_refs_missing` 을 적습니다. 가리킨 요소의 자리 칸을 모르면 `align_refs_unverifiable` 입니다(아래).
 - 도구는 **이동량만** 구합니다(점마다 이동량의 평균, `align.numbers.shift_mm`). 배율·회전은 고치지 않고 아무것도 보정하지 않습니다.
 - 거부 이유 8가지(`align.reason`): `align_shape`(모양 오류) · `align_mismatch`(층·지문이 안 맞거나 `refs` 가 틀림) · `align_too_few`(3점 미만) · `align_duplicate`(같은 점 반복) · `align_points_too_close`(점 사이가 2000 mm 미만) · `align_collinear`(점이 한 줄 위) · `align_scale_anomaly`(같은 두 점 사이 거리가 도면과 모델에서 20 mm 넘게 다름) · `align_residual_too_large`(평균 이동 뒤에도 20 mm 넘게 어긋나는 점이 있음).
 
@@ -117,4 +117,4 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 
 종료 0, `state: compared`, `align.numbers`: 이동량 `[1000, 500]`·잔차 0 mm·`points_used` 3. 짝 수: 벽 4(그중 3 은 맞춤에 쓴 짝)·문 1·창 0(`pairs_total` 5). `compare.stats`: 벽 `offset` n 1·중앙값 25·최댓값 25, 벽 `length` n 1·50·50, 문 `offset` n 1·0·0, 문 `width` n 1·50·50, 창은 n 0(`median`·`max` 는 `null`). 못 본 것: `align_used` 6곳과 `wall_reference_unknown`·`no_door_window_height_in_contract`·`independent_sources_unconfirmed` 각 1건, `summary`: `unconfirmed 9 remain, check before use`, `unseen_report` 두 표 모두 `measured_only`.
 
-같은 표에서 점의 `refs` 를 모두 뺀 입력은 종료 0 이지만 `compare.stats` 가 `null`, `stats_withheld.reason` 이 `align_refs_missing` 이고, 맞춤 점과 같은 자리를 가진 벽 2개(`w1`·`w2`)의 짝이 `align_used`(4곳)에 오르며 `summary` 는 `unconfirmed 8 remain, check before use` 입니다. 사람의 도면이나 실제 3D 모델로는 시험하지 않았습니다(미확인).
+같은 표에서 점의 `refs` 를 모두 뺀 입력은 종료 0 이지만 `compare.stats` 가 `null`, `stats_withheld.reason` 이 `align_refs_missing` 입니다. 표본에서 빼는 기준은 요소 id 가 아니라 점의 좌표이므로 벽 3짝이 그대로 빠지고 `align_used` 는 같은 6곳이며, 못 본 것에 `stats_withheld` 가 한 건 더해져 `summary` 는 `unconfirmed 10 remain, check before use` 입니다. 모델 쪽 id 만 뺀 입력도 같은 결과이고, 적은 도면 쪽 id 를 없는 요소로 바꾸면 종료 1(`align_mismatch`)입니다. 사람의 도면이나 실제 3D 모델로는 시험하지 않았습니다(미확인).
