@@ -274,6 +274,32 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 - **The path checks are not a security control.** The checks that refuse a link, a colon, a network drive or an ffmpeg inside the working folder only reduce mistakes and planted files. They do not stop a harmful ffmpeg, and a short gap remains between checking a path and opening the file, in which the file can be swapped. Asking ffmpeg for `-version` to see that the name fits only prevents typos.
 - The output shows file **names** only. Folder paths, ffmpeg error text and environment variables are never shown.
 
+**Sample sheet `sheet` (not yet in a Release)**
+
+It **picks a few small pictures (tiles)** out of a video and gives numbers about where the scene seems to change and about each picture. By default it is a **numbers report**; with `--picture` one PNG that collects the tiles comes inside the JSON as text (base64). **The picture and the numbers are not a verdict.** The tool cannot play or watch the video, so even with pictures picked the **video stays unconfirmed** and a person has to look. It writes no file (writes: 0). The result comes only on the screen (stdout), as one JSON object.
+
+```powershell
+python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --every 10 --max-tiles 24 --scene-threshold 28 --picture > C:\work\sheet.json
+```
+
+- **Saving is the caller's job.** The `> C:\work\sheet.json` above is written by the caller (terminal or agent), not by the tool. Do not print the big JSON into a chat; take it into a file. **If the JSON reads to the end it is complete**; if it was cut or does not read, do not use it. For the PNG, decode `numbers.sheet.picture.base64` with base64 and save it as a `.png` (Python: `base64.b64decode(...)`).
+- **Values you choose.** `--every` (gap of the even samples, 1 to 3600 seconds, default 10), `--max-tiles` (most tiles, 1 to 48, default 24), `--scene-threshold` (scene change line, 1 to 255, default 28), `--picture` (also take the picture). The ffmpeg path and `--input` rules are the same as for `duration`.
+- **How tiles are chosen.** From the start, one tile every `--every` seconds, plus the places where the scene seems to change (candidates). An even tile within 0.5 seconds of a candidate is dropped. If the total passes `--max-tiles`, the candidates with the largest difference stay first, but half of the room is kept for even tiles (`tiles_capped`). The time written on a tile is the **requested time**; the real picture is the nearest frame right after it.
+- **Scene change candidates.** The video is shrunk to 4 frames per second of 64×36 grey pictures and each is compared with the **reference picture** (first the first frame, then the last candidate). If the mean brightness difference (0 to 255) is at least `--scene-threshold` and the candidate is more than 1 second after the previous one, it counts as a candidate. Because the comparison is **with the reference, not with the previous frame**, a slow change follows the same rule, and a large movement inside one scene can also become a candidate. 28 is a start value (an estimate), not a pass line. Only the **first 30 minutes** are analysed; a longer video gets the limit `scene_analysis_first_30_minutes`.
+- **Numbers per tile.** Requested time, kind (`interval` even, `scene` candidate), scene difference (`scene_diff`), mean brightness (`mean_luma`) and brightness spread (`luma_stddev`) (both 0 to 255), and whether it has a picture (`has_picture`). The summary gives the number of very dark tiles (`dark_tile_count`, brightness under 16) and nearly one-colour tiles (`uniform_tile_count`, spread under 4). All limit values are start values (estimates) and are printed again in `numbers.thresholds`.
+- **Limits of the picture.** A tile is 192×108 pixels, 6 per row, and each tile has its requested time (minutes:seconds) drawn as bars (candidate tiles have a blue band). Default 24 tiles, at most 48; the PNG is at most 3 MiB, the whole JSON with `--picture` at most 4.25 MiB, and the numbers-only answer at most 256 KiB. When exceeded, **only the picture** is dropped (`picture_too_big`), the numbers stay and the exit code is 0. Colours can depend on the ffmpeg build.
+- **Time limits.** 240 seconds for the whole run and up to 60 seconds for one ffmpeg call. When time runs short, a **partly measured result** comes (`partial: true`, `ffmpeg_timeout`); with no tile at all the exit code is 3.
+- **It checks that the file did not change.** Before and after every ffmpeg call it checks the path, size and modification time of the input again, and if they differ the **whole run is refused** (`changed_while_reading`, exit 2, no partial sheet). **Not prevented:** a change between two checks that leaves no trace, and the gap between our check and ffmpeg opening the file. Do not change the file while it is read.
+- **Exit codes.** 0: at least one tile picture came out (**not everything was measured**: see `measured` and `unmeasured`). 2: the input was refused. 3: the input was accepted but no tile could be made (`ffmpeg_not_given`, `ffmpeg_not_runnable`, `ffmpeg_timeout`, `ffmpeg_output_too_large`, `duration_unknown`, `video_no_stream`, `no_frame_decoded`).
+- **What was not seen.** For a video, `unseen_report` has `measured_only`, `video_not_played` and `frames_not_sampled`. **A picture inside the JSON does not mean anyone looked at it** (`picture_not_looked_at`).
+
+**Limits of the sample sheet (please read)**
+
+- The tiles are **some of the frames**. What happens between tiles, a change in a small region and a change in a dark scene can be missed. A fast camera move can wrongly become a candidate, and black bars at the top and bottom (letterbox) raise the difference.
+- The difference is measured on small grey pictures, so a slow dissolve can be split in two or merged into one, and compression noise means the floor is not 0.
+- The picture and the numbers are **not a verdict** and do not mean the video was watched. Sound is not handled.
+- **Unverified:** accuracy on a real architectural video has not been measured. It was run on this PC only on a synthetic video of three solid-colour parts (ffmpeg 7.1), which showed that numbers and a picture come out. A change of the file while it is read is not fully prevented (see above).
+
 **Limits to know**
 
 - Pauses are found from **0.26 seconds** (13 windows of 20 ms) upward. A shorter pause is not found, and when the sound is shorter than 0.5 seconds no pause is looked for (`audio_too_short`).

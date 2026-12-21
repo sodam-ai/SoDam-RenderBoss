@@ -4,7 +4,7 @@
 
 ## 이 문서는 무엇인가
 
-`av_check`(`scripts/av_check.py`)는 나레이션 소리(WAV)와 대본(UTF-8 글 파일)을 **읽기만 하고** 속도·쉼 숫자를 JSON 한 줄로 출력하는 참고 도구입니다. 지금 명령은 `pace` 와 `duration`(영상·소리 파일의 길이, 아래 `duration` 절, v0.8.0 부터) 두 개입니다. 영상을 만들지 않고 숫자로 점검만 합니다. 아래 첫 절들은 `pace` 기준입니다. 이 출력을 읽어 쓰는 쪽이 지킬 약속이 이 문서이며 **schema 1** 기준입니다.
+`av_check`(`scripts/av_check.py`)는 나레이션 소리(WAV)와 대본(UTF-8 글 파일)을 **읽기만 하고** 속도·쉼 숫자를 JSON 한 줄로 출력하는 참고 도구입니다. 지금 명령은 `pace`, `duration`(영상·소리 파일의 길이, 아래 `duration` 절, v0.8.0 부터), `sheet`(영상 견본 시트, 아래 `sheet` 절, 아직 Release 전) 세 개입니다. 영상을 만들지 않고 숫자로 점검만 합니다. 아래 첫 절들은 `pace` 기준입니다. 이 출력을 읽어 쓰는 쪽이 지킬 약속이 이 문서이며 **schema 1** 기준입니다.
 
 - **판정을 내리지 않습니다.** 합격·불합격·빠름·느림을 말하지 않고 작업을 막지도 않습니다. 출력의 `human_review_required` 는 항상 `true` 입니다.
 - **음성 인식이 없습니다.** 속도는 `대본의 한글 음절 수 ÷ 소리 길이(초)` 입니다. 대본이 실제 읽은 말과 다르면 숫자도 틀립니다.
@@ -44,7 +44,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 |---|---|
 | `schema` | `1` |
 | `tool` | `av_check` |
-| `command` | `pace`(`duration` 이면 `duration`, 아래 절) |
+| `command` | `pace`(`duration` 이면 `duration`, `sheet` 이면 `sheet`, 아래 절) |
 | `human_review_required` | 항상 `true` |
 | `inputs` | 입력 목록 `{id, role(audio/script), name, bytes}` |
 | `measured` | 잰 항목 목록(`pace.audio_seconds`, `pace.syllables`, `pace.pauses`, `pace.rate`) |
@@ -129,7 +129,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 
 `{schema: 1, unseen_total, unreviewed_total: null, contradictions_total: 0, coverage, unseen_items}` 입니다. 이 `schema` 는 출력 전체의 `schema` 와 **따로 센 번호**이고 지금 둘 다 1 입니다. `coverage` 는 `incomplete` 또는 `scope_unknown` 이고 `complete` 는 나오지 않습니다. 소리를 잰 경우 소리 항목이 `measured_only`(측정만 함)와 `audio_not_heard`(듣지 않음) 두 개 나오고, 소리를 못 잰 경우는 `audio_not_heard` 한 개(`how` 는 `not_checked`)입니다. 대본을 읽지 못하면 `unknown_value`(`what` 은 `text`)가 더해집니다. 대본과 소리가 안 맞으면(`script_audio_mismatch`) 소리 항목에 `unknown_value`(`how` 는 `measured_only`)가 더해지고, 소리가 거의 무음이거나 0.5초보다 짧으면(`audio_silent`·`audio_too_short`) `audio_not_heard` 항목의 `how` 는 `not_checked` 입니다. 항목 형식은 `{id, what(audio/text), reason, how}` 입니다.
 
-예약된 코드(PR-A 에서는 안 나옴): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. 이 네 코드는 이 도구가 허용하는 닫힌 목록(7개)에만 들어 있고 `pace` 출력에는 나오지 않습니다(`duration` 은 이 중 `tool_unavailable`·`video_not_played` 를 냅니다. 아래 `duration` 절). 이 도구는 영상을 보거나 검수하지 않으며, 이 코드가 있다고 영상 검수가 된 것이 아닙니다(못 본 것으로만 표시).
+예약된 코드(PR-A 에서는 안 나옴): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. 이 네 코드는 이 도구가 허용하는 닫힌 목록(7개)에만 들어 있고 `pace` 출력에는 나오지 않습니다(`duration` 은 이 중 `tool_unavailable`·`video_not_played` 를, `sheet` 는 `tool_unavailable`·`video_not_played`·`frames_not_sampled` 를 냅니다. 아래 `duration`·`sheet` 절). 이 도구는 영상을 보거나 검수하지 않으며, 이 코드가 있다고 영상 검수가 된 것이 아닙니다(못 본 것으로만 표시).
 
 ## `duration` (길이 확인, v0.8.0 부터)
 
@@ -184,6 +184,120 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 ### `duration` 의 못 본 것(`unseen_report`)
 
 `unreviewed_total` 은 `null`, `coverage` 는 `incomplete` 이며 `complete` 는 나오지 않습니다. 길이를 쟀으면 항목 둘이 나옵니다. 하나는 `measured_only`(측정만 함), 다른 하나는 영상 줄기가 있으면 `video_not_played`(재생하지 않음), 없고 소리 줄기가 있으면 `audio_not_heard`(듣지 않음), 둘 다 없으면 `unknown_value`(알 수 없음)입니다(`what` 은 각각 `video`·`audio`·`other`, `how` 는 `measured_only`). 길이를 못 쟀으면 `measured_only` 없이 항목 하나뿐이며 `what` 은 `video`, `how` 는 `not_checked` 입니다. `reason` 은 ffmpeg 가 없거나 못 돌렸을 때(`ffmpeg_not_given`·`ffmpeg_not_runnable`) `tool_unavailable`(도구를 못 씀), 그 밖에는 `video_not_played` 입니다. `pace` 에서는 `tool_unavailable`·`video_not_played` 가 나오지 않습니다.
+
+## `sheet` (견본 시트, 아직 Release 전)
+
+영상에서 **견본 사진 몇 장**을 뽑고 장면 바뀜 후보와 사진별 밝기 숫자를 JSON 한 덩어리로 냅니다. `--picture` 를 붙이면 견본을 한 장으로 모은 PNG 가 base64 글자로 JSON 안에 들어옵니다. **그림과 숫자는 판정이 아니며 영상을 봤다는 뜻이 아닙니다.** 이 도구는 영상을 재생하거나 보지 못합니다. 소리는 다루지 않습니다.
+
+```powershell
+python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --every 10 --max-tiles 24 --scene-threshold 28 > C:\work\sheet.json
+python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --picture > C:\work\sheet_pic.json
+```
+
+그림을 파일로 꺼내는 예(받는 쪽이 쓰는 코드입니다):
+
+```python
+import base64, json
+d = json.load(open(r"C:\work\sheet_pic.json", encoding="utf-8"))
+pic = d["numbers"]["sheet"]["picture"]          # --picture 가 없거나 그림이 빠지면 None
+if pic:
+    open(r"C:\work\sheet.png", "wb").write(base64.b64decode(pic["base64"]))
+```
+
+### 인자
+
+| 인자 | 뜻 |
+|---|---|
+| `--input` | 필수. 읽을 영상·소리 파일. 종류와 절대 경로 규칙은 `duration` 과 같습니다. |
+| `--ffmpeg` | ffmpeg 의 절대 경로(환경변수 `RENDERBOSS_FFMPEG` 도 됨). 없으면 종료 3 `ffmpeg_not_given`. |
+| `--every` | 고르게 뽑는 간격(초), 정수 1~3600, 기본 10. |
+| `--max-tiles` | 견본 최대 장수, 정수 1~48, 기본 24. |
+| `--scene-threshold` | 장면 바뀜 기준(평균 밝기 차), 정수 1~255, 기본 28. 시작값(추정)입니다. |
+| `--picture` | 견본을 모은 PNG 도 받습니다. |
+
+줄임말은 받지 않고, 사용자 글은 ffmpeg 인자에 들어가지 않습니다(닫힌 고정 인자만 씁니다).
+
+### 쓰기 0과 완성 확인
+
+- 도구는 **어떤 파일도 쓰지 않습니다**(`__pycache__`·임시 파일도 없음). 출력은 stdout 에 JSON 을 **다 만든 뒤 한 번에** 쓴 것뿐입니다. 그래서 **JSON 이 끝까지 읽히면 완성**이고, 끊겼거나 읽히지 않으면 쓰지 않습니다.
+- `> 파일` 로 저장하는 것은 **부르는 쪽이 쓰는 것**이지 도구가 쓰는 것이 아닙니다. 큰 JSON(그림 포함 최대 4.25 MiB)을 대화창에 그대로 찍지 말고 파일로 받으세요.
+- 출력 크기 한도: 숫자만 256 KiB, `--picture` 포함 4.25 MiB(4 MiB + 256 KiB). 한도를 넘는 일반 출력은 거부(종료 2, 내부 오류)입니다.
+
+### 무엇을 재는가 (ffmpeg 호출)
+
+모두 닫힌 고정 인자입니다. 호출 세 가지:
+
+1. **길이 조회** 한 번(`duration` 과 같음).
+2. **장면 분석** 한 번: 초당 4장(`fps=4`)을 64×36 흑백 작은 그림으로 줄여 읽습니다. 앞 30분(`-t 1800`)까지만 읽고, 출력은 24 MiB 까지입니다.
+3. **견본마다 한 번**: 그 시간으로 건너뛰어(`-ss`) 한 장을 192×108 으로 줄이고(비율 유지, 남는 곳은 검정, 정사각 화소로 맞춤) 색(rgb24)으로 읽습니다.
+
+### 장면 바뀜 후보
+
+- 비교 대상은 **기준 그림**입니다. 처음엔 첫 장이고, 후보가 생기면 그 후보가 새 기준이 됩니다. **바로 앞 장이 아닙니다.**
+- 기준 그림과의 평균 밝기 차(0~255)가 `scene_threshold` 이상이고, 앞 후보에서 1초(`scene_min_gap_seconds`) 넘게 떨어져 있으면 후보입니다. 갑자기 바뀌든 서서히 바뀌든 같은 규칙입니다.
+- `scene_largest_diff` 는 분석한 구간에서 나온 가장 큰 차이입니다.
+
+### 견본 고르기
+
+- 0초부터 `--every` 초마다 고르게 뽑습니다(마지막은 길이 − 0.1초까지). 후보도 더합니다. 후보 0.5초 안의 고른 견본은 뺍니다.
+- `--max-tiles` 를 넘으면 차이가 큰 후보부터 남기되 자리의 절반은 고른 견본에 남깁니다. 더 원했던 만큼 못 뽑으면 한계 `tiles_capped` 가 붙습니다.
+- 견본의 `requested_seconds` 는 **요청한 시간**입니다. 실제 사진은 그 시간 바로 뒤의 가장 가까운 한 장입니다.
+
+### 출력
+
+`command` 는 `sheet` 입니다. 숫자는 `numbers.sheet` 에 있습니다.
+
+| 필드 | 뜻 |
+|---|---|
+| `duration_seconds` | 길이(초). 못 읽으면 `null`. |
+| `partial` | 시간이 모자라 일부만 쟀으면 `true`. |
+| `frames_analyzed` / `frames_expected` | 읽은 작은 그림 수 / 길이로 예상한 수. 예상과 크게 다르면(`max(8, 10%)` 초과) 한계 `frame_count_mismatch`. |
+| `analyzed_seconds` | 장면 분석이 다룬 길이(초). |
+| `scene_threshold` | 쓴 기준값. |
+| `scene_candidates` | 장면 바뀜 후보 수. |
+| `scene_largest_diff` | 가장 큰 차이. |
+| `tiles_wanted` / `tiles_total` | 원한 견본 수 / 실제로 만든 수. |
+| `dark_tile_count` | 평균 밝기 16 미만인 견본 수. |
+| `uniform_tile_count` | 밝기 퍼짐 4 미만인 견본 수. |
+| `tiles` | 견본 목록. 각 항목: `index`, `requested_seconds`, `kind`(`interval` 고른 것 또는 `scene` 후보), `scene_diff`, `has_picture`, `mean_luma`, `luma_stddev`(0~255). |
+| `picture` | `--picture` 가 없거나 빠지면 `null`. 있으면 `{format: "png", width, height, png_bytes, base64}`. |
+
+`numbers.thresholds` 에는 쓴 기준값 11개가 다시 적힙니다: `sample_every_seconds`, `max_tiles`, `scene_threshold`, `scene_min_gap_seconds`(1), `scene_frames_per_second`(4), `scene_frame_pixels`([64, 36]), `scene_analysis_seconds`(1800), `tile_pixels`([192, 108]), `dark_below_luma`(16), `uniform_below_stddev`(4), `deadline_seconds`(240). 모두 시작값(추정)이며 합격선이 아닙니다.
+
+### 그림
+
+- 한 줄에 6장. 견본은 192×108 점이고 위에 14점 띠가 붙어 요청 시간(분:초)이 막대 모양으로 그려집니다. 장면 후보 견본의 띠는 파란색입니다. PNG 는 표준 라이브러리로 만듭니다.
+- PNG 는 3 MiB 이하, `--picture` 포함 JSON 은 4.25 MiB 이하여야 합니다. 넘으면 **그림만** 빼고(`picture_too_big`) 숫자는 그대로 두며 종료 0 입니다. 이때 `sheet.picture` 는 `unmeasured` 에 들어갑니다.
+- 색은 쓰는 ffmpeg 빌드에 따라 달라질 수 있습니다.
+
+### 시간 한도
+
+실행 전체 240초(`deadline_seconds`), ffmpeg 한 번은 남은 시간과 60초 중 작은 쪽까지입니다. 시간이 다 되면 일부만 잰 결과(`partial: true`, 원인 `ffmpeg_timeout`)가 나오고, 견본이 한 장도 없으면 종료 3 입니다.
+
+### 읽는 동안 파일이 바뀌는지
+
+- ffmpeg 를 부르기 **전과 후마다** 입력 파일을 다시 확인합니다(경로 중간에 링크·접합점·네트워크가 없는지, 일반 파일인지, 같은 드라이브인지, 크기·수정 시각이 그대로인지). 하나라도 다르면 **전체를 거부**합니다(`changed_while_reading`, 종료 2). 일부만 낸 시트는 없습니다.
+- **막지 못하는 것:** 두 확인 사이에 일어나 흔적을 남기지 않는 변경, 그리고 우리가 확인한 뒤 ffmpeg 가 파일을 여는 사이의 틈. 읽는 동안 파일을 바꾸지 마세요.
+
+### 종료 코드와 원인
+
+- 0: 견본 사진이 한 장 이상 나왔습니다. **전부 잰 것은 아닙니다**(`measured`·`unmeasured` 를 보세요).
+- 2: 입력을 거부했습니다. 고정 원인 한 줄 JSON(`{"schema", "tool", "command": "sheet", "error": "input_rejected", "cause"}`)이며 거절 원인 목록은 위 `종료 코드` 절과 같습니다.
+- 3: 입력은 받았지만 견본이 하나도 없습니다. `numbers.causes` 에 닫힌 코드: `ffmpeg_not_given`, `ffmpeg_not_runnable`, `ffmpeg_timeout`, `ffmpeg_output_too_large`, `duration_unknown`, `video_no_stream`, `no_frame_decoded`(프레임을 읽지 못함). `--picture` 를 줬어도 3 이면 `sheet.picture` 는 `unmeasured` 입니다.
+- `measured`/`unmeasured` 항목: `sheet.duration`, `sheet.scene_changes`, `sheet.tiles`, 그리고 `--picture` 를 줬으면 `sheet.picture`.
+
+### 한계 (`limits`)
+
+항상 붙는 것 15개: `ffmpeg_is_trusted_by_the_user`(ffmpeg 는 사용자가 믿고 실행), `nothing_was_played`(재생하지 않음), `picture_not_looked_at`(그림을 본 사람은 없음), `samples_not_all_frames`(모든 프레임이 아님), `thresholds_are_start_values`, `tile_time_is_requested_time`, `scene_diff_measured_on_small_grey_frames`, `colors_depend_on_ffmpeg_build`, `pixel_aspect_set_to_square`, `compression_noise_floor`, `dark_scenes_may_be_missed`, `dissolve_may_split_or_merge`, `small_region_change_may_be_missed`, `fast_camera_may_false_trigger`, `letterbox_raises_diff`.
+조건부: `frame_bytes_trimmed`, `frame_count_mismatch`, `tiles_capped`, `scene_analysis_first_30_minutes`.
+
+### 못 본 것 (`unseen_report`)
+
+영상 파일이면 항목 3개가 모두 `what: video` 입니다: `measured_only`(숫자로만 잼), `video_not_played`(재생하지 않음), `frames_not_sampled`(모든 프레임을 보지 않음). 견본 그림이 하나도 없으면 `frames_not_sampled` 는 `not_checked` 입니다. ffmpeg 가 없으면 `tool_unavailable`(`not_checked`)이고 소리 파일이면 소리 항목이 나옵니다. `unreviewed_total` 은 `null`, `contradictions_total` 은 0, `coverage` 는 `incomplete`, `human_review_required` 는 `true` 입니다. **그림이 JSON 에 있다는 것이 누가 그것을 봤다는 뜻은 아닙니다.**
+
+### 실제 실행값 (합성 영상, 실제 영상 아님)
+
+ffmpeg 7.1 로 만든 320×180, 초당 25장, 18초짜리 단색 영상(빨강 6초·파랑 6초·짙은 회색 6초)으로 `--every 5` 를 돌렸더니 종료 0, 길이 18.0초, 읽은 그림 72장(예상과 같음), 후보 1개(6.0초, 차이 47.0), 견본 5장(0·5초는 고른 것, 6초는 후보, 10·15초는 고른 것)이었습니다. 평균 밝기는 75.0·75.0·28.0·28.0·30.0, 밝기 퍼짐은 모두 0.0 이라 `uniform_tile_count` 는 5 입니다. `--picture` 를 주면 972×126 PNG(1,546 바이트)가 나왔고 풀어서 확인했습니다. ffmpeg 경로를 안 주면 종료 3(`ffmpeg_not_given`)이었습니다. **단색 합성 영상이라 실제 건축 영상에서도 같다는 뜻이 아닙니다(미확인).**
 
 ## 실제 실행 예
 
@@ -429,4 +543,5 @@ WAV 머리글만 흉내 낸 24바이트 파일과 `1234 ABC` 대본입니다.
 2. `null` 을 0 으로 읽지 않습니다.
 3. 숫자로 PASS·합격·통과를 만들지 않습니다. 임계값은 시작값(추정)이고 소리는 사람이 듣습니다.
 4. `unseen_report.unseen_total` 이 0 이 아니면 그 항목을 사람에게 보여 줍니다.
-5. 새 필드가 생겨도 `schema` 가 1 이면 모르는 필드는 무시합니다. `schema` 가 1 이 아니면 읽지 않습니다.
+5. `sheet` 의 그림은 JSON 안의 글자(base64)입니다. JSON 이 끝까지 읽힐 때만 쓰고, 큰 JSON 은 대화창에 찍지 말고 파일로 받습니다. 그림이 있어도 누가 본 것이 아니며 영상은 미확인입니다.
+6. 새 필드가 생겨도 `schema` 가 1 이면 모르는 필드는 무시합니다. `schema` 가 1 이 아니면 읽지 않습니다.
