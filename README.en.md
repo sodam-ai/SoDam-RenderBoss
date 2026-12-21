@@ -1,6 +1,6 @@
 # SoDam RenderBoss (Claude Code edition)
 
-[한국어](README.md) · [Korean HTML](README.html) · [English HTML](README.en.html)
+[한국어](README.md)
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
@@ -128,7 +128,7 @@ Before starting any tool, Claude asks you to confirm once and only runs it as a 
 | Optional (at least one drawing tool) | Codex CLI | A drawing tool. Install it (official address in [4.1](#41-official-download-addresses)), then sign in with `codex login` in a terminal. If `codex --version` prints a version number, it is installed; if `codex login status` prints a line starting with `Logged in`, you are signed in (checked with `codex-cli 0.177.3` on the development PC, 2026-12-13). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | Antigravity CLI (`agy`) | A drawing tool. Install the command-line tool `agy` and sign in. Where to get `agy` and how to check the sign-in are not in this repository's documents, so check Antigravity's official guide. If `agy --version` in a terminal prints a version number, it is installed (`1.5.30` was seen on the development PC on 2026-12-13). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | ComfyUI + the **ComfyUI-GGUF** extension + 4 model files + a graphics card | Draws on your own PC. The plugin **never starts** ComfyUI, so you must start it yourself. | You cannot use this tool. | The program and the models are published for free download (licenses in [chapter 17](#17-legal-and-license)). You need disk space and a graphics card. |
-| Optional [Developer / admin] | ruff, git, Pandoc | Code checks, getting the repository, rebuilding the HTML documents | Only development and documentation work is affected. | Free |
+| Optional [Developer / admin] | ruff, git | Code checks, getting the repository | Only development and documentation work is affected. | Free |
 
 Files needed **only if you choose ComfyUI**. The plugin looks, among the model files ComfyUI lists, for a name containing the strings below, and when several of the same kind exist it prefers the Q6_K one (a size-reduced conversion). Put the files where the ComfyUI and ComfyUI-GGUF guides say. The last two rows (text reading and picture conversion) are parts that ComfyUI uses.
 
@@ -642,10 +642,10 @@ SoDam-RenderBoss/
   scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI job templates
   tests/             unit tests (unittest)
-  docs/              HANDOVER-archviz-router.md, plan_compare-contract.en.md, readme-html/ (templates that build the HTML documents)
+  docs/              HANDOVER-archviz-router.md, plan_compare-contract.en.md
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 or newer, below 13
-  README.md, README.en.md, README.html, README.en.html
+  README.md, README.en.md
   codex/             the Codex edition (guide: codex/README.md)
   agy/               the Antigravity edition (installer install.py, plugin plugins/sodam-renderboss/)
   .agents/plugins/   marketplace.json   the Codex edition's marketplace (points at the plugin inside codex/)
@@ -657,7 +657,7 @@ Claude Code reads plugin parts only from the repository root (`skills/`, `agents
 
 | Document | Location | Content |
 |---|---|---|
-| This document | `README.md` / `README.en.md` / `README.html` / `README.en.html` | Korean and English, Markdown and HTML (same content) |
+| This document | `README.md` / `README.en.md` | Korean and English (same content) |
 | Per-tool commands | [`skills/renderboss/generators.md`](skills/renderboss/generators.md) | How to run Codex, Antigravity and ComfyUI, and instruction templates |
 | Procedure | [`skills/renderboss/SKILL.md`](skills/renderboss/SKILL.md) | The steps and promises Claude follows |
 | License | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt) | [chapter 17](#17-legal-and-license) |
@@ -778,15 +778,6 @@ The other two editions have their own tests. The commands below are the same one
 **Release process**
 
 Users install from `main` after a pull request is merged. Keep the Claude Code version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` identical. A test checks that they match. After the merge, use the same version for the Git tag and [GitHub release](https://github.com/sodam-ai/SoDam-RenderBoss/releases). To update, run `claude plugin update sodam-renderboss`.
-
-**Rebuilding the HTML documents:** `README.html` and `README.en.html` are built from the Markdown with Pandoc. After editing a `.md`, rebuild in the repository folder:
-
-```
-pandoc README.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/ko.yaml -o README.html
-pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/en.yaml -o README.en.html
-```
-
-The files used are in `docs/readme-html/`: `template.html` (the look), `links.lua` (turns README.md links into README.html links), and `ko.yaml` / `en.yaml` (the title and short guide texts).
 
 ## 15. Update summary
 

@@ -1,6 +1,6 @@
 # SoDam RenderBoss (Antigravity판)
 
-[English](README.en.md) · [HTML 문서](README.html) · [English HTML](README.en.html) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
+[English](README.en.md) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
 > 상태: 현재 Release **v0.8.0** (Antigravity **0.7.0**, 2026-12-20).
 

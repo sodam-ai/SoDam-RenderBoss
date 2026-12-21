@@ -129,9 +129,7 @@ class SkillTests(unittest.TestCase):
         self.assertIn("마스크를 쓰면 마스크 밖은 원본 픽셀", intro)
         self.assertIn("눈 검수", intro)
         # the other three readmes must make the same promise, in their own language
-        for name, phrases in (("README.html", ("마스크를 쓰면 마스크 밖은 원본 픽셀", "눈 검수")),
-                              ("README.en.md", ("With a mask, everything outside the mask", "check by eye")),
-                              ("README.en.html", ("With a mask, everything outside the mask", "check by eye"))):
+        for name, phrases in (("README.en.md", ("With a mask, everything outside the mask", "check by eye")),):
             text = (ROOT / name).read_text(encoding="utf-8")
             for phrase in phrases:
                 with self.subTest(file=name, phrase=phrase):
@@ -164,7 +162,7 @@ class SkillTests(unittest.TestCase):
             with self.subTest(file=name):
                 self.assertIn("마스크를 쓰면 마스크 밖", text)
                 self.assertNotIn("고치지 않을 부분은 원본", text)
-        for name in ("README.md", "README.html", "README.en.md", "README.en.html"):
+        for name in ("README.md", "README.en.md"):
             text = (ROOT / name).read_text(encoding="utf-8")
             with self.subTest(file=name):
                 self.assertTrue("1회 관측" in text or "one edit observed" in text)

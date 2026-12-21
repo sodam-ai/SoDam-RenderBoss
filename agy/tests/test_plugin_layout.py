@@ -14,7 +14,7 @@ PLUGIN_ROOT = AGY_ROOT / "plugins" / "sodam-renderboss"
 
 CLAUDE_MANIFEST = REPO_ROOT / ".claude-plugin" / "plugin.json"
 CODEX_MANIFEST = REPO_ROOT / "codex" / "plugins" / "architectural-render-guard" / ".codex-plugin" / "plugin.json"
-README_FILES = ("README.md", "README.en.md", "README.html", "README.en.html")
+README_FILES = ("README.md", "README.en.md")
 CURRENT_LABELS = ("현재 Release", "Current Release")
 PREVIOUS_LABELS = ("이전 Release", "Previous Release")
 # 제목의 모든 칸. 칸을 늘리면 FIELDS 와 TITLE, expected_fields 만 고치면 되고, 회귀 시험은 FIELDS 를 돌며 자동으로 따라갑니다.
@@ -164,7 +164,7 @@ class PluginLayoutTests(unittest.TestCase):
                 self.assertNotIn(b"\r\n", raw, "CRLF 대신 LF 줄바꿈을 사용해야 합니다.")
 
 
-    def test_agy_readme_html_files_exist_and_show_current_release(self) -> None:
+    def test_agy_readme_files_exist_and_show_current_release(self) -> None:
         expected = expected_fields()
         manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
         for name in README_FILES:
@@ -177,6 +177,9 @@ class PluginLayoutTests(unittest.TestCase):
                 # 규칙 16: 병합 뒤 발행하는 Release 는 "현재 Release" 로 적고, 예정·후보 표기는 남기지 않습니다.
                 for stale in ("예정판", "발행 예정", "후보 Release", "Planned release", "to be published", "Planned Release"):
                     self.assertNotIn(stale, text)
+
+    def test_agy_has_no_html_readme_documents(self) -> None:
+        self.assertEqual(sorted(p.name for p in AGY_ROOT.glob("README*.html")), [])
 
     def test_current_release_row_check_catches_every_field_and_the_old_cases(self) -> None:
         # 회귀 시험: 메모리상 복사본을 망가뜨려 위 검사가 잡는지 봅니다(실제 파일은 그대로).

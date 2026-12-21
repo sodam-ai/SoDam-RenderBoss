@@ -383,10 +383,10 @@ class SendSummaryRework1Tests(unittest.TestCase):
         repo = next(p for p in Path(render_guard.__file__).resolve().parents if (p / ".claude-plugin").is_dir())
         claude = json.loads((repo / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
         codex = json.loads((repo / "codex" / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
-        docs = [repo / name for name in ("README.md", "README.en.md", "README.html", "README.en.html", "CHANGELOG.md", "CHANGELOG.en.md")]
-        docs += [repo / "codex" / name for name in ("README.md", "README.en.md", "README.html", "README.en.html")]
-        docs += [repo / "agy" / name for name in ("README.md", "README.en.md", "README.html", "README.en.html")]
-        self.assertEqual(len(docs), 14)
+        docs = [repo / name for name in ("README.md", "README.en.md", "CHANGELOG.md", "CHANGELOG.en.md")]
+        docs += [repo / "codex" / name for name in ("README.md", "README.en.md")]
+        docs += [repo / "agy" / name for name in ("README.md", "README.en.md")]
+        self.assertEqual(len(docs), 8)
         release = re.compile(r"Release[^v\n]{0,16}(v\d+\.\d+\.\d+)")
         codex_version = re.compile(r"\d+\.\d+\.\d+\+codex\.\d{14}")
         for doc in docs:

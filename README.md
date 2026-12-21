@@ -1,6 +1,6 @@
 # SoDam RenderBoss (Claude Code판)
 
-[English](README.en.md) · [HTML 문서](README.html) · [English HTML](README.en.html)
+[English](README.en.md)
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
@@ -128,7 +128,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 | 선택 (그림 도구 중 하나 이상) | Codex CLI | 그림을 그리는 도구입니다. 설치([4.1](#41-공식-다운로드-주소)의 공식 주소)한 뒤 터미널에서 `codex login` 으로 로그인해 둡니다. `codex --version` 이 버전 번호를 보여 주면 설치된 것이고, `codex login status` 가 `Logged in` 으로 시작하는 글을 보여 주면 로그인된 것입니다(개발 PC에서 `codex-cli 0.177.3` 으로 확인, 2026-12-13). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
 | 선택 (그림 도구 중 하나 이상) | Antigravity CLI (`agy`) | 그림을 그리는 도구입니다. 명령줄 도구 `agy` 를 설치하고 로그인해 둬야 합니다. `agy` 를 받는 곳과 로그인 확인법은 이 저장소 문서에 없으니 Antigravity 공식 안내를 확인하세요. 터미널에서 `agy --version` 이 버전 번호를 보여 주면 설치된 것입니다(개발 PC에서 `1.5.30` 확인, 2026-12-13). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
 | 선택 (그림 도구 중 하나 이상) | ComfyUI + **ComfyUI-GGUF** 확장 + 모델 파일 4개 + 그래픽카드 | 내 PC에서 그림을 그립니다. 이 플러그인은 ComfyUI를 **켜지 않으므로** 직접 켜 둬야 합니다. | 이 도구는 못 씁니다. | 프로그램·모델 내려받기는 무료로 공개돼 있습니다(라이선스는 [17장](#17-법률과-라이선스)). 디스크·그래픽카드가 필요합니다. |
-| 선택 [개발자·관리자] | ruff, git, Pandoc | 코드 검사, 저장소 받기, HTML 문서 다시 만들기 | 개발·문서 작업만 못 합니다. | 무료 |
+| 선택 [개발자·관리자] | ruff, git | 코드 검사, 저장소 받기 | 개발·문서 작업만 못 합니다. | 무료 |
 
 **ComfyUI를 고른 경우에만** 필요한 파일입니다. ComfyUI가 모델로 보여 주는 파일 중에서 이름에 아래 글자가 들어 있는 것을 찾고, 같은 종류가 여러 개면 용량을 줄인 변환본 중 Q6_K를 먼저 씁니다. 파일을 둘 폴더는 ComfyUI와 ComfyUI-GGUF 안내를 따르세요. 아래 표의 마지막 두 줄(글자 해석·그림 변환)은 ComfyUI가 쓰는 부품 파일입니다.
 
@@ -642,10 +642,10 @@ SoDam-RenderBoss/
   scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI 작업 설계도 틀
   tests/             단위 시험 (unittest)
-  docs/              HANDOVER-archviz-router.md, plan_compare-contract.md, readme-html/ (HTML 문서를 만드는 틀)
+  docs/              HANDOVER-archviz-router.md, plan_compare-contract.md
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 이상 13 미만
-  README.md, README.en.md, README.html, README.en.html
+  README.md, README.en.md
   codex/             Codex판 (안내: codex/README.md)
   agy/               Antigravity판 (설치 프로그램 install.py, 플러그인 plugins/sodam-renderboss/)
   .agents/plugins/   marketplace.json   Codex판 마켓플레이스 (codex/ 안의 플러그인을 가리킴)
@@ -657,7 +657,7 @@ Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `ho
 
 | 문서 | 위치 | 내용 |
 |---|---|---|
-| 이 문서 | `README.md` / `README.en.md` / `README.html` / `README.en.html` | 한·영, Markdown·HTML (내용 동일) |
+| 이 문서 | `README.md` / `README.en.md` | 한·영 (내용 동일) |
 | 도구별 명령 | [`skills/renderboss/generators.md`](skills/renderboss/generators.md) | Codex·Antigravity·ComfyUI 실행법과 지시문 틀 |
 | 절차서 | [`skills/renderboss/SKILL.md`](skills/renderboss/SKILL.md) | Claude가 따르는 순서와 약속 |
 | 라이선스 | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt) | [17장](#17-법률과-라이선스) |
@@ -778,15 +778,6 @@ claude plugin validate .
 **배포 방법**
 
 작업 브랜치의 변경을 Pull Request로 `main`에 병합하면 사용자는 `main`에서 설치할 수 있습니다. `.claude-plugin/plugin.json`과 `.claude-plugin/marketplace.json`의 Claude Code판 버전은 같은 번호로 맞춥니다. 두 번호가 일치하는지 자동 시험으로 확인합니다. 병합 후 같은 번호로 Git 태그와 [GitHub 릴리스](https://github.com/sodam-ai/SoDam-RenderBoss/releases)를 만듭니다. 설치한 플러그인은 `claude plugin update sodam-renderboss`로 갱신하세요.
-
-**HTML 문서 다시 만들기:** `README.html`, `README.en.html` 은 Markdown에서 Pandoc으로 만든 파일입니다. `.md` 를 고친 뒤 저장소 폴더에서 다시 만드세요.
-
-```
-pandoc README.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/ko.yaml -o README.html
-pandoc README.en.md -f gfm -t html5 -s --no-highlight --wrap=none --lua-filter docs/readme-html/links.lua --template docs/readme-html/template.html --metadata-file docs/readme-html/en.yaml -o README.en.html
-```
-
-쓰는 파일은 `docs/readme-html/` 의 `template.html`(모양), `links.lua`(README.md 링크를 README.html 로 바꿈), `ko.yaml`·`en.yaml`(제목과 짧은 안내 문구)입니다.
 
 ## 15. 업데이트 내용 요약
 
