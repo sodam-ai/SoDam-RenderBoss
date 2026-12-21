@@ -98,8 +98,8 @@ def words_of(value: object) -> set[str]:
     return found
 
 
-ALLOWED_IMPORTS = frozenset({"__future__", "sys", "argparse", "array", "json", "math", "operator", "os", "re", "stat", "subprocess",
-                             "threading", "time", "unicodedata", "warnings", "wave", "ctypes"})
+ALLOWED_IMPORTS = frozenset({"__future__", "sys", "argparse", "array", "base64", "json", "math", "operator", "os", "re", "stat", "struct", "subprocess",
+                             "threading", "time", "unicodedata", "warnings", "wave", "zlib", "ctypes"})
 FORBIDDEN_CALLS = frozenset({"eval", "exec", "compile", "__import__", "open_process", "system", "popen", "startfile", "posix_spawn",
                              "posix_spawnp", "run", "call", "check_call", "check_output", "getoutput", "getstatusoutput", "fork",
                              "forkpty", "import_module"})
