@@ -323,10 +323,16 @@ Pillow (`requirements.txt`) is needed to read the references. They are checked *
 
 ### Sample times and how they are compared
 
-- Start: 0, 0.5, 1, 1.5, 2 seconds. End: 5 pictures going back from `length − 0.2` in 0.5 second steps. A time outside the file (below 0 or above `length − 0.1`) is left out, never moved (`sample_time_out_of_range`). In a short video the two sides may overlap.
+- Start: 0, 0.5, 1, 1.5, 2 seconds. End: 5 pictures going back from `length − 0.2` in 0.5 second steps (the first end sample is at `length − 2.2`). These are all **asked** times; the time of the picture actually taken (`actual_seconds`) may differ. A time outside the file (below 0 or above `length − 0.1`) is left out, never moved (`sample_time_out_of_range`). In a short video the two sides may overlap.
 - Every picture (sample and reference) is brought to 256×144 and then halved to 128×72 by 2×2 means.
 - If the screen shape (rotation and pixel shape applied) differs from the reference shape by more than 2 percent, no difference is given for that picture (exactly 2 percent is compared).
-- 240 seconds in total (the `-version` check counts in them) and 60 seconds for one ffmpeg call. When time runs out, `partial: true` and the remaining samples are not asked. The input video is checked before and after every ffmpeg call that reads it; a change refuses the whole run (`changed_while_reading`).
+- 240 seconds is the time given to ffmpeg (the `-version` check counts in them), and one ffmpeg call that reads the input gets at most 60 seconds. When time runs out, `partial: true` and the remaining samples are not asked. The input video is checked before and after every ffmpeg call that reads it; a change refuses the whole run (`changed_while_reading`).
+
+### How references and rotation are read
+
+- **PNG:** the check value of every chunk up to the end mark (`IEND`) is verified. A wrong value, or content in `IEND`, is refused as `image_unreadable`. Bytes appended after `IEND` are ignored.
+- **JPEG:** a truncated file is refused (`image_unreadable`). **Damage inside the file may go unnoticed.**
+- **Video rotation:** a rotation other than 0, 90 or 180 degrees counts only for the first video stream, the one that is compared (cover art excluded). If such a rotation is there and it cannot be told for sure which stream it belongs to, that sample is not compared (`video_rotation_unsupported`).
 
 ### Output
 
