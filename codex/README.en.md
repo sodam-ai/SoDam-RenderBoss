@@ -326,8 +326,7 @@ There are two kinds of checks. **Automatic checks** cover file existence, mask f
 
 | Relative to codex/ unless marked repository root | Purpose |
 | --- | --- |
-| `README.md` / `README.html` | Equivalent Korean Markdown / web page. |
-| `README.en.md` / `README.en.html` | Equivalent English Markdown / web page. |
+| `README.md` / `README.en.md` | The same guide in Korean / English. |
 | `LICENSE` | Official Apache License, Version 2.0 text for new contributions. |
 | `LICENSES/MIT-upstream.txt` / `NOTICE` | Preserved original MIT license and copyright / source attribution. |
 | `requirements.txt` | Pillow dependency constraint. |
@@ -341,9 +340,7 @@ There are two kinds of checks. **Automatic checks** cover file existence, mask f
 | `tests/` | Automated tests. |
 | `outputs/<job name>/` | Job JSON, prompt, PNG, manifest JSON, and JPEG files in `_previews/`. `outputs/` is Git-ignored. |
 
-Open the HTML document in a browser to read it. **Opening HTML does not run the plugin or create images.**
-
-The local package builder copies the plugin manifest, skill, hooks, six scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `av_check` and `plan_compare`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The four README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
+The local package builder copies the plugin manifest, skill, hooks, six scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `av_check` and `plan_compare`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
 
 <a id="security"></a>
 ## 8. Security and data flow

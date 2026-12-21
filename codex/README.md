@@ -326,8 +326,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 
 | Codex판 폴더(codex/) 기준 | 역할 |
 | --- | --- |
-| `README.md` / `README.html` | 동일한 한국어 안내의 Markdown / 웹페이지 파일. |
-| `README.en.md` / `README.en.html` | 동일한 영어 안내의 Markdown / 웹페이지 파일. |
+| `README.md` / `README.en.md` | 동일한 내용의 한국어 / 영어 안내. |
 | `LICENSE` | 새 기여분에 적용되는 Apache License, Version 2.0 공식 원문. |
 | `LICENSES/MIT-upstream.txt` / `NOTICE` | 원본 MIT 허락·저작권 표시 / 원본과 새 기여분의 출처 안내. |
 | `requirements.txt` | Pillow 설치 조건. |
@@ -341,9 +340,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 | `tests/` | 자동 테스트. |
 | `outputs/<작업 이름>/` | 작업 JSON, 프롬프트, 결과 PNG, manifest JSON, `_previews/` JPEG. `outputs/`는 Git에서 제외됩니다. |
 
-HTML 문서는 브라우저로 열어 읽을 수 있습니다. **HTML을 열어도 플러그인이 실행되거나 이미지가 생성되지는 않습니다.**
-
-로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 6개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`av_check`·`plan_compare`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 4개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
+로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 6개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`av_check`·`plan_compare`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 2개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
 
 <a id="security"></a>
 ## 8. 보안과 데이터 흐름
