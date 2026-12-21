@@ -225,13 +225,13 @@ Abbreviated options are not accepted, and user text never reaches the ffmpeg arg
 
 ### What is measured (ffmpeg calls)
 
-All use closed fixed arguments. Three kinds of calls read the input (the `-version` check before them does not read the input, has limits of 10 seconds and 64 KiB, and is not part of the 240-second budget below or of the checks before and after each call):
+All use closed fixed arguments. Three kinds of calls read the input (the `-version` check before them does not read the input and has limits of 10 seconds and 64 KiB. It has no check before and after, but the 240-second deadline starts before it, so its elapsed time counts in the 240 seconds below):
 
 1. **Length query**, once (same as `duration`).
 2. **Scene analysis**, once: reads 4 frames per second (`fps=4:start_time=0`) shrunk to 64×36 grey pictures. Only the first 30 minutes (`-t 1800`) are read, and its output is at most 24 MiB.
 3. **One call per tile**: jumps to that time (`-ss`), shrinks one frame to 192×108 (aspect kept, the rest black, set to square pixels) and reads it in colour (rgb24).
 
-All three calls read only the **first real video stream** (`-map 0:V:0`). An attached picture such as cover art is not taken as video. One file clock is used: `start_time=0` pins the first frame to 0 seconds, and `-ss` of the tile calls is on the same clock.
+The **scene analysis and the tile pictures** read only the **first real video stream** (`-map 0:V:0`). An attached picture such as cover art is not taken as video. The **length query** has no such stream choice and reads the summary of the whole input. One file clock is used: `start_time=0` pins the first frame to 0 seconds, and `-ss` of the tile calls is on the same clock.
 
 ### Scene change candidates
 
@@ -275,7 +275,7 @@ All three calls read only the **first real video stream** (`-map 0:V:0`). An att
 
 ### Time limits
 
-240 seconds (`deadline_seconds`) is the budget shared by the **ffmpeg calls that read the input** (length query, scene analysis, one call per tile); one ffmpeg call gets the smaller of the time left and 60 seconds. The `-version` check (it does not read the input; limits 10 seconds and 64 KiB) is not part of that budget. When time is up, a partly measured result (`partial: true`, cause `ffmpeg_timeout`) comes. **When time ends in the length query** it is also `partial: true` with cause `ffmpeg_timeout`, and with no tile the exit code is 3. With no tile that has a picture, the exit code is 3 in every case.
+240 seconds (`deadline_seconds`) is the deadline shared by the **ffmpeg calls that read the input** (length query, scene analysis, one call per tile) and the `-version` check; one ffmpeg call gets the smaller of the time left and 60 seconds. The `-version` check (it does not read the input; limits 10 seconds and 64 KiB) is not subject to the checks before and after, but the deadline starts before it, so its elapsed time counts in the 240 seconds. When time is up, a partly measured result (`partial: true`, cause `ffmpeg_timeout`) comes. **When time ends in the length query** it is also `partial: true` with cause `ffmpeg_timeout`, and with no tile the exit code is 3. With no tile that has a picture, the exit code is 3 in every case.
 
 ### Whether the file changes while it is read
 
