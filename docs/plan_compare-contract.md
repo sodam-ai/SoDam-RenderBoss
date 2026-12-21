@@ -2,7 +2,7 @@
 
 [English](plan_compare-contract.en.md) · [README 8.8](../README.md#88-plan_comparepy-도면모델-표-비교)
 
-`scripts/plan_compare.py` 는 같은 모양의 **평면 표 두 장**(도면에서 읽은 표, 3D 모델에서 다시 읽은 표)에서 벽·문·창이 **서로 짝이 되는지 세어 알려 주고 못 본 것을 적는** 참고 도구입니다. **이번 버전은 짝 사이의 차이 수치(거리·길이 차·폭 차)를 보고하지 않습니다**(아직 Release 로 내지 않은 기능입니다). 판정하지 않고, 파일을 열거나 쓰지 않고, 인터넷을 쓰지 않으며, 표준 라이브러리만 씁니다. 보고서에는 언제나 `human_review_required: true` 와 `hints only, never a verdict or a block` 이 들어 있습니다. **모든 숫자는 사람이 볼 힌트이며 종료 코드 0 을 통과로 읽으면 안 됩니다.**
+`scripts/plan_compare.py` 는 같은 모양의 **평면 표 두 장**(도면에서 읽은 표, 3D 모델에서 다시 읽은 표)에서 벽·문·창이 **서로 짝이 되는지 세고, 짝마다 위치 차·벽 길이 차·문·창 폭 차를 정수 mm 로 알려 주고, 못 본 것을 적는** 참고 도구입니다. (아직 Release 로 내지 않은 기능입니다.) 짝은 "서로 가장 가까운 것"일 뿐 진짜 대응 요소로 확인된 것이 아닙니다. 판정하지 않고, 파일을 열거나 쓰지 않고, 인터넷을 쓰지 않으며, 표준 라이브러리만 씁니다. 보고서에는 언제나 `human_review_required: true` 와 `hints only, never a verdict or a block` 이 들어 있습니다. **모든 숫자는 사람이 볼 힌트이며 종료 코드 0 을 통과로 읽으면 안 됩니다.**
 
 표의 모양은 소담 쪽 계약 `plan_evidence` v1 만 따릅니다(단위 mm, 정수만). 소담 프로그램의 코드는 이 저장소에 없고, 입력 읽기(JSON 해석)도 이 저장소에서 표준 라이브러리로 새로 구현했습니다.
 
@@ -36,13 +36,16 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 
 ```json
 {"floor": "1F", "drawing_digest": "<hex 64자>", "model_digest": "<hex 64자>",
- "points": [{"drawing": [x, y], "model": [x, y]}, ...]}
+ "points": [{"drawing": [x, y], "model": [x, y],
+             "refs": {"category": "walls", "drawing": "<id>", "model": "<id>"}}, ...]}
 ```
 
 - `drawing_digest`·`model_digest` 는 이 한 쌍의 표에 맞춤 입력을 묶는 지문입니다. 끝난 보고(종료 0·1)의 `digests` 에 나오므로, 먼저 한 번 돌려 받은 값을 적습니다. 도움말(종료 0)과 입력 거부(종료 2) 출력에는 지문이 없습니다.
-- 점은 `drawing`·`model` 두 칸만 받습니다. 요소를 가리키는 `refs` 같은 다른 키를 넣으면 `align_shape` 로 거부합니다.
+- 점의 `refs` 는 그 점이 놓인 요소를 가리킵니다: `category`(`walls`·`doors`·`windows`), 도면 표의 요소 id(`drawing`), 모델 표의 요소 id(`model`). id 는 계약 규칙(`[a-z0-9_-]` 1~64자)입니다. 점은 그 요소의 자리(벽은 두 끝점 중 하나, 문·창은 위치) 위에 **정확히** 있어야 하고, 요소는 `floor` 와 같은 층이어야 하며, 같은 요소를 두 점이 가리킬 수 없습니다.
+- `refs` 의 모양이 틀리면(모르는 키·범주, id 모양) `align_shape` 로, 가리킨 요소가 없거나 다른 층이거나 점이 그 요소의 자리 위가 아니거나 같은 요소를 두 번 가리키면 `align_mismatch` 로 맞춤을 거부합니다.
+- `refs` 를 생략하거나 일부 점에만 적거나 한쪽 표만 적어도 맞춤은 받아들이지만, **차이 수치는 내지 않고** 사유 `align_refs_missing` 을 적습니다. 가리킨 요소의 자리 칸을 모르면 `align_refs_unverifiable` 입니다(아래).
 - 도구는 **이동량만** 구합니다(점마다 이동량의 평균, `align.numbers.shift_mm`). 배율·회전은 고치지 않고 아무것도 보정하지 않습니다.
-- 거부 이유 8가지(`align.reason`): `align_shape`(모양 오류) · `align_mismatch`(층이나 지문이 안 맞음) · `align_too_few`(3점 미만) · `align_duplicate`(같은 점 반복) · `align_points_too_close`(점 사이가 2000 mm 미만) · `align_collinear`(점이 한 줄 위) · `align_scale_anomaly`(같은 두 점 사이 거리가 도면과 모델에서 20 mm 넘게 다름) · `align_residual_too_large`(평균 이동 뒤에도 20 mm 넘게 어긋나는 점이 있음).
+- 거부 이유 8가지(`align.reason`): `align_shape`(모양 오류) · `align_mismatch`(층·지문이 안 맞거나 `refs` 가 틀림) · `align_too_few`(3점 미만) · `align_duplicate`(같은 점 반복) · `align_points_too_close`(점 사이가 2000 mm 미만) · `align_collinear`(점이 한 줄 위) · `align_scale_anomaly`(같은 두 점 사이 거리가 도면과 모델에서 20 mm 넘게 다름) · `align_residual_too_large`(평균 이동 뒤에도 20 mm 넘게 어긋나는 점이 있음).
 
 ## 상태 5가지와 종료 코드
 
@@ -64,17 +67,28 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 
 - 대상은 맞춤 입력의 **한 층**에 있는 벽·문·창입니다. 방(`rooms`)은 견주지 않고 개수만 못 본 것으로 셉니다.
 - 모델 쪽 좌표에 이동량을 한 번 빼 준 뒤, **양쪽에서 서로 가장 가까운 것끼리**, 거리가 1000 mm 이내일 때만 한 쌍으로 묶습니다. 벽은 선분의 가운데, 문·창은 위치로 잽니다.
-- 보고서에는 범주(`walls`·`doors`·`windows`)마다 짝 수(`pairs`)와 항목별 `items` 만 나옵니다: 전체 수(`items`), 층이 달라 뺀 수(`other_floor`), 칸을 모름(`cell_unknown`)·칸이 없음(`cell_absent`), 짝이 없음(`unmatched`), 짝이 된 수(`paired`).
-- **이번 버전은 짝 사이의 거리·벽 길이 차·문·창 폭 차를 보고하지 않습니다.** 종료 0 보고(`compared`·`compared_empty`)에서 `compare.difference_numbers` 는 `not_reported_in_this_version` 이고, 못 본 것에 `difference_numbers_not_reported` 가 한 건 들어 있으며(종료 1 보고에는 `compare` 칸이 없습니다). `limits` 의 `difference_numbers_not_reported_in_this_version` 은 종료 0·1 보고 모두에 있습니다(`limits` 는 종료 0·1 보고에만 있고 종료 2 출력에는 없습니다). 차이 수치는 다음 작업(PR2)으로 미룬 항목이며 시기는 정하지 않았습니다.
+- **반경 1000 mm 는 짝 후보만 제한합니다.** 도구는 어느 요소가 진짜 대응 요소인지 모릅니다. 그래서 엉뚱한 이웃과 짝이 될 수 있고, 진짜 대응 요소가 더 멀리 있으면 짝 없이(`unmatched`) 남을 수 있습니다. 보고서의 `compare.pairing_note` 가 이 점을 적습니다: `pairs are nearest neighbours within 1000 mm, not known counterparts; a wrong neighbour can be paired and a real counterpart farther away can stay unmatched`. **최댓값이 작아도 어긋남이 작다는 뜻이 아닙니다.**
+- 종료 0 보고에는 범주(`walls`·`doors`·`windows`)마다 짝 수(`pairs`), 맞춤에 쓴 짝의 수(`pairs_on_alignment_points`), 항목별 `items` 가 나옵니다: 전체 수(`items`), 층이 달라 뺀 수(`other_floor`), 칸을 모름(`cell_unknown`)·칸이 없음(`cell_absent`), 짝이 없음(`unmatched`), 짝이 된 수(`paired`).
+- **차이 수치(`compare.stats`)**: 범주마다 벽은 `offset`·`length`, 문·창은 `offset`·`width` 를 내며, 각각 `{n, median, max}`(짝 수 n, 중앙값, 최댓값)입니다. 모두 **정수 mm** 이고 부호가 없습니다.
+  - 위치 차(`offset`): 벽 선분 가운데끼리, 문·창 위치끼리의 거리(모델은 이동량을 뺀 뒤)를 **올려서** 정수 mm 로 낸 값.
+  - 길이 차(`length`, 벽만): 두 선분 길이의 차를 올려서 정수 mm 로 낸 값. 문·창 폭 차(`width`): 폭의 차(정수 뺄셈).
+  - 중앙값은 정렬한 n 개의 가운데 값이고, 짝수면 가운데 두 값의 평균을 0 에서 먼 쪽으로 반올림합니다. 표본이 0 개면 `n` 은 0, `median`·`max` 는 `null` 입니다(0 으로 채우지 않음).
+  - 문·창의 폭 칸을 모르면 그 짝은 폭 표본에서만 빠지고, 그 요소는 `width_not_compared` 로 못 본 것에 적힙니다.
+- **맞춤에 쓴 짝은 표본에서 뺍니다.** 짝은 먼저 정하고(빼고 다시 짝짓지 않습니다), 그 짝의 한쪽 요소라도 맞춤 점의 자리를 끝점(벽)·위치(문·창)로 가지고 있으면 표본에서 뺍니다. `refs` 가 가리킨 요소뿐 아니라 벽 모서리처럼 **같은 자리를 공유하는 다른 요소**도 포함합니다(좌표 일치로 셈). 빠진 짝은 `pairs_on_alignment_points` 로 세고 `align_used` 에 위치를 적습니다(짝 하나에 도면 쪽·모델 쪽 두 곳).
+- **차이 수치를 내지 않는 경우**: 모든 맞춤 점이 두 표의 요소를 다 가리키지 않으면(`align_refs_missing`), 또는 가리킨 요소의 자리 칸을 모르면(`align_refs_unverifiable`) 맞춤에 쓴 요소를 다 알 수 없으므로 `compare.stats` 는 `null` 이고 `compare.stats_withheld.reason` 에 사유가 적히며 못 본 것에 `stats_withheld` 가 한 건 들어갑니다. 짝 수·`unmatched`·`align_used` 같은 세는 값은 그대로 나옵니다. 수치가 나올 때 `stats_withheld` 는 `null` 입니다.
+- 허용치·합격선·"기준 이내" 같은 칸이나 값은 없습니다. 숫자만 나오며 판정이 아닙니다.
 - 짝이 하나도 없으면(`compared_empty`: 멀리 떨어져 있거나, 다른 층이거나, 표가 비어 있음) 아무것도 재지 못한 것입니다.
+- 짝 수치를 그림으로 그려 주는 기능은 이 버전에 없고 별도 검토를 기다립니다.
 
 ## 못 본 것(`unseen_causes`)
 
-원인별로 프로그램이 센 수와 위치(`drawing.walls#2` 꼴)입니다. 위치 목록은 **최대 50개까지만 공개**하고(`scope_truncated` 가 `true` 면 잘린 것) 센 수는 전체입니다. 칸을 모르는 쪽이 있는지는 잘리기 전 전체 목록에서 양쪽 각각 판정하므로, 목록이 잘려도 그 쪽이 가려지지 않습니다. `summary` 는 종료 0 보고(`compared`·`compared_empty`)에서 `unconfirmed N remain, check before use` 이고(`unconfirmed_total` 은 그 N), 종료 1 보고에서는 `nothing was compared: everything stays unconfirmed, check before use` 이며 `unconfirmed_total` 은 null 입니다. 원인 9가지: `cell_unknown` · `cell_absent` · `unmatched` · `other_floor` · `rooms_not_compared` · `wall_reference_unknown`(벽 기준면을 계약이 정하지 않음) · `no_door_window_height_in_contract`(문·창 높이 칸이 계약에 없음) · `difference_numbers_not_reported`(이번 버전은 차이 수치를 보고하지 않음, 종료 0 보고에서는 1건) · `independent_sources_unconfirmed`.
+원인별로 프로그램이 센 수와 위치(`drawing.walls#2` 꼴)입니다. 위치 목록은 **최대 50개까지만 공개**하고(`scope_truncated` 가 `true` 면 잘린 것) 센 수는 전체입니다. 칸을 모르는 쪽이 있는지는 잘리기 전 전체 목록에서 양쪽 각각 판정하므로, 목록이 잘려도 그 쪽이 가려지지 않습니다. `summary` 는 종료 0 보고(`compared`·`compared_empty`)에서 `unconfirmed N remain, check before use` 이고(`unconfirmed_total` 은 그 N), 종료 1 보고에서는 `nothing was compared: everything stays unconfirmed, check before use` 이며 `unconfirmed_total` 은 null 입니다.
+
+원인 11가지(종료 0 보고): `cell_unknown` · `cell_absent` · `width_not_compared`(문·창의 폭 칸을 모르는 요소) · `unmatched` · `align_used`(맞춤에 쓴 짝의 요소 위치, 짝 하나에 두 곳) · `other_floor` · `rooms_not_compared` · `stats_withheld`(차이 수치를 내지 않음, 한 건·위치 목록 없음) · `wall_reference_unknown`(벽 기준면을 계약이 정하지 않음) · `no_door_window_height_in_contract`(문·창 높이 칸이 계약에 없음) · `independent_sources_unconfirmed`. 뒤의 세 가지는 종료 0 보고에서 늘 한 건씩 들어갑니다. 종료 1 보고의 `unseen_causes` 는 비어 있습니다.
 
 `independent_sources` 는 **언제나 false**입니다. 입력에 적혀 있어도 올리지 않으며 "독립 출처 미확인"으로만 셉니다. 두 표가 같은 그림에서 나왔는지는 이 도구가 알 수 없습니다.
 
-`unseen_report` 는 UNSEEN-R 모양을 따릅니다. **짝이 하나도 없는 보고(`compared_empty`)와 종료 1 의 보고에서는 두 표 모두 `unknown_value`·`not_checked`** 입니다. 짝이 있는 보고(`compared`)에서는 칸을 모르는 항목이 있는 쪽만 `unknown_value`·`not_checked` 이고, 나머지는 `measured_only`(짝이 되는지 숫자로 센 것이며, 그림을 눈으로 봤다는 뜻이 아님)입니다.
+`unseen_report` 는 UNSEEN-R 모양을 따릅니다. **짝이 하나도 없는 보고(`compared_empty`)와 종료 1 의 보고에서는 두 표 모두 `unknown_value`·`not_checked`** 입니다. 짝이 있는 보고(`compared`)에서는 `cell_unknown`·`cell_absent`·`width_not_compared` 가 있는 쪽만 `unknown_value`·`not_checked` 이고, 나머지는 `measured_only`(숫자로 잰 것이며, 그림을 눈으로 봤다는 뜻이 아님)입니다. `align_used`·`stats_withheld` 는 쪽을 미확인으로 바꾸지 않습니다.
 
 ## 한계
 
@@ -82,7 +96,8 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 - 방은 비교하지 않습니다.
 - **맞춤 점이 도면과 모델 양쪽에서 같이 틀리면 못 잡습니다.** 점은 사람이 정한 값입니다.
 - 두 표가 독립된 출처인지는 알 수 없습니다(위).
-- 벽은 기준면(중심선·바깥면 등)을 모르고 중간점으로만 견줍니다. 문·창 높이는 계약에 없어 견주지 않습니다.
+- 벽은 기준면(중심선·바깥면 등)을 모르고 위치 차는 선분 가운데끼리만 잽니다. 벽 두께와 문·창 높이는 견주지 않습니다.
+- **짝은 가장 가까운 이웃이지 확인된 대응 요소가 아닙니다.** 엉뚱한 이웃과 짝이 되어 작은 수치가 나올 수 있습니다. 수치는 이동량만 맞춘 뒤의 값이며 배율·회전은 고치지 않습니다.
 - `scale` 은 표시용이고 계산에 쓰지 않습니다.
 - 아래 표의 값 중 **`thresholds` 에 찍히는 것은 여섯 개**(`align_residual_mm`, `align_min_pair_mm`, `match_radius_mm`, `max_stdin_bytes`, `read_seconds`, `compute_seconds`)이며, 이 여섯은 **시작값(추정)**입니다. 끝난 보고(종료 0·1, 상태 5가지)에만 찍히고 도움말과 입력 거부(종료 2) 출력에는 없습니다. 표 하나·맞춤 입력의 크기와 그 밖의 한도는 프로그램에 **고정되어 있고 출력하지 않습니다**.
 
@@ -91,13 +106,15 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 | 맞춤 잔차(`align_residual_mm`) | 20 mm |
 | 맞춤 점 사이 최소 거리(`align_min_pair_mm`) | 2000 mm |
 | 짝 반경(`match_radius_mm`) | 1000 mm |
-| 전체 입력(`max_stdin_bytes`) | 540,672 B |
+| 전체 입력(`max_stdin_bytes`) | 549,888 B |
 | 읽기 시간 / 계산 시간(`read_seconds`·`compute_seconds`) | 각 10초 |
 
-고정되어 출력하지 않는 한도: 표 하나 262,144 B, 맞춤 입력 16,384 B, 목록 하나에 항목 1024개, 글 64자, 정수 절댓값 10⁹ 이하(숫자 10자리), 방 외곽 3~64점, 맞춤 점 64개, 출력 256 KiB 이하입니다. 한도를 넘으면 일부만 처리하지 않고 거부합니다. 보고서의 `limits` 목록(7가지)은 한계를 이름으로 다시 알려 주는 칸이며, 지문처럼 도움말과 입력 거부 출력에는 없습니다.
+고정되어 출력하지 않는 한도: 표 하나 262,144 B, 맞춤 입력 24,576 B(전체 입력은 표 둘 + 맞춤 입력 + 바깥 JSON 여유 1,024 B), 목록 하나에 항목 1024개, 글 64자, 정수 절댓값 10⁹ 이하(숫자 10자리), 방 외곽 3~64점, 맞춤 점 64개, 출력 256 KiB 이하입니다. 한도를 넘으면 일부만 처리하지 않고 거부합니다. 보고서의 `limits` 목록(7가지)은 한계를 이름으로 다시 알려 주는 칸이며, 지문처럼 도움말과 입력 거부 출력에는 없습니다.
 
 ## 실제 실행한 값
 
-벽 4개·문 1개짜리 표 두 장(모델은 도면보다 가로 1000 mm·세로 500 mm 옮겨져 있고, 벽 `w4` 가 50 mm 더 길고, 문 폭이 50 mm 더 넓음)과 맞춤 점 3개로 돌렸습니다.
+벽 4개·문 1개짜리 표 두 장(모델은 도면보다 가로 1000 mm·세로 500 mm 옮겨져 있고, 벽 `w4` 는 50 mm 더 길며, 문 폭이 50 mm 더 넓음)과 맞춤 점 3개(벽 `w1`·`w2`·`w3` 의 끝점, 점마다 `refs` 를 적음)로 돌렸습니다.
 
-종료 0, `state: compared`, `compare.difference_numbers: not_reported_in_this_version`, `align.numbers`: 이동량 `[1000, 500]`·잔차 0 mm·`points_used` 3. 짝 수: 벽 4·문 1·창 0(`pairs_total` 5), 짝이 없는 것은 0. 못 본 것 4가지 원인(`wall_reference_unknown`·`no_door_window_height_in_contract`·`difference_numbers_not_reported`·`independent_sources_unconfirmed`, 각 1건), `summary`: `unconfirmed 4 remain, check before use`, `unseen_report` 두 표 모두 `measured_only`. 벽이 50 mm 길거나 문이 50 mm 넓은 것은 이번 버전의 보고서에 나오지 않습니다. 사람의 도면이나 실제 3D 모델로는 시험하지 않았습니다(미확인).
+종료 0, `state: compared`, `align.numbers`: 이동량 `[1000, 500]`·잔차 0 mm·`points_used` 3. 짝 수: 벽 4(그중 3 은 맞춤에 쓴 짝)·문 1·창 0(`pairs_total` 5). `compare.stats`: 벽 `offset` n 1·중앙값 25·최댓값 25, 벽 `length` n 1·50·50, 문 `offset` n 1·0·0, 문 `width` n 1·50·50, 창은 n 0(`median`·`max` 는 `null`). 못 본 것: `align_used` 6곳과 `wall_reference_unknown`·`no_door_window_height_in_contract`·`independent_sources_unconfirmed` 각 1건, `summary`: `unconfirmed 9 remain, check before use`, `unseen_report` 두 표 모두 `measured_only`.
+
+같은 표에서 점의 `refs` 를 모두 뺀 입력은 종료 0 이지만 `compare.stats` 가 `null`, `stats_withheld.reason` 이 `align_refs_missing` 이고, 맞춤 점과 같은 자리를 가진 벽 2개(`w1`·`w2`)의 짝이 `align_used`(4곳)에 오르며 `summary` 는 `unconfirmed 8 remain, check before use` 입니다. 사람의 도면이나 실제 3D 모델로는 시험하지 않았습니다(미확인).
