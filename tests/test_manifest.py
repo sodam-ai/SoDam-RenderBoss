@@ -294,14 +294,11 @@ class ReadmeTests(unittest.TestCase):
                 self.assertIn(share, body)
                 self.assertIn(size, body)
 
-    def test_html_readmes_are_in_sync_with_markdown(self) -> None:
-        for markdown, page in (("README.md", "README.html"), ("README.en.md", "README.en.html")):
-            title = (ROOT / markdown).read_text(encoding="utf-8").splitlines()[0].lstrip("# ").strip()
-            html = (ROOT / page).read_text(encoding="utf-8")
-            with self.subTest(page=page):
-                self.assertIn(title, html)
-                self.assertIn("claude plugin install sodam-renderboss", html)
-                self.assertNotIn("<script", html.lower())
+    def test_no_html_readme_documents_come_back(self) -> None:
+        """The README is Markdown only: no README*.html page and no folder of templates that built one."""
+        found = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("README*.html") if ".git" not in p.relative_to(ROOT).parts]
+        self.assertEqual(found, [])
+        self.assertFalse((ROOT / "docs" / "readme-html").exists())
 
 
 class PackageContentTests(unittest.TestCase):
