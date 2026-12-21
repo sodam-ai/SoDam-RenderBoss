@@ -4,11 +4,11 @@
 
 ## What this is
 
-`av_check` (`scripts/av_check.py`) only **reads** a narration sound (WAV) and a script (a UTF-8 text file) and prints pace and pause numbers as one JSON line. It reports numbers only. The commands now are `pace`, `duration` (the length of a video or sound file; see the `duration` section below; since v0.8.0) and `sheet` (a sample sheet of a video; see the `sheet` section below; not yet in a Release). It does not make videos; it only checks with numbers. The first sections below describe `pace`. This file is the promise for whoever reads that output, for **schema 1**.
+`av_check` (`scripts/av_check.py`) only **reads** a narration sound (WAV) and a script (a UTF-8 text file) and prints pace and pause numbers as one JSON line. It reports numbers only. The commands now are `pace`, `duration` (the length of a video or sound file; see the `duration` section below; since v0.8.0), `sheet` (a sample sheet of a video; see the `sheet` section below; not yet in a Release) and `compare` (start and end comparison; see the `compare` section below; not yet in a Release). It does not make videos; it only checks with numbers. The first sections below describe `pace`. This file is the promise for whoever reads that output, for **schema 1**.
 
 - **No verdict.** It never says passed, failed, fast or slow, and it blocks nothing. `human_review_required` is always `true`.
 - **No speech recognition.** Pace is `Hangul syllables in the script ÷ sound length in seconds`. If the script differs from what was read, the numbers are wrong too.
-- It writes no file (not even `__pycache__`), uses no internet (the code has no network module), and `pace` calls no other program (only `duration` runs the one ffmpeg program that the user names). The output shows file **names** only, never folder paths.
+- It writes no file (not even `__pycache__`), uses no internet (the code has no network module), and `pace` calls no other program (`duration`, `sheet` and `compare` run the ffmpeg program that the user names). The output shows file **names** only, never folder paths.
 - The caller **must not make a PASS** from this output. A person has to listen to the sound.
 
 ## How to call
@@ -32,11 +32,11 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 - **Code 3 exists only in `av_check`.** `render_gate` uses 0, 1 and 2.
 - On exit 2 `render_gate` prints nothing on screen, but `av_check` prints the JSON line above. They differ.
 
-### Refusal causes (`cause`, 22)
+### Refusal causes (`cause`, 26)
 
-`usage`, `path_not_absolute`, `path_too_long`, `path_chars`, `unc_rejected`, `dotdot`, `device_name`, `extension_not_allowed`, `link_rejected`, `missing_file`, `not_regular_file`, `over_size_limit`, `format_not_recognized`, `changed_while_reading`, `inputs_same_file`, `read_failed`, `interrupted`, `internal`, `path_colon_rejected`, `remote_drive_rejected`, `ffmpeg_name_rejected`, `ffmpeg_path_in_work_area`
+`usage`, `path_not_absolute`, `path_too_long`, `path_chars`, `unc_rejected`, `dotdot`, `device_name`, `extension_not_allowed`, `link_rejected`, `missing_file`, `not_regular_file`, `over_size_limit`, `format_not_recognized`, `changed_while_reading`, `inputs_same_file`, `read_failed`, `interrupted`, `internal`, `path_colon_rejected`, `remote_drive_rejected`, `ffmpeg_name_rejected`, `ffmpeg_path_in_work_area`, `image_unreadable`, `image_too_many_pixels`, `image_multi_frame`, `image_library_missing`
 
-The last 4 are closed codes that came with `duration` (see the `duration` section below). The first 18 names are unchanged.
+The first 18 names are unchanged. The next 4 are closed codes that came with `duration` (see the `duration` section below), and the last 4 (`image_…`) came with `compare` (see the `compare` section below).
 
 ## Top-level output fields
 
@@ -44,9 +44,9 @@ The last 4 are closed codes that came with `duration` (see the `duration` sectio
 |---|---|
 | `schema` | `1` |
 | `tool` | `av_check` |
-| `command` | `pace` (`duration` for `duration`, `sheet` for `sheet`, sections below) |
+| `command` | `pace` (`duration` for `duration`, `sheet` for `sheet`, `compare` for `compare`, sections below) |
 | `human_review_required` | always `true` |
-| `inputs` | input list `{id, role (audio/script), name, bytes}` |
+| `inputs` | input list `{id, role (audio/script), name, bytes}` (other commands: see their sections) |
 | `measured` | items measured (`pace.audio_seconds`, `pace.syllables`, `pace.pauses`, `pace.rate`) |
 | `unmeasured` | items not measured (same names) |
 | `numbers` | `pace`, `causes`, `thresholds` |
@@ -129,7 +129,7 @@ They are not pass lines. They are printed again in the output.
 
 `{schema: 1, unseen_total, unreviewed_total: null, contradictions_total: 0, coverage, unseen_items}`. Its `schema` is a **separate number** from the `schema` of the whole output; both are 1 now. `coverage` is `incomplete` or `scope_unknown`; `complete` never appears. When the sound was measured it appears as two items, `measured_only` and `audio_not_heard` (not heard); when it could not be measured, as one `audio_not_heard` item (`how` is `not_checked`). A script that could not be counted adds `unknown_value` (`what` is `text`). When the script and the sound do not match (`script_audio_mismatch`), an audio item `unknown_value` (`how` is `measured_only`) is added; when the sound is almost silent or shorter than 0.5 s (`audio_silent`, `audio_too_short`), `how` of the `audio_not_heard` item is `not_checked`. An item is `{id, what (audio/text), reason, how}`.
 
-Reserved codes (not printed in PR-A): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. These four are only in the closed list of 7 this tool may use and `pace` does not print them (`duration` prints `tool_unavailable` and `video_not_played` of them, and `sheet` prints `tool_unavailable`, `video_not_played` and `frames_not_sampled`; see the `duration` and `sheet` sections below). This tool does not watch or review video, and having these codes does not mean a video was reviewed (they only mark what was not seen).
+Reserved codes (not printed in PR-A): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. These four are only in the closed list of 7 this tool may use and `pace` does not print them (`duration` prints `tool_unavailable` and `video_not_played` of them, and `sheet` and `compare` print `tool_unavailable`, `video_not_played` and `frames_not_sampled`; see the `duration`, `sheet` and `compare` sections below). This tool does not watch or review video, and having these codes does not mean a video was reviewed (they only mark what was not seen).
 
 ## `duration` (length check, since v0.8.0)
 
@@ -302,6 +302,83 @@ For a video file the 3 items are all `what: video`: `measured_only`, `video_not_
 ### Values from a real run (synthetic video, not a real video)
 
 A synthetic 18-second solid-colour video made with ffmpeg 7.1 (320×180, 25 frames per second: red 6 s, blue 6 s, dark grey 6 s), run with `--every 5`, gave exit 0, length 18.0 s, 72 small pictures read (as expected), 1 candidate (6.0 s, difference 47.0) and 5 tiles (0 and 5 s even, 6 s candidate, 10 and 15 s even). Mean brightness was 75.0, 75.0, 28.0, 28.0 and 30.0 and all brightness spreads were 0.0, so `uniform_tile_count` is 5. With `--picture` a 972×126 PNG (1,546 bytes) came out and was decoded and checked. Without an ffmpeg path the exit code was 3 (`ffmpeg_not_given`). **It is a solid-colour synthetic video, so this does not mean the same holds on a real architectural video (unverified).**
+
+## `compare` (start and end comparison, not yet in a Release)
+
+It gives **only numbers** for how far the pictures taken from the start and end of a video are from two reference pictures. **There is no verdict, it does not say whether pictures are alike, and it does not choose a closest picture.** It does not mean the video was watched. It writes no file and gives out no picture; the answer is one line of JSON (at most 256 KiB).
+
+```powershell
+python scripts/av_check.py compare --input "C:\work\clip.mp4" --first "C:\work\start.png" --last "C:\work\end.png" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+### Arguments
+
+| Argument | Meaning |
+|---|---|
+| `--input` | Required. The video file. Kinds and absolute path rules are those of `duration`. |
+| `--first`, `--last` | Required. Reference picture of the start and of the end. `.png` `.jpg` `.jpeg`, at most 50 MB (52,428,800 bytes) and 40 million pixels, a single frame. Path rules as for `--input`. |
+| `--ffmpeg` | Else the `RENDERBOSS_FFMPEG` variable; with neither, exit 3 `ffmpeg_not_given`. An ffmpeg inside the video's folder, a reference folder or the current working folder is refused. |
+
+Pillow (`requirements.txt`) is needed to read the references. They are checked **before** ffmpeg, so a bad picture is refused even when there is no ffmpeg.
+
+### Sample times and how they are compared
+
+- Start: 0, 0.5, 1, 1.5, 2 seconds. End: 5 pictures going back from `length − 0.2` in 0.5 second steps. A time outside the file (below 0 or above `length − 0.1`) is left out, never moved (`sample_time_out_of_range`). In a short video the two sides may overlap.
+- Every picture (sample and reference) is brought to 256×144 and then halved to 128×72 by 2×2 means.
+- If the screen shape (rotation and pixel shape applied) differs from the reference shape by more than 2 percent, no difference is given for that picture (exactly 2 percent is compared).
+- 240 seconds in total (the `-version` check counts in them) and 60 seconds for one ffmpeg call. When time runs out, `partial: true` and the remaining samples are not asked. The input video is checked before and after every ffmpeg call that reads it; a change refuses the whole run (`changed_while_reading`).
+
+### Output
+
+Top-level fields: `schema` `tool` `command` (`compare`) `human_review_required` `inputs` `measured` `unmeasured` `numbers` `unseen_report` `limits`. `inputs[].role` is `media`, `reference_first`, `reference_last`; the `measured`/`unmeasured` items are `compare.duration`, `compare.first`, `compare.last`.
+
+`numbers.compare` holds `duration_seconds`, `partial`, `first`, `last`; `first` and `last` hold:
+
+| Field | Meaning |
+|---|---|
+| `reference` | `{cause, display_aspect, mean_luma, luma_stddev}`: values of the reference itself. A picture that cannot be compared has its `cause` here. |
+| `samples_wanted` | 5 |
+| `samples[]` | `requested_seconds`, `actual_seconds`, `display_aspect`, `mean_abs_diff_rgb` (0 to 255, larger means further apart), `changed_area_ratio` (0 to 1, share of pixels whose mean channel difference is above 40), `worst_blocks` (the 3 blocks of a 16×9 grid that differ most, `{column, row, value}`), `mean_luma`, `luma_stddev`, `cause`. Values that were not measured are `null`. |
+| `compared_count` | pictures that got a difference |
+| `distinct_frame_count` | pictures with distinct actual times (within 0.002 s counts as one) |
+| `dark_frame_count` / `uniform_frame_count` | pictures with brightness below 16 / brightness spread below 4 |
+| `mean_abs_diff_rgb`, `changed_area_ratio` | `{min, mean, max}` over compared pictures, else `null` |
+
+`numbers.thresholds` lists `sample_offsets_seconds`, `end_margin_seconds` (0.2), `changed_above` (40), `blocks` ([16, 9]), `decoded_pixels` ([256, 144]), `measured_pixels` ([128, 72]), `aspect_tolerance_percent` (2), `dark_below_luma` (16), `uniform_below_stddev` (4), `reference_max_bytes`, `reference_max_pixels`, `deadline_seconds` (240). All are start values (estimates), not a pass line.
+
+### Exit codes and causes
+
+- 0: at least one picture was compared (not everything was measured).
+- 2: input refused. In addition to the existing refusal causes: `image_unreadable`, `image_too_many_pixels`, `image_multi_frame` (APNG, MPO), `image_library_missing` (no Pillow).
+- 3: no picture was compared (also when the length was measured).
+
+`numbers.causes`, `samples[].cause` and `reference.cause`:
+
+| Code | Meaning |
+|---|---|
+| `ffmpeg_not_given` `ffmpeg_not_runnable` `ffmpeg_timeout` `ffmpeg_output_too_large` | no ffmpeg, could not run, time ran out, output too large |
+| `video_no_stream` `duration_unknown` | no video stream, length unknown |
+| `no_frame_decoded` `sample_unreadable` | no picture at that time, an answer that cannot be trusted |
+| `video_rotation_unsupported` | rotation other than 0, 90 or 180 degrees |
+| `reference_aspect_mismatch` | screen shape differs by more than 2 percent |
+| `reference_color_unsupported` | 16 bit, 1 to 4 bit, palette, CMYK, tRNS or see-through pixels |
+| `reference_orientation_unsupported` | the picture carries a rotation note (EXIF) |
+| `reference_pixel_aspect_unsupported` | unequal horizontal and vertical density |
+| `sample_time_out_of_range` | a short video, some times were left out |
+
+### Limits (`limits`)
+
+Always these 13: `ffmpeg_is_trusted_by_the_user`, `nothing_was_played`, `picture_not_looked_at`, `samples_not_all_frames`, `thresholds_are_start_values`, `colors_depend_on_ffmpeg_build`, `compression_noise_floor`, `shrink_methods_differ`, `letterbox_raises_diff`, `color_profile_not_applied`, `mirroring_not_checked`, `container_crop_not_checked`, `end_times_follow_the_file_length`.
+Conditional: `sample_aspect_unspecified_assumed_square` (the video does not say its pixel shape; square is assumed), `actual_time_differs_from_requested` (actual time differs by more than 0.05 s).
+Limit of this document: tested with one ffmpeg build only (7.1). Other builds (a differently worded answer shows as `sample_unreadable`) and macOS and Linux have not been measured. Mirroring and container cropping information are not checked.
+
+### What was not seen (`unseen_report`)
+
+For a video: 3 `video` items (`measured_only`, `video_not_played`, `frames_not_sampled`) plus 1 `image` item per reference, `measured_only` when that side was compared and `unknown_value` (`not_checked`) when not. If no sample could be read, `frames_not_sampled` is `not_checked`. If the length could not be read there is 1 `video` item (`not_checked`, `tool_unavailable` or `video_not_played`). `coverage` is `incomplete` and `human_review_required` is `true`.
+
+### Values from a real run (synthetic video, not a real one)
+
+An 18 second solid colour video made with ffmpeg 7.1 (6 seconds each of red, blue and dark grey, 320×180), with the pictures at 0 s and 17 s as references, gave exit 0, 5 pictures on each side, a mean colour difference of 0.33 at the start and 1.0 at the end, and a changed pixel share of 0.0. With the two references swapped the difference was 94.33 and the share 1.0. A 200×200 reference had a different shape, so 0 pictures were compared (exit 3, `reference_aspect_mismatch`); without ffmpeg the exit was 3 (`ffmpeg_not_given`). **These are values of a synthetic solid-colour video; real architectural video is unverified.**
 
 ## Real run examples
 
@@ -548,4 +625,5 @@ A 24-byte file that only imitates a WAV header and the script `1234 ABC`.
 3. Do not make PASS, passed or approved from the numbers. Thresholds are start values (estimates) and a person listens to the sound.
 4. When `unseen_report.unseen_total` is not 0, show those items to a person.
 5. The picture of `sheet` is text (base64) inside the JSON. Use it only when the JSON reads to the end, and take a big JSON into a file instead of printing it into a chat. A picture being there does not mean anyone looked at it, and the video stays unconfirmed.
-6. If `schema` is 1, ignore unknown new fields. If `schema` is not 1, do not read it.
+6. Do not turn the difference numbers of `compare` into "same scene", "scene changed" or a pass. A `compared_count` of 0 means nothing was compared.
+7. If `schema` is 1, ignore unknown new fields. If `schema` is not 1, do not read it.

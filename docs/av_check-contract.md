@@ -4,11 +4,11 @@
 
 ## 이 문서는 무엇인가
 
-`av_check`(`scripts/av_check.py`)는 나레이션 소리(WAV)와 대본(UTF-8 글 파일)을 **읽기만 하고** 속도·쉼 숫자를 JSON 한 줄로 출력하는 참고 도구입니다. 지금 명령은 `pace`, `duration`(영상·소리 파일의 길이, 아래 `duration` 절, v0.8.0 부터), `sheet`(영상 견본 시트, 아래 `sheet` 절, 아직 Release 전) 세 개입니다. 영상을 만들지 않고 숫자로 점검만 합니다. 아래 첫 절들은 `pace` 기준입니다. 이 출력을 읽어 쓰는 쪽이 지킬 약속이 이 문서이며 **schema 1** 기준입니다.
+`av_check`(`scripts/av_check.py`)는 나레이션 소리(WAV)와 대본(UTF-8 글 파일)을 **읽기만 하고** 속도·쉼 숫자를 JSON 한 줄로 출력하는 참고 도구입니다. 지금 명령은 `pace`, `duration`(영상·소리 파일의 길이, 아래 `duration` 절, v0.8.0 부터), `sheet`(영상 견본 시트, 아래 `sheet` 절, 아직 Release 전), `compare`(처음·끝 비교, 아래 `compare` 절, 아직 Release 전) 네 개입니다. 영상을 만들지 않고 숫자로 점검만 합니다. 아래 첫 절들은 `pace` 기준입니다. 이 출력을 읽어 쓰는 쪽이 지킬 약속이 이 문서이며 **schema 1** 기준입니다.
 
 - **판정을 내리지 않습니다.** 합격·불합격·빠름·느림을 말하지 않고 작업을 막지도 않습니다. 출력의 `human_review_required` 는 항상 `true` 입니다.
 - **음성 인식이 없습니다.** 속도는 `대본의 한글 음절 수 ÷ 소리 길이(초)` 입니다. 대본이 실제 읽은 말과 다르면 숫자도 틀립니다.
-- 파일을 쓰지 않고(`__pycache__` 포함), 인터넷을 쓰지 않고(코드에 네트워크 모듈 없음), `pace` 는 다른 프로그램을 부르지 않습니다(`duration` 만 사용자가 지정한 ffmpeg 하나를 실행합니다). 출력에는 파일 **이름**만 나오고 폴더 경로는 나오지 않습니다.
+- 파일을 쓰지 않고(`__pycache__` 포함), 인터넷을 쓰지 않고(코드에 네트워크 모듈 없음), `pace` 는 다른 프로그램을 부르지 않습니다(`duration`·`sheet`·`compare` 는 사용자가 지정한 ffmpeg 를 실행합니다). 출력에는 파일 **이름**만 나오고 폴더 경로는 나오지 않습니다.
 - 호출하는 쪽은 이 출력으로 **PASS 를 만들어서는 안 됩니다.** 소리는 사람이 직접 들어야 합니다.
 
 ## 호출 방법
@@ -32,11 +32,11 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 - **3 은 `av_check` 에만 있는 코드**입니다. `render_gate` 는 0·1·2 를 씁니다.
 - `render_gate` 의 exit 2 는 화면이 비어 있지만 `av_check` 의 exit 2 는 위 JSON 한 줄이 나옵니다. 다릅니다.
 
-### 거절 원인(`cause`, 22가지)
+### 거절 원인(`cause`, 26가지)
 
-`usage`, `path_not_absolute`, `path_too_long`, `path_chars`, `unc_rejected`, `dotdot`, `device_name`, `extension_not_allowed`, `link_rejected`, `missing_file`, `not_regular_file`, `over_size_limit`, `format_not_recognized`, `changed_while_reading`, `inputs_same_file`, `read_failed`, `interrupted`, `internal`, `path_colon_rejected`, `remote_drive_rejected`, `ffmpeg_name_rejected`, `ffmpeg_path_in_work_area`
+`usage`, `path_not_absolute`, `path_too_long`, `path_chars`, `unc_rejected`, `dotdot`, `device_name`, `extension_not_allowed`, `link_rejected`, `missing_file`, `not_regular_file`, `over_size_limit`, `format_not_recognized`, `changed_while_reading`, `inputs_same_file`, `read_failed`, `interrupted`, `internal`, `path_colon_rejected`, `remote_drive_rejected`, `ffmpeg_name_rejected`, `ffmpeg_path_in_work_area`, `image_unreadable`, `image_too_many_pixels`, `image_multi_frame`, `image_library_missing`
 
-뒤의 4가지는 `duration` 과 함께 새로 생긴 닫힌 코드입니다(아래 `duration` 절). 앞의 18가지 이름은 그대로입니다.
+앞의 18가지 이름은 그대로입니다. 그 뒤 4가지는 `duration` 과 함께(아래 `duration` 절), 마지막 4가지(`image_…`)는 `compare` 와 함께(아래 `compare` 절) 생긴 닫힌 코드입니다.
 
 ## 출력 최상위 필드
 
@@ -44,9 +44,9 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 |---|---|
 | `schema` | `1` |
 | `tool` | `av_check` |
-| `command` | `pace`(`duration` 이면 `duration`, `sheet` 이면 `sheet`, 아래 절) |
+| `command` | `pace`(`duration` 이면 `duration`, `sheet` 이면 `sheet`, `compare` 이면 `compare`, 아래 절) |
 | `human_review_required` | 항상 `true` |
-| `inputs` | 입력 목록 `{id, role(audio/script), name, bytes}` |
+| `inputs` | 입력 목록 `{id, role(audio/script), name, bytes}`(다른 명령의 role 은 아래 절) |
 | `measured` | 잰 항목 목록(`pace.audio_seconds`, `pace.syllables`, `pace.pauses`, `pace.rate`) |
 | `unmeasured` | 재지 못한 항목(같은 이름들) |
 | `numbers` | `pace`, `causes`, `thresholds` |
@@ -129,7 +129,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 
 `{schema: 1, unseen_total, unreviewed_total: null, contradictions_total: 0, coverage, unseen_items}` 입니다. 이 `schema` 는 출력 전체의 `schema` 와 **따로 센 번호**이고 지금 둘 다 1 입니다. `coverage` 는 `incomplete` 또는 `scope_unknown` 이고 `complete` 는 나오지 않습니다. 소리를 잰 경우 소리 항목이 `measured_only`(측정만 함)와 `audio_not_heard`(듣지 않음) 두 개 나오고, 소리를 못 잰 경우는 `audio_not_heard` 한 개(`how` 는 `not_checked`)입니다. 대본을 읽지 못하면 `unknown_value`(`what` 은 `text`)가 더해집니다. 대본과 소리가 안 맞으면(`script_audio_mismatch`) 소리 항목에 `unknown_value`(`how` 는 `measured_only`)가 더해지고, 소리가 거의 무음이거나 0.5초보다 짧으면(`audio_silent`·`audio_too_short`) `audio_not_heard` 항목의 `how` 는 `not_checked` 입니다. 항목 형식은 `{id, what(audio/text), reason, how}` 입니다.
 
-예약된 코드(PR-A 에서는 안 나옴): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. 이 네 코드는 이 도구가 허용하는 닫힌 목록(7개)에만 들어 있고 `pace` 출력에는 나오지 않습니다(`duration` 은 이 중 `tool_unavailable`·`video_not_played` 를, `sheet` 는 `tool_unavailable`·`video_not_played`·`frames_not_sampled` 를 냅니다. 아래 `duration`·`sheet` 절). 이 도구는 영상을 보거나 검수하지 않으며, 이 코드가 있다고 영상 검수가 된 것이 아닙니다(못 본 것으로만 표시).
+예약된 코드(PR-A 에서는 안 나옴): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. 이 네 코드는 이 도구가 허용하는 닫힌 목록(7개)에만 들어 있고 `pace` 출력에는 나오지 않습니다(`duration` 은 이 중 `tool_unavailable`·`video_not_played` 를, `sheet`·`compare` 는 `tool_unavailable`·`video_not_played`·`frames_not_sampled` 를 냅니다. 아래 `duration`·`sheet`·`compare` 절). 이 도구는 영상을 보거나 검수하지 않으며, 이 코드가 있다고 영상 검수가 된 것이 아닙니다(못 본 것으로만 표시).
 
 ## `duration` (길이 확인, v0.8.0 부터)
 
@@ -302,6 +302,83 @@ if pic:
 ### 실제 실행값 (합성 영상, 실제 영상 아님)
 
 ffmpeg 7.1 로 만든 320×180, 초당 25장, 18초짜리 단색 영상(빨강 6초·파랑 6초·짙은 회색 6초)으로 `--every 5` 를 돌렸더니 종료 0, 길이 18.0초, 읽은 그림 72장(예상과 같음), 후보 1개(6.0초, 차이 47.0), 견본 5장(0·5초는 고른 것, 6초는 후보, 10·15초는 고른 것)이었습니다. 평균 밝기는 75.0·75.0·28.0·28.0·30.0, 밝기 퍼짐은 모두 0.0 이라 `uniform_tile_count` 는 5 입니다. `--picture` 를 주면 972×126 PNG(1,546 바이트)가 나왔고 풀어서 확인했습니다. ffmpeg 경로를 안 주면 종료 3(`ffmpeg_not_given`)이었습니다. **단색 합성 영상이라 실제 건축 영상에서도 같다는 뜻이 아닙니다(미확인).**
+
+## `compare` (처음·끝 비교, 아직 Release 전)
+
+영상의 처음·끝에서 뽑은 장면이 참고그림 두 장과 얼마나 다른지 **숫자로만** 냅니다. **판정이 없고, 같다·다르다를 말하지 않으며, 가장 닮은 장을 고르지도 않습니다.** 영상을 봤다는 뜻이 아닙니다. 파일을 쓰지 않고 그림도 내보내지 않으며 답은 JSON 한 줄(256 KiB 이하)입니다.
+
+```powershell
+python scripts/av_check.py compare --input "C:\work\clip.mp4" --first "C:\work\start.png" --last "C:\work\end.png" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+### 인자
+
+| 인자 | 뜻 |
+|---|---|
+| `--input` | 필수. 영상 파일. 종류·절대 경로 규칙은 `duration` 과 같습니다. |
+| `--first`, `--last` | 필수. 처음·끝 참고그림. `.png` `.jpg` `.jpeg`, 50 MB(52,428,800 바이트) 이하, 4천만 화소 이하, 한 장짜리. 경로 규칙은 `--input` 과 같습니다. |
+| `--ffmpeg` | 없으면 환경변수 `RENDERBOSS_FFMPEG`, 둘 다 없으면 종료 3 `ffmpeg_not_given`. 영상 폴더·참고그림 폴더·현재 작업 폴더 안의 ffmpeg 는 거부합니다. |
+
+참고그림을 읽으려면 Pillow(`requirements.txt`)가 필요합니다. 참고그림은 ffmpeg 보다 **먼저** 확인하므로, ffmpeg 가 없어도 그림이 잘못되면 거부합니다.
+
+### 뽑는 시각과 견주는 법
+
+- 처음: 0, 0.5, 1, 1.5, 2초. 끝: `길이 − 0.2` 에서 0.5초 간격으로 거슬러 올라간 5장. 영상 밖 시각(0 미만 또는 `길이 − 0.1` 초과)은 옮기지 않고 뺍니다(`sample_time_out_of_range`). 짧은 영상은 처음과 끝이 겹칠 수 있습니다.
+- 모든 그림(견본·참고)을 256×144 로 늘린 뒤 2×2 평균으로 128×72 로 줄여 견줍니다.
+- 화면 비율(회전·화소 모양 반영)이 참고그림 비율과 2% 넘게 다르면 그 장은 차이값을 주지 않습니다(정확히 2%는 비교).
+- 시간은 모두 240초(`-version` 확인 시간 포함), ffmpeg 한 번은 60초까지입니다. 시간이 끝나면 `partial: true` 이고 남은 견본은 묻지 않습니다. 입력 영상은 읽는 ffmpeg 호출마다 전후를 확인하고 바뀌면 전체를 거부합니다(`changed_while_reading`).
+
+### 출력
+
+최상위 필드는 `schema` `tool` `command`(`compare`) `human_review_required` `inputs` `measured` `unmeasured` `numbers` `unseen_report` `limits` 입니다. `inputs[].role` 은 `media`, `reference_first`, `reference_last` 이고, `measured`/`unmeasured` 항목은 `compare.duration`, `compare.first`, `compare.last` 입니다.
+
+`numbers.compare` 에는 `duration_seconds`, `partial`, `first`, `last` 가 있고, `first`/`last` 는 다음을 담습니다.
+
+| 필드 | 뜻 |
+|---|---|
+| `reference` | `{cause, display_aspect, mean_luma, luma_stddev}`. 참고그림 자체의 값. 비교할 수 없는 그림이면 `cause` 에 원인. |
+| `samples_wanted` | 5 |
+| `samples[]` | `requested_seconds`, `actual_seconds`, `display_aspect`, `mean_abs_diff_rgb`(0~255, 클수록 다름), `changed_area_ratio`(0~1, 채널 평균 차이가 40 넘는 화소 비율), `worst_blocks`(16×9 칸 중 차이가 큰 3칸 `{column, row, value}`), `mean_luma`, `luma_stddev`, `cause`. 못 잰 값은 `null`. |
+| `compared_count` | 차이값이 나온 장 수 |
+| `distinct_frame_count` | 실제 시각이 서로 다른 장 수(0.002초 이내는 같은 장) |
+| `dark_frame_count` / `uniform_frame_count` | 밝기 16 미만인 장 / 밝기 퍼짐 4 미만인 장 |
+| `mean_abs_diff_rgb`, `changed_area_ratio` | 비교한 장들의 `{min, mean, max}`, 없으면 `null` |
+
+`numbers.thresholds` 에는 `sample_offsets_seconds`, `end_margin_seconds`(0.2), `changed_above`(40), `blocks`([16, 9]), `decoded_pixels`([256, 144]), `measured_pixels`([128, 72]), `aspect_tolerance_percent`(2), `dark_below_luma`(16), `uniform_below_stddev`(4), `reference_max_bytes`, `reference_max_pixels`, `deadline_seconds`(240)가 적힙니다. 모두 시작값(추정)이며 합격선이 아닙니다.
+
+### 종료 코드와 원인
+
+- 0: 비교한 장이 1장 이상입니다(전부 잰 것은 아닙니다).
+- 2: 입력 거부. 기존 거절 원인에 더해 `image_unreadable`, `image_too_many_pixels`, `image_multi_frame`(APNG·MPO), `image_library_missing`(Pillow 없음).
+- 3: 비교한 장이 0입니다(길이를 쟀어도 3).
+
+`numbers.causes` 와 `samples[].cause`, `reference.cause`:
+
+| 코드 | 뜻 |
+|---|---|
+| `ffmpeg_not_given` `ffmpeg_not_runnable` `ffmpeg_timeout` `ffmpeg_output_too_large` | ffmpeg 없음·실행 실패·시간 초과·출력 초과 |
+| `video_no_stream` `duration_unknown` | 영상 줄기 없음·길이를 모름 |
+| `no_frame_decoded` `sample_unreadable` | 그 시각의 그림이 없음·믿을 수 없는 응답 |
+| `video_rotation_unsupported` | 0·90·180도가 아닌 회전 |
+| `reference_aspect_mismatch` | 화면 비율이 2% 넘게 다름 |
+| `reference_color_unsupported` | 16비트·1~4비트·팔레트·CMYK·tRNS·투명한 화소가 있는 그림 |
+| `reference_orientation_unsupported` | 그림에 회전 표시(EXIF)가 있음 |
+| `reference_pixel_aspect_unsupported` | 그림의 가로·세로 밀도가 다름 |
+| `sample_time_out_of_range` | 짧은 영상이라 일부 시각을 뺌 |
+
+### 한계 (`limits`)
+
+항상 13개: `ffmpeg_is_trusted_by_the_user`, `nothing_was_played`, `picture_not_looked_at`, `samples_not_all_frames`, `thresholds_are_start_values`, `colors_depend_on_ffmpeg_build`, `compression_noise_floor`, `shrink_methods_differ`, `letterbox_raises_diff`, `color_profile_not_applied`, `mirroring_not_checked`, `container_crop_not_checked`, `end_times_follow_the_file_length`.
+조건부: `sample_aspect_unspecified_assumed_square`(영상에 화소 모양 표시가 없어 정사각으로 봄), `actual_time_differs_from_requested`(실제 시각이 0.05초 넘게 다름).
+문서의 한계: ffmpeg 7.1 빌드 한 종류로만 시험했습니다. 다른 빌드(응답 글 모양이 다르면 `sample_unreadable`)와 macOS·Linux 는 미실측입니다. 거울 뒤집힘과 컨테이너 잘라내기 정보는 검사하지 않습니다.
+
+### 못 본 것 (`unseen_report`)
+
+영상이면 `video` 항목 3개(`measured_only`, `video_not_played`, `frames_not_sampled`)에 참고그림마다 `image` 항목 1개가 더해집니다. 참고그림 항목은 비교한 쪽이면 `measured_only`, 아니면 `unknown_value`(`not_checked`)입니다. 견본을 하나도 못 읽었으면 `frames_not_sampled` 는 `not_checked` 입니다. 길이를 못 읽었으면 `video` 항목 1개(`not_checked`, `tool_unavailable` 또는 `video_not_played`)입니다. `coverage` 는 `incomplete`, `human_review_required` 는 `true` 입니다.
+
+### 실제 실행값 (합성 영상, 실제 영상 아님)
+
+ffmpeg 7.1 로 만든 18초 단색 영상(빨강·파랑·짙은 회색 6초씩, 320×180)을 0초·17초 장면을 참고그림으로 삼아 돌렸더니 종료 0, 처음·끝 각 5장, 평균 색 차이는 처음 0.33, 끝 1.0, 달라진 화소 비율은 0.0 이었습니다. 두 참고그림을 바꿔 넣으면 차이 94.33, 화소 비율 1.0 이었습니다. 200×200 참고그림은 화면 비율이 달라 비교 0장(종료 3, `reference_aspect_mismatch`), ffmpeg 를 안 주면 종료 3(`ffmpeg_not_given`)이었습니다. **단색 합성 영상의 값이며 실제 건축 영상에서는 미확인입니다.**
 
 ## 실제 실행 예
 
@@ -548,4 +625,5 @@ WAV 머리글만 흉내 낸 24바이트 파일과 `1234 ABC` 대본입니다.
 3. 숫자로 PASS·합격·통과를 만들지 않습니다. 임계값은 시작값(추정)이고 소리는 사람이 듣습니다.
 4. `unseen_report.unseen_total` 이 0 이 아니면 그 항목을 사람에게 보여 줍니다.
 5. `sheet` 의 그림은 JSON 안의 글자(base64)입니다. JSON 이 끝까지 읽힐 때만 쓰고, 큰 JSON 은 대화창에 찍지 말고 파일로 받습니다. 그림이 있어도 누가 본 것이 아니며 영상은 미확인입니다.
-6. 새 필드가 생겨도 `schema` 가 1 이면 모르는 필드는 무시합니다. `schema` 가 1 이 아니면 읽지 않습니다.
+6. `compare` 의 차이 숫자로 "같은 장면"·"장면이 바뀜"·합격을 만들지 않습니다. `compared_count` 가 0 이면 비교하지 않은 것입니다.
+7. 새 필드가 생겨도 `schema` 가 1 이면 모르는 필드는 무시합니다. `schema` 가 1 이 아니면 읽지 않습니다.
