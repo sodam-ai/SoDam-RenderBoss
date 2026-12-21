@@ -376,6 +376,16 @@ class PictureChangeTests(SheetCase):
         entries = mod.pick_times(10.0, 1, 24, [{"seconds": 3.2, "diff": 50.0}])[0]
         self.assertEqual([entry["seconds"] for entry in entries if 2.5 < entry["seconds"] < 4.0], [3.2])  # 3.0 dropped: within half a second
 
+    def test_the_last_tenth_of_a_second_is_exact_for_every_length(self) -> None:
+        for length in (0.35, 4.1, 64.1, 1024.1):  # length - 0.1 comes out a hair below the true value in plain arithmetic
+            with self.subTest(length=length):
+                last = round(length - 0.1, 3)
+                entries = mod.pick_times(length, 1, 48, [])[0] if last < 48 else []
+                if entries:
+                    self.assertEqual([entry["seconds"] for entry in entries], [float(number) for number in range(int(last) + 1)])
+                candidates = mod.pick_times(length, 3600, 8, [{"seconds": last, "diff": 50.0}])[0]
+                self.assertIn(last, [entry["seconds"] for entry in candidates if entry["kind"] == "scene"])
+
     def test_the_limit_of_tiles_is_told(self) -> None:
         answer = self.sheet(extra=("--max-tiles", "2"))[2]
         self.assertEqual(answer["numbers"]["sheet"]["tiles_total"], 2)

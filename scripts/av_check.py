@@ -186,6 +186,8 @@ FRAME_LINE = re.compile(SHOWINFO + r"n: *0 pts: *(-?[0-9]{1,18}) pts_time:.*? sa
                         r"s:([0-9]{1,5})x([0-9]{1,5}) .*")
 MATRIX_LINE = re.compile(r" +displaymatrix: (.*)")
 RIGHT_ANGLE = re.compile(r"rotation of -?(?:0|90|180)(?:\.0+)? degrees")
+MAPPING_LINE = re.compile(r"  Stream #0:([0-9]{1,6}) -> #0:0(?: .*)?")  # which input stream became the sample
+INPUT_STREAM_LINE = re.compile(r" +Stream #0:([0-9]{1,6})(?![0-9]).*")
 COMPARE_ALWAYS = ("ffmpeg_is_trusted_by_the_user", "nothing_was_played", "picture_not_looked_at", "samples_not_all_frames",
                   "thresholds_are_start_values", "colors_depend_on_ffmpeg_build", "compression_noise_floor",
                   "shrink_methods_differ", "letterbox_raises_diff", "color_profile_not_applied", "mirroring_not_checked",
@@ -969,7 +971,7 @@ def pick_times(duration: float, every: int, max_tiles: int, scenes: list[dict]) 
     """The sample times: every `every` seconds from 0, plus the picture-change candidates, at most `max_tiles` (the
     candidates with the largest difference first, but half of the room stays for the even samples). An even sample
     within half a second of a candidate is dropped. Returns (samples sorted by time, how many were wanted)."""
-    last = max(duration - 0.1, 0.0)
+    last = round(max(duration - 0.1, 0.0), 3)
     count = int(last // every) + 1
     scenes = [item for item in scenes if item["seconds"] <= last]  # a candidate beyond the length is not a time of the video
     chosen = sorted(scenes, key=lambda item: (-item["diff"], item["seconds"]))[:max_tiles - min(count, max_tiles // 2)]
@@ -1232,14 +1234,18 @@ def run_sheet(args: argparse.Namespace) -> int:
 
 def png_header(data: bytes) -> tuple[int, int, int, int, dict[bytes, bytes]]:
     """(width, height, bits, colour type, the chunks that matter) read from the chunk list of the file itself: what the decoder
-    library shows later may already be converted (16 bit to 8 bit). Only the small chunks that matter keep their body."""
+    library shows later may already be converted (16 bit to 8 bit). Only the small chunks that matter keep their body.
+    Every chunk up to the end mark must carry the right check value: the decoder library does not look at all of them
+    (a damaged picture part or end mark would be read as if nothing had happened)."""
     position, chunks = 8, {}
     header = None
+    view = memoryview(data)
     while b"IEND" not in chunks:
         length = int.from_bytes(data[position:position + 4], "big")
         tag = data[position + 4:position + 8]
         end = position + 12 + length
-        if end > len(data) or (header is None) != (tag == b"IHDR"):
+        if end > len(data) or (header is None) != (tag == b"IHDR") or (tag == b"IEND" and length) \
+                or zlib.crc32(view[position + 4:end - 4]) != int.from_bytes(view[end - 4:end], "big"):
             raise Refusal("image_unreadable")
         if tag == b"IHDR":
             if length != 13:
@@ -1354,6 +1360,31 @@ def difference_numbers(sample: bytes, reference: bytes) -> dict:
                              for total, row, column in sorted(blocks)[:WORST_BLOCKS]]}
 
 
+def selected_stream_lines(lines: list[str]) -> list[str] | None:
+    """The lines ffmpeg wrote under the input stream that it says it gave to the output (side data and the like), or
+    None when that cannot be told for sure. A file may hold other video streams: what they say is not about the sample."""
+    mapped = [found.group(1) for found in map(MAPPING_LINE.fullmatch, lines) if found]
+    start = next((number for number, line in enumerate(lines) if INPUT_LINE.match(line)), None)
+    if len(mapped) != 1 or start is None:
+        return None
+    current, listed, own = None, 0, []
+    for line in lines[start + 1:]:
+        if line and not line.startswith(" "):
+            break
+        stream = INPUT_STREAM_LINE.fullmatch(line)
+        if stream:
+            current = stream.group(1)
+            listed += current == mapped[0]
+        elif current == mapped[0]:
+            own.append(line)
+    return own if listed == 1 else None
+
+
+def odd_turn(line: str) -> bool:
+    matrix = MATRIX_LINE.fullmatch(line)
+    return matrix is not None and not RIGHT_ANGLE.fullmatch(matrix.group(1))
+
+
 def frame_info(done: dict) -> tuple[dict | None, str | None]:
     """What one sample call gave: the picture plus, from the two showinfo lines, its real time after the seek, its size
     and pixel shape (after rotation). Anything missing, doubled, cut or shaped differently: this sample is unknown."""
@@ -1366,9 +1397,9 @@ def frame_info(done: dict) -> tuple[dict | None, str | None]:
     if len(done["out"]) != COMPARE_FRAME_BYTES or len(done["err"]) >= FFMPEG_STDERR_KEEP:
         return None, "sample_unreadable"  # a full text store may have lost lines
     lines = done["err"].decode("utf-8", errors="replace").replace("\r", "\n").split("\n")
-    for line in lines:
-        matrix = MATRIX_LINE.fullmatch(line)
-        if matrix and not RIGHT_ANGLE.fullmatch(matrix.group(1)):
+    if any(map(odd_turn, lines)):
+        own = selected_stream_lines(lines)
+        if own is None or any(map(odd_turn, own)):  # not known whose it is: not ignored
             return None, "video_rotation_unsupported"
     bases = [line for line in lines if TIME_BASE_START.match(line)]
     firsts = [line for line in lines if FRAME_START.match(line)]
@@ -1398,12 +1429,18 @@ def reduced(shape: tuple[int, int]) -> list[int]:
     return [shape[0] // common, shape[1] // common]
 
 
+def milliseconds(seconds: float) -> int:
+    """Times are added and compared as whole numbers: with fractions 1.002 - 1.000 comes out above 0.002."""
+    return round(seconds * 1000)
+
+
 def compare_times(duration: float) -> dict[str, list[float]]:
     """The asked times of each side. A time outside the file is left out, never moved (a short video has fewer, and the
     two sides may overlap)."""
-    wanted = {"first": [offset for offset in COMPARE_OFFSETS],
-              "last": [duration - COMPARE_END_MARGIN - offset for offset in reversed(COMPARE_OFFSETS)]}
-    return {side: [round(value, 3) for value in values if 0 <= round(value, 3) <= round(duration - 0.1, 3)]
+    end = milliseconds(duration) - milliseconds(COMPARE_END_MARGIN)
+    wanted = {"first": [milliseconds(offset) for offset in COMPARE_OFFSETS],
+              "last": [end - milliseconds(offset) for offset in reversed(COMPARE_OFFSETS)]}
+    return {side: [value / 1000 for value in values if 0 <= value <= milliseconds(duration) - 100]
             for side, values in wanted.items()}
 
 
@@ -1480,7 +1517,7 @@ def side_numbers(samples: list[tuple], reference: dict) -> tuple[dict, list[str]
         "samples_wanted": len(COMPARE_OFFSETS),
         "samples": entries,
         "compared_count": len(compared),
-        "distinct_frame_count": sum(1 for number, value in enumerate(actual) if not number or value - actual[number - 1] > 0.002),
+        "distinct_frame_count": sum(1 for number, value in enumerate(actual) if not number or milliseconds(value) - milliseconds(actual[number - 1]) > 2),
         "dark_frame_count": sum(1 for entry in shown if entry["mean_luma"] < DARK_BELOW_LUMA),
         "uniform_frame_count": sum(1 for entry in shown if entry["luma_stddev"] < UNIFORM_BELOW_STDDEV),
         "mean_abs_diff_rgb": spread("mean_abs_diff_rgb", 2),

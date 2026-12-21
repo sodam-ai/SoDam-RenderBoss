@@ -103,6 +103,18 @@ def raw_png(width: int = 16, height: int = 9, bits: int = 8, colour: int = 2, ex
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + extra + chunk(b"IDAT", data) + chunk(b"IEND", b"")
 
 
+def two_streams(first: str = "", second: str = "", mapped: int = 0) -> str:
+    """What ffmpeg prints before the showinfo lines for a file with two video streams (shaped like ffmpeg 7.1): the list
+    of the input streams, each with its own side data, then which of them went into the output."""
+    text = "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'clip.mp4':\n  Duration: 00:00:10.00, start: 0.000000, bitrate: 1 kb/s\n"
+    for number, angle in enumerate((first, second)):
+        text += f"  Stream #0:{number}[0x{number + 1}](und): Video: mpeg4, yuv420p, 1920x1080, 10 fps (default)\n"
+        text += "      Metadata:\n        handler_name    : VideoHandler\n"
+        if angle:
+            text += f"      Side data:\n        displaymatrix: rotation of {angle} degrees\n"
+    return text + f"Stream mapping:\n  Stream #0:{mapped} -> #0:0 (mpeg4 (native) -> rawvideo (native))\n"
+
+
 class CompareCase(Fake):
     """A 10 second video, a red start and a blue end, and the two reference pictures of those colours."""
 
@@ -333,6 +345,55 @@ class SampleReadingTests(CompareCase):
                                         "video_rotation_unsupported")
 
 
+    def test_only_the_turn_of_the_stream_that_is_compared_counts(self) -> None:
+        for name, err in (("second is turned", two_streams(second="45.00")),
+                          ("second is compared, first is turned", two_streams(first="45.00", mapped=1))):
+            with self.subTest(case=name):
+                code, _, answer = self.compare(self.cfg(err=showinfo(before=err)))
+                self.assertEqual((code, answer["numbers"]["causes"]), (0, []))
+        for name, err in (("first is turned", two_streams(first="45.00")),
+                          ("second is compared and turned", two_streams(second="45.00", mapped=1))):
+            with self.subTest(case=name):
+                self.unmeasured_samples(self.cfg(err=showinfo(before=err)), "video_rotation_unsupported")
+
+    def test_a_turn_whose_stream_cannot_be_told_is_not_ignored(self) -> None:
+        good = two_streams(second="45.00")
+        mapping = "  Stream #0:0 -> #0:0 (mpeg4 (native) -> rawvideo (native))\n"
+        cases = {
+            "no mapping": good.replace(mapping, ""),
+            "two mappings": good + mapping,
+            "stream not listed": good.replace(mapping, mapping.replace("#0:0 ->", "#0:7 ->")),
+            "no input list": good.replace("Input #0", "Input #9"),
+        }
+        for name, err in cases.items():
+            with self.subTest(case=name):
+                self.unmeasured_samples(self.cfg(err=showinfo(before=err)), "video_rotation_unsupported")
+
+
+class BoundaryTests(unittest.TestCase):
+    """Times are compared as whole milliseconds, so the same gap means the same thing anywhere in the video."""
+
+    def distinct(self, *times: float) -> int:
+        info = {"after": 0.0, "unspecified": False, "shape": (16, 9), "picture": bytes(FRAME_BYTES)}
+        reference = {"pixels": None, "cause": "reference_color_unsupported", "size": None}
+        side, _, _ = mod.side_numbers([(seconds, info, None) for seconds in times], reference)
+        return side["distinct_frame_count"]
+
+    def test_two_milliseconds_apart_is_one_frame_and_three_are_two(self) -> None:
+        for start in (0.0, 0.1, 0.5, 1.0, 7.8, 1000.0, 86000.0):
+            with self.subTest(start=start):
+                self.assertEqual(self.distinct(start, round(start + 0.002, 3)), 1)
+                self.assertEqual(self.distinct(start, round(start + 0.003, 3)), 2)
+
+    def test_no_asked_time_is_below_zero_and_the_ends_are_exact(self) -> None:
+        for duration, wanted in ((0.7, [0.0, 0.5]), (0.2, [0.0]), (2.2, [0.0, 0.5, 1.0, 1.5, 2.0])):
+            with self.subTest(duration=duration):
+                times = mod.compare_times(duration)
+                self.assertEqual(times["last"], wanted)
+                self.assertEqual([repr(value) for value in times["last"]], [repr(value) for value in wanted])
+        self.assertEqual(mod.compare_times(0.1), {"first": [0.0], "last": []})
+
+
 class ShapeTests(CompareCase):
 
     def shapes(self, sar: str, size: str, reference: tuple[int, int]) -> tuple[int, dict]:
@@ -452,6 +513,32 @@ class ReferenceTests(CompareCase):
         code, _, answer = self.compare(self.cfg(early=(90, 90, 90)), first=picture(self.inputs / "g.jpg", 90, mode="L"))
         self.assertEqual(code, 0)
         self.assertLessEqual(self.sides(answer)[0]["mean_abs_diff_rgb"]["max"], 1.0)
+
+    def test_a_png_with_a_damaged_chunk_is_refused(self) -> None:
+        def damaged(data: bytes, tag: bytes) -> bytes:
+            start = data.index(tag) - 4
+            last = start + 11 + int.from_bytes(data[start:start + 4], "big")  # the last byte of the check value
+            return data[:last] + bytes([data[last] ^ 1]) + data[last + 1:]
+
+        whole = picture(self.inputs / "whole.png", RED, dpi=(96, 96)).read_bytes()
+        noted = raw_png(extra=chunk(b"tEXt", b"note\x00x"))
+        cases = {tag.decode(): damaged(whole, tag) for tag in (b"IHDR", b"pHYs", b"IDAT", b"IEND")}
+        cases["tEXt"] = damaged(noted, b"tEXt")
+        cases["end with a body"] = whole[:-12] + chunk(b"IEND", b"x")
+        cases["damaged and of a colour form that is not compared"] = damaged(raw_png(bits=16), b"IDAT")
+        for name, data in cases.items():
+            with self.subTest(case=name):
+                self.rejected(self.write("d.png", data), "image_unreadable")
+        self.compared(self.write("t.png", whole + b"after the end"))  # what follows the end mark is not part of the picture
+
+    def test_a_jpeg_cut_anywhere_is_refused(self) -> None:
+        noise = Image.effect_noise((64, 48), 80).convert("RGB")
+        for progressive in (False, True):
+            noise.save(self.inputs / "n.jpg", progressive=progressive)
+            whole = (self.inputs / "n.jpg").read_bytes()
+            for length in (*range(4, len(whole), 41), len(whole) - 10, len(whole) - 2):
+                with self.subTest(progressive=progressive, length=length):
+                    self.rejected(self.write("c.jpg", whole[:length]), "image_unreadable")
 
     def test_broken_files_are_refused_before_any_program_runs(self) -> None:
         whole = self.first.read_bytes()
@@ -686,6 +773,17 @@ class RealFfmpegCompareTests(unittest.TestCase):
         code, answer = self.compare(video)
         self.assertEqual((code, answer["numbers"]["causes"], self.aspects(answer)),
                          (3, ["reference_aspect_mismatch"], {(16, 9)}))
+
+    def test_only_the_turn_of_the_compared_stream_counts(self) -> None:
+        source = str(self.make("원본.mp4"))
+        for first, second, expected in (("0", "45", 0), ("45", "0", 3), ("0", "90", 0), ("90", "45", 3)):
+            with self.subTest(first=first, second=second):
+                video = self.folder / f"두줄기{first}-{second}.mp4"
+                self.ffmpeg("-display_rotation", first, "-i", source, "-display_rotation", second, "-i", source,
+                            "-map", "0:v", "-map", "1:v", "-c", "copy", str(video))
+                code, answer = self.compare(video)
+                cause = [] if expected == 0 else ["reference_aspect_mismatch" if first == "90" else "video_rotation_unsupported"]
+                self.assertEqual((code, answer["numbers"]["causes"]), (expected, cause), answer)
 
     def test_turned_videos(self) -> None:
         source = self.make("원본.mp4")
