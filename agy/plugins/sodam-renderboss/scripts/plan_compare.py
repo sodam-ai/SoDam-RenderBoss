@@ -7,7 +7,9 @@ One JSON object arrives on the standard input (nothing else is read, no file is 
 
 "drawing" is the table read from the drawing, "model" is the table read again from the 3D model. Both have the shape of
 the plan_evidence v1 contract (unit mm, whole numbers only). "plan_align" says which points of the two tables are the same
-place: {"floor": "1F", "drawing_digest": <hex>, "model_digest": <hex>, "points": [{"drawing": [x, y], "model": [x, y]}, ...]}.
+place: {"floor": "1F", "drawing_digest": <hex>, "model_digest": <hex>, "points": [{"drawing": [x, y], "model": [x, y],
+"refs": {"category": "walls", "drawing": <id>, "model": <id>}}, ...]}. A point's "refs" names the element of each table
+that the point sits on (the end of a wall, the position of a door or window); the point must lie exactly there.
 The digests are printed in every finished report (exit 0 and 1, "digests"), not in the help text and not in a refusal
 (exit 2): they only tie the alignment input to this very pair of tables.
 
@@ -15,9 +17,12 @@ What it does: reads the input strictly, checks the shape of both tables (all rea
 text), stops with a closed reason when the floor, the units or the scale is unknown, checks the alignment (at least 3
 points, the shift only: no scaling, no rotation, nothing is corrected) and, if all of that holds, pairs walls, doors and
 windows of the aligned floor that lie next to each other (the nearest on both sides, within a start-value radius) and
-prints how many are paired and how many are not, with a list of what stays unconfirmed. Rooms are not compared. The
-difference numbers (offset, length, width) are NOT reported in this version. Every number is a HINT for a person, never a
-verdict or a block.
+prints how many are paired and how many are not, with a list of what stays unconfirmed. Rooms are not compared. For the
+pairs it also prints whole-number differences (offset, wall length, door and window width: how many, the median and the
+largest, in mm). A pair that stands on an alignment point (one side of it is an element of a point, or shares its place)
+is not a sample: it is counted and listed. When every point does not name its elements in both tables, or a named
+element has no known place, the differences are not given and the reason is printed. The pairs are nearest neighbours, not
+known counterparts. Every number is a HINT for a person, never a verdict or a block.
 
 Exit code: 0 the comparison was made (state "compared", or "compared_empty" when there was nothing to pair); the number
 0 only says the report is finished, it is not a pass. 1 the report is finished but nothing was compared (state
@@ -54,8 +59,9 @@ ALIGN_NOTE = ("a gap of 20 mm or less is not caught by the alignment check; "
               "an accepted alignment does not mean that the two tables are aligned")
 
 MAX_TABLE_BYTES = 262144
-MAX_ALIGN_BYTES = 16384
-MAX_STDIN_BYTES = 2 * MAX_TABLE_BYTES + MAX_ALIGN_BYTES
+MAX_ALIGN_BYTES = 24576
+OUTER_JSON_BYTES = 1024  # the wrapping object itself (its three names, the colons, commas and any white space around the parts)
+MAX_STDIN_BYTES = 2 * MAX_TABLE_BYTES + MAX_ALIGN_BYTES + OUTER_JSON_BYTES
 READ_SECONDS = 10
 COMPUTE_SECONDS = 10
 MAX_DEPTH = 9  # the table limit 8 plus the one level of the wrapping object
@@ -104,8 +110,13 @@ ALIGN_REASONS = ("align_shape", "align_mismatch", "align_too_few", "align_duplic
 REFUSALS = ("usage", "stdin_is_terminal", "stdin_empty", "stdin_timeout", "stdin_too_big", "encoding", "json_syntax",
             "duplicate_key", "depth", "string_too_long", "integer_form", "too_many_items", "input_shape", "table_too_big",
             "compute_timeout", "interrupted", "internal")
-CAUSES = ("cell_unknown", "cell_absent", "unmatched", "other_floor", "rooms_not_compared", "wall_reference_unknown",
-          "no_door_window_height_in_contract", "difference_numbers_not_reported", "independent_sources_unconfirmed")
+CAUSES = ("cell_unknown", "cell_absent", "width_not_compared", "unmatched", "align_used", "other_floor",
+          "rooms_not_compared", "stats_withheld", "wall_reference_unknown", "no_door_window_height_in_contract",
+          "independent_sources_unconfirmed")
+REF_KEYS = ("category", "drawing", "model")
+STATS_WITHHELD = ("align_refs_missing", "align_refs_unverifiable")
+PAIR_NOTE = (f"pairs are nearest neighbours within {MATCH_RADIUS_MM} mm, not known counterparts; a wrong neighbour can "
+             "be paired and a real counterpart farther away can stay unmatched")
 COMPARED_CATEGORIES = ("walls", "doors", "windows")
 UNSEEN_REASONS = ("measured_only", "unknown_value")
 
@@ -461,29 +472,82 @@ def spread_exceeds(near_square: int, far_square: int, limit: int) -> bool:
 
 # ---------------------------------------------------------------- the alignment input
 
+def refs_form_ok(refs) -> bool:
+    """The form of the optional "refs" of one point: only the three known names, a known category, ids of the contract
+    form. A name that is simply absent is not a form problem (see check_refs)."""
+    if not isinstance(refs, dict) or not set(refs) <= set(REF_KEYS):
+        return False
+    if "category" in refs and not (isinstance(refs["category"], str) and refs["category"] in COMPARED_CATEGORIES):
+        return False
+    return all(isinstance(refs[k], str) and ID_PATTERN.fullmatch(refs[k]) for k in ("drawing", "model") if k in refs)
+
+
+def element_corners(category: str, item: dict) -> set[tuple[int, int]] | None:
+    """The places of an element that an alignment point can sit on (the ends of a wall, the position of a door or a
+    window), or None when the cell is not known."""
+    cell = item["segment_mm" if category == "walls" else "position_mm"]
+    if cell["state"] != "known":
+        return None
+    value = cell["value"]
+    return {(value[0], value[1]), (value[2], value[3])} if category == "walls" else {(value[0], value[1])}
+
+
+def check_refs(points: list, refs_list: list, floor: str, tables: dict[str, dict]) -> tuple[str | None, str | None]:
+    """Returns (reason, withheld). A reference that is given and wrong is a mismatch (the alignment is rejected); a
+    reference that is absent, one-sided or on a cell nobody read does not reject the alignment, it only means that the
+    difference numbers cannot be given (withheld), because the elements the alignment stands on are not all known."""
+    missing = unverifiable = False
+    seen: dict[str, set[tuple[str, str]]] = {"drawing": set(), "model": set()}
+    for (drawn, built), refs in zip(points, refs_list, strict=True):
+        if refs is None or "category" not in refs:
+            missing = True
+            continue
+        category = refs["category"]
+        for side, spot in (("drawing", drawn), ("model", built)):
+            if side not in refs:
+                missing = True  # the other side is not named: only the numbers are withheld, what is named is checked
+                continue
+            item = next((it for it in tables[side][category] if it["id"] == refs[side]), None)
+            if item is None or item["floor"] != floor or (category, refs[side]) in seen[side]:
+                return "align_mismatch", None
+            seen[side].add((category, refs[side]))
+            corners = element_corners(category, item)
+            if corners is None:
+                unverifiable = True
+            elif spot not in corners:
+                return "align_mismatch", None
+    return None, "align_refs_missing" if missing else ("align_refs_unverifiable" if unverifiable else None)
+
+
 def check_align(align, tables: dict[str, dict], digests: dict[str, str]):
-    """Returns (reason, numbers). reason is None when the alignment holds."""
+    """Returns (reason, numbers, withheld). reason is None when the alignment holds; withheld is why the difference
+    numbers cannot be given although it holds (or None)."""
     if not (isinstance(align, dict) and sorted(align) == ["drawing_digest", "floor", "model_digest", "points"]
             and isinstance(align["floor"], str) and isinstance(align["points"], list)
             and len(align["points"]) <= MAX_ALIGN_POINTS
             and all(isinstance(align[k], str) and HEX64.fullmatch(align[k]) for k in ("drawing_digest", "model_digest"))):
-        return "align_shape", None
-    points = []
+        return "align_shape", None, None
+    points, refs_list = [], []
     for entry in align["points"]:
-        if not (isinstance(entry, dict) and sorted(entry) == ["drawing", "model"]
-                and is_number_list(entry["drawing"], 2) and is_number_list(entry["model"], 2)):
-            return "align_shape", None
+        if not (isinstance(entry, dict) and set(entry) in ({"drawing", "model"}, {"drawing", "model", "refs"})
+                and is_number_list(entry["drawing"], 2) and is_number_list(entry["model"], 2)
+                and ("refs" not in entry or refs_form_ok(entry["refs"]))):
+            return "align_shape", None, None
         points.append((tuple(entry["drawing"]), tuple(entry["model"])))
+        refs_list.append(entry.get("refs"))
     floor = align["floor"]
     if (floor not in FLOOR_NAMES or any(floor not in {f["id"] for f in t["floors"]} for t in tables.values())
             or align["drawing_digest"] != digests["drawing"] or align["model_digest"] != digests["model"]):
-        return "align_mismatch", None
+        return "align_mismatch", None, None
+    reason, withheld = check_refs(points, refs_list, floor, tables)
+    if reason:
+        return reason, None, None
     if len(points) < 3:
-        return "align_too_few", None
+        return "align_too_few", None, None
     for side in (0, 1):
         spots = [p[side] for p in points]
         if len(set(spots)) != len(spots):
-            return "align_duplicate", None
+            return "align_duplicate", None, None
     pairs = [(a, b) for a in range(len(points)) for b in range(a + 1, len(points))]
     minimum = ALIGN_MIN_PAIR_MM ** 2
 
@@ -491,20 +555,20 @@ def check_align(align, tables: dict[str, dict], digests: dict[str, str]):
         return sum((points[a][side][k] - points[b][side][k]) ** 2 for k in (0, 1))
 
     if any(square(side, a, b) < minimum for side in (0, 1) for a, b in pairs):
-        return "align_points_too_close", None
+        return "align_points_too_close", None, None
     for side in (0, 1):
         first, second = points[0][side], points[1][side]
         if all((second[0] - first[0]) * (p[side][1] - first[1]) == (second[1] - first[1]) * (p[side][0] - first[0])
                for p in points):
-            return "align_collinear", None
+            return "align_collinear", None, None
     if any(spread_exceeds(square(0, a, b), square(1, a, b), ALIGN_RESIDUAL_MM) for a, b in pairs):
-        return "align_scale_anomaly", None
+        return "align_scale_anomaly", None, None
     shift = tuple(rounded_mean([m[k] - d[k] for d, m in points]) for k in (0, 1))
     worst = max((m[0] - d[0] - shift[0]) ** 2 + (m[1] - d[1] - shift[1]) ** 2 for d, m in points)
     numbers = {"floor": floor, "points_used": len(points), "shift_mm": list(shift), "residual_mm": ceil_root(worst)}
     if worst > ALIGN_RESIDUAL_MM ** 2:
-        return "align_residual_too_large", numbers
-    return None, numbers
+        return "align_residual_too_large", numbers, None
+    return None, numbers, withheld
 
 
 # ---------------------------------------------------------------- pairing and the numbers
@@ -514,9 +578,40 @@ def check_time(deadline: float) -> None:
         raise Refusal("compute_timeout")
 
 
+def pair_numbers(category: str, drawn_entry: tuple, built_entry: tuple, gap: int) -> dict[str, int | None]:
+    """The whole-number differences of one pair: the offset (the distance of the two middles or positions, the gap is the
+    squared distance of the doubled places, rounded up to a whole mm), the length of a wall, the width of a door or window."""
+    numbers: dict[str, int | None] = {"offset": ceil_root((gap + 3) // 4)}
+    if category == "walls":
+        near, far = drawn_entry[3], built_entry[3]
+        low, high = 0, ceil_root(max(near, far)) + 1  # the smallest k that |sqrt(near) - sqrt(far)| > k is false for
+        while low < high:
+            mid = (low + high) // 2
+            if spread_exceeds(near, far, mid):
+                low = mid + 1
+            else:
+                high = mid
+        numbers["length"] = low
+    else:
+        known = drawn_entry[3] is not None and built_entry[3] is not None
+        numbers["width"] = abs(built_entry[3] - drawn_entry[3]) if known else None
+    return numbers
+
+
+def summary_of(values: list[int]) -> dict:
+    if not values:
+        return {"n": 0, "median": None, "max": None}
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    median = ordered[middle] if len(ordered) % 2 else rounded_mean(ordered[middle - 1:middle + 1])
+    return {"n": len(ordered), "median": median, "max": ordered[-1]}
+
+
 def compare_category(category: str, tables: dict[str, dict], floor: str, shift: tuple[int, int], deadline: float,
-                     causes: dict[str, list[str]]) -> dict:
-    """Pairs the elements of one category and counts them. The distances of the pairs are not reported in this version."""
+                     causes: dict[str, list[str]], anchors: dict[str, set]) -> tuple[dict, dict]:
+    """Pairs the elements of one category, counts them and gives the differences of the pairs that do not stand on an
+    alignment point. The pairs are made first, on every usable element; the elements of the alignment points are only
+    marked afterwards (taking them away first would pair their neighbours differently). Returns (counts, differences)."""
     field = "segment_mm" if category == "walls" else "position_mm"
     usable: dict[str, list] = {}
     counts: dict = {}
@@ -530,26 +625,36 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
             scope = f"{name}.{category}#{index}"
             if item["floor"] != floor:
                 cause = "other_floor"
-            elif item[field]["state"] == "unknown":
-                cause = "cell_unknown"
-            elif item[field]["state"] == "not_in_key":
-                cause = "cell_absent"
             else:
-                value = item[field]["value"]
-                spot = (value[0] + value[2], value[1] + value[3]) if category == "walls" else (2 * value[0], 2 * value[1])
-                if name == "model":
-                    spot = (spot[0] - 2 * shift[0], spot[1] - 2 * shift[1])  # the shift is applied once, to the model side
-                usable[name].append((index, spot))
-                continue
+                if category != "walls" and item["width_mm"]["state"] != "known":
+                    causes["width_not_compared"].append(scope)
+                if item[field]["state"] == "unknown":
+                    cause = "cell_unknown"
+                elif item[field]["state"] == "not_in_key":
+                    cause = "cell_absent"
+                else:
+                    value = item[field]["value"]
+                    if category == "walls":
+                        spot = (value[0] + value[2], value[1] + value[3])
+                        extra = (value[2] - value[0]) ** 2 + (value[3] - value[1]) ** 2  # the squared length
+                    else:
+                        spot = (2 * value[0], 2 * value[1])
+                        cell = item["width_mm"]
+                        extra = cell["value"] if cell["state"] == "known" else None
+                    anchored = any(corner in anchors[name] for corner in element_corners(category, item))
+                    if name == "model":
+                        spot = (spot[0] - 2 * shift[0], spot[1] - 2 * shift[1])  # the shift is applied once, to the model side
+                    usable[name].append((index, spot, anchored, extra))
+                    continue
             counts[name][cause] += 1
             causes[cause].append(scope)
     check_time(deadline)
     drawn, built = usable["drawing"], usable["model"]
     best_d: list = [None] * len(drawn)
     best_m: list = [None] * len(built)
-    for a, (_, (ax, ay)) in enumerate(drawn):
+    for a, (_, (ax, ay), _anchored, _extra) in enumerate(drawn):
         check_time(deadline)
-        for b, (_, (bx, by)) in enumerate(built):
+        for b, (_, (bx, by), _anchored, _extra) in enumerate(built):
             gap = (ax - bx) ** 2 + (ay - by) ** 2
             if best_d[a] is None or gap < best_d[a][0]:
                 best_d[a] = (gap, b)
@@ -557,22 +662,38 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
                 best_m[b] = (gap, a)
     paired_d: set[int] = set()
     paired_m: set[int] = set()
+    pairs: list[tuple[int, int, int]] = []
     for a, nearest in enumerate(best_d):
         if nearest is None or best_m[nearest[1]][1] != a or nearest[0] > (2 * MATCH_RADIUS_MM) ** 2:
             continue
         paired_d.add(a)
         paired_m.add(nearest[1])
+        pairs.append((a, nearest[1], nearest[0]))
     for name, entries, paired in (("drawing", drawn, paired_d), ("model", built, paired_m)):
         left = [entries[n][0] for n in range(len(entries)) if n not in paired]
         counts[name]["unmatched"] = len(left)
         counts[name]["paired"] = len(paired)
         causes["unmatched"].extend(f"{name}.{category}#{index}" for index in left)
     check_time(deadline)
-    return {"pairs": len(paired_d), "items": {name: counts[name] for name in ("drawing", "model")}}
+    values: dict[str, list[int]] = {"offset": [], "length" if category == "walls" else "width": []}
+    excluded = 0
+    for number, (a, b, gap) in enumerate(pairs, 1):
+        if number % 64 == 0:
+            check_time(deadline)
+        if drawn[a][2] or built[b][2]:  # one side of the pair stands on an alignment point: not a sample
+            excluded += 1
+            causes["align_used"].extend((f"drawing.{category}#{drawn[a][0]}", f"model.{category}#{built[b][0]}"))
+            continue
+        for key, value in pair_numbers(category, drawn[a], built[b], gap).items():
+            if value is not None:
+                values[key].append(value)
+    check_time(deadline)
+    result = {"pairs": len(pairs), "pairs_on_alignment_points": excluded,
+              "items": {name: counts[name] for name in ("drawing", "model")}}
+    return result, {key: summary_of(found) for key, found in values.items()}
 
 
-ALWAYS = ("wall_reference_unknown", "no_door_window_height_in_contract", "difference_numbers_not_reported",
-          "independent_sources_unconfirmed")
+ALWAYS = ("wall_reference_unknown", "no_door_window_height_in_contract", "independent_sources_unconfirmed")
 
 
 def unseen_numbers(causes: dict[str, list[str]], tables: dict[str, dict]) -> tuple[list[dict], int, set[str]]:
@@ -581,12 +702,15 @@ def unseen_numbers(causes: dict[str, list[str]], tables: dict[str, dict]) -> tup
     causes["rooms_not_compared"] = [f"{name}.rooms#{i}" for name in ("drawing", "model")
                                     for i in range(1, len(tables[name]["rooms"]) + 1)]
     listed, total = [], 0
-    unknown_sides = {scope.split(".")[0] for cause in ("cell_unknown", "cell_absent") for scope in causes[cause]}
+    unknown_sides = {scope.split(".")[0] for cause in ("cell_unknown", "cell_absent", "width_not_compared")
+                     for scope in causes[cause]}
     for cause in CAUSES:
         scopes = causes.get(cause, [])
         count = 1 if cause in ALWAYS else len(scopes)
         if not count:
             continue
+        if cause == "stats_withheld":
+            scopes = []  # one cause for the whole answer, it has no place to list
         total += count
         listed.append({"cause": cause, "count": count, "scope": scopes[:MAX_SCOPE_LISTED],
                        "scope_truncated": len(scopes) > MAX_SCOPE_LISTED})
@@ -637,7 +761,7 @@ def build_report(state: str, sizes: dict, digests: dict, **extra) -> dict:
                        "read_seconds": READ_SECONDS, "compute_seconds": COMPUTE_SECONDS},
         "limits": ["rooms_not_compared", "wall_reference_plane_unknown", "no_door_window_height_in_contract",
                    "independent_sources_unconfirmed", "thresholds_are_start_values", "scale_is_display_only",
-                   "difference_numbers_not_reported_in_this_version"],
+                   "pairs_are_nearest_neighbours_not_known_counterparts"],
     }
     report.update(extra)
     return report
@@ -667,14 +791,19 @@ def compare(root: dict, sizes: dict) -> tuple[dict, int]:
 
 
 def compare_aligned(root: dict, sizes: dict, tables: dict, digests: dict, facts: dict, deadline: float):
-    reason, numbers = check_align(root["plan_align"], tables, digests)
+    reason, numbers, withheld = check_align(root["plan_align"], tables, digests)
     check_time(deadline)
     if reason:
         return build_report("align_rejected", sizes, digests, align={"reason": reason, "note": ALIGN_NOTE, "numbers": numbers},
                             tables=facts), 1
     causes: dict[str, list[str]] = {cause: [] for cause in CAUSES}
-    results = {category: compare_category(category, tables, numbers["floor"], tuple(numbers["shift_mm"]), deadline, causes)
-               for category in COMPARED_CATEGORIES}
+    anchors = {side: {tuple(point[side]) for point in root["plan_align"]["points"]} for side in ("drawing", "model")}
+    results, stats = {}, {}
+    for category in COMPARED_CATEGORIES:
+        results[category], stats[category] = compare_category(category, tables, numbers["floor"], tuple(numbers["shift_mm"]),
+                                                              deadline, causes, anchors)
+    if withheld:
+        causes["stats_withheld"].append("plan_align")  # one cause: the numbers are not given, the counts above still are
     pairs_total = sum(r["pairs"] for r in results.values())
     empty = None
     if not pairs_total:
@@ -683,7 +812,8 @@ def compare_aligned(root: dict, sizes: dict, tables: dict, digests: dict, facts:
     listed, total, unknown_sides = unseen_numbers(causes, tables)
     extra = {"align": {"reason": None, "note": ALIGN_NOTE, "numbers": numbers}, "tables": facts,
              "compare": {"floor": numbers["floor"], "pairs_total": pairs_total, "categories": results,
-                         "difference_numbers": "not_reported_in_this_version", "empty_reason": empty},
+                         "stats": None if withheld else stats, "stats_withheld": {"reason": withheld} if withheld else None,
+                         "pairing_note": PAIR_NOTE, "empty_reason": empty},
              "unseen_causes": listed, "unseen_total": total, "unknown_sides": unknown_sides}
     return build_report("compared" if pairs_total else "compared_empty", sizes, digests, **extra), 0
 

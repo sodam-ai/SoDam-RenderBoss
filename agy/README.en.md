@@ -160,16 +160,17 @@ Every field and real output examples are explained in `docs/av_check-contract.md
 
 ## Drawing/model table comparison tool
 
-A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, and lists what was not seen**. It gives no verdict, blocks nothing, and is not yet put into a Release. This version does not report the difference numbers between pairs (distance, length gap, width gap).
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, works out the offset, the wall length gap and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen**. It gives no verdict, blocks nothing, and is not yet put into a Release.
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 ```
 
-- The input is one JSON object `{drawing, model, plan_align}` on standard input. Exit 0: the report was written to the end (**not a pass**). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).
-- Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.
+- The input is one JSON object `{drawing, model, plan_align}` on standard input. Each alignment point needs `refs` (the category of the element the point sits on and its two ids) for the difference numbers to be given. Exit 0: the report was written to the end (**not a pass**). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).
+- A pair is only the nearest neighbour, not a confirmed counterpart. A wrong neighbour can be paired, so a small largest value does not mean that the gaps are small.
+- Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms and wall thickness are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.
 
-The input shape and the values from a real run are in `docs/plan_compare-contract.en.md` at the repository root.
+The input shape, the `refs` rules and the values from a real run are in `docs/plan_compare-contract.en.md` at the repository root.
 
 ## The user approves once
 

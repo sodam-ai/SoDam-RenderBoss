@@ -586,13 +586,14 @@ not run and checked (unverified). Check by eye.</li>
 <p>Every field and real output examples are explained in <code>docs/av_check-contract.md</code> at the repository root.</p>
 
 <h2>Drawing/model table comparison tool</h2>
-<p>A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, <strong>counts which walls, doors and windows form pairs, and lists what was not seen</strong>. It gives no verdict, blocks nothing, and is not yet put into a Release. This version does not report the difference numbers between pairs (distance, length gap, width gap).</p>
+<p>A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, <strong>counts which walls, doors and windows form pairs, works out the offset, the wall length gap and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen</strong>. It gives no verdict, blocks nothing, and is not yet put into a Release.</p>
 <pre><code class="language-powershell">cmd /c &quot;python scripts\plan_compare.py &lt; C:\work\pair.json&quot;</code></pre>
 <ul>
-<li>The input is one JSON object <code>{drawing, model, plan_align}</code> on standard input. Exit 0: the report was written to the end (<strong>not a pass</strong>). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).</li>
-<li>Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.</li>
+<li>The input is one JSON object <code>{drawing, model, plan_align}</code> on standard input. Each alignment point needs <code>refs</code> (the category of the element the point sits on and its two ids) for the difference numbers to be given. Exit 0: the report was written to the end (<strong>not a pass</strong>). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).</li>
+<li>A pair is only the nearest neighbour, not a confirmed counterpart. A wrong neighbour can be paired, so a small largest value does not mean that the gaps are small.</li>
+<li>Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms and wall thickness are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.</li>
 </ul>
-<p>The input shape and the values from a real run are in <code>docs/plan_compare-contract.en.md</code> at the repository root.</p>
+<p>The input shape, the <code>refs</code> rules and the values from a real run are in <code>docs/plan_compare-contract.en.md</code> at the repository root.</p>
 <h2 id="the-user-approves-once">The user approves once</h2>
 <p>Picture generation in Antigravity needs the user to <strong>approve
 once</strong> on the agy screen. This plugin never clicks the approval
