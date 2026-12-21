@@ -4,7 +4,7 @@
 
 ## What this is
 
-`av_check` (`scripts/av_check.py`) only **reads** a narration sound (WAV) and a script (a UTF-8 text file) and prints pace and pause numbers as one JSON line. It reports numbers only. The commands now are `pace` and `duration` (the length of a video or sound file; see the `duration` section below; since v0.8.0). It does not make videos; it only checks with numbers. The first sections below describe `pace`. This file is the promise for whoever reads that output, for **schema 1**.
+`av_check` (`scripts/av_check.py`) only **reads** a narration sound (WAV) and a script (a UTF-8 text file) and prints pace and pause numbers as one JSON line. It reports numbers only. The commands now are `pace`, `duration` (the length of a video or sound file; see the `duration` section below; since v0.8.0) and `sheet` (a sample sheet of a video; see the `sheet` section below; not yet in a Release). It does not make videos; it only checks with numbers. The first sections below describe `pace`. This file is the promise for whoever reads that output, for **schema 1**.
 
 - **No verdict.** It never says passed, failed, fast or slow, and it blocks nothing. `human_review_required` is always `true`.
 - **No speech recognition.** Pace is `Hangul syllables in the script ÷ sound length in seconds`. If the script differs from what was read, the numbers are wrong too.
@@ -44,7 +44,7 @@ The last 4 are closed codes that came with `duration` (see the `duration` sectio
 |---|---|
 | `schema` | `1` |
 | `tool` | `av_check` |
-| `command` | `pace` (`duration` for `duration`, section below) |
+| `command` | `pace` (`duration` for `duration`, `sheet` for `sheet`, sections below) |
 | `human_review_required` | always `true` |
 | `inputs` | input list `{id, role (audio/script), name, bytes}` |
 | `measured` | items measured (`pace.audio_seconds`, `pace.syllables`, `pace.pauses`, `pace.rate`) |
@@ -129,7 +129,7 @@ They are not pass lines. They are printed again in the output.
 
 `{schema: 1, unseen_total, unreviewed_total: null, contradictions_total: 0, coverage, unseen_items}`. Its `schema` is a **separate number** from the `schema` of the whole output; both are 1 now. `coverage` is `incomplete` or `scope_unknown`; `complete` never appears. When the sound was measured it appears as two items, `measured_only` and `audio_not_heard` (not heard); when it could not be measured, as one `audio_not_heard` item (`how` is `not_checked`). A script that could not be counted adds `unknown_value` (`what` is `text`). When the script and the sound do not match (`script_audio_mismatch`), an audio item `unknown_value` (`how` is `measured_only`) is added; when the sound is almost silent or shorter than 0.5 s (`audio_silent`, `audio_too_short`), `how` of the `audio_not_heard` item is `not_checked`. An item is `{id, what (audio/text), reason, how}`.
 
-Reserved codes (not printed in PR-A): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. These four are only in the closed list of 7 this tool may use and `pace` does not print them (`duration` prints `tool_unavailable` and `video_not_played` of them; see the `duration` section below). This tool does not watch or review video, and having these codes does not mean a video was reviewed (they only mark what was not seen).
+Reserved codes (not printed in PR-A): `tool_unavailable`, `video_not_played`, `frames_not_sampled`, `reference_not_opened`. These four are only in the closed list of 7 this tool may use and `pace` does not print them (`duration` prints `tool_unavailable` and `video_not_played` of them, and `sheet` prints `tool_unavailable`, `video_not_played` and `frames_not_sampled`; see the `duration` and `sheet` sections below). This tool does not watch or review video, and having these codes does not mean a video was reviewed (they only mark what was not seen).
 
 ## `duration` (length check, since v0.8.0)
 
@@ -184,6 +184,124 @@ Six `numbers.causes` causes (only one of them appears; the first five give exit 
 ### What `duration` did not see (`unseen_report`)
 
 `unreviewed_total` is `null`, `coverage` is `incomplete` and `complete` never appears. When the length was measured there are two items: one is `measured_only`, the other is `video_not_played` when there is a video stream, `audio_not_heard` when there is only a sound stream, or `unknown_value` when there is neither (`what` is `video`, `audio` or `other`, `how` is `measured_only`). When the length could not be measured there is one item and no `measured_only`, with `what` `video` and `how` `not_checked`; its `reason` is `tool_unavailable` when ffmpeg was missing or could not be run (`ffmpeg_not_given`, `ffmpeg_not_runnable`) and `video_not_played` otherwise. `pace` never prints `tool_unavailable` or `video_not_played`.
+
+## `sheet` (sample sheet, not yet in a Release)
+
+It **picks a few sample pictures** out of a video and prints scene change candidates and per-picture brightness numbers as one JSON object. With `--picture`, one PNG that collects the tiles comes inside the JSON as base64 text. **The picture and the numbers are not a verdict and do not mean the video was watched.** The tool cannot play or watch the video. Sound is not handled.
+
+```powershell
+python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --every 10 --max-tiles 24 --scene-threshold 28 > C:\work\sheet.json
+python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --picture > C:\work\sheet_pic.json
+```
+
+Taking the picture out into a file (code the receiving side writes):
+
+```python
+import base64, json
+d = json.load(open(r"C:\work\sheet_pic.json", encoding="utf-8"))
+pic = d["numbers"]["sheet"]["picture"]          # None without --picture or when the picture was dropped
+if pic:
+    open(r"C:\work\sheet.png", "wb").write(base64.b64decode(pic["base64"]))
+```
+
+### Arguments
+
+| Argument | Meaning |
+|---|---|
+| `--input` | Required. The video or sound file to read. Kinds and absolute path rules are the same as for `duration`. |
+| `--ffmpeg` | Absolute path of ffmpeg (the environment variable `RENDERBOSS_FFMPEG` also works). Without it: exit 3 `ffmpeg_not_given`. |
+| `--every` | Gap of the even samples in seconds, integer 1 to 3600, default 10. |
+| `--max-tiles` | Most tiles, integer 1 to 48, default 24. |
+| `--scene-threshold` | Scene change line (mean brightness difference), integer 1 to 255, default 28. A start value (estimate). |
+| `--picture` | Also take the PNG that collects the tiles. |
+
+Abbreviated options are not accepted, and user text never reaches the ffmpeg arguments (only closed fixed arguments are used).
+
+### Writes 0 and checking that it is complete
+
+- The tool **writes no file** (no `__pycache__`, no temporary file). The only output is the JSON written to stdout **once, after it is fully built**. So **if the JSON reads to the end it is complete**; if it was cut or does not read, do not use it.
+- Saving with `> file` is **written by the caller**, not by the tool. Do not print the big JSON (up to 4.25 MiB with a picture) into a chat; take it into a file.
+- Output size limits: numbers only 256 KiB, with `--picture` 4.25 MiB (4 MiB + 256 KiB). A normal output over the limit is refused (exit 2, internal error).
+
+### What is measured (ffmpeg calls)
+
+All use closed fixed arguments. Three kinds of calls read the input (the `-version` check before them does not read the input and has limits of 10 seconds and 64 KiB. It has no check before and after, but the 240-second deadline starts before it, so its elapsed time counts in the 240 seconds below):
+
+1. **Length query**, once (same as `duration`).
+2. **Scene analysis**, once: reads 4 frames per second (`fps=4:start_time=0`) shrunk to 64×36 grey pictures. Only the first 30 minutes (`-t 1800`) are read, and its output is at most 24 MiB.
+3. **One call per tile**: jumps to that time (`-ss`), shrinks one frame to 192×108 (aspect kept, the rest black, set to square pixels) and reads it in colour (rgb24).
+
+The **scene analysis and the tile pictures** read only the **first real video stream** (`-map 0:V:0`). An attached picture such as cover art is not taken as video. The **length query** has no such stream choice and reads the summary of the whole input. One file clock is used: `start_time=0` pins the first frame to 0 seconds, and `-ss` of the tile calls is on the same clock.
+
+### Scene change candidates
+
+- The comparison is with the **reference picture**: first the first frame, and when a candidate appears, that candidate becomes the new reference. **It is not the previous frame.**
+- If the mean brightness difference (0 to 255) from the reference is at least `scene_threshold` and the picture is more than 1 second (`scene_min_gap_seconds`) after the previous candidate, it is a candidate. A sudden and a slow change follow the same rule.
+- `scene_largest_diff` is the largest difference found in the analysed part.
+
+### Choosing tiles
+
+- One tile every `--every` seconds from 0 (the last one up to length − 0.1 s), plus the candidates. An even tile within 0.5 seconds of a candidate is dropped.
+- A candidate beyond the length of the video (last time = length − 0.1 s) is left out of the tiles.
+- Past `--max-tiles`, candidates with the largest difference stay first, but half of the room is kept for even tiles. If fewer than wanted could be taken, the limit `tiles_capped` is added.
+- `requested_seconds` of a tile is the **requested time**; the real picture is the nearest frame right after it.
+
+### Output
+
+`command` is `sheet`. The numbers are in `numbers.sheet`.
+
+| Field | Meaning |
+|---|---|
+| `duration_seconds` | Length in seconds; `null` if it could not be read. |
+| `partial` | `true` when time ended in the length query, the scene analysis or the tile pictures, when the scene analysis output passed its limit and stopped, or when not all planned tiles could be tried. A tile whose picking alone failed (no picture) does not make it `partial`. |
+| `frames_analyzed` / `frames_expected` | Small pictures read / expected from the length. When far apart (more than `max(8, 10%)`) the limit `frame_count_mismatch` is added. |
+| `analyzed_seconds` | Length covered by the scene analysis (seconds). |
+| `scene_threshold` | The line used. |
+| `scene_candidates` | Number of scene change candidates. |
+| `scene_largest_diff` | The largest difference. |
+| `tiles_wanted` / `tiles_total` | Tiles wanted / tile entries tried (the length of `tiles`). It includes entries whose picking failed and that have no picture (`has_picture` is `false`), so count the tiles that have a picture as the entries with `has_picture` `true`. Tiles not tried because time ended are not in it. |
+| `dark_tile_count` | Tiles with mean brightness under 16. |
+| `uniform_tile_count` | Tiles with brightness spread under 4. |
+| `tiles` | List of tiles. Each: `index`, `requested_seconds`, `kind` (`interval` even or `scene` candidate), `scene_diff`, `has_picture`, `mean_luma`, `luma_stddev` (0 to 255). |
+| `picture` | `null` without `--picture` or when dropped. Otherwise `{format: "png", width, height, png_bytes, base64}`. |
+
+`numbers.thresholds` prints the 11 values used again: `sample_every_seconds`, `max_tiles`, `scene_threshold`, `scene_min_gap_seconds` (1), `scene_frames_per_second` (4), `scene_frame_pixels` ([64, 36]), `scene_analysis_seconds` (1800), `tile_pixels` ([192, 108]), `dark_below_luma` (16), `uniform_below_stddev` (4), `deadline_seconds` (240). All are start values (estimates), not pass lines.
+
+### The picture
+
+- 6 tiles per row. A tile is 192×108 pixels with a 14-pixel band **below** it where the requested time (minutes:seconds) is drawn as bars. The band of a scene candidate tile is blue. The PNG is built with the standard library.
+- The PNG must be at most 3 MiB and the JSON with `--picture` at most 4.25 MiB. When exceeded, **only the picture** is dropped (`picture_too_big`), the numbers stay and the exit code is 0; `sheet.picture` is then in `unmeasured`.
+- Colours can depend on the ffmpeg build in use.
+
+### Time limits
+
+240 seconds (`deadline_seconds`) is the deadline shared by the **ffmpeg calls that read the input** (length query, scene analysis, one call per tile) and the `-version` check; one ffmpeg call gets the smaller of the time left and 60 seconds. The `-version` check (it does not read the input; limits 10 seconds and 64 KiB) is not subject to the checks before and after, but the deadline starts before it, so its elapsed time counts in the 240 seconds. When time is up, a partly measured result (`partial: true`, cause `ffmpeg_timeout`) comes. **When time ends in the length query** it is also `partial: true` with cause `ffmpeg_timeout`, and with no tile the exit code is 3. With no tile that has a picture, the exit code is 3 in every case.
+
+### Whether the file changes while it is read
+
+- **Before and after every** ffmpeg call that reads the input, the input is checked again (no link, junction or network on the path, a plain file, the same drive, size and modification time unchanged). The `-version` check does not read the input, so it has no such check. If anything differs, the **whole run is refused** (`changed_while_reading`, exit 2). There is no partial sheet.
+- **Not prevented:** a change between two checks that leaves no trace, and the gap between our check and ffmpeg opening the file. Do not change the file while it is read.
+
+### Exit codes and causes
+
+- 0: at least one tile has a picture (`has_picture` is `true`). **Not everything was measured** (see `measured` and `unmeasured`).
+- 2: the input was refused. A fixed one-line JSON (`{"schema", "tool", "command": "sheet", "error": "input_rejected", "cause"}`); the list of refusal causes is the same as in the `Exit codes` section above.
+- 3: the input was accepted but no tile has a picture (tile entries may exist; if none has a picture the code is 3). Closed codes in `numbers.causes`: `ffmpeg_not_given`, `ffmpeg_not_runnable`, `ffmpeg_timeout`, `ffmpeg_output_too_large`, `duration_unknown`, `video_no_stream`, `no_frame_decoded` (no frame could be read). Even with `--picture`, on 3 `sheet.picture` is in `unmeasured`.
+- Items of `measured`/`unmeasured`: `sheet.duration`, `sheet.scene_changes`, `sheet.tiles`, and `sheet.picture` when `--picture` was given.
+
+### Limits (`limits`)
+
+Always present, 15: `ffmpeg_is_trusted_by_the_user`, `nothing_was_played`, `picture_not_looked_at` (nobody looked at the picture), `samples_not_all_frames`, `thresholds_are_start_values`, `tile_time_is_requested_time`, `scene_diff_measured_on_small_grey_frames`, `colors_depend_on_ffmpeg_build`, `pixel_aspect_set_to_square`, `compression_noise_floor`, `dark_scenes_may_be_missed`, `dissolve_may_split_or_merge`, `small_region_change_may_be_missed`, `fast_camera_may_false_trigger`, `letterbox_raises_diff`.
+Conditional: `frame_bytes_trimmed`, `frame_count_mismatch`, `tiles_capped`, `scene_analysis_first_30_minutes`.
+A limit of this document (separate from the code list above): the tool was tried only with one kind of FFmpeg build (7.1). Results with other builds (colours, frame counts and so on) are unverified.
+
+### What was not seen (`unseen_report`)
+
+For a video file the 3 items are all `what: video`: `measured_only`, `video_not_played`, `frames_not_sampled`. With no tile picture at all, `frames_not_sampled` is `not_checked`. Without ffmpeg it is `tool_unavailable` (`not_checked`), and for a sound file the sound items come. `unreviewed_total` is `null`, `contradictions_total` is 0, `coverage` is `incomplete` and `human_review_required` is `true`. **A picture being in the JSON does not mean anyone looked at it.**
+
+### Values from a real run (synthetic video, not a real video)
+
+A synthetic 18-second solid-colour video made with ffmpeg 7.1 (320×180, 25 frames per second: red 6 s, blue 6 s, dark grey 6 s), run with `--every 5`, gave exit 0, length 18.0 s, 72 small pictures read (as expected), 1 candidate (6.0 s, difference 47.0) and 5 tiles (0 and 5 s even, 6 s candidate, 10 and 15 s even). Mean brightness was 75.0, 75.0, 28.0, 28.0 and 30.0 and all brightness spreads were 0.0, so `uniform_tile_count` is 5. With `--picture` a 972×126 PNG (1,546 bytes) came out and was decoded and checked. Without an ffmpeg path the exit code was 3 (`ffmpeg_not_given`). **It is a solid-colour synthetic video, so this does not mean the same holds on a real architectural video (unverified).**
 
 ## Real run examples
 
@@ -429,4 +547,5 @@ A 24-byte file that only imitates a WAV header and the script `1234 ABC`.
 2. Do not read `null` as 0.
 3. Do not make PASS, passed or approved from the numbers. Thresholds are start values (estimates) and a person listens to the sound.
 4. When `unseen_report.unseen_total` is not 0, show those items to a person.
-5. If `schema` is 1, ignore unknown new fields. If `schema` is not 1, do not read it.
+5. The picture of `sheet` is text (base64) inside the JSON. Use it only when the JSON reads to the end, and take a big JSON into a file instead of printing it into a chat. A picture being there does not mean anyone looked at it, and the video stays unconfirmed.
+6. If `schema` is 1, ignore unknown new fields. If `schema` is not 1, do not read it.

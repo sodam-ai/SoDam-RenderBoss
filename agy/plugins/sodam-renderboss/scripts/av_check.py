@@ -6,6 +6,10 @@
          list of pauses. There is no speech recognition: the speed is the script text divided by the sound length.
   duration  How long is a video or sound file? Asked from an ffmpeg program that YOU name (--ffmpeg or the
          RENDERBOSS_FFMPEG variable). Only the length in the file header and which kinds of stream it has.
+  sheet  Numbers about the pictures of a video (same ffmpeg rule as `duration`): sample times, where the picture changes a
+         lot (measured on small grey copies of the frames), and for every sample the brightness numbers. With
+         --picture the answer also carries a contact sheet (a PNG, as base64 text inside the one JSON answer); this
+         program never saves it: you decode and save it yourself. Nothing is looked at by this program.
 
 This program gives NUMBERS and a list of what it could not see. It never says that something is good, bad, passed or
 failed. Every answer carries "human_review_required": true, and a person has to listen. It cannot hear: the
@@ -16,10 +20,13 @@ Exit code: 0 at least one number was produced (this does NOT mean that every inp
 3 the input was accepted but nothing could be measured.
 
 Reads only the files you name (absolute paths, no link, no network share, no special name). Writes no file at all,
-not even compiled Python files. Uses no network. `pace` uses no other program (a WAV file is read with the standard
-library). `duration` runs the ffmpeg you name as a separate program (it is not shipped here and is trusted by you: the
+not even compiled Python files (nothing is saved, nothing is cleaned up: the only way out is the standard output).
+Uses no network. `pace` uses no other program (a WAV file is read with the standard
+library). `duration` and `sheet` run the ffmpeg you name as a separate program (it is not shipped here and is trusted by you: the
 path checks below only catch mistakes and planted files, they are not a defence against a harmful ffmpeg). The check
-of a path and the opening of the file are two steps, so a file swapped in between is not excluded.
+of a path and the opening of the file are two steps, so a file swapped in between is not excluded. `sheet` asks ffmpeg many
+times: before and after every call the file is checked again (same drive, size, change time), and a run in which a change
+was seen is refused as a whole; a change that falls between two checks and leaves no trace is not seen.
 All limits below are START VALUES (estimates), shown again in every answer under "thresholds"; the pass line is not ours.
 """
 
@@ -31,22 +38,25 @@ sys.dont_write_bytecode = True  # before any import below: this program must not
 
 import argparse
 import array
+import base64
 import json
 import math
 import operator
 import os
 import re
 import stat
+import struct
 import subprocess
 import threading
 import time
 import unicodedata
 import warnings
 import wave
+import zlib
 
 PROGRAM_NAME = "av_check.py"
 SCHEMA = 1
-COMMANDS = ("pace", "duration")
+COMMANDS = ("pace", "duration", "sheet")
 
 MAX_PATH_CHARS = 240
 MAX_PART_CHARS = 100
@@ -83,7 +93,7 @@ LEVEL_FLOOR_DBFS = -120.0
 
 CAUSES = ("audio_format_unsupported", "audio_silent", "audio_too_short", "no_clear_pauses", "script_encoding_unknown",
           "script_no_countable", "script_audio_mismatch", "ffmpeg_not_given", "ffmpeg_not_runnable", "ffmpeg_timeout",
-          "ffmpeg_output_too_large", "video_no_stream", "duration_unknown")
+          "ffmpeg_output_too_large", "video_no_stream", "duration_unknown", "no_frame_decoded", "picture_too_big")
 REFUSALS = ("usage", "path_not_absolute", "path_too_long", "path_chars", "unc_rejected", "dotdot", "device_name",
             "extension_not_allowed", "link_rejected", "missing_file", "not_regular_file", "over_size_limit",
             "format_not_recognized", "changed_while_reading", "inputs_same_file", "read_failed", "interrupted",
@@ -98,6 +108,52 @@ LIMIT_CODES = ("no_speech_recognition", "pace_estimated_from_script_text", "paus
                "script_brackets_unbalanced")
 MEASURED_ITEMS = ("pace.audio_seconds", "pace.syllables", "pace.pauses", "pace.rate")
 DURATION_ITEMS = ("duration.seconds", "duration.streams")
+SHEET_ITEMS = ("sheet.duration", "sheet.scene_changes", "sheet.tiles")
+
+# ---- `sheet`: the closed set of numbers and ffmpeg arguments (start values, estimates; shown again under "thresholds") ----
+SHEET_FPS = 4  # the picture-change analysis looks at 4 frames per second ...
+SCENE_WIDTH, SCENE_HEIGHT = 64, 36  # ... each shrunk to 64x36 grey (2,304 bytes)
+SCENE_FRAME_BYTES = SCENE_WIDTH * SCENE_HEIGHT
+SCENE_ANALYSIS_SECONDS = 1800  # only the first 30 minutes are analysed (estimate)
+SCENE_STDOUT_LIMIT = 24 * 1024 * 1024  # 30 minutes = 16.6 MB
+SCENE_DEFAULT_THRESHOLD = 28  # mean difference (0..255) to the reference frame: a start value, not a pass line
+SCENE_MIN_GAP_FRAMES = SHEET_FPS  # candidates are at least 1 second apart
+TILE_WIDTH, TILE_HEIGHT = 192, 108  # one sample picture (rgb24)
+TILE_FRAME_BYTES = TILE_WIDTH * TILE_HEIGHT * 3
+TILE_LABEL_HEIGHT, TILE_GAP, SHEET_COLUMNS = 14, 2, 6
+SHEET_EVERY_DEFAULT, SHEET_EVERY_MAX = 10, 3600  # seconds between interval samples
+SHEET_TILES_DEFAULT, SHEET_TILES_MAX = 24, 48
+SHEET_DEADLINE_SECONDS = 240  # one deadline for all calls of one run (estimate); each call gets min(left, 60 s)
+DARK_BELOW_LUMA = 16  # a sample whose mean brightness (0..255) is below this is counted as dark
+UNIFORM_BELOW_STDDEV = 4  # a sample whose brightness spread is below this is counted as one flat colour
+MAX_PNG_BYTES = 3 * 1024 * 1024
+MAX_PICTURE_OUTPUT_BYTES = 4 * 1024 * 1024 + 256 * 1024  # the whole answer, only when a picture is asked for
+FRAME_MISMATCH_RATIO = 0.1
+# no sound, subtitles or data; the first real video stream only: the capital V leaves out an attached picture (cover art),
+# the same stream the header check counts as video
+SHEET_VIDEO_ARGS = ["-an", "-sn", "-dn", "-map", "0:V:0"]
+# One clock for the whole run: the time of the file (its own start is 0). fps start_time=0 pins the first raw frame to 0
+# also when the video stream starts later than the sound, and -ss of the sample calls is on the same clock.
+SCENE_OUTPUT = SHEET_VIDEO_ARGS + [
+    "-t", str(SCENE_ANALYSIS_SECONDS), "-vf", f"fps={SHEET_FPS}:start_time=0,scale={SCENE_WIDTH}:{SCENE_HEIGHT}:flags=area,setsar=1,format=gray",
+    "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"]
+TILE_OUTPUT = SHEET_VIDEO_ARGS + [
+    "-frames:v", "1", "-vf",
+    (f"scale={TILE_WIDTH}:{TILE_HEIGHT}:force_original_aspect_ratio=decrease:flags=area,"
+     f"pad={TILE_WIDTH}:{TILE_HEIGHT}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=rgb24"),
+    "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+SHEET_LIMITS = ("ffmpeg_is_trusted_by_the_user", "nothing_was_played", "picture_not_looked_at", "samples_not_all_frames",
+                "thresholds_are_start_values", "tile_time_is_requested_time", "scene_diff_measured_on_small_grey_frames",
+                "colors_depend_on_ffmpeg_build", "pixel_aspect_set_to_square", "compression_noise_floor",
+                "dark_scenes_may_be_missed", "dissolve_may_split_or_merge", "small_region_change_may_be_missed",
+                "fast_camera_may_false_trigger", "letterbox_raises_diff", "frame_bytes_trimmed", "frame_count_mismatch",
+                "tiles_capped", "scene_analysis_first_30_minutes")
+SHEET_ALWAYS = SHEET_LIMITS[:15]
+# a digit is drawn with up to 7 strokes (numbers into SEGMENT_BOXES: top, upper right, lower right, bottom, lower left,
+# upper left, middle); a box is (left, top, width, height) inside a 6x10 digit
+SEGMENT_BOXES = ((0, 0, 6, 2), (4, 0, 2, 5), (4, 5, 2, 5), (0, 8, 6, 2), (0, 5, 2, 5), (0, 0, 2, 5), (0, 4, 6, 2))
+DIGIT_SEGMENTS = {"0": "012345", "1": "12", "2": "01346", "3": "01236", "4": "1256", "5": "02356", "6": "023456", "7": "012",
+                  "8": "0123456", "9": "012356"}
 
 # the kinds of file `duration` takes: the extension decides which kind the first bytes must show (the name alone is
 # not trusted: a playlist or a list file may be called .mp4)
@@ -299,13 +355,15 @@ def sniff_kind(head: bytes, extension: str) -> str | None:
     return None
 
 
-def ffmpeg_command(program: str, path: str, kind: str, loglevel: str, output: list[str]) -> list[str]:
-    """The fixed argument list: nothing from the user is put into it except the checked paths. Only the file protocol
-    may be used to read; a movie file may not point to other files."""
+def ffmpeg_command(program: str, path: str, kind: str, loglevel: str, output: list[str],
+                   before: list[str] | None = None) -> list[str]:
+    """The fixed argument list: nothing from the user is put into it except the checked paths (and, in `before`, a
+    start time that this program computed itself). Only the file protocol may be used to read; a movie file may not
+    point to other files. `before` stands in front of -i (a seek); without it the list is what it always was."""
     command = [program, "-nostdin", "-hide_banner", "-loglevel", loglevel, "-protocol_whitelist", "file", "-f", kind]
     if kind == "mov":
         command += ["-enable_drefs", "0", "-use_absolute_path", "0"]
-    return command + ["-i", "file:" + path] + output
+    return command + (before or []) + ["-i", "file:" + path] + output
 
 
 def child_environment() -> dict[str, str]:
@@ -443,7 +501,11 @@ def probe_duration(program: str, path: str, kind: str) -> tuple[dict | None, str
     if not ffmpeg_is_ffmpeg(program):
         return None, "ffmpeg_not_runnable"
     command = ffmpeg_command(program, path, kind, "info", [])
-    done = run_limited(command, FFMPEG_TIMEOUT_SECONDS, FFMPEG_STDOUT_LIMIT, FFMPEG_STDERR_KEEP)
+    return read_probe(run_limited(command, FFMPEG_TIMEOUT_SECONDS, FFMPEG_STDOUT_LIMIT, FFMPEG_STDERR_KEEP))
+
+
+def read_probe(done: dict) -> tuple[dict | None, str | None]:
+    """What the header call of ffmpeg said: ({"seconds","video","audio"}, None) or (None, cause)."""
     if done["state"] == "timeout":
         return None, "ffmpeg_timeout"
     if done["state"] == "too_large":
@@ -805,9 +867,326 @@ def build_pace_report(names: tuple[str, str], sizes: tuple[int, int], script: di
     }, bool(measured)
 
 
-def emit(report: dict) -> None:
+# ---------------------------------------------------------------- `sheet`: sample pictures of a video (nothing is written)
+
+def still_same(path: str, status: os.stat_result, handle) -> None:
+    """The input must still be what it was when it was opened: the path walk again (no link, plain file, same drive,
+    size and change time) and the open handle. Any difference, also a missing file, is one closed refusal."""
+    try:
+        _, _, now = walk_file(path, tuple(MEDIA_KINDS), MAX_MEDIA_BYTES)
+        opened = os.fstat(handle.fileno())
+    except (Refusal, OSError, ValueError):
+        raise Refusal("changed_while_reading") from None
+    if not same_identity(status, now) or not same_identity(status, opened):
+        raise Refusal("changed_while_reading")
+
+
+class Guard:
+    """Every ffmpeg call of one `sheet` run goes through here: the same input is checked right before and right after
+    the call (a difference refuses the whole run: nothing from a mixed run is printed), and all calls share one deadline."""
+
+    def __init__(self, path: str, status: os.stat_result, handle) -> None:
+        self.path, self.status, self.handle = path, status, handle
+        self.deadline = time.monotonic() + SHEET_DEADLINE_SECONDS
+
+    def run(self, command: list[str], out_limit: int, err_keep: int) -> dict:
+        still_same(self.path, self.status, self.handle)
+        left = self.deadline - time.monotonic()
+        if left <= 0:
+            done = {"state": "timeout", "code": None, "out": b"", "err": b""}
+        else:
+            done = run_limited(command, min(left, FFMPEG_TIMEOUT_SECONDS), out_limit, err_keep)
+        still_same(self.path, self.status, self.handle)
+        return done
+
+
+def scene_changes(data: bytes, threshold: int) -> tuple[int, list[dict], float]:
+    """(frames, candidates, largest difference). A frame is a candidate when its mean difference (0..255) to the
+    reference frame reaches the threshold and the last candidate is at least 1 second earlier; the candidate then
+    becomes the reference. A cut and a slow dissolve are the same rule; slow light changes can trigger it too."""
+    frames = len(data) // SCENE_FRAME_BYTES
+    found: list[dict] = []
+    peak = 0.0
+    if frames < 2:
+        return frames, found, peak
+    reference = data[:SCENE_FRAME_BYTES]
+    last = -SCENE_MIN_GAP_FRAMES
+    for index in range(1, frames):
+        frame = data[index * SCENE_FRAME_BYTES:(index + 1) * SCENE_FRAME_BYTES]
+        diff = sum(map(abs, map(operator.sub, frame, reference))) / SCENE_FRAME_BYTES
+        peak = max(peak, diff)
+        if diff >= threshold and index - last >= SCENE_MIN_GAP_FRAMES:
+            found.append({"seconds": index / SHEET_FPS, "diff": round(diff, 2)})
+            reference, last = frame, index
+    return frames, found, round(peak, 2)
+
+
+def pick_times(duration: float, every: int, max_tiles: int, scenes: list[dict]) -> tuple[list[dict], int]:
+    """The sample times: every `every` seconds from 0, plus the picture-change candidates, at most `max_tiles` (the
+    candidates with the largest difference first, but half of the room stays for the even samples). An even sample
+    within half a second of a candidate is dropped. Returns (samples sorted by time, how many were wanted)."""
+    last = max(duration - 0.1, 0.0)
+    count = int(last // every) + 1
+    scenes = [item for item in scenes if item["seconds"] <= last]  # a candidate beyond the length is not a time of the video
+    chosen = sorted(scenes, key=lambda item: (-item["diff"], item["seconds"]))[:max_tiles - min(count, max_tiles // 2)]
+    slots = max_tiles - len(chosen)
+    if slots >= count:
+        indexes = list(range(count))
+    elif slots >= 2:
+        indexes = [number * (count - 1) // (slots - 1) for number in range(slots)]
+    else:
+        indexes = [0] if slots == 1 else []
+    entries = [{"seconds": round(item["seconds"], 3), "kind": "scene", "diff": item["diff"]} for item in chosen]
+    for index in indexes:
+        seconds = round(float(min(index * every, last)), 3)
+        if all(abs(seconds - entry["seconds"]) >= 0.5 for entry in entries):
+            entries.append({"seconds": seconds, "kind": "interval", "diff": None})
+    return sorted(entries, key=lambda entry: entry["seconds"]), count + len(scenes)
+
+
+def tile_numbers(data: bytes) -> tuple[float, float]:
+    """Mean brightness and spread (0..255) of one sample picture."""
+    luma = [(77 * red + 150 * green + 29 * blue) >> 8 for red, green, blue in zip(data[0::3], data[1::3], data[2::3])]
+    mean = sum(luma) / len(luma)
+    spread = math.sqrt(max(sum(value * value for value in luma) / len(luma) - mean * mean, 0.0))
+    return round(mean, 2), round(spread, 2)
+
+
+def new_facts() -> dict:
+    return {"found": None, "causes": [], "partial": False, "frames": None, "expected": None, "scenes": [], "peak": None,
+            "limits": [], "tiles": [], "planned": 0}
+
+
+def sheet_facts(guard: Guard, program: str, path: str, kind: str, args: argparse.Namespace) -> dict:
+    """Everything the ffmpeg calls gave: the length, the picture changes and the sample pictures. A call that ran out
+    of time, or a frame stream that is cut, gives a partial answer (what was read stays, the rest is not claimed)."""
+    facts = new_facts()
+    causes = facts["causes"]
+    if not ffmpeg_is_ffmpeg(program):
+        causes.append("ffmpeg_not_runnable")
+        return facts
+    found, cause = read_probe(guard.run(ffmpeg_command(program, path, kind, "info", []), FFMPEG_STDOUT_LIMIT, FFMPEG_STDERR_KEEP))
+    if found is None:
+        causes.append(cause)
+        facts["partial"] = cause == "ffmpeg_timeout"  # the time ran out before anything was read
+        return facts
+    facts["found"] = found
+    if not found["video"]:
+        causes.append("video_no_stream")
+        return facts
+    duration = found["seconds"]
+    done = guard.run(ffmpeg_command(program, path, kind, "error", SCENE_OUTPUT), SCENE_STDOUT_LIMIT, 0)
+    data = done["out"]
+    if done["state"] in ("timeout", "too_large"):
+        facts["partial"] = True
+        causes.append("ffmpeg_timeout" if done["state"] == "timeout" else "ffmpeg_output_too_large")
+    elif done["state"] != "done" or done["code"] != 0:
+        data = b""
+        causes.append("ffmpeg_not_runnable")
+    elif len(data) % SCENE_FRAME_BYTES:
+        facts["limits"].append("frame_bytes_trimmed")
+    frames, scenes, peak = scene_changes(data, args.scene_threshold)
+    if frames >= 2:
+        facts["frames"], facts["scenes"], facts["peak"] = frames, scenes, peak
+    if duration > SCENE_ANALYSIS_SECONDS:
+        facts["limits"].append("scene_analysis_first_30_minutes")
+    expected = min(int(duration * SHEET_FPS), SCENE_ANALYSIS_SECONDS * SHEET_FPS)
+    facts["expected"] = expected
+    if done["state"] == "done" and done["code"] == 0:
+        if frames == 0:
+            causes.append("no_frame_decoded")
+        elif abs(frames - expected) > max(8, int(expected * FRAME_MISMATCH_RATIO)):
+            facts["limits"].append("frame_count_mismatch")
+    entries, facts["planned"] = pick_times(duration, args.every, args.max_tiles, facts["scenes"])
+    if facts["planned"] > len(entries):
+        facts["limits"].append("tiles_capped")
+    for entry in entries:
+        done = guard.run(ffmpeg_command(program, path, kind, "error", TILE_OUTPUT, ["-ss", f"{entry['seconds']:.3f}"]),
+                         TILE_FRAME_BYTES, 0)
+        if done["state"] in ("timeout", "not_started"):
+            facts["partial"] = True
+            causes.append("ffmpeg_timeout" if done["state"] == "timeout" else "ffmpeg_not_runnable")
+            break
+        entry["picture"] = done["out"] if done["state"] == "done" and done["code"] == 0 \
+            and len(done["out"]) == TILE_FRAME_BYTES else None
+        facts["tiles"].append(entry)
+    if len(facts["tiles"]) < len(entries):
+        facts["partial"] = True
+    if not any(entry["picture"] for entry in facts["tiles"]) and not causes:
+        causes.append("no_frame_decoded")
+    return facts
+
+
+def draw_box(canvas: list[bytearray], left: int, top: int, width: int, height: int, colour: bytes) -> None:
+    for row in range(top, top + height):
+        canvas[row][left * 3:(left + width) * 3] = colour * width
+
+
+def draw_text(canvas: list[bytearray], left: int, top: int, text: str, colour: bytes) -> None:
+    """Digits and a colon drawn as filled boxes (7 strokes per digit): no font file, no other library."""
+    for char in text:
+        if char == ":":
+            draw_box(canvas, left + 1, top + 2, 2, 2, colour)
+            draw_box(canvas, left + 1, top + 6, 2, 2, colour)
+            left += 4
+            continue
+        for stroke in DIGIT_SEGMENTS[char]:
+            box = SEGMENT_BOXES[int(stroke)]
+            draw_box(canvas, left + box[0], top + box[1], box[2], box[3], colour)
+        left += 8
+
+
+def png_chunk(tag: bytes, body: bytes) -> bytes:
+    return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body) & 0xFFFFFFFF)
+
+
+def compose_sheet(tiles: list[dict]) -> tuple[int, int, bytes]:
+    """The contact sheet as PNG bytes: SHEET_COLUMNS pictures per row, the requested time (mm:ss) under each one."""
+    columns = min(len(tiles), SHEET_COLUMNS)
+    rows = -(-len(tiles) // columns)
+    cell_height = TILE_HEIGHT + TILE_LABEL_HEIGHT
+    width = columns * (TILE_WIDTH + TILE_GAP) + TILE_GAP
+    height = rows * (cell_height + TILE_GAP) + TILE_GAP
+    canvas = [bytearray(bytes((64, 64, 64)) * width) for _ in range(height)]
+    for number, tile in enumerate(tiles):
+        left = TILE_GAP + (number % columns) * (TILE_WIDTH + TILE_GAP)
+        top = TILE_GAP + (number // columns) * (cell_height + TILE_GAP)
+        if tile["picture"]:
+            for line in range(TILE_HEIGHT):
+                canvas[top + line][left * 3:(left + TILE_WIDTH) * 3] = tile["picture"][line * TILE_WIDTH * 3:(line + 1) * TILE_WIDTH * 3]
+        band = bytes((20, 20, 110)) if tile["kind"] == "scene" else bytes((20, 20, 20))
+        draw_box(canvas, left, top + TILE_HEIGHT, TILE_WIDTH, TILE_LABEL_HEIGHT, band)
+        whole = int(tile["seconds"])
+        draw_text(canvas, left + 4, top + TILE_HEIGHT + 2, f"{whole // 60:02d}:{whole % 60:02d}", bytes((255, 255, 255)))
+    raw = b"".join(b"\x00" + bytes(line) for line in canvas)
+    png = (b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+           + png_chunk(b"IDAT", zlib.compress(raw, 9)) + png_chunk(b"IEND", b""))
+    return width, height, png
+
+
+def build_sheet_report(name: str, size: int, facts: dict, args: argparse.Namespace, cause: str | None) -> tuple[dict, int]:
+    found = facts["found"]
+    causes = list(facts["causes"]) + ([cause] if cause else [])
+    tiles = [{"index": number + 1, "requested_seconds": tile["seconds"], "kind": tile["kind"], "scene_diff": tile["diff"],
+              "has_picture": tile["picture"] is not None,
+              "mean_luma": tile_numbers(tile["picture"])[0] if tile["picture"] else None,
+              "luma_stddev": tile_numbers(tile["picture"])[1] if tile["picture"] else None}
+             for number, tile in enumerate(facts["tiles"])]
+    shown = [tile for tile in tiles if tile["has_picture"]]
+    measured = []
+    if found is not None:
+        measured.append("sheet.duration")
+    if facts["frames"] is not None:
+        measured.append("sheet.scene_changes")
+    if shown:
+        measured.append("sheet.tiles")
+    items: list[dict] = []
+    if found is None or not found["video"]:
+        if found is None:
+            reason = "tool_unavailable" if cause in ("ffmpeg_not_given", "ffmpeg_not_runnable") or "ffmpeg_not_runnable" in causes \
+                else "video_not_played"
+            items.append({"id": 1, "what": "video", "reason": reason, "how": "not_checked"})
+        else:
+            what = "audio" if found["audio"] else "other"
+            items.append({"id": 1, "what": what, "reason": "measured_only", "how": "measured_only"})
+            items.append({"id": 1, "what": what, "reason": "audio_not_heard" if what == "audio" else "unknown_value",
+                          "how": "measured_only"})
+    else:
+        for reason in ("measured_only", "video_not_played"):
+            items.append({"id": 1, "what": "video", "reason": reason, "how": "measured_only"})
+        items.append({"id": 1, "what": "video", "reason": "frames_not_sampled", "how": "measured_only" if shown else "not_checked"})
+    order = {reason: number for number, reason in enumerate(REASONS)}
+    items.sort(key=lambda entry: order[entry["reason"]])
+    return {
+        "schema": SCHEMA,
+        "tool": "av_check",
+        "command": "sheet",
+        "human_review_required": True,
+        "inputs": [{"id": 1, "role": "media", "name": name, "bytes": size}],
+        "measured": measured,
+        "unmeasured": [item for item in SHEET_ITEMS if item not in measured],
+        "numbers": {
+            "sheet": {
+                "duration_seconds": round(found["seconds"], 2) if found else None,
+                "partial": facts["partial"],
+                "frames_analyzed": facts["frames"],
+                "frames_expected": facts["expected"],
+                "analyzed_seconds": facts["frames"] / SHEET_FPS if facts["frames"] is not None else None,
+                "scene_threshold": args.scene_threshold,
+                "scene_candidates": len(facts["scenes"]),
+                "scene_largest_diff": facts["peak"],
+                "tiles_wanted": facts["planned"],
+                "tiles_total": len(tiles),
+                "dark_tile_count": sum(1 for tile in shown if tile["mean_luma"] < DARK_BELOW_LUMA),
+                "uniform_tile_count": sum(1 for tile in shown if tile["luma_stddev"] < UNIFORM_BELOW_STDDEV),
+                "tiles": tiles,
+                "picture": None,
+            },
+            "causes": [item for item in CAUSES if item in causes],
+            "thresholds": {
+                "sample_every_seconds": args.every, "max_tiles": args.max_tiles, "scene_threshold": args.scene_threshold,
+                "scene_min_gap_seconds": SCENE_MIN_GAP_FRAMES // SHEET_FPS, "scene_frames_per_second": SHEET_FPS,
+                "scene_frame_pixels": [SCENE_WIDTH, SCENE_HEIGHT], "scene_analysis_seconds": SCENE_ANALYSIS_SECONDS,
+                "tile_pixels": [TILE_WIDTH, TILE_HEIGHT], "dark_below_luma": DARK_BELOW_LUMA,
+                "uniform_below_stddev": UNIFORM_BELOW_STDDEV, "deadline_seconds": SHEET_DEADLINE_SECONDS,
+            },
+        },
+        "unseen_report": {
+            "schema": 1,
+            "unseen_total": len(items),
+            "unreviewed_total": None,
+            "contradictions_total": 0,
+            "coverage": "incomplete",
+            "unseen_items": items,
+        },
+        "limits": [code for code in SHEET_LIMITS if code in SHEET_ALWAYS or code in facts["limits"]],
+    }, 0 if shown else 3
+
+
+def add_picture(report: dict, tiles: list[dict]) -> None:
+    """Put the contact sheet into the report as base64 text; when it (or the whole answer) is too big, the picture is
+    left out and the numbers stay."""
+    sheet = report["numbers"]["sheet"]
+    width, height, png = compose_sheet(tiles)
+    sheet["picture"] = None
+    if len(png) <= MAX_PNG_BYTES:
+        sheet["picture"] = {"format": "png", "width": width, "height": height, "png_bytes": len(png),
+                            "base64": base64.b64encode(png).decode("ascii")}
+        if len(json.dumps(report, sort_keys=True)) > MAX_PICTURE_OUTPUT_BYTES:
+            sheet["picture"] = None
+    if sheet["picture"] is None:
+        report["numbers"]["causes"] = [item for item in CAUSES if item in (*report["numbers"]["causes"], "picture_too_big")]
+        report["unmeasured"] = [*report["unmeasured"], "sheet.picture"]
+    else:
+        report["measured"] = [*report["measured"], "sheet.picture"]
+
+
+def run_sheet(args: argparse.Namespace) -> int:
+    handle, status, path = open_input(args.input, tuple(MEDIA_KINDS), MAX_MEDIA_BYTES)
+    with handle:
+        kind = sniff_kind(handle.read(16), os.path.splitext(path)[1].lower())
+        if kind is None:
+            raise Refusal("format_not_recognized")
+        given = args.ffmpeg or os.environ.get("RENDERBOSS_FFMPEG")
+        cause = None
+        facts = new_facts()
+        if not given:
+            cause = "ffmpeg_not_given"
+        else:
+            program = check_ffmpeg(given, os.getcwd(), os.path.dirname(path))
+            facts = sheet_facts(Guard(path, status, handle), program, path, kind, args)
+    report, code = build_sheet_report(shown_name(path), status.st_size, facts, args, cause)
+    if args.picture and code == 0:
+        add_picture(report, facts["tiles"])
+    elif args.picture:
+        report["unmeasured"] = [*report["unmeasured"], "sheet.picture"]
+    emit(report, MAX_PICTURE_OUTPUT_BYTES if report["numbers"]["sheet"]["picture"] else MAX_OUTPUT_BYTES)
+    return code
+
+
+def emit(report: dict, limit: int = MAX_OUTPUT_BYTES) -> None:
     text = json.dumps(report, sort_keys=True)  # ASCII only: a file name in Korean is escaped
-    if len(text) > MAX_OUTPUT_BYTES:
+    if len(text) > limit:
         raise Refusal("internal")
     sys.stdout.write(text + "\n")
     sys.stdout.flush()
@@ -909,6 +1288,15 @@ def run_pace(args: argparse.Namespace) -> int:
     return 0 if measured else 3
 
 
+def whole_number(low: int, high: int):
+    """An argparse type: only digits, inside the range (the text is never kept: the number is what goes on)."""
+    def parse(text: str) -> int:
+        if not re.fullmatch(r"[0-9]{1,6}", text) or not low <= int(text) <= high:
+            raise argparse.ArgumentTypeError("range")
+        return int(text)
+    return parse
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = QuietParser(prog=PROGRAM_NAME, description=__doc__, allow_abbrev=False,
                          formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -921,8 +1309,21 @@ def build_parser() -> argparse.ArgumentParser:
                                    allow_abbrev=False)
     duration.add_argument("--input", required=True, help="absolute path of a video or sound file")
     duration.add_argument("--ffmpeg", help="absolute path of ffmpeg (else the RENDERBOSS_FFMPEG variable)")
+    sheet = commands.add_parser("sheet", help="sample pictures of a video: times, picture changes, brightness numbers",
+                                allow_abbrev=False)
+    sheet.add_argument("--input", required=True, help="absolute path of a video file")
+    sheet.add_argument("--ffmpeg", help="absolute path of ffmpeg (else the RENDERBOSS_FFMPEG variable)")
+    sheet.add_argument("--every", type=whole_number(1, SHEET_EVERY_MAX), default=SHEET_EVERY_DEFAULT,
+                       help="seconds between the even samples (1..3600, default 10)")
+    sheet.add_argument("--max-tiles", dest="max_tiles", type=whole_number(1, SHEET_TILES_MAX), default=SHEET_TILES_DEFAULT,
+                       help="most sample pictures (1..48, default 24)")
+    sheet.add_argument("--scene-threshold", dest="scene_threshold", type=whole_number(1, 255), default=SCENE_DEFAULT_THRESHOLD,
+                       help="mean difference (1..255) that counts as a picture change (default 28, a start value)")
+    sheet.add_argument("--picture", action="store_true",
+                       help="also put the contact sheet (PNG, base64 text) into the answer; nothing is saved by this program")
     pace.set_defaults(run=run_pace)
     duration.set_defaults(run=run_duration)
+    sheet.set_defaults(run=run_sheet)
     return parser
 
 
