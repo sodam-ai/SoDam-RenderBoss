@@ -133,8 +133,11 @@ def write_findings(source: str) -> list[str]:
     banned_os = {"open", "mkdir", "makedirs", "remove", "unlink", "rename", "renames", "replace", "rmdir", "removedirs", "truncate",
                  "write", "symlink", "link", "utime", "chmod", "chown", "mkfifo", "startfile", "system"}
     banned_methods = {"write_text", "write_bytes", "touch", "mkdir", "unlink", "rename", "rmdir", "symlink_to",
-                      "hardlink_to", "truncate", "writelines", "dump"}
+                      "hardlink_to", "truncate", "writelines", "dump", "save", "show", "savefig", "tofile"}
     for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module == "io" \
+                and [(alias.name, alias.asname) for alias in node.names] == [("BytesIO", None)]:
+            continue  # a buffer in memory (the decoder of `compare` reads the checked bytes from it); no other io name
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module or ""]
             found += [f"import {name}" for name in names if name.split(".")[0] in ("shutil", "tempfile", "pathlib", "glob", "io")]
@@ -675,7 +678,8 @@ class NoWriteTests(SheetCase):
         for extra in ('open("x.png", "wb").write(b"")', 'open("x.png", "ab")', 'open(path)', 'open(path, mode="w")', "import shutil",
                       "import tempfile", "os.remove(path)", "os.replace(a, b)", "os.mkdir(path)", "os.open(path, 1)",
                       "Path(path).write_bytes(b'')", "path.unlink()", "sys.stdout.write('x')", "sys.stderr.write('x')",
-                      "json.dump(report, handle)", "handle.writelines([])", "os.utime(path)", "os.symlink(a, b)"):
+                      "json.dump(report, handle)", "handle.writelines([])", "os.utime(path)", "os.symlink(a, b)",
+                      "import io", "from io import FileIO", "from io import BytesIO, open", "image.save(path)", "image.show()"):
             with self.subTest(added=extra):
                 self.assertNotEqual(write_findings(source + "\n\ndef added(path, a, b, report, handle):\n    " + extra + "\n"), [])
 
@@ -763,7 +767,7 @@ class ListsTests(unittest.TestCase):
     def test_the_lists_are_closed_and_without_repeats(self) -> None:
         for name in ("CAUSES", "REFUSALS", "SHEET_LIMITS", "SHEET_ITEMS"):
             self.assertEqual(len(getattr(mod, name)), len(set(getattr(mod, name))), name)
-        self.assertEqual(mod.COMMANDS, ("pace", "duration", "sheet"))
+        self.assertEqual(mod.COMMANDS, ("pace", "duration", "sheet", "compare"))
         self.assertTrue({"no_frame_decoded", "picture_too_big"} <= set(mod.CAUSES))
         self.assertEqual(mod.SHEET_ALWAYS, mod.SHEET_LIMITS[:15])
         self.assertEqual(set(mod.SHEET_LIMITS) - set(mod.SHEET_ALWAYS),
