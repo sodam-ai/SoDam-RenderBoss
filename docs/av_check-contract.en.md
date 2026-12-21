@@ -225,11 +225,13 @@ Abbreviated options are not accepted, and user text never reaches the ffmpeg arg
 
 ### What is measured (ffmpeg calls)
 
-All use closed fixed arguments. Three kinds of calls:
+All use closed fixed arguments. Three kinds of calls read the input (the `-version` check before them does not read the input, has limits of 10 seconds and 64 KiB, and is not part of the 240-second budget below or of the checks before and after each call):
 
 1. **Length query**, once (same as `duration`).
-2. **Scene analysis**, once: reads 4 frames per second (`fps=4`) shrunk to 64×36 grey pictures. Only the first 30 minutes (`-t 1800`) are read, and its output is at most 24 MiB.
+2. **Scene analysis**, once: reads 4 frames per second (`fps=4:start_time=0`) shrunk to 64×36 grey pictures. Only the first 30 minutes (`-t 1800`) are read, and its output is at most 24 MiB.
 3. **One call per tile**: jumps to that time (`-ss`), shrinks one frame to 192×108 (aspect kept, the rest black, set to square pixels) and reads it in colour (rgb24).
+
+All three calls read only the **first real video stream** (`-map 0:V:0`). An attached picture such as cover art is not taken as video. One file clock is used: `start_time=0` pins the first frame to 0 seconds, and `-ss` of the tile calls is on the same clock.
 
 ### Scene change candidates
 
@@ -240,6 +242,7 @@ All use closed fixed arguments. Three kinds of calls:
 ### Choosing tiles
 
 - One tile every `--every` seconds from 0 (the last one up to length − 0.1 s), plus the candidates. An even tile within 0.5 seconds of a candidate is dropped.
+- A candidate beyond the length of the video (last time = length − 0.1 s) is left out of the tiles.
 - Past `--max-tiles`, candidates with the largest difference stay first, but half of the room is kept for even tiles. If fewer than wanted could be taken, the limit `tiles_capped` is added.
 - `requested_seconds` of a tile is the **requested time**; the real picture is the nearest frame right after it.
 
@@ -250,13 +253,13 @@ All use closed fixed arguments. Three kinds of calls:
 | Field | Meaning |
 |---|---|
 | `duration_seconds` | Length in seconds; `null` if it could not be read. |
-| `partial` | `true` when time ran short and only part was measured. |
+| `partial` | `true` when time ended in the length query, the scene analysis or the tile pictures, when the scene analysis output passed its limit and stopped, or when not all planned tiles could be tried. A tile whose picking alone failed (no picture) does not make it `partial`. |
 | `frames_analyzed` / `frames_expected` | Small pictures read / expected from the length. When far apart (more than `max(8, 10%)`) the limit `frame_count_mismatch` is added. |
 | `analyzed_seconds` | Length covered by the scene analysis (seconds). |
 | `scene_threshold` | The line used. |
 | `scene_candidates` | Number of scene change candidates. |
 | `scene_largest_diff` | The largest difference. |
-| `tiles_wanted` / `tiles_total` | Tiles wanted / tiles actually made. |
+| `tiles_wanted` / `tiles_total` | Tiles wanted / tile entries tried (the length of `tiles`). It includes entries whose picking failed and that have no picture (`has_picture` is `false`), so count the tiles that have a picture as the entries with `has_picture` `true`. Tiles not tried because time ended are not in it. |
 | `dark_tile_count` | Tiles with mean brightness under 16. |
 | `uniform_tile_count` | Tiles with brightness spread under 4. |
 | `tiles` | List of tiles. Each: `index`, `requested_seconds`, `kind` (`interval` even or `scene` candidate), `scene_diff`, `has_picture`, `mean_luma`, `luma_stddev` (0 to 255). |
@@ -266,30 +269,31 @@ All use closed fixed arguments. Three kinds of calls:
 
 ### The picture
 
-- 6 tiles per row. A tile is 192×108 pixels with a 14-pixel band on top where the requested time (minutes:seconds) is drawn as bars. The band of a scene candidate tile is blue. The PNG is built with the standard library.
+- 6 tiles per row. A tile is 192×108 pixels with a 14-pixel band **below** it where the requested time (minutes:seconds) is drawn as bars. The band of a scene candidate tile is blue. The PNG is built with the standard library.
 - The PNG must be at most 3 MiB and the JSON with `--picture` at most 4.25 MiB. When exceeded, **only the picture** is dropped (`picture_too_big`), the numbers stay and the exit code is 0; `sheet.picture` is then in `unmeasured`.
 - Colours can depend on the ffmpeg build in use.
 
 ### Time limits
 
-240 seconds for the whole run (`deadline_seconds`); one ffmpeg call gets the smaller of the time left and 60 seconds. When time is up, a partly measured result (`partial: true`, cause `ffmpeg_timeout`) comes, and with no tile at all the exit code is 3.
+240 seconds (`deadline_seconds`) is the budget shared by the **ffmpeg calls that read the input** (length query, scene analysis, one call per tile); one ffmpeg call gets the smaller of the time left and 60 seconds. The `-version` check (it does not read the input; limits 10 seconds and 64 KiB) is not part of that budget. When time is up, a partly measured result (`partial: true`, cause `ffmpeg_timeout`) comes. **When time ends in the length query** it is also `partial: true` with cause `ffmpeg_timeout`, and with no tile the exit code is 3. With no tile that has a picture, the exit code is 3 in every case.
 
 ### Whether the file changes while it is read
 
-- **Before and after every** ffmpeg call the input is checked again (no link, junction or network on the path, a plain file, the same drive, size and modification time unchanged). If anything differs, the **whole run is refused** (`changed_while_reading`, exit 2). There is no partial sheet.
+- **Before and after every** ffmpeg call that reads the input, the input is checked again (no link, junction or network on the path, a plain file, the same drive, size and modification time unchanged). The `-version` check does not read the input, so it has no such check. If anything differs, the **whole run is refused** (`changed_while_reading`, exit 2). There is no partial sheet.
 - **Not prevented:** a change between two checks that leaves no trace, and the gap between our check and ffmpeg opening the file. Do not change the file while it is read.
 
 ### Exit codes and causes
 
-- 0: at least one tile picture came out. **Not everything was measured** (see `measured` and `unmeasured`).
+- 0: at least one tile has a picture (`has_picture` is `true`). **Not everything was measured** (see `measured` and `unmeasured`).
 - 2: the input was refused. A fixed one-line JSON (`{"schema", "tool", "command": "sheet", "error": "input_rejected", "cause"}`); the list of refusal causes is the same as in the `Exit codes` section above.
-- 3: the input was accepted but there is no tile. Closed codes in `numbers.causes`: `ffmpeg_not_given`, `ffmpeg_not_runnable`, `ffmpeg_timeout`, `ffmpeg_output_too_large`, `duration_unknown`, `video_no_stream`, `no_frame_decoded` (no frame could be read). Even with `--picture`, on 3 `sheet.picture` is in `unmeasured`.
+- 3: the input was accepted but no tile has a picture (tile entries may exist; if none has a picture the code is 3). Closed codes in `numbers.causes`: `ffmpeg_not_given`, `ffmpeg_not_runnable`, `ffmpeg_timeout`, `ffmpeg_output_too_large`, `duration_unknown`, `video_no_stream`, `no_frame_decoded` (no frame could be read). Even with `--picture`, on 3 `sheet.picture` is in `unmeasured`.
 - Items of `measured`/`unmeasured`: `sheet.duration`, `sheet.scene_changes`, `sheet.tiles`, and `sheet.picture` when `--picture` was given.
 
 ### Limits (`limits`)
 
 Always present, 15: `ffmpeg_is_trusted_by_the_user`, `nothing_was_played`, `picture_not_looked_at` (nobody looked at the picture), `samples_not_all_frames`, `thresholds_are_start_values`, `tile_time_is_requested_time`, `scene_diff_measured_on_small_grey_frames`, `colors_depend_on_ffmpeg_build`, `pixel_aspect_set_to_square`, `compression_noise_floor`, `dark_scenes_may_be_missed`, `dissolve_may_split_or_merge`, `small_region_change_may_be_missed`, `fast_camera_may_false_trigger`, `letterbox_raises_diff`.
 Conditional: `frame_bytes_trimmed`, `frame_count_mismatch`, `tiles_capped`, `scene_analysis_first_30_minutes`.
+A limit of this document (separate from the code list above): the tool was tried only with one kind of FFmpeg build (7.1). Results with other builds (colours, frame counts and so on) are unverified.
 
 ### What was not seen (`unseen_report`)
 

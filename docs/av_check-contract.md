@@ -225,11 +225,13 @@ if pic:
 
 ### 무엇을 재는가 (ffmpeg 호출)
 
-모두 닫힌 고정 인자입니다. 호출 세 가지:
+모두 닫힌 고정 인자입니다. 입력을 읽는 호출은 세 가지입니다(그 앞의 `-version` 확인은 입력을 읽지 않으며 10초·64 KiB 한도이고, 아래 240초 예산과 입력 전후 검사에 들지 않습니다):
 
 1. **길이 조회** 한 번(`duration` 과 같음).
-2. **장면 분석** 한 번: 초당 4장(`fps=4`)을 64×36 흑백 작은 그림으로 줄여 읽습니다. 앞 30분(`-t 1800`)까지만 읽고, 출력은 24 MiB 까지입니다.
+2. **장면 분석** 한 번: 초당 4장(`fps=4:start_time=0`)을 64×36 흑백 작은 그림으로 줄여 읽습니다. 앞 30분(`-t 1800`)까지만 읽고, 출력은 24 MiB 까지입니다.
 3. **견본마다 한 번**: 그 시간으로 건너뛰어(`-ss`) 한 장을 192×108 으로 줄이고(비율 유지, 남는 곳은 검정, 정사각 화소로 맞춤) 색(rgb24)으로 읽습니다.
+
+세 호출은 모두 **첫 진짜 영상 줄기**(`-map 0:V:0`)만 읽습니다. 파일에 붙은 표지 그림(첨부 그림)은 영상으로 보지 않습니다. 시간은 파일 시계 하나에 맞춥니다: `start_time=0` 으로 첫 장을 0초에 고정하고, 견본의 `-ss` 도 같은 시계입니다.
 
 ### 장면 바뀜 후보
 
@@ -240,6 +242,7 @@ if pic:
 ### 견본 고르기
 
 - 0초부터 `--every` 초마다 고르게 뽑습니다(마지막은 길이 − 0.1초까지). 후보도 더합니다. 후보 0.5초 안의 고른 견본은 뺍니다.
+- 영상 길이(마지막 시간 = 길이 − 0.1초)를 넘는 후보는 견본에서 뺍니다.
 - `--max-tiles` 를 넘으면 차이가 큰 후보부터 남기되 자리의 절반은 고른 견본에 남깁니다. 더 원했던 만큼 못 뽑으면 한계 `tiles_capped` 가 붙습니다.
 - 견본의 `requested_seconds` 는 **요청한 시간**입니다. 실제 사진은 그 시간 바로 뒤의 가장 가까운 한 장입니다.
 
@@ -250,13 +253,13 @@ if pic:
 | 필드 | 뜻 |
 |---|---|
 | `duration_seconds` | 길이(초). 못 읽으면 `null`. |
-| `partial` | 시간이 모자라 일부만 쟀으면 `true`. |
+| `partial` | 길이 조회·장면 분석·견본 뽑기 중 시간이 끝났거나, 장면 분석 출력이 한도를 넘어 멈췄거나, 계획한 견본을 다 시도하지 못했으면 `true`. 견본 한 장의 뽑기만 실패한 것(그림 없음)은 `partial` 이 아닙니다. |
 | `frames_analyzed` / `frames_expected` | 읽은 작은 그림 수 / 길이로 예상한 수. 예상과 크게 다르면(`max(8, 10%)` 초과) 한계 `frame_count_mismatch`. |
 | `analyzed_seconds` | 장면 분석이 다룬 길이(초). |
 | `scene_threshold` | 쓴 기준값. |
 | `scene_candidates` | 장면 바뀜 후보 수. |
 | `scene_largest_diff` | 가장 큰 차이. |
-| `tiles_wanted` / `tiles_total` | 원한 견본 수 / 실제로 만든 수. |
+| `tiles_wanted` / `tiles_total` | 원한 견본 수 / 시도한 견본 항목 수(`tiles` 목록의 길이). 뽑기에 실패해 그림이 없는 항목(`has_picture` 가 `false`)도 들어 있으므로, 그림이 있는 견본 수는 `has_picture` 가 `true` 인 개수로 셉니다. 시간이 끝나 시도하지 못한 견본은 들어 있지 않습니다. |
 | `dark_tile_count` | 평균 밝기 16 미만인 견본 수. |
 | `uniform_tile_count` | 밝기 퍼짐 4 미만인 견본 수. |
 | `tiles` | 견본 목록. 각 항목: `index`, `requested_seconds`, `kind`(`interval` 고른 것 또는 `scene` 후보), `scene_diff`, `has_picture`, `mean_luma`, `luma_stddev`(0~255). |
@@ -266,30 +269,31 @@ if pic:
 
 ### 그림
 
-- 한 줄에 6장. 견본은 192×108 점이고 위에 14점 띠가 붙어 요청 시간(분:초)이 막대 모양으로 그려집니다. 장면 후보 견본의 띠는 파란색입니다. PNG 는 표준 라이브러리로 만듭니다.
+- 한 줄에 6장. 견본은 192×108 점이고 **아래**에 14점 띠가 붙어 요청 시간(분:초)이 막대 모양으로 그려집니다. 장면 후보 견본의 띠는 파란색입니다. PNG 는 표준 라이브러리로 만듭니다.
 - PNG 는 3 MiB 이하, `--picture` 포함 JSON 은 4.25 MiB 이하여야 합니다. 넘으면 **그림만** 빼고(`picture_too_big`) 숫자는 그대로 두며 종료 0 입니다. 이때 `sheet.picture` 는 `unmeasured` 에 들어갑니다.
 - 색은 쓰는 ffmpeg 빌드에 따라 달라질 수 있습니다.
 
 ### 시간 한도
 
-실행 전체 240초(`deadline_seconds`), ffmpeg 한 번은 남은 시간과 60초 중 작은 쪽까지입니다. 시간이 다 되면 일부만 잰 결과(`partial: true`, 원인 `ffmpeg_timeout`)가 나오고, 견본이 한 장도 없으면 종료 3 입니다.
+240초(`deadline_seconds`)는 **입력을 읽는 ffmpeg 호출들**(길이 조회·장면 분석·견본마다 한 번)이 나눠 쓰는 예산이고, ffmpeg 한 번은 남은 시간과 60초 중 작은 쪽까지입니다. `-version` 확인(입력을 읽지 않음, 10초·64 KiB 한도)은 이 예산에 들지 않습니다. 시간이 다 되면 일부만 잰 결과(`partial: true`, 원인 `ffmpeg_timeout`)가 나옵니다. **길이 조회에서 시간이 끝난 경우도** `partial: true`, 원인 `ffmpeg_timeout` 이며 견본이 0 이라 종료 3 입니다. 그림이 있는 견본이 한 장도 없으면 어느 경우든 종료 3 입니다.
 
 ### 읽는 동안 파일이 바뀌는지
 
-- ffmpeg 를 부르기 **전과 후마다** 입력 파일을 다시 확인합니다(경로 중간에 링크·접합점·네트워크가 없는지, 일반 파일인지, 같은 드라이브인지, 크기·수정 시각이 그대로인지). 하나라도 다르면 **전체를 거부**합니다(`changed_while_reading`, 종료 2). 일부만 낸 시트는 없습니다.
+- 입력을 읽는 ffmpeg 호출 **하나하나의 전과 후**에 입력 파일을 다시 확인합니다(경로 중간에 링크·접합점·네트워크가 없는지, 일반 파일인지, 같은 드라이브인지, 크기·수정 시각이 그대로인지). `-version` 확인은 입력을 읽지 않아 이 검사가 없습니다. 하나라도 다르면 **전체를 거부**합니다(`changed_while_reading`, 종료 2). 일부만 낸 시트는 없습니다.
 - **막지 못하는 것:** 두 확인 사이에 일어나 흔적을 남기지 않는 변경, 그리고 우리가 확인한 뒤 ffmpeg 가 파일을 여는 사이의 틈. 읽는 동안 파일을 바꾸지 마세요.
 
 ### 종료 코드와 원인
 
-- 0: 견본 사진이 한 장 이상 나왔습니다. **전부 잰 것은 아닙니다**(`measured`·`unmeasured` 를 보세요).
+- 0: 그림이 있는 견본(`has_picture` 가 `true`)이 한 장 이상입니다. **전부 잰 것은 아닙니다**(`measured`·`unmeasured` 를 보세요).
 - 2: 입력을 거부했습니다. 고정 원인 한 줄 JSON(`{"schema", "tool", "command": "sheet", "error": "input_rejected", "cause"}`)이며 거절 원인 목록은 위 `종료 코드` 절과 같습니다.
-- 3: 입력은 받았지만 견본이 하나도 없습니다. `numbers.causes` 에 닫힌 코드: `ffmpeg_not_given`, `ffmpeg_not_runnable`, `ffmpeg_timeout`, `ffmpeg_output_too_large`, `duration_unknown`, `video_no_stream`, `no_frame_decoded`(프레임을 읽지 못함). `--picture` 를 줬어도 3 이면 `sheet.picture` 는 `unmeasured` 입니다.
+- 3: 입력은 받았지만 그림이 있는 견본이 하나도 없습니다(견본 항목이 있어도 모두 그림이 없으면 3 입니다). `numbers.causes` 에 닫힌 코드: `ffmpeg_not_given`, `ffmpeg_not_runnable`, `ffmpeg_timeout`, `ffmpeg_output_too_large`, `duration_unknown`, `video_no_stream`, `no_frame_decoded`(프레임을 읽지 못함). `--picture` 를 줬어도 3 이면 `sheet.picture` 는 `unmeasured` 입니다.
 - `measured`/`unmeasured` 항목: `sheet.duration`, `sheet.scene_changes`, `sheet.tiles`, 그리고 `--picture` 를 줬으면 `sheet.picture`.
 
 ### 한계 (`limits`)
 
 항상 붙는 것 15개: `ffmpeg_is_trusted_by_the_user`(ffmpeg 는 사용자가 믿고 실행), `nothing_was_played`(재생하지 않음), `picture_not_looked_at`(그림을 본 사람은 없음), `samples_not_all_frames`(모든 프레임이 아님), `thresholds_are_start_values`, `tile_time_is_requested_time`, `scene_diff_measured_on_small_grey_frames`, `colors_depend_on_ffmpeg_build`, `pixel_aspect_set_to_square`, `compression_noise_floor`, `dark_scenes_may_be_missed`, `dissolve_may_split_or_merge`, `small_region_change_may_be_missed`, `fast_camera_may_false_trigger`, `letterbox_raises_diff`.
 조건부: `frame_bytes_trimmed`, `frame_count_mismatch`, `tiles_capped`, `scene_analysis_first_30_minutes`.
+문서의 한계(위 코드 목록과 별개): 이 도구는 FFmpeg 빌드 한 종류(7.1)로만 시험했습니다. 다른 빌드에서의 결과(색·프레임 수 등)는 미확인입니다.
 
 ### 못 본 것 (`unseen_report`)
 
