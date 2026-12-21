@@ -16,6 +16,7 @@ import ast
 import base64
 import contextlib
 import io
+import itertools
 import json
 import os
 import struct
@@ -54,6 +55,8 @@ if CFG.get("change_call") == calls:
         os.utime(other, ns=(os.stat(media).st_atime_ns, os.stat(media).st_mtime_ns))
         os.replace(other, media)
 if ARGS[-1].startswith("file:"):
+    if CFG.get("header_hang"):
+        time.sleep(60)
     sys.stderr.write(HEADER.replace("INPUTPATH", ARGS[-1])); sys.stderr.flush(); sys.exit(1)
 out = sys.stdout.buffer
 sys.stderr.write(CFG.get("stderr_text", ""))
@@ -178,7 +181,9 @@ class SheetCase(Fake):
         if picture:
             words.append("--picture")
         out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        with mock.patch.dict(os.environ), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            if ffmpeg is False:
+                os.environ.pop("RENDERBOSS_FFMPEG", None)  # "no program given" must not depend on the machine running the test
             code = mod.main(words)
         self.assertEqual(err.getvalue(), "")
         return code, out.getvalue(), json.loads(out.getvalue())
@@ -347,7 +352,9 @@ class PictureChangeTests(SheetCase):
         self.assertEqual(len(mod.pick_times(5.0, 10, 24, [])[0]), 1)
         self.assertEqual(len(mod.pick_times(5.0, 1, 1, [{"seconds": 3.0, "diff": 50.0}])[0]), 1)
         self.assertEqual(mod.pick_times(5.0, 1, 1, [{"seconds": 3.0, "diff": 50.0}])[0][0]["kind"], "scene")
-        self.assertLessEqual(max(entry["seconds"] for entry in mod.pick_times(4.0, 1, 24, [{"seconds": 9.0, "diff": 50.0}])[0]), 3.9)
+        beyond = mod.pick_times(4.0, 1, 24, [{"seconds": 9.0, "diff": 50.0}, {"seconds": 3.95, "diff": 60.0}, {"seconds": 3.5, "diff": 40.0}])
+        self.assertEqual([entry["seconds"] for entry in beyond[0] if entry["kind"] == "scene"], [3.5])  # beyond the length: left out, not pulled in
+        self.assertEqual(beyond[1], 4 + 1)  # and not counted as wanted
         self.assertEqual(mod.pick_times(0.05, 1, 24, [])[0], [{"seconds": 0.0, "kind": "interval", "diff": None}])
         entries = mod.pick_times(10.0, 1, 24, [{"seconds": 3.2, "diff": 50.0}])[0]
         self.assertEqual([entry["seconds"] for entry in entries if 2.5 < entry["seconds"] < 4.0], [3.2])  # 3.0 dropped: within half a second
@@ -436,6 +443,14 @@ class FramesAndTimingTests(SheetCase):
         self.assertEqual(answer["measured"], ["sheet.duration"])
         self.assert_no_child_left()
 
+    def test_a_length_question_that_runs_out_of_time_is_a_partial_answer(self) -> None:
+        with mock.patch.object(mod, "SHEET_DEADLINE_SECONDS", 3):
+            code, _, answer = self.sheet(self.cfg(header_hang=True))
+        sheet = answer["numbers"]["sheet"]
+        self.assertEqual((code, sheet["partial"], sheet["tiles_total"], answer["numbers"]["causes"]), (3, True, 0, ["ffmpeg_timeout"]))
+        self.assertEqual(answer["measured"], [])
+        self.assert_no_child_left()
+
     def test_a_video_without_a_picture_stream_and_a_missing_program(self) -> None:
         code, _, answer = self.sheet(header=AUDIO_ONLY)
         self.assertEqual((code, answer["numbers"]["causes"]), (3, ["video_no_stream"]))
@@ -456,8 +471,8 @@ class ArgumentsTests(SheetCase):
                 "-enable_drefs", "0", "-use_absolute_path", "0"]
         quiet = ["-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", "-f", "mov",
                  "-enable_drefs", "0", "-use_absolute_path", "0"]
-        video = ["-an", "-sn", "-dn", "-map", "0:v:0"]
-        scene = quiet + ["-i", path] + video + ["-t", "1800", "-vf", "fps=4,scale=64:36:flags=area,setsar=1,format=gray",
+        video = ["-an", "-sn", "-dn", "-map", "0:V:0"]
+        scene = quiet + ["-i", path] + video + ["-t", "1800", "-vf", "fps=4:start_time=0,scale=64:36:flags=area,setsar=1,format=gray",
                                                 "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"]
         tile = video + ["-frames:v", "1", "-vf", ("scale=192:108:force_original_aspect_ratio=decrease:flags=area,"
                                                   "pad=192:108:(ow-iw)/2:(oh-ih)/2,setsar=1,format=rgb24"),
@@ -768,13 +783,28 @@ class RealFfmpegSheetTests(unittest.TestCase):
         graph = f"[0:v][1:v]concat=n=2:v=1:a=0{filters}"
         base = [self.program, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"color=c=red:s={size}:r=10:d=3",
                 "-f", "lavfi", "-i", f"color=c=blue:s={size}:r=10:d=3", "-filter_complex", graph]
-        for mode in (["-fps_mode", "vfr"], ["-vsync", "vfr"], []):
-            done = subprocess.run([*base, *(mode if filters else []), "-pix_fmt", "yuv420p", *extra, str(path)], capture_output=True,
-                                  check=False, timeout=120)
-            if done.returncode == 0:
-                return path
-        self.skipTest("this ffmpeg cannot make the test video")
+        # exactly the asked video, no weaker fallback: when this ffmpeg cannot make it the test fails, it is not skipped
+        done = subprocess.run([*base, *(["-fps_mode", "vfr"] if filters else []), "-pix_fmt", "yuv420p", *extra, str(path)],
+                              capture_output=True, check=False, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr[-300:])
         return path
+
+    def run_program(self, *words: str) -> subprocess.CompletedProcess:
+        done = subprocess.run([self.program, "-nostdin", "-hide_banner", "-y", *words], capture_output=True, check=False, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr[-300:])
+        return done
+
+    def run_program_header(self, path: Path) -> str:
+        """The header text of ffmpeg for one file (it ends with 1 when no output is given: normal)."""
+        done = subprocess.run([self.program, "-nostdin", "-hide_banner", "-i", str(path)], capture_output=True, check=False, timeout=120)
+        self.assertEqual(done.returncode, 1)
+        return done.stderr.decode("utf-8", "replace")
+
+    def frame_times(self, path: Path) -> list[float]:
+        """The real time of every picture of the first real video stream, as ffmpeg itself reads it."""
+        done = self.run_program("-i", str(path), "-map", "0:V:0", "-vf", "showinfo", "-f", "null", "-")
+        return [float(part.split("pts_time:")[1].split()[0]) for part in done.stderr.decode("utf-8", "replace").splitlines()
+                if "pts_time:" in part and "Parsed_showinfo" in part]
 
     def sheet(self, path: Path) -> dict:
         out = io.StringIO()
@@ -786,22 +816,38 @@ class RealFfmpegSheetTests(unittest.TestCase):
         self.assertNotIn(str(self.folder), out.getvalue())
         return answer
 
-    def check_colours(self, answer: dict, offset: float = 0.0) -> None:
+    def check_colours(self, answer: dict, shift: float = 0.0, before: tuple[float, ...] = ()) -> None:
+        """The known change of the made video is at 3.0 s of the video's own clock, `shift` later on the file's clock."""
         sheet = answer["numbers"]["sheet"]
         changes = [tile["requested_seconds"] for tile in sheet["tiles"] if tile["kind"] == "scene"]
         self.assertEqual(len(changes), 1, sheet["tiles"])
-        self.assertTrue(2.5 <= changes[0] <= 3.5, changes)  # the known change: 3.0 seconds after the start of the video
-        width, _, rows = decode_png(base64.b64decode(sheet["picture"]["base64"]))
+        self.assertTrue(abs(changes[0] - (3.0 + shift)) <= 0.5, changes)  # asked on the same clock the pictures are asked on
+        _, _, rows = decode_png(base64.b64decode(sheet["picture"]["base64"]))
         by_time = {tile["requested_seconds"]: number for number, tile in enumerate(sheet["tiles"]) if tile["has_picture"]}
-        for second, expected in ((0.0, "red"), (1.0, "red"), (2.0, "red"), (4.0, "blue"), (5.0, "blue")):
+
+        def colour(second: float) -> str:
             self.assertIn(second, by_time)
             left, top = tile_origin(by_time[second])
             red, _, blue = pixel(rows, left + 96, top + 54)
-            self.assertEqual("red" if red > 200 and blue < 60 else "blue" if blue > 200 and red < 60 else "other", expected, second)
-        after = by_time.get(changes[0])
-        left, top = tile_origin(after)
-        self.assertEqual(pixel(rows, left + 96, top + 54)[2] > 200, True)  # the picture asked for at the change is the new one
-        self.assertGreater(width, 0)
+            return "red" if red > 200 and blue < 60 else "blue" if blue > 200 and red < 60 else "other"
+
+        for second in (*before, shift + 0.0, shift + 1.0, shift + 2.0):
+            self.assertEqual(colour(second), "red", second)
+        for second in (shift + 4.0, shift + 5.0):
+            self.assertEqual(colour(second), "blue", second)
+        self.assertEqual(colour(changes[0]), "blue")  # the picture asked for at the change is the new one
+
+    def late_video(self, name: str) -> Path:
+        """Sound from 0 s, the (uneven frame time) video starting 2 s later: only the video stream is late, not the file."""
+        video = self.make("영상 " + name, ",select='lt(mod(n\\,5)\\,2)'")
+        path = self.folder / name
+        self.run_program("-f", "lavfi", "-i", "sine=frequency=440:duration=9", "-itsoffset", "2", "-i", str(video),
+                         "-map", "1:v", "-map", "0:a", "-c:v", "mpeg4", "-c:a", "aac", "-pix_fmt", "yuv420p", str(path))
+        times = self.frame_times(path)
+        self.assertAlmostEqual(times[0], 2.0, delta=0.05)  # the real first picture is at 2 s, not at 0
+        gaps = {round(second - first, 1) for first, second in itertools.pairwise(times)}
+        self.assertTrue({0.1, 0.4} <= gaps, gaps)  # really uneven frame times, not a steady video
+        return path
 
     def test_a_steady_video_gives_the_change_and_the_colours_at_the_asked_times(self) -> None:
         self.check_colours(self.sheet(self.make("테스트.mp4", "")))
@@ -817,6 +863,44 @@ class RealFfmpegSheetTests(unittest.TestCase):
         answer = self.sheet(clip)
         self.check_colours(answer)
         self.assertIn("pixel_aspect_set_to_square", answer["limits"])
+
+    def test_a_video_stream_that_starts_later_than_the_sound_keeps_one_clock_for_changes_and_samples(self) -> None:
+        answer = self.sheet(self.late_video("늦은 영상.mkv"))
+        self.check_colours(answer, shift=2.0, before=(0.0, 1.0))  # before the first picture the first picture is what is asked for
+        self.assertEqual(answer["numbers"]["sheet"]["scene_candidates"], 1)
+
+    def test_a_cover_picture_in_front_of_the_video_is_not_the_video(self) -> None:
+        video = self.make("본편.mp4", "")
+        cover = self.folder / "표지.png"
+        self.run_program("-f", "lavfi", "-i", "color=c=green:s=100x100", "-frames:v", "1", str(cover))
+        first = self.folder / "표지 뒤.m4v"
+        self.run_program("-i", str(cover), "-i", str(video), "-map", "0:v", "-map", "1:v", "-c:v:0", "png", "-c:v:1", "mpeg4",
+                         "-pix_fmt:v:1", "yuv420p", "-disposition:v:0", "attached_pic", str(first))
+        # this ffmpeg writes the cover after the film; the real files of some tools have it first: the same file with the
+        # cover note (udta) moved in front of the track inside the movie box (nothing else changes, no offset moves)
+        data = first.read_bytes()
+
+        def children(start: int, end: int) -> list[tuple[bytes, int, int]]:
+            found = []
+            while start < end:
+                size, = struct.unpack(">I", data[start:start + 4])
+                found.append((data[start + 4:start + 8], start, start + size))
+                start += size
+            return found
+
+        _, moov_start, moov_end = next(box for box in children(0, len(data)) if box[0] == b"moov")
+        kids = children(moov_start + 8, moov_end)
+        order = [kid for kid in kids if kid[0] == b"mvhd"] + [kid for kid in kids if kid[0] == b"udta"] \
+            + [kid for kid in kids if kid[0] not in (b"mvhd", b"udta")]
+        path = self.folder / "표지 먼저.mp4"
+        path.write_bytes(data[:moov_start + 8] + b"".join(data[start:end] for _, start, end in order) + data[moov_end:])
+        header = self.run_program_header(path)
+        streams = [line for line in header.splitlines() if "Stream #0:" in line]
+        self.assertIn("(attached pic)", streams[0])  # the cover really is the first video stream of the file
+        self.assertIn("mpeg4", streams[1])
+        answer = self.sheet(path)
+        self.check_colours(answer)  # green would be "other": the tiles are the film, not the cover
+        self.assertEqual(answer["numbers"]["sheet"]["scene_candidates"], 1)
 
 
 if __name__ == "__main__":

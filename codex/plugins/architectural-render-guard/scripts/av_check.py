@@ -129,9 +129,13 @@ UNIFORM_BELOW_STDDEV = 4  # a sample whose brightness spread is below this is co
 MAX_PNG_BYTES = 3 * 1024 * 1024
 MAX_PICTURE_OUTPUT_BYTES = 4 * 1024 * 1024 + 256 * 1024  # the whole answer, only when a picture is asked for
 FRAME_MISMATCH_RATIO = 0.1
-SHEET_VIDEO_ARGS = ["-an", "-sn", "-dn", "-map", "0:v:0"]  # no sound, subtitles or data; the first video stream only
+# no sound, subtitles or data; the first real video stream only: the capital V leaves out an attached picture (cover art),
+# the same stream the header check counts as video
+SHEET_VIDEO_ARGS = ["-an", "-sn", "-dn", "-map", "0:V:0"]
+# One clock for the whole run: the time of the file (its own start is 0). fps start_time=0 pins the first raw frame to 0
+# also when the video stream starts later than the sound, and -ss of the sample calls is on the same clock.
 SCENE_OUTPUT = SHEET_VIDEO_ARGS + [
-    "-t", str(SCENE_ANALYSIS_SECONDS), "-vf", f"fps={SHEET_FPS},scale={SCENE_WIDTH}:{SCENE_HEIGHT}:flags=area,setsar=1,format=gray",
+    "-t", str(SCENE_ANALYSIS_SECONDS), "-vf", f"fps={SHEET_FPS}:start_time=0,scale={SCENE_WIDTH}:{SCENE_HEIGHT}:flags=area,setsar=1,format=gray",
     "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"]
 TILE_OUTPUT = SHEET_VIDEO_ARGS + [
     "-frames:v", "1", "-vf",
@@ -923,6 +927,7 @@ def pick_times(duration: float, every: int, max_tiles: int, scenes: list[dict]) 
     within half a second of a candidate is dropped. Returns (samples sorted by time, how many were wanted)."""
     last = max(duration - 0.1, 0.0)
     count = int(last // every) + 1
+    scenes = [item for item in scenes if item["seconds"] <= last]  # a candidate beyond the length is not a time of the video
     chosen = sorted(scenes, key=lambda item: (-item["diff"], item["seconds"]))[:max_tiles - min(count, max_tiles // 2)]
     slots = max_tiles - len(chosen)
     if slots >= count:
@@ -931,7 +936,7 @@ def pick_times(duration: float, every: int, max_tiles: int, scenes: list[dict]) 
         indexes = [number * (count - 1) // (slots - 1) for number in range(slots)]
     else:
         indexes = [0] if slots == 1 else []
-    entries = [{"seconds": round(min(item["seconds"], last), 3), "kind": "scene", "diff": item["diff"]} for item in chosen]
+    entries = [{"seconds": round(item["seconds"], 3), "kind": "scene", "diff": item["diff"]} for item in chosen]
     for index in indexes:
         seconds = round(float(min(index * every, last)), 3)
         if all(abs(seconds - entry["seconds"]) >= 0.5 for entry in entries):
@@ -963,6 +968,7 @@ def sheet_facts(guard: Guard, program: str, path: str, kind: str, args: argparse
     found, cause = read_probe(guard.run(ffmpeg_command(program, path, kind, "info", []), FFMPEG_STDOUT_LIMIT, FFMPEG_STDERR_KEEP))
     if found is None:
         causes.append(cause)
+        facts["partial"] = cause == "ffmpeg_timeout"  # the time ran out before anything was read
         return facts
     facts["found"] = found
     if not found["video"]:
