@@ -1152,13 +1152,13 @@ def add_picture(report: dict, tiles: list[dict]) -> None:
     if len(png) <= MAX_PNG_BYTES:
         sheet["picture"] = {"format": "png", "width": width, "height": height, "png_bytes": len(png),
                             "base64": base64.b64encode(png).decode("ascii")}
+        before = report["measured"]
+        report["measured"] = [*before, "sheet.picture"]  # first, so that the length measured is the length printed
         if len(json.dumps(report, sort_keys=True)) > MAX_PICTURE_OUTPUT_BYTES:
-            sheet["picture"] = None
+            sheet["picture"], report["measured"] = None, before
     if sheet["picture"] is None:
         report["numbers"]["causes"] = [item for item in CAUSES if item in (*report["numbers"]["causes"], "picture_too_big")]
         report["unmeasured"] = [*report["unmeasured"], "sheet.picture"]
-    else:
-        report["measured"] = [*report["measured"], "sheet.picture"]
 
 
 def run_sheet(args: argparse.Namespace) -> int:

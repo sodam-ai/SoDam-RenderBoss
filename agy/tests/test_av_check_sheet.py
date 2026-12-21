@@ -310,6 +310,20 @@ class NumbersAndPictureTests(SheetCase):
                 self.assertEqual(answer["numbers"]["sheet"]["tiles_total"], 4)
                 self.assertNotIn("base64", text)
 
+    def test_the_limit_is_measured_on_the_answer_that_is_really_printed(self) -> None:
+        full = len(self.sheet(picture=True)[1].rstrip("\n"))  # the whole answer, "sheet.picture" in "measured" included
+        with mock.patch.object(mod, "MAX_PICTURE_OUTPUT_BYTES", full):
+            code, _, answer = self.sheet(picture=True)
+        self.assertEqual((code, answer["numbers"]["sheet"]["picture"] is None), (0, False))
+        for short in (1, 17):  # 17 = the length of the entry that is added to "measured"
+            with self.subTest(short=short), mock.patch.object(mod, "MAX_PICTURE_OUTPUT_BYTES", full - short):
+                code, _, answer = self.sheet(picture=True)
+                self.assertEqual(code, 0, answer)
+                self.assertIsNone(answer["numbers"]["sheet"]["picture"])
+                self.assertIn("picture_too_big", answer["numbers"]["causes"])
+                self.assertNotIn("sheet.picture", answer["measured"])
+                self.assertIn("sheet.picture", answer["unmeasured"])
+
     def test_the_answer_without_a_picture_over_the_small_limit_is_internal_not_cut(self) -> None:
         with mock.patch.object(mod, "MAX_OUTPUT_BYTES", 500):
             code, _, answer = self.sheet()
