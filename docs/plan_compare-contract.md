@@ -20,7 +20,7 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 {"drawing": <표>, "model": <표>, "plan_align": <맞춤 입력>}
 ```
 
-세 칸이 모두 있어야 하고 다른 칸이 있으면 거부합니다. `drawing` 과 `model` 은 plan_evidence v1 표(`tool`·`schema`·`unit`·`units_source`·`scale`·`floors`·`walls`·`rooms`·`doors`·`windows`, 선택 `independent_sources`)입니다.
+세 칸이 모두 있어야 하고 다른 칸이 있으면 거부합니다. `drawing` 과 `model` 은 plan_evidence v1 표(`tool`·`schema`·`unit`·`units_source`·`scale`·`floors`·`walls`·`rooms`·`doors`·`windows`, 선택 `independent_sources`)입니다. 일부만 읽은 표는 `schema: 2` 입니다([미완성 표](#미완성-표schema-2)). 따로 적지 않은 아래 설명은 두 표가 모두 `schema: 1` 인 경우입니다.
 
 읽는 규칙(어기면 종료 2):
 
@@ -47,12 +47,13 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 - 도구는 **이동량만** 구합니다(점마다 이동량의 평균, `align.numbers.shift_mm`). 배율·회전은 고치지 않고 아무것도 보정하지 않습니다.
 - 거부 이유 8가지(`align.reason`): `align_shape`(모양 오류) · `align_mismatch`(층·지문이 안 맞거나 `refs` 가 틀림) · `align_too_few`(3점 미만) · `align_duplicate`(같은 점 반복) · `align_points_too_close`(점 사이가 2000 mm 미만) · `align_collinear`(점이 한 줄 위) · `align_scale_anomaly`(같은 두 점 사이 거리가 도면과 모델에서 20 mm 넘게 다름) · `align_residual_too_large`(평균 이동 뒤에도 20 mm 넘게 어긋나는 점이 있음).
 
-## 상태 5가지와 종료 코드
+## 상태와 종료 코드
 
 | `state` | 뜻 | 종료 |
 |---|---|---|
 | `compared` | 짝을 찾아 보고서를 냈습니다 | 0 |
 | `compared_empty` | 비교는 했지만 짝이 하나도 없습니다(`compare.empty_reason`: `table_empty` 또는 `no_pairs`) | 0 |
+| `compared_partial` | 미완성 표가 있는 비교입니다(짝 수와 상관없음, 아래 [미완성 표](#미완성-표schema-2)) | 0 |
 | `stopped_unknown` | 층·단위·축척을 모릅니다(`stop.reason`: `floor_unknown`·`units_unknown`·`scale_unknown`) | 1 |
 | `shape_invalid` | 표 모양이 계약과 다릅니다(`reasons` 에 이유 코드와 위치만. 적은 글은 되풀이하지 않음) | 1 |
 | `align_rejected` | 맞춤 입력을 받지 않았습니다 | 1 |
@@ -62,6 +63,42 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 **종료 0 은 보고서를 끝까지 만들었다는 뜻일 뿐**이며(`exit_note`), 숫자가 좋다는 뜻이 아닙니다. 종료 1 은 보고서는 나왔지만 **아무것도 비교하지 않았다**는 뜻입니다.
 
 `stopped_unknown`·`shape_invalid`·`align_rejected` 의 `summary` 는 "nothing was compared: everything stays unconfirmed, check before use" 이고 `unconfirmed_total` 은 `null`, `unseen_causes` 는 비어 있습니다. `unseen_report` 의 항목 id 는 입력 1(도면 표)=`id 1`, 입력 2(모델 표)=`id 2` 이며, 비교하지 않았으니 두 항목 모두 `reason: unknown_value`·`how: not_checked` 입니다.
+
+## 미완성 표(`schema: 2`)
+
+도면이나 모델을 **일부만 읽은 표**는 `schema: 2` 이고 맨 위에 `coverage` 칸이 반드시 있어야 합니다(`schema: 1` 표에는 있으면 안 됩니다). `coverage` 는 `floors`·`walls`·`rooms`·`doors`·`windows` 다섯 키만 가지며 값은 다음 중 하나입니다. 이 기능은 v0.9.0 에는 없고 그 뒤 판에서 추가됩니다.
+
+| 값 | 뜻 |
+|---|---|
+| `complete` | 빠짐없이 읽음(빈 배열이면 확인된 0) |
+| `partial` | 읽은 항목만 담음(1개 이상, 실제는 더 있을 수 있음) |
+| `unread` | 모름. 배열은 빈 배열이어야 하며 **0 이 아닙니다** |
+
+**표 전체를 거부하는 경우**(`shape_invalid`, 이유 코드 `COVERAGE`): `coverage` 가 없거나 키·값이 위와 다름, `unread` 인데 항목이 있음, `partial` 인데 항목이 0개, 다섯 모두 `complete`, `floors` 가 `complete` 가 아님, `walls` 가 `unread` 이거나 자리를 아는(`segment_mm` 이 known) 벽이 하나도 없음. 모양 오류는 층·단위·축척 멈춤보다 먼저 판단합니다.
+
+**보고서**: 두 표 중 하나라도 `schema: 2` 이면 끝난 보고(종료 0·1) 모두 `schema: 2` 이고 아래 칸이 더 있습니다. 입력 거부(종료 2)는 그대로입니다.
+
+- `incomplete_input: true`, `baseline_use: "withheld"`, `limits` 에 `incomplete_input_not_for_baseline`, `summary` 앞에 `incomplete input: only what was read, not the whole drawing; `.
+- `table_coverage`: `drawing`·`model` 각각의 `coverage` 사본. `schema: 1` 표이거나 `coverage` 모양이 틀렸으면 `null` 입니다(틀린 값은 되풀이하지 않습니다).
+- `tables` 의 개수 이름은 `items` 가 아니라 `items_read`(읽은 수)이며, `unread` 범주는 0 이 아니라 `null` 입니다.
+
+**비교한 보고**의 상태는 `compared_partial`(종료 0)입니다. 짝이 0개여도 `compared_empty` 를 쓰지 않습니다. 범주의 상태는 두 표 중 약한 쪽을 따릅니다.
+
+| 상태 | 언제 | 짝·수치 |
+|---|---|---|
+| `compared` | 양쪽 `complete` | 냅니다 |
+| `read_items_only` | 한쪽이라도 `partial`, `unread` 없음 | 읽은 항목끼리만 냅니다 |
+| `not_compared` | 한쪽이라도 `unread` | 내지 않습니다(`null`) |
+
+- `compare.count_status`: 다섯 범주의 개수 대조 상태. `compare.geometry_status`: 벽·문·창의 짝·수치 비교 상태이며 `rooms` 는 언제나 `not_compared` 입니다.
+- `compare.whole_counts`: 전체 개수로 견줄 수 있는 범주(`compared`)만 `{drawing, model}` 수를 담고, 나머지는 `null` 입니다. `items_read` 를 전체 개수로 읽지 마세요.
+- `compare.pairs_total` 은 `null` 이고, 읽은 범위의 짝 수는 `pairs_among_read_items` 입니다. 짝이 없으면 `empty_reason` 은 `no_pairs_among_read_items` 입니다.
+- `compare.categories.<범주>.items` 의 `items` 도 `items_read` 로 적습니다.
+- `unmatched` 는 "읽은 것 안에서 짝이 없음"입니다. 상대 요소를 읽지 못했을 수 있습니다(`pairing_note`).
+- 못 본 것에 원인 3가지가 더 있습니다: `category_partly_read`(일부만 읽은 표·범주, 예 `drawing.walls`) · `category_not_read`(읽지 못한 표·범주) · `other_side_not_read`(상대가 읽지 못해 비교하지 못한 요소 위치, 예 `model.doors#1`).
+- `unseen_report` 는 두 표 모두 `unknown_value`·`not_checked` 입니다.
+
+**기준선에 쓰지 않습니다.** 3D 재독해가 `coverage` 를 그대로 잇는지와 기준선을 쓰는 쪽의 연동은 확인하지 않았습니다. 확인하기 전에는 이 보고를 기준선(score-gate)에 쓰지 않습니다. 이 보고를 사람에게 보여 줄 때는 "일부만 읽은 결과이며 도면 전체가 아니다"라는 말을 함께 보여 주세요.
 
 ## 무엇을 견주나
 
@@ -84,7 +121,7 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 
 원인별로 프로그램이 센 수와 위치(`drawing.walls#2` 꼴)입니다. 위치 목록은 **최대 50개까지만 공개**하고(`scope_truncated` 가 `true` 면 잘린 것) 센 수는 전체입니다. 칸을 모르는 쪽이 있는지는 잘리기 전 전체 목록에서 양쪽 각각 판정하므로, 목록이 잘려도 그 쪽이 가려지지 않습니다. `summary` 는 종료 0 보고(`compared`·`compared_empty`)에서 `unconfirmed N remain, check before use` 이고(`unconfirmed_total` 은 그 N), 종료 1 보고에서는 `nothing was compared: everything stays unconfirmed, check before use` 이며 `unconfirmed_total` 은 null 입니다.
 
-원인 11가지(종료 0 보고): `cell_unknown` · `cell_absent` · `width_not_compared`(문·창의 폭 칸을 모르는 요소) · `unmatched` · `align_used`(맞춤에 쓴 짝의 요소 위치, 짝 하나에 두 곳) · `other_floor` · `rooms_not_compared` · `stats_withheld`(차이 수치를 내지 않음, 한 건·위치 목록 없음) · `wall_reference_unknown`(벽 기준면을 계약이 정하지 않음) · `no_door_window_height_in_contract`(문·창 높이 칸이 계약에 없음) · `independent_sources_unconfirmed`. 뒤의 세 가지는 종료 0 보고에서 늘 한 건씩 들어갑니다. 종료 1 보고의 `unseen_causes` 는 비어 있습니다.
+원인 11가지(`schema: 1` 의 종료 0 보고. 미완성 표의 3가지는 [미완성 표](#미완성-표schema-2)): `cell_unknown` · `cell_absent` · `width_not_compared`(문·창의 폭 칸을 모르는 요소) · `unmatched` · `align_used`(맞춤에 쓴 짝의 요소 위치, 짝 하나에 두 곳) · `other_floor` · `rooms_not_compared` · `stats_withheld`(차이 수치를 내지 않음, 한 건·위치 목록 없음) · `wall_reference_unknown`(벽 기준면을 계약이 정하지 않음) · `no_door_window_height_in_contract`(문·창 높이 칸이 계약에 없음) · `independent_sources_unconfirmed`. 뒤의 세 가지는 종료 0 보고에서 늘 한 건씩 들어갑니다. 종료 1 보고의 `unseen_causes` 는 비어 있습니다.
 
 `independent_sources` 는 **언제나 false**입니다. 입력에 적혀 있어도 올리지 않으며 "독립 출처 미확인"으로만 셉니다. 두 표가 같은 그림에서 나왔는지는 이 도구가 알 수 없습니다.
 
@@ -94,12 +131,13 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 
 - **20 mm 는 맞춤 검사의 기준일 뿐입니다.** 기준은 둘입니다: 같은 두 점 사이의 거리가 도면과 모델에서 20 mm 넘게 다르면 `align_scale_anomaly`, 평균 이동을 뺀 뒤 점마다 남는 거리가 20 mm 넘으면 `align_residual_too_large`. 그래서 **20 mm 이하의 어긋남은 이 검사로 잡지 못하고**, 받아들여졌다고 두 표가 잘 맞는다는 뜻도 아닙니다(`align.note`). 짝을 짓는 반경(1000 mm)은 별개입니다.
 - 방은 비교하지 않습니다.
+- **읽지 못한 범주를 `schema: 1` 의 빈 배열로 만든 표는 구별할 수 없습니다.** 확인된 0 으로 읽히므로, 표를 만드는 쪽이 `schema: 2` 와 `coverage` 를 써야 합니다.
 - **맞춤 점이 도면과 모델 양쪽에서 같이 틀리면 못 잡습니다.** 점은 사람이 정한 값입니다.
 - 두 표가 독립된 출처인지는 알 수 없습니다(위).
 - 벽은 기준면(중심선·바깥면 등)을 모르고 위치 차는 선분 가운데끼리만 잽니다. 벽 두께와 문·창 높이는 견주지 않습니다.
 - **짝은 가장 가까운 이웃이지 확인된 대응 요소가 아닙니다.** 엉뚱한 이웃과 짝이 되어 작은 수치가 나올 수 있습니다. 수치는 이동량만 맞춘 뒤의 값이며 배율·회전은 고치지 않습니다.
 - `scale` 은 표시용이고 계산에 쓰지 않습니다.
-- 아래 표의 값 중 **`thresholds` 에 찍히는 것은 여섯 개**(`align_residual_mm`, `align_min_pair_mm`, `match_radius_mm`, `max_stdin_bytes`, `read_seconds`, `compute_seconds`)이며, 이 여섯은 **시작값(추정)**입니다. 끝난 보고(종료 0·1, 상태 5가지)에만 찍히고 도움말과 입력 거부(종료 2) 출력에는 없습니다. 표 하나·맞춤 입력의 크기와 그 밖의 한도는 프로그램에 **고정되어 있고 출력하지 않습니다**.
+- 아래 표의 값 중 **`thresholds` 에 찍히는 것은 여섯 개**(`align_residual_mm`, `align_min_pair_mm`, `match_radius_mm`, `max_stdin_bytes`, `read_seconds`, `compute_seconds`)이며, 이 여섯은 **시작값(추정)**입니다. 끝난 보고(종료 0·1, 모든 상태)에만 찍히고 도움말과 입력 거부(종료 2) 출력에는 없습니다. 표 하나·맞춤 입력의 크기와 그 밖의 한도는 프로그램에 **고정되어 있고 출력하지 않습니다**.
 
 | 시작값 | 값 |
 |---|---|
@@ -109,7 +147,7 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 | 전체 입력(`max_stdin_bytes`) | 549,888 B |
 | 읽기 시간 / 계산 시간(`read_seconds`·`compute_seconds`) | 각 10초 |
 
-고정되어 출력하지 않는 한도: 표 하나 262,144 B, 맞춤 입력 24,576 B(전체 입력은 표 둘 + 맞춤 입력 + 바깥 JSON 여유 1,024 B), 목록 하나에 항목 1024개, 글 64자, 정수 절댓값 10⁹ 이하(숫자 10자리), 방 외곽 3~64점, 맞춤 점 64개, 출력 256 KiB 이하입니다. 한도를 넘으면 일부만 처리하지 않고 거부합니다. 보고서의 `limits` 목록(7가지)은 한계를 이름으로 다시 알려 주는 칸이며, 지문처럼 도움말과 입력 거부 출력에는 없습니다.
+고정되어 출력하지 않는 한도: 표 하나 262,144 B, 맞춤 입력 24,576 B(전체 입력은 표 둘 + 맞춤 입력 + 바깥 JSON 여유 1,024 B), 목록 하나에 항목 1024개, 글 64자, 정수 절댓값 10⁹ 이하(숫자 10자리), 방 외곽 3~64점, 맞춤 점 64개, 출력 256 KiB 이하입니다. 한도를 넘으면 일부만 처리하지 않고 거부합니다. 보고서의 `limits` 목록(7가지, 미완성 표가 있으면 8가지)은 한계를 이름으로 다시 알려 주는 칸이며, 지문처럼 도움말과 입력 거부 출력에는 없습니다.
 
 ## 실제 실행한 값
 

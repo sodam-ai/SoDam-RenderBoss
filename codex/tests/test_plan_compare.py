@@ -446,7 +446,8 @@ GOOD_ROOM = {"id": "r1", "floor": "1F", "outline_mm": K([[0, 0], [1000, 0], [0, 
 
 SHAPE_CASES = [
     ("wrong_tool", with_(tool="x"), [("FORMAT", "top")]),
-    ("wrong_schema", with_(schema=2), [("FORMAT", "top")]),
+    ("wrong_schema", with_(schema=3), [("FORMAT", "top")]),
+    ("schema_two_without_coverage", with_(schema=2), [("COVERAGE", "top")]),
     ("schema_bool", with_(schema=True), [("FORMAT", "top")]),
     ("wrong_unit", with_(unit="cm"), [("FORMAT", "top")]),
     ("missing_walls", without("walls"), [("TOP_KEYS", "top")]),
@@ -819,13 +820,15 @@ class Answers(unittest.TestCase):
         self.assertEqual(mod.STOP_CODES, ("floor_unknown", "units_unknown", "scale_unknown"))
         self.assertEqual(mod.SHAPE_CODES, ("FORMAT", "TOP_KEYS", "UNITS_SOURCE", "SCALE", "INDEPENDENT_TYPE", "CATEGORY_TYPE",
                                            "ITEM_KEYS", "ITEM_ID", "ID_DUP", "FLOOR_NAME", "FLOOR_DUP", "FLOOR_MIXED",
-                                           "FLOOR_LEVEL", "FLOOR_REF", "CELL_FORM", "CELL_VALUE", "TEXT_FORM", "OUTLINE_SIZE"))
+                                           "FLOOR_LEVEL", "FLOOR_REF", "CELL_FORM", "CELL_VALUE", "TEXT_FORM", "OUTLINE_SIZE",
+                                           "COVERAGE"))
         self.assertEqual(mod.ALIGN_REASONS, ("align_shape", "align_mismatch", "align_too_few", "align_duplicate",
                                              "align_points_too_close", "align_collinear", "align_scale_anomaly",
                                              "align_residual_too_large"))
         self.assertEqual(mod.CAUSES, ("cell_unknown", "cell_absent", "width_not_compared", "unmatched", "align_used",
                                       "other_floor", "rooms_not_compared", "stats_withheld", "wall_reference_unknown",
-                                      "no_door_window_height_in_contract", "independent_sources_unconfirmed"))
+                                      "no_door_window_height_in_contract", "independent_sources_unconfirmed",
+                                      "category_not_read", "category_partly_read", "other_side_not_read"))
         self.assertEqual(mod.STATS_WITHHELD, ("align_refs_missing", "align_refs_unverifiable"))
         self.assertEqual(mod.ALWAYS, ("wall_reference_unknown", "no_door_window_height_in_contract",
                                       "independent_sources_unconfirmed"))
@@ -1563,6 +1566,311 @@ class Deadline(unittest.TestCase):
         with unittest.mock.patch.object(mod.time, "monotonic", spy):
             mod.compare(root, sizes)
         self.assertGreaterEqual(len(calls), 3)  # the start, and checks after the shape check and after the last work
+
+
+# --------------------------------------------------------------------- complete tables: the answer stays byte for byte
+def schema_one_inputs() -> dict[str, tuple[bytes, list[str]]]:
+    """Inputs with complete (schema 1) tables only, one for each kind of answer: name -> (standard input, arguments)."""
+    def raw(drawing, model, plan):
+        return json.dumps({"drawing": drawing, "model": model, "plan_align": plan}).encode("utf-8"), []
+
+    def on_points(drawing, model, **kw):
+        return raw(drawing, model, align(drawing, model, moved([A, B, C], 0, 0), **kw))
+
+    walls = table(walls=[wall("w1", 0), wall("w2", 3000)], rooms=[GOOD_ROOM], doors=[door("d1", 100, 0)],
+                  windows=[window("n1", 2000, 0)])
+    floors = [{"id": "1F", "level_mm": K(0)}, {"id": "2F", "level_mm": K(3000)}]
+    mixed = table(floors=floors, walls=[wall("w1", 0), {**wall("w2", 3000), "segment_mm": U},
+                                        {**wall("w3", 5000), "segment_mm": N}, wall("w4", 0, floor="2F")],
+                  doors=[{**door("d1", 100, 0), "width_mm": U}])
+    many = table(walls=[{**wall(f"u{i}", 9000 + i * 100), "segment_mm": U} for i in range(60)])
+    found = {
+        "compared_without_refs": on_points(walls, walls),
+        "compared_with_refs": raw(*with_anchors({"walls": [wall("w1", 7000)]}, {"walls": [wall("w1", 7040)]})),
+        "compared_unread_and_other_floor": on_points(mixed, mixed),
+        "compared_cut_scope_list": on_points(many, many),
+        "empty_tables": on_points(table(), table()),
+        "no_pairs": on_points(table(doors=[door("d1", 0, 0)]), table(doors=[door("d1", 9000, 0)])),
+        "stopped_floor": raw(table(floors=[{"id": "?", "level_mm": U}]), table(), {}),
+        "stopped_units": raw(table(units_source="unknown"), table(), {}),
+        "stopped_scale": raw(table(), table(scale="unknown"), {}),
+        "shape_tool": raw(table(tool="x"), table(), {}),
+        "shape_schema_three": raw(table(schema=3), table(), {}),
+        "shape_schema_bool": raw(table(schema=True), table(), {}),
+        "shape_coverage_on_schema_one": raw(table(coverage={"walls": "partial"}), table(), {}),
+        "shape_many": raw(table(walls=[1], doors=[1], scale=0), table(units_source="x"), {}),
+        "align_shape": raw(table(), table(), {"floor": "1F"}),
+        "align_digest": raw(walls, walls, align(table(), walls, moved([A, B, C], 0, 0))),
+        "align_too_few": raw(walls, walls, align(walls, walls, moved([A, B], 0, 0))),
+        "align_scale": raw(walls, walls, align(walls, walls, list(zip([A, B, C], [A, B, (500, 4000)])))),
+        "refused_usage": (b"", ["x"]),
+        "refused_empty": (b"", []),
+        "refused_syntax": (b"{", []),
+        "refused_shape": (b'{"drawing": {}}', []),
+        "refused_duplicate": (b'{"a": 1, "A": 2}', []),
+    }
+    return found
+
+
+def stdout_of(data: bytes, argv: list[str]) -> tuple[int, str]:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = mod.main(argv, io.BytesIO(data))
+    return code, out.getvalue()
+
+
+SCHEMA_ONE_OUTPUT = {
+    # name: (exit code, SHA-256 of the whole standard output), taken from the program before incomplete tables were read
+    "compared_without_refs": (0, "a250ecb0c36c75866274ac4ad580df0d8f4d5e01aca25d3d79dcc478652b7f7f"),
+    "compared_with_refs": (0, "e8da682bf4639c18c429516fb64a1ef6f278460b82579a8f670acc0006f5d9f8"),
+    "compared_unread_and_other_floor": (0, "c1c9e1922a89265861f4189df9dc98d445f17ccdbca7d8fd6b9c4fe818ae93ac"),
+    "compared_cut_scope_list": (0, "a1bfd2b97233961767b8a1aa37fc42c7dec6ce4388f8b423af779807ab44a3ad"),
+    "empty_tables": (0, "2a992dc45acd2d593074a23deb34f4f320f25d528f90f58730ae3edd31f7025b"),
+    "no_pairs": (0, "f29bb15ccb3000ff6bc31cf87e856ad8da87e4612590e0dd6c1d307e33d0059e"),
+    "stopped_floor": (1, "02801877ef8f94cb14a120b861b9444730cb1cb90b605047c80fe3319ab82335"),
+    "stopped_units": (1, "e65ad5bfd35271b5fa95452fc612f93249759ded5870e262cdc3f5801b5e1dd3"),
+    "stopped_scale": (1, "ff64f0ba58e5ef4bf5e4e0937b5447b41f9d4d86f5a51d8c6978b10e9232a0bf"),
+    "shape_tool": (1, "4d9d7531e30bc63137110f4d92ccd396b60f36654b24349b2d5d28183a3e4439"),
+    "shape_schema_three": (1, "9970745bc96a141ed3d87ced3c9490276689495a98bd90bcdf6b4a49f28329d2"),
+    "shape_schema_bool": (1, "25244e3a433d28070c272195202819b57ac4a48195d486a620a11b974d4b2f7c"),
+    "shape_coverage_on_schema_one": (1, "c834335a1904e796ca71b744eacd0e7f034dec1aab605f9820c12397d4822af4"),
+    "shape_many": (1, "496223736773a72f184822808a8f7ddc5f49f6b3c73e16178cda5abfcffc7354"),
+    "align_shape": (1, "c1f6b75db4d621c29fc22755e8d4def9ac36f1f507a9ddbaccf5488d6685538a"),
+    "align_digest": (1, "30568590e68657bf7ea38d4b57af66b692be607fb9bb43f29ea131b17dbf8310"),
+    "align_too_few": (1, "06d0397dbcc12b90f82e492eede49863ee4d32e8e1833f37e329834dc4f4a5b9"),
+    "align_scale": (1, "a5978a02338decaf131573f00b6d5af5f5a7274463c5c2f02e4428ea78389cdc"),
+    "refused_usage": (2, "0c2c8fd86d9c7a3d1865b7845da9dc1b8c80350e9396a288fa59a59ea30f596f"),
+    "refused_empty": (2, "d9521abe2b93cbec99c85c4f8db8ab5c7813105e49f7fef234f1b228ce547ada"),
+    "refused_syntax": (2, "00f76d3d9406b4484294628a577540312a3262dc1ed35dd9070625a6c1410f0e"),
+    "refused_shape": (2, "71fcbbf82272c235ae75178e44a20c6c24d64dfbe7dd89f9f6cd64180cc1b101"),
+    "refused_duplicate": (2, "1ca481b8643d54edf1f50712d0e236b7268d4603c0ac575ff537abf74ba58973"),
+}
+
+
+class SchemaOneBytes(unittest.TestCase):
+    def test_complete_tables_give_the_same_bytes_as_before(self) -> None:
+        inputs = schema_one_inputs()
+        self.assertEqual(sorted(inputs), sorted(SCHEMA_ONE_OUTPUT))
+        for name, (data, argv) in inputs.items():
+            with self.subTest(case=name):
+                code, text = stdout_of(data, argv)
+                self.assertEqual((code, hashlib.sha256(text.encode("ascii")).hexdigest()), SCHEMA_ONE_OUTPUT[name])
+
+
+# --------------------------------------------------------------------- incomplete tables (schema 2 with "coverage")
+def coverage(**over) -> dict:
+    return {**dict.fromkeys(("floors", "walls", "rooms", "doors", "windows"), "complete"), **over}
+
+
+def incomplete(read=None, **over) -> dict:
+    """An incomplete table: two walls unless given, and the walls "partial" unless the coverage is given."""
+    over.setdefault("walls", [wall("w1", 0), wall("w2", 3000)])
+    return table(schema=2, coverage=coverage(walls="partial") if read is None else read, **over)
+
+
+def on_abc(drawing, model, refs=None):
+    return run(drawing, model, align(drawing, model, moved([A, B, C], 0, 0), refs=refs))
+
+
+def mixed_pair():
+    """Drawing: incomplete (walls read in part, doors not read). Model: complete, two walls and one door."""
+    drawing = incomplete(coverage(walls="partial", doors="unread"))
+    model = table(walls=[wall("w1", 0), wall("w2", 3000)], doors=[door("d1", 100, 0)])
+    return drawing, model
+
+
+def words_outside_coverage(report) -> set[str]:
+    """The words of an answer without the copied coverage, whose three values are the contract's own words."""
+    return words_of({k: v for k, v in report.items() if k != "table_coverage"})
+
+
+NOTE = "incomplete input: only what was read, not the whole drawing; "
+
+# (name, the drawing table, the expected shape reasons of that table)
+COVERAGE_CASES = [
+    ("missing", table(schema=2, walls=[wall("w1", 0)]), [("COVERAGE", "top")]),
+    ("not_an_object", incomplete("partial"), [("COVERAGE", "top")]),
+    ("list_instead", incomplete(["partial"]), [("COVERAGE", "top")]),
+    ("key_missing", incomplete({k: v for k, v in coverage(walls="partial").items() if k != "rooms"}), [("COVERAGE", "top")]),
+    ("key_extra", incomplete({**coverage(walls="partial"), "stairs": "unread"}), [("COVERAGE", "top")]),
+    ("value_unknown", incomplete(coverage(walls="some")), [("COVERAGE", "top")]),
+    ("value_number", incomplete(coverage(walls=1)), [("COVERAGE", "top")]),
+    ("value_list", incomplete(coverage(walls=["partial"])), [("COVERAGE", "top")]),
+    ("value_object", incomplete(coverage(walls={"is": "partial"})), [("COVERAGE", "top")]),
+    ("unread_with_items", incomplete(coverage(doors="unread"), doors=[door("d1", 0, 0)]), [("COVERAGE", "doors")]),
+    ("partial_without_items", incomplete(coverage(windows="partial")), [("COVERAGE", "windows")]),
+    ("all_complete", incomplete(coverage()), [("COVERAGE", "top")]),
+    ("floors_partial", incomplete(coverage(floors="partial")), [("COVERAGE", "floors")]),
+    ("floors_unread", incomplete(coverage(floors="unread"), floors=[], walls=[]),
+     [("COVERAGE", "floors"), ("COVERAGE", "walls")]),
+    ("walls_unread", incomplete(coverage(walls="unread"), walls=[]), [("COVERAGE", "walls")]),
+    ("walls_partial_no_known_place", incomplete(walls=[{**wall("w1", 0), "segment_mm": U}]), [("COVERAGE", "walls")]),
+    ("walls_complete_no_known_place", incomplete(coverage(doors="unread"), walls=[{**wall("w1", 0), "segment_mm": N}]),
+     [("COVERAGE", "walls")]),
+    ("walls_complete_empty", incomplete(coverage(doors="unread"), walls=[]), [("COVERAGE", "walls")]),
+]
+
+
+class IncompleteTables(unittest.TestCase):
+    def test_a_mixed_report_is_compared_partial_and_says_what_was_read(self) -> None:
+        code, report = on_abc(*mixed_pair())
+        self.assertEqual((code, report["schema"], report["state"]), (0, 2, "compared_partial"))
+        self.assertIs(report["incomplete_input"], True)
+        self.assertEqual(report["baseline_use"], "withheld")
+        self.assertEqual(report["table_coverage"], {"drawing": coverage(walls="partial", doors="unread"), "model": None})
+        answer = report["compare"]
+        self.assertIsNone(answer["pairs_total"])
+        self.assertEqual(answer["pairs_among_read_items"], 2)
+        self.assertEqual(answer["count_status"], {"floors": "compared", "walls": "read_items_only", "rooms": "compared",
+                                                  "doors": "not_compared", "windows": "compared"})
+        self.assertEqual(answer["geometry_status"], {"walls": "read_items_only", "rooms": "not_compared",
+                                                     "doors": "not_compared", "windows": "compared"})
+        self.assertEqual(answer["whole_counts"], {"floors": {"drawing": 1, "model": 1}, "walls": None,
+                                                  "rooms": {"drawing": 0, "model": 0}, "doors": None,
+                                                  "windows": {"drawing": 0, "model": 0}})
+        for side, doors in (("drawing", None), ("model", 1)):
+            facts = report["tables"][side]
+            self.assertNotIn("items", facts)  # a count of an incomplete report is never offered under the old name
+            self.assertEqual(facts["items_read"], {"floors": 1, "walls": 2, "rooms": 0, "doors": doors, "windows": 0})
+        door_answer = answer["categories"]["doors"]
+        self.assertEqual((door_answer["pairs"], door_answer["pairs_on_alignment_points"]), (None, None))
+        nothing = dict.fromkeys(("other_floor", "cell_unknown", "cell_absent", "unmatched", "paired"))
+        self.assertEqual(door_answer["items"], {"drawing": {"items_read": None, **nothing},
+                                                "model": {"items_read": 1, **nothing}})
+        self.assertEqual(answer["categories"]["walls"]["items"]["drawing"]["items_read"], 2)
+        self.assertNotIn("items", answer["categories"]["walls"]["items"]["drawing"])
+
+    def test_what_was_not_read_stays_unconfirmed(self) -> None:
+        _code, report = on_abc(*mixed_pair())
+        found = {c["cause"]: (c["count"], c["scope"]) for c in report["unseen_causes"]}
+        self.assertEqual(found["category_not_read"], (1, ["drawing.doors"]))
+        self.assertEqual(found["category_partly_read"], (1, ["drawing.walls"]))
+        self.assertEqual(found["other_side_not_read"], (1, ["model.doors#1"]))
+        self.assertNotIn("unmatched", found)
+        self.assertEqual(report["unconfirmed_total"], sum(count for count, _scope in found.values()))
+        self.assertEqual(report["summary"],
+                         f"{NOTE}unconfirmed {report['unconfirmed_total']} remain, check before use")
+        self.assertIn("incomplete_input_not_for_baseline", report["limits"])
+        self.assertIn("may be unread", report["compare"]["pairing_note"])
+        self.assertEqual([(i["id"], i["reason"], i["how"]) for i in report["unseen_report"]["unseen_items"]],
+                         [(1, "unknown_value", "not_checked"), (2, "unknown_value", "not_checked")])
+
+    def test_stats_are_given_only_for_categories_that_were_paired(self) -> None:
+        drawing = incomplete(coverage(walls="partial", windows="unread"), walls=[wall("w1", 7000)],
+                             doors=[door(f"a{n}", *p) for n, p in enumerate((A, B, C), 1)])
+        model = table(walls=[wall("w1", 7040)], doors=[door(f"b{n}", *p) for n, p in enumerate((A, B, C), 1)],
+                      windows=[window("n1", 3000, 3000)])
+        named = [{"category": "doors", "drawing": f"a{n}", "model": f"b{n}"} for n in (1, 2, 3)]
+        code, report = on_abc(drawing, model, refs=named)
+        self.assertEqual((code, report["state"]), (0, "compared_partial"))
+        stats = report["compare"]["stats"]
+        self.assertEqual(numbers(stats["walls"]["offset"]), (1, 40, 40))
+        self.assertIsNone(stats["windows"])
+        self.assertEqual(report["compare"]["pairs_among_read_items"], 4)
+
+    def test_no_pair_is_still_partial_and_never_empty(self) -> None:
+        code, report = on_abc(incomplete(), table(walls=[wall("w9", 90000)]))
+        self.assertEqual((code, report["state"]), (0, "compared_partial"))
+        self.assertEqual(report["compare"]["pairs_among_read_items"], 0)
+        self.assertIsNone(report["compare"]["pairs_total"])
+        self.assertEqual(report["compare"]["empty_reason"], "no_pairs_among_read_items")
+        self.assertEqual(consume(report, code), "unknown")  # a reader of complete reports takes no number from this one
+
+    def test_either_side_or_both_sides_may_be_incomplete(self) -> None:
+        full = table(walls=[wall("w1", 0), wall("w2", 3000)])
+        for name, drawing, model in (("drawing", incomplete(), full), ("model", full, incomplete()),
+                                     ("both", incomplete(), incomplete())):
+            with self.subTest(case=name):
+                code, report = on_abc(drawing, model)
+                self.assertEqual((code, report["schema"], report["state"]), (0, 2, "compared_partial"))
+                for side, tab in (("drawing", drawing), ("model", model)):
+                    self.assertEqual(report["table_coverage"][side], tab.get("coverage"))
+                self.assertEqual(report["compare"]["count_status"]["walls"], "read_items_only")
+                self.assertIsNone(report["compare"]["whole_counts"]["walls"])
+
+    def test_every_finished_state_carries_the_incomplete_mark(self) -> None:
+        part = incomplete()
+        answers = {
+            "shape_invalid": on_abc(incomplete(tool="x"), table()),
+            "shape_of_the_other_table": on_abc(table(tool="x"), part),
+            "stopped_unknown": on_abc(part, table(scale="unknown")),
+            "stopped_incomplete_side": on_abc(incomplete(units_source="unknown"), table()),
+            "align_rejected": run(part, table(), {"floor": "1F"}),
+        }
+        for name, (code, report) in answers.items():
+            with self.subTest(case=name):
+                self.assertEqual((code, report["schema"], report["baseline_use"], report["incomplete_input"]),
+                                 (1, 2, "withheld", True))
+                self.assertIn("table_coverage", report)
+                self.assertIsNone(report["unconfirmed_total"])
+                self.assertEqual(report["summary"],
+                                 f"{NOTE}nothing was compared: everything stays unconfirmed, check before use")
+                self.assertIn("incomplete_input_not_for_baseline", report["limits"])
+                self.assertNotIn("compare", report)
+                if "tables" in report:
+                    self.assertNotIn("items", report["tables"]["drawing"])
+
+    def test_a_refusal_is_the_same_for_every_table(self) -> None:
+        code, report = run_raw(json.dumps({"drawing": incomplete(), "model": table()}).encode("utf-8"))
+        self.assertEqual((code, report["schema"], report["cause"]), (2, 1, "input_shape"))
+
+    def test_coverage_that_breaks_the_contract_rejects_the_whole_table(self) -> None:
+        for name, drawing, expected in COVERAGE_CASES:
+            with self.subTest(case=name):
+                code, report = run(drawing, table(), {})
+                self.assertEqual((code, report.get("state"), report.get("schema")), (1, "shape_invalid", 2), report)
+                self.assertEqual([(r["code"], r["where"]) for r in report["reasons"]["drawing"]], expected)
+                self.assertEqual(report["reasons"]["model"], [])
+
+    def test_a_broken_coverage_is_never_repeated_and_a_good_one_is_copied(self) -> None:
+        bad = incomplete({**coverage(walls="typedvalue"), "typedkey": "unread"})
+        code, report = run(bad, incomplete(tool="x"), {})
+        self.assertEqual(code, 1)
+        self.assertEqual(report["table_coverage"], {"drawing": None, "model": coverage(walls="partial")})
+        text = json.dumps(report)
+        self.assertNotIn("typedvalue", text)
+        self.assertNotIn("typedkey", text)
+
+    def test_a_shape_problem_comes_before_a_stop(self) -> None:
+        drawing = incomplete(coverage(windows="partial"), scale="unknown", units_source="unknown")
+        code, report = run(drawing, table(floors=[{"id": "?", "level_mm": U}]), {})
+        self.assertEqual((code, report["state"]), (1, "shape_invalid"))
+        code, report = run(incomplete(scale="unknown"), table(units_source="unknown"), {})
+        self.assertEqual((code, report["stop"]), (1, {"reason": "units_unknown", "tables": ["model"]}))
+
+    def test_a_reference_into_a_category_that_was_not_read_is_a_mismatch(self) -> None:
+        drawing = incomplete(coverage(walls="partial", doors="unread"))
+        model = table(walls=[wall("w1", 0)], doors=[door("b1", 0, 0)])
+        refs = [{"category": "doors", "drawing": "b1", "model": "b1"}, None, None]
+        code, report = on_abc(drawing, model, refs=refs)
+        self.assertEqual((code, report["state"], report["align"]["reason"]), (1, "align_rejected", "align_mismatch"))
+
+    def test_no_verdict_word_outside_the_copied_coverage(self) -> None:
+        answers = [on_abc(*mixed_pair()), on_abc(incomplete(), table()), on_abc(incomplete(tool="x"), table()),
+                   on_abc(incomplete(scale="unknown"), table()), run(incomplete(), table(), {})]
+        for code, report in answers:
+            with self.subTest(state=report["state"]):
+                self.assertFalse(words_outside_coverage(report) & FORBIDDEN_WORDS)
+
+    def test_the_largest_tables_still_give_a_bounded_answer(self) -> None:
+        # as many walls as fit in one table on each side, nothing read for doors on one side
+        def many(count, **over):
+            return [seg_wall(f"w{i}", (0, i * 3000, 6000, i * 3000), **over) for i in range(count)]
+
+        drawing = incomplete(coverage(walls="partial", rooms="unread", doors="unread", windows="unread"), walls=many(1000))
+        doors = [door(f"d{i}", i * 10, 0) for i in range(1024)]
+        model = table(walls=many(100), doors=doors)
+        self.assertLess(len(json.dumps(drawing)), mod.MAX_TABLE_BYTES)
+        self.assertLess(len(json.dumps(model)), mod.MAX_TABLE_BYTES)
+        data = json.dumps({"drawing": drawing, "model": model,
+                           "plan_align": align(drawing, model, moved([A, B, C], 0, 0))}).encode("utf-8")
+        code, text = stdout_of(data, [])
+        report = json.loads(text)
+        self.assertEqual((code, report["state"]), (0, "compared_partial"), report)
+        self.assertLessEqual(len(text), mod.MAX_OUTPUT_BYTES + 1)
+        found = {c["cause"]: c for c in report["unseen_causes"]}
+        self.assertEqual((found["other_side_not_read"]["count"], found["other_side_not_read"]["scope_truncated"]), (1024, True))
+        self.assertEqual(found["category_not_read"]["count"], 3)
 
 
 if __name__ == "__main__":

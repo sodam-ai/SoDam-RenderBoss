@@ -6,7 +6,9 @@ One JSON object arrives on the standard input (nothing else is read, no file is 
     {"drawing": <plan_evidence v1 table>, "model": <plan_evidence v1 table>, "plan_align": <alignment input>}
 
 "drawing" is the table read from the drawing, "model" is the table read again from the 3D model. Both have the shape of
-the plan_evidence v1 contract (unit mm, whole numbers only). "plan_align" says which points of the two tables are the same
+the plan_evidence v1 contract (unit mm, whole numbers only). A table of an incomplete reading has "schema": 2 and a
+"coverage" that says for each category "complete", "partial" (only what was read) or "unread" (unknown, never 0).
+"plan_align" says which points of the two tables are the same
 place: {"floor": "1F", "drawing_digest": <hex>, "model_digest": <hex>, "points": [{"drawing": [x, y], "model": [x, y],
 "refs": {"category": "walls", "drawing": <id>, "model": <id>}}, ...]}. A point's "refs" names the element of each table
 that the point sits on (the end of a wall, the position of a door or window); the point must lie exactly there.
@@ -24,8 +26,12 @@ is not a sample: it is counted and listed. When every point does not name its el
 element has no known place, the differences are not given and the reason is printed. The pairs are nearest neighbours, not
 known counterparts. Every number is a HINT for a person, never a verdict or a block.
 
-Exit code: 0 the comparison was made (state "compared", or "compared_empty" when there was nothing to pair); the number
-0 only says the report is finished, it is not a pass. 1 the report is finished but nothing was compared (state
+When a table is incomplete (schema 2) the answer is schema 2: the state of a made comparison is "compared_partial", it
+says which categories were compared, read in part or not compared, gives no total number of pairs, copies the coverage and
+carries "baseline_use": "withheld" (it is not to be kept as a baseline). A category that one side did not read is not paired.
+
+Exit code: 0 the comparison was made (state "compared", "compared_partial", or "compared_empty" when there was nothing
+to pair); the number 0 only says the report is finished, it is not a pass. 1 the report is finished but nothing was compared (state
 "stopped_unknown", "shape_invalid" or "align_rejected": the whole answer is UNKNOWN). 2 the input was refused (one short
 JSON line with a fixed cause, nothing typed is repeated).
 
@@ -53,6 +59,10 @@ import unicodedata
 
 PROGRAM_NAME = "plan_compare.py"
 SCHEMA = 1
+INCOMPLETE_SCHEMA = 2  # a table of an incomplete reading, and every report made with one
+COVERAGE_VALUES = ("complete", "partial", "unread")
+INCOMPLETE_NOTE = "incomplete input: only what was read, not the whole drawing"
+INCOMPLETE_PAIR_NOTE = "; with an incomplete table the counterpart of an unmatched element may be unread"
 NOTICE = "hints only, never a verdict or a block"
 EXIT_NOTE = "exit 0 only says that the report is finished"
 ALIGN_NOTE = ("a gap of 20 mm or less is not caught by the alignment check; "
@@ -104,7 +114,7 @@ HEX64 = re.compile(r"[0-9a-f]{64}")
 STOP_CODES = ("floor_unknown", "units_unknown", "scale_unknown")
 SHAPE_CODES = ("FORMAT", "TOP_KEYS", "UNITS_SOURCE", "SCALE", "INDEPENDENT_TYPE", "CATEGORY_TYPE", "ITEM_KEYS",
                "ITEM_ID", "ID_DUP", "FLOOR_NAME", "FLOOR_DUP", "FLOOR_MIXED", "FLOOR_LEVEL", "FLOOR_REF", "CELL_FORM",
-               "CELL_VALUE", "TEXT_FORM", "OUTLINE_SIZE")
+               "CELL_VALUE", "TEXT_FORM", "OUTLINE_SIZE", "COVERAGE")
 ALIGN_REASONS = ("align_shape", "align_mismatch", "align_too_few", "align_duplicate", "align_points_too_close",
                  "align_collinear", "align_scale_anomaly", "align_residual_too_large")
 REFUSALS = ("usage", "stdin_is_terminal", "stdin_empty", "stdin_timeout", "stdin_too_big", "encoding", "json_syntax",
@@ -112,7 +122,7 @@ REFUSALS = ("usage", "stdin_is_terminal", "stdin_empty", "stdin_timeout", "stdin
             "compute_timeout", "interrupted", "internal")
 CAUSES = ("cell_unknown", "cell_absent", "width_not_compared", "unmatched", "align_used", "other_floor",
           "rooms_not_compared", "stats_withheld", "wall_reference_unknown", "no_door_window_height_in_contract",
-          "independent_sources_unconfirmed")
+          "independent_sources_unconfirmed", "category_not_read", "category_partly_read", "other_side_not_read")
 REF_KEYS = ("category", "drawing", "model")
 STATS_WITHHELD = ("align_refs_missing", "align_refs_unverifiable")
 PAIR_NOTE = (f"pairs are nearest neighbours within {MATCH_RADIUS_MM} mm, not known counterparts; a wrong neighbour can "
@@ -371,6 +381,39 @@ def floors_problem(floors) -> str | None:
     return None
 
 
+def is_incomplete(table: dict) -> bool:
+    return is_int(table.get("schema"), INCOMPLETE_SCHEMA, INCOMPLETE_SCHEMA)
+
+
+def coverage_form_ok(coverage) -> bool:
+    """Exactly the five categories, each with one of the three words. Only such a coverage is ever copied into an answer."""
+    return (isinstance(coverage, dict) and sorted(coverage) == sorted(CATEGORIES)
+            and all(isinstance(value, str) and value in COVERAGE_VALUES for value in coverage.values()))
+
+
+def coverage_places(table: dict) -> list[str]:
+    """Where the coverage of an incomplete table breaks the contract (empty when it does not)."""
+    coverage = table.get("coverage")
+    if not coverage_form_ok(coverage):
+        return ["top"]
+    places = ["top"] if all(value == "complete" for value in coverage.values()) else []  # nothing incomplete: schema 1
+    for category in CATEGORIES:
+        items = table.get(category)
+        if not isinstance(items, list):
+            continue  # said by CATEGORY_TYPE or TOP_KEYS
+        value = coverage[category]
+        wrong = value == "unread" and bool(items) or value == "partial" and not items
+        if category == "floors":
+            wrong = value != "complete"
+        elif category == "walls":  # read in part at least, with a wall whose place is known
+            wrong = value == "unread" or not any(
+                isinstance(wall, dict) and isinstance(wall.get("segment_mm"), dict)
+                and wall["segment_mm"].get("state") == "known" for wall in items)
+        if wrong:
+            places.append(category)
+    return places
+
+
 def judge(table: dict) -> tuple[list[tuple[str, str]], str | None]:
     """Returns the shape problems as (code, where) pairs in the fixed order and, only when there are none, the stop."""
     found: dict[str, list[str]] = {}
@@ -381,9 +424,12 @@ def judge(table: dict) -> tuple[list[tuple[str, str]], str | None]:
             places.append(where)
 
     keys = list(table)
-    if not (all(k in keys for k in TOP_REQUIRED) and all(k in TOP_REQUIRED + TOP_OPTIONAL for k in keys)):
+    incomplete = is_incomplete(table)
+    allowed = TOP_REQUIRED + TOP_OPTIONAL + (("coverage",) if incomplete else ())
+    if not (all(k in keys for k in TOP_REQUIRED) and all(k in allowed for k in keys)):
         add("TOP_KEYS")
-    if (("tool" in table and table["tool"] != "plan_evidence") or ("schema" in table and not is_int(table["schema"], 1, 1))
+    if (("tool" in table and table["tool"] != "plan_evidence")
+            or ("schema" in table and not is_int(table["schema"], SCHEMA, INCOMPLETE_SCHEMA))
             or ("unit" in table and table["unit"] != "mm")):
         add("FORMAT")
     source, scale = table.get("units_source"), table.get("scale")
@@ -433,6 +479,9 @@ def judge(table: dict) -> tuple[list[tuple[str, str]], str | None]:
                 add("FLOOR_LEVEL", "floors")
     if floors_bad is not None and "floors" in table:
         add(floors_bad, "floors")
+    if incomplete:
+        for where in coverage_places(table):
+            add("COVERAGE", where)
     stop = None
     if not found:
         if "?" in floor_ids or any_item_unknown_floor:
@@ -693,6 +742,33 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
     return result, {key: summary_of(found) for key, found in values.items()}
 
 
+def coverage_of(table: dict) -> dict:
+    """The coverage of a table that passed the shape check (a complete table has none and counts as complete)."""
+    return table["coverage"] if is_incomplete(table) else dict.fromkeys(CATEGORIES, "complete")
+
+
+def category_status(tables: dict[str, dict], category: str) -> str:
+    """The weaker side decides."""
+    values = {coverage_of(table)[category] for table in tables.values()}
+    if "unread" in values:
+        return "not_compared"
+    return "read_items_only" if "partial" in values else "compared"
+
+
+def not_compared(category: str, tables: dict[str, dict], causes: dict[str, list[str]]) -> dict:
+    """A category that one side did not read: nothing is paired and nothing is counted as unmatched. What the other side
+    read stays unconfirmed, place by place."""
+    counts = {}
+    for name in ("drawing", "model"):
+        read = coverage_of(tables[name])[category] != "unread"
+        items = tables[name][category]
+        if read:
+            causes["other_side_not_read"].extend(f"{name}.{category}#{index}" for index in range(1, len(items) + 1))
+        counts[name] = {"items_read": len(items) if read else None,
+                        **dict.fromkeys(("other_floor", "cell_unknown", "cell_absent", "unmatched", "paired"))}
+    return {"pairs": None, "pairs_on_alignment_points": None, "items": counts}
+
+
 ALWAYS = ("wall_reference_unknown", "no_door_window_height_in_contract", "independent_sources_unconfirmed")
 
 
@@ -719,10 +795,16 @@ def unseen_numbers(causes: dict[str, list[str]], tables: dict[str, dict]) -> tup
 
 # ---------------------------------------------------------------- the report
 
-def table_facts(table: dict) -> dict:
-    return {"units_source": table["units_source"], "units_trust": "low" if table["units_source"] == "header" else
-            ("none" if table["units_source"] == "unknown" else "confirmed"), "scale": table["scale"],
-            "scale_use": "display_only", "items": {c: len(table[c]) for c in CATEGORIES}}
+def table_facts(table: dict, incomplete: bool) -> dict:
+    facts = {"units_source": table["units_source"], "units_trust": "low" if table["units_source"] == "header" else
+             ("none" if table["units_source"] == "unknown" else "confirmed"), "scale": table["scale"],
+             "scale_use": "display_only"}
+    if not incomplete:
+        facts["items"] = {c: len(table[c]) for c in CATEGORIES}
+    else:  # another name, so that a count of what was read is not taken for the count of the whole drawing
+        coverage = coverage_of(table)
+        facts["items_read"] = {c: None if coverage[c] == "unread" else len(table[c]) for c in CATEGORIES}
+    return facts
 
 
 def unseen_sheet(measured: bool, unknown_sides: set[str]) -> dict:
@@ -738,12 +820,20 @@ def unseen_sheet(measured: bool, unknown_sides: set[str]) -> dict:
             "coverage": "incomplete", "unseen_items": items}
 
 
+def mark_incomplete(report: dict, table_coverage: dict) -> None:
+    """What every report made with an incomplete table carries, also one with no comparison in it."""
+    report.update(schema=INCOMPLETE_SCHEMA, incomplete_input=True, table_coverage=table_coverage,
+                  baseline_use="withheld", summary=f"{INCOMPLETE_NOTE}; {report['summary']}")
+    report["limits"].append("incomplete_input_not_for_baseline")
+
+
 def build_report(state: str, sizes: dict, digests: dict, **extra) -> dict:
-    measured = state in ("compared", "compared_empty")  # was a comparison made at all
+    measured = state in ("compared", "compared_partial", "compared_empty")  # was a comparison made at all
     paired = state == "compared"  # at least one pair: only then did a measurement reach a result
     causes = extra.pop("unseen_causes", [])
     total = extra.pop("unseen_total", None)
     unknown_sides = extra.pop("unknown_sides", set())
+    table_coverage = extra.pop("table_coverage", None)  # given when at least one table is incomplete
     report = {
         "schema": SCHEMA, "tool": "plan_compare", "command": "compare", "state": state, "human_review_required": True,
         "notice": NOTICE, "exit_note": EXIT_NOTE,
@@ -764,6 +854,8 @@ def build_report(state: str, sizes: dict, digests: dict, **extra) -> dict:
                    "pairs_are_nearest_neighbours_not_known_counterparts"],
     }
     report.update(extra)
+    if table_coverage is not None:
+        mark_incomplete(report, table_coverage)
     return report
 
 
@@ -772,50 +864,76 @@ def compare(root: dict, sizes: dict) -> tuple[dict, int]:
     tables = {"drawing": root["drawing"], "model": root["model"]}
     digests = {name: digest_of(table) for name, table in tables.items()}
     verdicts = {name: judge(table) for name, table in tables.items()}
+    table_coverage = None
+    if any(is_incomplete(table) for table in tables.values()):
+        table_coverage = {name: table["coverage"] if is_incomplete(table) and coverage_form_ok(table.get("coverage")) else None
+                          for name, table in tables.items()}
     check_time(deadline)
     if any(problems for problems, _ in verdicts.values()):
         reasons = {name: [{"code": code, "where": where} for code, where in problems] for name, (problems, _) in verdicts.items()}
-        report, code = build_report("shape_invalid", sizes, digests, reasons=reasons), 1
+        report, code = build_report("shape_invalid", sizes, digests, reasons=reasons, table_coverage=table_coverage), 1
     else:
         stops = {name: stop for name, (_, stop) in verdicts.items() if stop}
-        facts = {name: table_facts(table) for name, table in tables.items()}
+        facts = {name: table_facts(table, table_coverage is not None) for name, table in tables.items()}
         if stops:
             chosen = next(code for code in STOP_CODES if code in stops.values())
             listed = sorted(name for name, stop in stops.items() if stop == chosen)
             report, code = build_report("stopped_unknown", sizes, digests, stop={"reason": chosen, "tables": listed},
-                                        tables=facts), 1
+                                        tables=facts, table_coverage=table_coverage), 1
         else:
-            report, code = compare_aligned(root, sizes, tables, digests, facts, deadline)
+            report, code = compare_aligned(root, sizes, tables, digests, facts, table_coverage, deadline)
     check_time(deadline)  # after the last piece of work too
     return report, code
 
 
-def compare_aligned(root: dict, sizes: dict, tables: dict, digests: dict, facts: dict, deadline: float):
+def compare_aligned(root: dict, sizes: dict, tables: dict, digests: dict, facts: dict, table_coverage: dict | None,
+                    deadline: float):
     reason, numbers, withheld = check_align(root["plan_align"], tables, digests)
     check_time(deadline)
     if reason:
         return build_report("align_rejected", sizes, digests, align={"reason": reason, "note": ALIGN_NOTE, "numbers": numbers},
-                            tables=facts), 1
+                            tables=facts, table_coverage=table_coverage), 1
     causes: dict[str, list[str]] = {cause: [] for cause in CAUSES}
     anchors = {side: {tuple(point[side]) for point in root["plan_align"]["points"]} for side in ("drawing", "model")}
+    incomplete = table_coverage is not None
+    status = {category: category_status(tables, category) for category in CATEGORIES}
     results, stats = {}, {}
     for category in COMPARED_CATEGORIES:
+        if status[category] == "not_compared":
+            results[category], stats[category] = not_compared(category, tables, causes), None
+            continue
         results[category], stats[category] = compare_category(category, tables, numbers["floor"], tuple(numbers["shift_mm"]),
                                                               deadline, causes, anchors)
+        if incomplete:
+            for counts in results[category]["items"].values():
+                counts["items_read"] = counts.pop("items")
+    for name, table in tables.items():
+        for category, value in coverage_of(table).items():
+            if value != "complete":
+                causes["category_not_read" if value == "unread" else "category_partly_read"].append(f"{name}.{category}")
     if withheld:
         causes["stats_withheld"].append("plan_align")  # one cause: the numbers are not given, the counts above still are
-    pairs_total = sum(r["pairs"] for r in results.values())
+    pairs_total = sum(r["pairs"] for r in results.values() if r["pairs"] is not None)
     empty = None
     if not pairs_total:
         emptied = any(not any(tables[name][c] for c in ("walls", "rooms", "doors", "windows")) for name in tables)
         empty = "table_empty" if emptied else "no_pairs"
     listed, total, unknown_sides = unseen_numbers(causes, tables)
-    extra = {"align": {"reason": None, "note": ALIGN_NOTE, "numbers": numbers}, "tables": facts,
-             "compare": {"floor": numbers["floor"], "pairs_total": pairs_total, "categories": results,
-                         "stats": None if withheld else stats, "stats_withheld": {"reason": withheld} if withheld else None,
-                         "pairing_note": PAIR_NOTE, "empty_reason": empty},
+    answer = {"floor": numbers["floor"], "pairs_total": pairs_total, "categories": results,
+              "stats": None if withheld else stats, "stats_withheld": {"reason": withheld} if withheld else None,
+              "pairing_note": PAIR_NOTE, "empty_reason": empty}
+    state = "compared" if pairs_total else "compared_empty"
+    if incomplete:  # no total, no "empty": what was not read may hold more
+        state = "compared_partial"
+        whole = {category: {name: len(tables[name][category]) for name in tables} if status[category] == "compared" else None
+                 for category in CATEGORIES}
+        answer.update(pairs_total=None, pairs_among_read_items=pairs_total, pairing_note=PAIR_NOTE + INCOMPLETE_PAIR_NOTE,
+                      empty_reason=None if pairs_total else "no_pairs_among_read_items", count_status=status,
+                      geometry_status={**{c: status[c] for c in COMPARED_CATEGORIES}, "rooms": "not_compared"},
+                      whole_counts=whole)
+    extra = {"align": {"reason": None, "note": ALIGN_NOTE, "numbers": numbers}, "tables": facts, "compare": answer,
              "unseen_causes": listed, "unseen_total": total, "unknown_sides": unknown_sides}
-    return build_report("compared" if pairs_total else "compared_empty", sizes, digests, **extra), 0
+    return build_report(state, sizes, digests, table_coverage=table_coverage, **extra), 0
 
 
 def emit(report: dict) -> None:

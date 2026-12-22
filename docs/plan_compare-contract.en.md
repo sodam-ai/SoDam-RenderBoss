@@ -20,7 +20,7 @@ Piping with PowerShell's `|` may change the text encoding, so use `cmd /c` with 
 {"drawing": <table>, "model": <table>, "plan_align": <alignment input>}
 ```
 
-All three keys must be there and any other key is refused. `drawing` and `model` are plan_evidence v1 tables (`tool`, `schema`, `unit`, `units_source`, `scale`, `floors`, `walls`, `rooms`, `doors`, `windows`, optional `independent_sources`).
+All three keys must be there and any other key is refused. `drawing` and `model` are plan_evidence v1 tables (`tool`, `schema`, `unit`, `units_source`, `scale`, `floors`, `walls`, `rooms`, `doors`, `windows`, optional `independent_sources`). A table read only in part is `schema: 2` ([Incomplete tables](#incomplete-tables-schema-2)). Unless said otherwise, the text below is about two `schema: 1` tables.
 
 Reading rules (breaking one gives exit 2):
 
@@ -47,12 +47,13 @@ Give three or more points (up to 64) that mark the **same place** in both tables
 - The tool computes **the shift only** (the mean shift of the points, `align.numbers.shift_mm`). It does not correct scale or rotation and corrects nothing.
 - 8 rejection reasons (`align.reason`): `align_shape` (shape error) · `align_mismatch` (floor or digest does not fit, or `refs` is wrong) · `align_too_few` (fewer than 3 points) · `align_duplicate` (a repeated point) · `align_points_too_close` (points less than 2000 mm apart) · `align_collinear` (points on one line) · `align_scale_anomaly` (the distance between the same two points differs by more than 20 mm between drawing and model) · `align_residual_too_large` (a point is still more than 20 mm off after the mean shift).
 
-## The five states and the exit codes
+## States and exit codes
 
 | `state` | Meaning | Exit |
 |---|---|---|
 | `compared` | Pairs were found and the report was made | 0 |
 | `compared_empty` | The comparison ran but there is not one pair (`compare.empty_reason`: `table_empty` or `no_pairs`) | 0 |
+| `compared_partial` | A comparison with an incomplete table (whatever the number of pairs, see [Incomplete tables](#incomplete-tables-schema-2)) | 0 |
 | `stopped_unknown` | The floor, the unit or the scale is unknown (`stop.reason`: `floor_unknown`, `units_unknown`, `scale_unknown`) | 1 |
 | `shape_invalid` | A table does not have the contract shape (`reasons` list only a reason code and a place, never the typed text) | 1 |
 | `align_rejected` | The alignment input was not accepted | 1 |
@@ -62,6 +63,42 @@ Give three or more points (up to 64) that mark the **same place** in both tables
 **Exit 0 only says that the report was written to the end** (`exit_note`); it does not say the numbers are good. Exit 1 means that a report came out but **nothing was compared**.
 
 For `stopped_unknown`, `shape_invalid` and `align_rejected`, `summary` is "nothing was compared: everything stays unconfirmed, check before use", `unconfirmed_total` is `null` and `unseen_causes` is empty. The item ids of `unseen_report` are input 1 (the drawing table) = `id 1` and input 2 (the model table) = `id 2`; since nothing was compared, both have `reason: unknown_value` and `how: not_checked`.
+
+## Incomplete tables (`schema: 2`)
+
+A table of a drawing or model that was **read only in part** has `schema: 2` and must have a `coverage` key at the top (a `schema: 1` table must not have it). `coverage` has exactly the five keys `floors`, `walls`, `rooms`, `doors`, `windows`, each with one of these values. This is not in v0.9.0; it comes in a later release.
+
+| Value | Meaning |
+|---|---|
+| `complete` | read without gaps (an empty array is a confirmed 0) |
+| `partial` | holds only what was read (at least 1 item; there may be more) |
+| `unread` | unknown. The array must be empty and that is **not 0** |
+
+**The whole table is rejected** (`shape_invalid`, reason code `COVERAGE`) when: `coverage` is missing or its keys or values differ from the above, `unread` has items, `partial` has no item, all five are `complete`, `floors` is not `complete`, or `walls` is `unread` or has not one wall with a known place (`segment_mm` known). A shape error is judged before the floor, unit or scale stop.
+
+**The report**: if either table is `schema: 2`, every finished report (exit 0 and 1) is `schema: 2` and carries the following. A refused input (exit 2) is unchanged.
+
+- `incomplete_input: true`, `baseline_use: "withheld"`, `incomplete_input_not_for_baseline` in `limits`, and `incomplete input: only what was read, not the whole drawing; ` in front of `summary`.
+- `table_coverage`: a copy of the `coverage` of `drawing` and of `model`. It is `null` for a `schema: 1` table or a `coverage` of a wrong form (a wrong value is never repeated).
+- The counts in `tables` are named `items_read` (what was read), not `items`, and an `unread` category is `null`, not 0.
+
+The state of a **report with a comparison** is `compared_partial` (exit 0). `compared_empty` is not used, even with 0 pairs. The state of a category follows the weaker of the two tables.
+
+| Status | When | Pairs and numbers |
+|---|---|---|
+| `compared` | both `complete` | given |
+| `read_items_only` | a side is `partial`, none is `unread` | given among the items that were read only |
+| `not_compared` | a side is `unread` | not given (`null`) |
+
+- `compare.count_status`: the status of the count comparison of all five categories. `compare.geometry_status`: the status of the pair and number comparison of walls, doors and windows; `rooms` is always `not_compared`.
+- `compare.whole_counts`: `{drawing, model}` counts only for a category that can be compared as a whole (`compared`), otherwise `null`. Do not read `items_read` as the count of the whole drawing.
+- `compare.pairs_total` is `null`; the number of pairs among what was read is `pairs_among_read_items`. With no pair, `empty_reason` is `no_pairs_among_read_items`.
+- In `compare.categories.<category>.items`, `items` is also written as `items_read`.
+- `unmatched` means "no partner among what was read". The counterpart may be unread (`pairing_note`).
+- Three more causes among the unseen: `category_partly_read` (a table and category read in part, such as `drawing.walls`) · `category_not_read` (a table and category not read) · `other_side_not_read` (the places of elements that could not be compared because the other side was not read, such as `model.doors#1`).
+- `unseen_report` has `unknown_value` and `not_checked` for both tables.
+
+**Not to be used as a baseline.** It has not been checked that the re-reading of a 3D model keeps the `coverage`, nor how the side that keeps baselines takes this report. Until that is checked, this report is not used as a baseline (score-gate). When you show it to a person, say with it that the result covers only what was read, not the whole drawing.
 
 ## What is compared
 
@@ -84,7 +121,7 @@ For `stopped_unknown`, `shape_invalid` and `align_rejected`, `summary` is "nothi
 
 For each cause, the number the program counted and the places (like `drawing.walls#2`). **At most 50 places are listed** (`scope_truncated` is `true` when the list was cut); the count is the full count. Whether a side has a cell nobody read is judged for each side from the full list before any cut, so a cut list never hides that side. `summary` is `unconfirmed N remain, check before use` in an exit 0 report (`compared` and `compared_empty`; `unconfirmed_total` is that N) and `nothing was compared: everything stays unconfirmed, check before use` in an exit 1 report, where `unconfirmed_total` is null.
 
-The 11 causes (exit 0 report): `cell_unknown` · `cell_absent` · `width_not_compared` (a door or window whose width cell is unknown) · `unmatched` · `align_used` (the places of the elements of the pairs that stand on the alignment, two per pair) · `other_floor` · `rooms_not_compared` · `stats_withheld` (the difference numbers are not given; one entry, no place list) · `wall_reference_unknown` (the contract does not fix the wall reference plane) · `no_door_window_height_in_contract` (the contract has no height cell for doors and windows) · `independent_sources_unconfirmed`. The last three are listed once each in every exit 0 report. In an exit 1 report `unseen_causes` is empty.
+The 11 causes (exit 0 report of `schema: 1`; the 3 of incomplete tables are under [Incomplete tables](#incomplete-tables-schema-2)): `cell_unknown` · `cell_absent` · `width_not_compared` (a door or window whose width cell is unknown) · `unmatched` · `align_used` (the places of the elements of the pairs that stand on the alignment, two per pair) · `other_floor` · `rooms_not_compared` · `stats_withheld` (the difference numbers are not given; one entry, no place list) · `wall_reference_unknown` (the contract does not fix the wall reference plane) · `no_door_window_height_in_contract` (the contract has no height cell for doors and windows) · `independent_sources_unconfirmed`. The last three are listed once each in every exit 0 report. In an exit 1 report `unseen_causes` is empty.
 
 `independent_sources` is **always false**. Even if the input says otherwise it is not raised, and it is counted only as "independent source not confirmed". The tool cannot know whether the two tables came from the same picture.
 
@@ -94,12 +131,13 @@ The 11 causes (exit 0 report): `cell_unknown` · `cell_absent` · `width_not_com
 
 - **20 mm is only the line of the alignment check.** There are two: if the distance between the same two points differs by more than 20 mm between drawing and model, `align_scale_anomaly`; if a point is more than 20 mm away after the mean shift is subtracted, `align_residual_too_large`. So **a gap of 20 mm or less is not caught by this check**, and an accepted alignment does not mean that the two tables are aligned (`align.note`). The pairing radius (1000 mm) is a separate value.
 - Rooms are not compared.
+- **A table that writes a category it did not read as an empty array of `schema: 1` cannot be told apart.** It reads as a confirmed 0, so the side that makes the table has to use `schema: 2` and `coverage`.
 - **An alignment error that both drawing and model share is not caught.** The points are values that a person chose.
 - Whether the two tables have independent sources cannot be known (above).
 - The reference plane of a wall (center line, outer face and so on) is unknown, and the offset of a wall is measured between the middle points only. Wall thickness and door and window heights are not compared.
 - **A pair is the nearest neighbour, not a confirmed counterpart.** A wrong neighbour can be paired and give a small number. The numbers are those after the shift only; scale and rotation are not corrected.
 - `scale` is for display only and is not used in the computation.
-- Of the values below, **six are printed under `thresholds`** (`align_residual_mm`, `align_min_pair_mm`, `match_radius_mm`, `max_stdin_bytes`, `read_seconds`, `compute_seconds`) and these six are **start values (estimates)**. They are only in a finished report (exit 0 and 1, all five states), not in the help or the refused-input output (exit 2). The size of one table and of the alignment input and the other limits are **fixed in the program and not printed**.
+- Of the values below, **six are printed under `thresholds`** (`align_residual_mm`, `align_min_pair_mm`, `match_radius_mm`, `max_stdin_bytes`, `read_seconds`, `compute_seconds`) and these six are **start values (estimates)**. They are only in a finished report (exit 0 and 1, all states), not in the help or the refused-input output (exit 2). The size of one table and of the alignment input and the other limits are **fixed in the program and not printed**.
 
 | Start value | Value |
 |---|---|
@@ -109,7 +147,7 @@ The 11 causes (exit 0 report): `cell_unknown` · `cell_absent` · `width_not_com
 | Whole input (`max_stdin_bytes`) | 549,888 B |
 | Reading time / compute time (`read_seconds`, `compute_seconds`) | 10 seconds each |
 
-Fixed limits that are not printed: 262,144 B for one table, 24,576 B for the alignment input (the whole input is two tables + the alignment input + 1,024 B for the outer JSON), 1024 items per list, 64 characters per text, whole numbers up to 10⁹ (10 digits), 3 to 64 points per room outline, 64 alignment points, output up to 256 KiB. An input over a limit is refused, never partly processed. The `limits` list in the report (7 entries) restates the limitations by name; like the digests, it is not in the help or the refused-input output.
+Fixed limits that are not printed: 262,144 B for one table, 24,576 B for the alignment input (the whole input is two tables + the alignment input + 1,024 B for the outer JSON), 1024 items per list, 64 characters per text, whole numbers up to 10⁹ (10 digits), 3 to 64 points per room outline, 64 alignment points, output up to 256 KiB. An input over a limit is refused, never partly processed. The `limits` list in the report (7 entries, 8 with an incomplete table) restates the limitations by name; like the digests, it is not in the help or the refused-input output.
 
 ## Values from a real run
 
