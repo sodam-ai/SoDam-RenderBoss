@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-22 · 현재 Release: `v0.9.0 — 영상 견본 시트·처음·끝 비교·도면·모델 표 비교 추가 (Claude 0.9.0 · Codex 0.9.0 · Antigravity 0.8.0)` (플러그인 버전 `0.9.0+codex.20261222101246`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-23 · 현재 Release: `v0.10.0 — 일부만 읽은 도면·모델 표 부분 비교 추가 (Claude 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0)` (플러그인 버전 `0.10.0+codex.20261223002528`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.9.0+codex.20261222101246`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.10.0+codex.20261223002528`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -342,6 +342,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 
 - 입력은 표준 입력으로 JSON 한 덩어리 `{drawing, model, plan_align}` 입니다. 맞춤 점마다 `refs`(그 점이 놓인 요소의 범주와 두 표의 id)를 적어야 차이 수치를 냅니다. `refs` 를 빼거나 일부만 적어도 비교 보고와 짝 수는 나오고 차이 수치만 보류합니다(`align_refs_missing`). 모두 적어도 가리킨 요소의 위치 칸이 미확인이면 보류하고(`align_refs_unverifiable`), 잘못된 참조는 맞춤을 거절합니다(`align_mismatch`). 종료 0: 보고서를 끝까지 썼습니다(**통과가 아닙니다**). 1: 아무것도 비교하지 않았습니다(멈춤·표 모양 오류·맞춤 거부). 2: 입력 거부(읽기 실패와 계산 시간 초과 포함, JSON 한 줄).
 - 짝은 서로 가장 가까운 이웃일 뿐 확인된 대응 요소가 아닙니다. 엉뚱한 이웃과 짝이 될 수 있어서 최댓값이 작아도 어긋남이 작다는 뜻이 아닙니다.
+- **일부만 읽은 표(v0.10.0 부터).** 표를 다 읽지 못했으면 `schema: 2` 와 `coverage`(범주별로 다 읽음 `complete`·일부 `partial`·못 읽음 `unread`)를 적습니다. 결과는 "부분 비교"(`compared_partial`)로 표시하고, 못 읽은 것은 0개로 세지 않으며, 기준선(나중에 견줄 기준으로 남기는 값)으로 쓰지 않습니다. 한계: 옛 형식(`schema: 1`)의 빈 목록은 못 읽은 것과 구별할 수 없고, 실제 도면·3D 모델로는 미확인입니다.
 - 한계: 20 mm 는 맞춤 검사의 기준이라 20 mm 이하의 어긋남은 그 검사로 잡히지 않습니다. 두 표가 같이 틀린 맞춤 오류도 잡지 못하고, 방과 벽 두께는 견주지 않으며, 독립 출처는 언제나 "독립 출처 미확인"입니다. 숫자는 힌트입니다.
 
 입력 모양·`refs` 규칙과 실제 실행한 값은 저장소 루트의 `docs/plan_compare-contract.md` 에 있습니다.
@@ -447,6 +448,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.10.0 (2026-12-23, Release v0.10.0)</strong> <code>scripts/plan_compare.py</code> 가 일부만 읽은 표도 받아 부분 비교로 표시합니다. 판정은 없습니다. Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요(다시 승인해야 하는지는 아직 확인하지 않았습니다).</p>
 <p><strong>0.9.0 (2026-12-22, Release v0.9.0)</strong> <code>scripts/av_check.py</code> 에 명령 <code>sheet</code>(영상 견본 시트)와 <code>compare</code>(처음·끝 비교)를, 새 도구 <code>scripts/plan_compare.py</code>(도면·모델 표 비교)를 더했습니다. 숫자만 알려 주며(<code>sheet --picture</code> 는 예외로 견본을 모은 그림도 답 안에 담습니다) 판정이 없고 영상을 봤다는 뜻이 아닙니다. HTML README 는 없앴습니다. Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요(다시 승인해야 하는지는 아직 확인하지 않았습니다).</p>
 <p><strong>0.8.0 (2026-12-20, Release v0.8.0)</strong> <code>scripts/av_check.py</code> 에 명령 <code>duration</code> 을 더했습니다. 영상·소리 파일의 길이(초)와 영상 줄기·소리 줄기가 있는지만 알려 주며, 파일을 쓰지 않고 영상을 재생하거나 보거나 듣지 않습니다. 영상을 봤다는 뜻이 아닙니다. ffmpeg 는 따로 설치하는 별도 프로그램이며 플러그인에 들어 있지 않습니다. 경로 규칙이 바뀌어(<code>pace</code> 포함) 콜론은 드라이브 문자 바로 뒤에만 허용하고 네트워크 드라이브는 거부합니다. <code>render_gate.py review</code> 는 같은 항목의 같은 이유가 두 기록에 있으면 거부하고(<code>unknown_value</code> 만 한 번으로 셈) 한 항목의 이유는 모든 기록을 합쳐 서로 다른 8개까지만 받습니다. 플러그인 스크립트(<code>av_check.py</code>·<code>render_gate.py</code>)가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.</p>
 <p><strong>0.7.0 (2026-12-20, Release v0.7.0)</strong> 소리 속도 확인 도구 <code>scripts/av_check.py</code>(명령 <code>pace</code> 하나)를 더했습니다. 나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 주는 참고 도구이며 음성 인식과 판정이 없고 사람이 들어야 합니다. Codex판 플러그인 폴더에 파일이 더해지므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요. 또 <code>render_gate.py review</code> 에 선택 칸 <code>unseen</code>(직접 본 것/못 본 것 상자)을 더했습니다. 미확인이 하나라도 있으면 "전부 통과" 류 문구를 쓰지 않으며, 그림 검토 전용이라 영상·소리 검수가 되지는 않습니다.</p>
