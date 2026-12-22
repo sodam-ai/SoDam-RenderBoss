@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.9.0** (Antigravity **0.8.0**, 2026-12-22).
+> Status: Current Release **v0.10.0** (Antigravity **0.9.0**, 2026-12-23).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.9.0 — 영상 견본 시트·처음·끝 비교·도면·모델 표 비교 추가 (Claude 0.9.0 · Codex 0.9.0 · Antigravity 0.8.0)` (2026-12-22) |
-| Previous Release | `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (2026-12-20) |
-| AGY manifest version | `0.8.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.10.0 — 일부만 읽은 도면·모델 표 부분 비교 추가 (Claude 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0)` (2026-12-23) |
+| Previous Release | `v0.9.0 — 영상 견본 시트·처음·끝 비교·도면·모델 표 비교 추가 (Claude 0.9.0 · Codex 0.9.0 · Antigravity 0.8.0)` (2026-12-22) |
+| AGY manifest version | `0.9.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -210,6 +210,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 
 - The input is one JSON object `{drawing, model, plan_align}` on standard input. Each alignment point needs `refs` (the category of the element the point sits on and its two ids) for the difference numbers to be given. If `refs` is left out or written on only some points, the report and the pair counts are still given and only the difference numbers are withheld (`align_refs_missing`). Even with all of them, the numbers are withheld when the position cell of a named element is unknown (`align_refs_unverifiable`), and a wrong reference rejects the alignment (`align_mismatch`). Exit 0: the report was written to the end (**not a pass**). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).
 - A pair is only the nearest neighbour, not a confirmed counterpart. A wrong neighbour can be paired, so a small largest value does not mean that the gaps are small.
+- **Partly read tables (since v0.10.0).** If a table was not read whole, write `schema: 2` and `coverage` (per category: `complete`, `partial` or `unread`). The result is marked as a partial comparison (`compared_partial`), what was not read is not counted as 0, and it is not to be used as a baseline (a saved result to compare against later). Limits: an empty list in the old form (`schema: 1`) cannot be told apart from "not read", and real drawings and 3D models are unverified.
 - Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms and wall thickness are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.
 
 The input shape, the `refs` rules and the values from a real run are in `docs/plan_compare-contract.en.md` at the repository root.
