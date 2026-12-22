@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.10.0** (Claude 0.10.0 · Codex `0.10.0+codex.20261223002528` · Antigravity 0.9.0, 2026-12-23). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.10.1** (Claude 0.10.1 · Codex `0.10.1+codex.20261223054418` · Antigravity 0.9.1, 2026-12-23). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,7 +83,7 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.10.0 — 일부만 읽은 도면·모델 표 부분 비교 추가 (Claude 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0)` (2026-12-23, Codex `0.10.0+codex.20261223002528`) |
+| Version | Current Release `v0.10.1 — 도면 표의 문 종류 칸 받기 (Claude 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1)` (2026-12-23, Codex `0.10.1+codex.20261223054418`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | Automated tests | Repository root 853 · `codex/` 757 · `agy/` 649 tests were run by the developer at commit `e9dc3e0` (2026-12-22 to 23, before the version and document commits): 1 · 7 · 7 of them were skipped. The reasons for the skips and whether a real ffmpeg was used were not checked for this run (**unverified**). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
@@ -619,6 +619,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - **Difference numbers.** The offset (`offset`), the wall length gap (`length`) and the door and window width gap (`width`) are worked out from the pairs, but the report holds only `{n, median, max}` per category and kind of measure (sample count, median, largest, whole mm). There is no value per pair. Pairs that stand on the alignment (pairs of elements that have the same place as an alignment point) are left out of the samples and reported in `pairs_on_alignment_points` and `align_used`. There is no tolerance or pass line.
 - **A pair is the nearest neighbour.** The 1000 mm radius only limits which items can be paired. A wrong neighbour can be paired, and a real counterpart that is farther away can stay without a pair (`compare.pairing_note`), so a small largest value does not mean that the gaps are small.
 - **Partly read tables (since v0.10.0).** If a table was not read whole, write `schema: 2` and `coverage` (per category: `complete`, `partial` or `unread`). The result is marked as a partial comparison (`compared_partial`), what was not read is not counted as 0, and it is not to be used as a baseline (a saved result to compare against later). Limits: an empty list in the old form (`schema: 1`) cannot be told apart from "not read", and real drawings and 3D models are unverified.
+- **Door type cell (since v0.10.1).** A door may carry `door_type` (`hinged`, `sliding` or unknown). It is accepted, **door types are not compared**, and the report says so.
 - **States.** `compared` and `compared_empty`, `compared_partial` (a partly read table) (exit 0), `stopped_unknown`, `shape_invalid` and `align_rejected` (exit 1: nothing was compared, everything is unconfirmed). If the input cannot be read or the computation cannot be finished (`compute_timeout` included), it gives exit 2 and only one JSON line (`input_rejected`). The digests and `thresholds` are only in a finished report (exit 0 and 1), not in the help or the exit 2 output. **Exit 0 only says that the report was written to the end. It is not a pass.**
 - **Limits.** 256 KiB per table, 24 KiB for the alignment input, 549,888 bytes in total, 10 seconds each for reading and computing, up to 1024 items per list. If the whole input goes over the byte limit it is refused at once while it is read (`stdin_too_big`); the limit for one table (`table_too_big`) is judged after everything was read. Reading that ends later than 10 seconds (exactly 10.000 seconds is accepted) gives `stdin_timeout`.
 - **Limitations.**
@@ -828,7 +829,14 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.10.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.10.1.
+
+<details>
+<summary><strong>Claude Code 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1</strong> (2026-12-23, Release v0.10.1) The door type cell of a table is accepted</summary>
+
+- `plan_compare.py` accepts the `door_type` cell of a door. Door types are not compared. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0</strong> (2026-12-23, Release v0.10.0) Partial comparison of partly read drawing and model tables added</summary>

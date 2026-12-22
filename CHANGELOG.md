@@ -4,9 +4,16 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.10.1 (2026-12-23, Release v0.10.1)
+
+Codex `0.10.1+codex.20261223054418` · Antigravity 0.9.1 · 현재 Release: `v0.10.1 — 도면 표의 문 종류 칸 받기 (Claude 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1)` (2026-12-23)
+
+- **`plan_compare.py` 가 문의 선택 칸 `door_type` 을 받습니다.** 전에는 이 칸이 있으면 표 전체를 거부했습니다. 문 종류는 대조하지 않고 보고에 그렇게 적습니다. 칸이 없는 표의 결과는 그대로입니다.
+- **갱신 안내(Codex).** 플러그인 스크립트 `plan_compare.py` 가 바뀌었으므로 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하세요(다시 승인해야 하는지는 확인하지 않았습니다).
+
 ## Claude Code 0.10.0 (2026-12-23, Release v0.10.0)
 
-Codex `0.10.0+codex.20261223002528` · Antigravity 0.9.0 · 현재 Release: `v0.10.0 — 일부만 읽은 도면·모델 표 부분 비교 추가 (Claude 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0)` (2026-12-23)
+Codex `0.10.0+codex.20261223002528` · Antigravity 0.9.0 · Release: `v0.10.0 — 일부만 읽은 도면·모델 표 부분 비교 추가 (Claude 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0)` (2026-12-23)
 
 - **일부만 읽은 표(v0.10.0 부터).** 표를 다 읽지 못했으면 `schema: 2` 와 `coverage`(범주별로 다 읽음 `complete`·일부 `partial`·못 읽음 `unread`)를 적습니다. 결과는 "부분 비교"(`compared_partial`)로 표시하고, 못 읽은 것은 0개로 세지 않으며, 기준선(나중에 견줄 기준으로 남기는 값)으로 쓰지 않습니다. 한계: 옛 형식(`schema: 1`)의 빈 목록은 못 읽은 것과 구별할 수 없고, 실제 도면·3D 모델로는 미확인입니다. 설명은 [`docs/plan_compare-contract.md`](docs/plan_compare-contract.md#미완성-표schema-2) 에 있습니다.
 - 두 표가 `schema: 1` 이면 입력을 바꿀 필요가 없습니다.

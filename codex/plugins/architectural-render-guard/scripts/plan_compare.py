@@ -26,6 +26,9 @@ is not a sample: it is counted and listed. When every point does not name its el
 element has no known place, the differences are not given and the reason is printed. The pairs are nearest neighbours, not
 known counterparts. Every number is a HINT for a person, never a verdict or a block.
 
+A door may carry "door_type" (hinged or sliding with its basis, or unknown): its form is checked, it is never compared,
+and the report says so.
+
 When a table is incomplete (schema 2) the answer is schema 2: the state of a made comparison is "compared_partial", it
 says which categories were compared, read in part or not compared, gives no total number of pairs, copies the coverage and
 carries "baseline_use": "withheld" (it is not to be kept as a baseline). A category that one side did not read is not paired.
@@ -107,6 +110,8 @@ CELL_KINDS = {
     "outline_mm": ("poly", 0, 0), "name": ("text", 0, 0), "use": ("text", 0, 0), "wall_direction": ("dir", 0, 0),
 }
 CELL_STATES = ("known", "unknown", "not_in_key")
+DOOR_TYPES = ("hinged", "sliding")  # "door_type": the one optional cell, of a door only; accepted and never compared
+DOOR_TYPE_BASES = ("drawing", "user")
 FLOOR_NAMES = ("B3", "B2", "B1", *(f"{n}F" for n in range(1, 31)), "M", "RF", "PH", "\uc625\ud0d1")
 UNITS_SOURCES = ("confirmed", "header", "unknown")
 ID_PATTERN = re.compile(r"[a-z0-9_-]{1,64}")
@@ -359,6 +364,20 @@ def cell_problem(field: str, cell) -> str | None:
     return None if all(is_number_list(point, 2) for point in value) else "CELL_VALUE"
 
 
+def door_type_problem(cell) -> str | None:
+    """The "door_type" cell: unknown alone, or known with a listed value and a listed basis. No "not_in_key"."""
+    if cell == {"state": "unknown"}:
+        return None
+    if not isinstance(cell, dict) or sorted(cell) != ["basis", "state", "value"] or cell["state"] != "known":
+        return "CELL_FORM"
+    return None if cell["value"] in DOOR_TYPES and cell["basis"] in DOOR_TYPE_BASES else "CELL_VALUE"
+
+
+def has_door_type(table: dict) -> bool:
+    doors = table.get("doors")
+    return isinstance(doors, list) and any(isinstance(door, dict) and "door_type" in door for door in doors)
+
+
 def is_number_list(value, count: int) -> bool:
     return isinstance(value, list) and len(value) == count and all(is_int(v, -MAX_ABS, MAX_ABS) for v in value)
 
@@ -451,8 +470,9 @@ def judge(table: dict) -> tuple[list[tuple[str, str]], str | None]:
             add("CATEGORY_TYPE", category)
             continue
         ids: set[str] = set()
+        optional = ("door_type",) if category == "doors" else ()
         for item in items:
-            if not isinstance(item, dict) or sorted(item) != sorted(ITEM_KEYS[category]):
+            if not isinstance(item, dict) or sorted(k for k in item if k not in optional) != sorted(ITEM_KEYS[category]):
                 add("ITEM_KEYS", category)
                 continue
             if category != "floors":
@@ -475,6 +495,10 @@ def judge(table: dict) -> tuple[list[tuple[str, str]], str | None]:
                     problem = cell_problem(field, item[field])
                     if problem:
                         add(problem, category)
+            if "door_type" in item:  # only a door gets this far with it
+                problem = door_type_problem(item["door_type"])
+                if problem:
+                    add(problem, category)
             if category == "floors" and item["id"] == "?" and item["level_mm"] != {"state": "unknown"}:
                 add("FLOOR_LEVEL", "floors")
     if floors_bad is not None and "floors" in table:
@@ -882,6 +906,9 @@ def compare(root: dict, sizes: dict) -> tuple[dict, int]:
                                         tables=facts, table_coverage=table_coverage), 1
         else:
             report, code = compare_aligned(root, sizes, tables, digests, facts, table_coverage, deadline)
+    if any(has_door_type(table) for table in tables.values()):  # every finished report, also one without a comparison
+        report["limits"].append("door_type_not_compared")
+        report["summary"] += "; door types were not compared"
     check_time(deadline)  # after the last piece of work too
     return report, code
 

@@ -1873,5 +1873,88 @@ class IncompleteTables(unittest.TestCase):
         self.assertEqual(found["category_not_read"]["count"], 3)
 
 
+# --------------------------------------------------------------------- the optional door_type cell (contract G)
+def typed(cell) -> dict:
+    return {**door("d1", 100, 0), "door_type": cell}
+
+
+HINGED = {"state": "known", "value": "hinged", "basis": "drawing"}
+SLIDING = {"state": "known", "value": "sliding", "basis": "user"}
+BAD_DOOR_TYPES = [
+    ("not_an_object", "hinged", "CELL_FORM"), ("null", None, "CELL_FORM"), ("empty", {}, "CELL_FORM"),
+    ("not_in_key", N, "CELL_FORM"), ("other_state", {**HINGED, "state": "maybe"}, "CELL_FORM"),
+    ("no_basis", {"state": "known", "value": "hinged"}, "CELL_FORM"),
+    ("no_value", {"state": "known", "basis": "user"}, "CELL_FORM"),
+    ("unknown_with_value", {"state": "unknown", "value": "hinged"}, "CELL_FORM"),
+    ("unknown_with_basis", {"state": "unknown", "basis": "user"}, "CELL_FORM"),
+    ("extra_key", {**HINGED, "note": "x"}, "CELL_FORM"),
+    ("other_value", {**HINGED, "value": "folding"}, "CELL_VALUE"),
+    ("value_list", {**HINGED, "value": ["hinged"]}, "CELL_VALUE"),
+    ("other_basis", {**HINGED, "basis": "guess"}, "CELL_VALUE"),
+    ("basis_number", {**HINGED, "basis": 1}, "CELL_VALUE"),
+]
+DOOR_NOTE = "; door types were not compared"
+
+
+class DoorType(unittest.TestCase):
+    def check_marked(self, report) -> None:
+        self.assertIn("door_type_not_compared", report["limits"])
+        self.assertTrue(report["summary"].endswith(DOOR_NOTE))
+
+    def test_a_door_type_is_accepted_and_changes_no_number(self) -> None:
+        plain = table(walls=[wall("w1", 0), wall("w2", 3000)], doors=[door("d1", 100, 0)])
+        _code, base = on_abc(plain, plain)
+        self.assertNotIn("door_type_not_compared", base["limits"])
+        hinged, sliding, unknown = ({**plain, "doors": [typed(cell)]} for cell in (HINGED, SLIDING, U))
+        pairs = [(unknown, plain), (hinged, plain), (plain, sliding), (hinged, sliding)]
+        for number, pair in enumerate(pairs):
+            with self.subTest(case=number):
+                code, report = on_abc(*pair)
+                self.assertEqual((code, report["state"]), (0, "compared"))
+                self.check_marked(report)
+                for word in ("hinged", "sliding", "basis"):
+                    self.assertNotIn(word, json.dumps(report))
+                report["limits"].remove("door_type_not_compared")
+                report["summary"] = report["summary"].removesuffix(DOOR_NOTE)
+                self.assertEqual({k: v for k, v in report.items() if k not in ("digests", "inputs")},
+                                 {k: v for k, v in base.items() if k not in ("digests", "inputs")})
+
+    def test_every_finished_report_says_door_types_were_not_compared(self) -> None:
+        tab = table(walls=[wall("w1", 0), wall("w2", 3000)], doors=[typed(HINGED)])
+        cases = {
+            "compared_partial": on_abc(incomplete(doors=[typed(SLIDING)]), tab),
+            "stopped_unknown": run(tab, table(units_source="unknown"), {}),
+            "align_rejected": run(tab, tab, {}),
+            "shape_invalid": run(table(tool="x"), tab, {}),
+        }
+        for state, (code, report) in cases.items():
+            with self.subTest(case=state):
+                self.assertEqual((code, report["state"]), (0 if state == "compared_partial" else 1, state))
+                self.check_marked(report)
+        _code, report = run(table(doors=1), table(doors=[1]), {})
+        self.assertNotIn("door_type_not_compared", report["limits"])
+
+    def test_a_wrong_cell_rejects_the_whole_table(self) -> None:
+        for name, cell, code in BAD_DOOR_TYPES:
+            for tab in (table(doors=[typed(cell)]), incomplete(doors=[typed(cell)])):
+                with self.subTest(case=name, schema=tab["schema"]):
+                    self.assertEqual(shape_of(tab), (1, "shape_invalid", [(code, "doors")]))
+
+    def test_the_cell_outside_doors_rejects_the_whole_table(self) -> None:
+        items = {"floors": {"id": "1F", "level_mm": K(0)}, "walls": wall("w1", 0), "rooms": GOOD_ROOM,
+                 "windows": window("n1", 2000, 0)}
+        for category, item in items.items():
+            over = {category: [{**item, "door_type": U}]}
+            for tab in (table(**over), incomplete(**over)):
+                with self.subTest(case=category, schema=tab["schema"]):
+                    self.assertEqual(shape_of(tab), (1, "shape_invalid", [("ITEM_KEYS", category)]))
+
+    def test_an_incomplete_answer_without_the_cell_keeps_its_bytes(self) -> None:
+        drawing, model = mixed_pair()
+        plan = align(drawing, model, moved([A, B, C], 0, 0))
+        code, text = stdout_of(json.dumps({"drawing": drawing, "model": model, "plan_align": plan}).encode("utf-8"), [])
+        self.assertEqual((code, hashlib.sha256(text.encode("ascii")).hexdigest()), (0, "10bfd13019828e391cb3fd29aa295d8f278e1e72e513022b8b6fc21a0c0ea396"))
+
+
 if __name__ == "__main__":
     unittest.main()
