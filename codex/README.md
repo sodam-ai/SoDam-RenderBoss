@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-20 · 현재 Release: `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (플러그인 버전 `0.8.0+codex.20261220150127`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-22 · 현재 Release: `v0.9.0 — 영상 견본 시트·처음·끝 비교·도면·모델 표 비교 추가 (Claude 0.9.0 · Codex 0.9.0 · Antigravity 0.8.0)` (플러그인 버전 `0.9.0+codex.20261222101246`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.8.0+codex.20261220150127`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.9.0+codex.20261222101246`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -246,7 +246,7 @@ python scripts/render_gate.py review --record records.json
 
 ### 소리 속도 확인 도구 (`scripts/av_check.py`)
 
-나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 **말이 얼마나 빠른지 숫자로 알려 주는 참고 도구**입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 `human_review_required: true`(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 **들을 수 없어서**, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. 이 도구와 `pace` 명령은 v0.7.0 부터 들어 있습니다. 영상·소리 파일의 길이를 묻는 `duration` 명령이 하나 더 있습니다(v0.8.0 부터, 아래). 영상에서 사진을 뽑아 보는 기능은 아직 없습니다.
+나레이션 소리(WAV 파일)와 읽을 대본(UTF-8 글 파일)으로 **말이 얼마나 빠른지 숫자로 알려 주는 참고 도구**입니다. 영상을 만들지 않고 숫자로 점검만 합니다. "좋다·나쁘다·합격·불합격"은 말하지 않으며, 출력에는 언제나 `human_review_required: true`(사람이 봐야 함)가 들어 있습니다. 이 도구는 소리를 **들을 수 없어서**, 소리는 "숫자로만 재고 듣지는 못함"으로 적힙니다. 사람이 직접 들어 보세요. 이 도구와 `pace` 명령은 v0.7.0 부터 들어 있습니다. 영상·소리 파일의 길이를 묻는 `duration` 명령이 하나 더 있습니다(v0.8.0 부터, 아래). 영상에서 견본 사진을 뽑아 숫자로 알려 주는 `sheet`, 영상의 처음·끝을 참고그림과 견주는 `compare` 명령도 있습니다(둘 다 v0.9.0 부터, 아래). 영상을 봤다는 뜻은 아닙니다.
 
 ```powershell
 python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
@@ -274,7 +274,7 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 - **경로 검사는 보안 통제가 아닙니다.** 링크·콜론·네트워크 드라이브·작업 폴더 안의 ffmpeg 를 거부하는 검사는 실수나 누군가 심어 둔 파일을 줄이려는 것입니다. 해로운 ffmpeg 를 막아 주지 못하며, 경로를 검사한 뒤 파일을 여는 사이에 파일이 바뀔 수 있는 짧은 틈이 남아 있습니다. ffmpeg 에게 `-version` 을 물어 이름이 맞는지 보는 것도 오타를 막는 정도입니다.
 - 출력에는 파일 **이름**만 나옵니다. 폴더 경로·ffmpeg 의 오류 글·환경변수는 나오지 않습니다.
 
-**견본 시트 `sheet` (아직 Release 전입니다)**
+**견본 시트 `sheet` (v0.9.0 에서 더했습니다)**
 
 영상에서 **작은 사진 몇 장(견본)을 뽑고**, 장면이 바뀐 듯한 곳과 사진마다의 밝기 숫자를 알려 줍니다. 기본은 **숫자 보고서**이고, `--picture` 를 붙이면 견본을 한 장으로 모은 PNG 그림이 JSON 안에 글자(base64)로 들어옵니다. **그림이나 숫자는 판정이 아닙니다.** 이 도구는 영상을 재생하거나 보지 못하므로, 사진을 뽑았어도 **영상은 미확인**이고 사람이 봐야 합니다. 어떤 파일도 쓰지 않습니다(쓰기 0). 결과는 화면(stdout)에 JSON 한 덩어리로만 나옵니다.
 
@@ -300,7 +300,7 @@ python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\f
 - 그림과 숫자는 **판정이 아니며**, 영상을 본 것이 아닙니다. 소리는 다루지 않습니다.
 - **미확인:** 실제 건축 영상에서의 정확도는 잰 적이 없습니다. 이 PC 에서 단색 세 구간짜리 합성 영상(ffmpeg 7.1)으로 돌려 숫자와 그림이 나오는 것만 확인했습니다. ffmpeg 도 이 빌드 한 종류로만 시험했고 다른 빌드에서의 동작은 미확인입니다. 파일을 읽는 도중에 바뀌는 것을 모두 막지는 못합니다(위).
 
-**처음·끝 비교 `compare` (아직 Release 전입니다)**
+**처음·끝 비교 `compare` (v0.9.0 에서 더했습니다)**
 
 영상의 처음(0~2초)과 끝(`길이 − 2.2초` ~ `길이 − 0.2초`) **시각을 요청해 뽑은 장면이 참고그림 두 장과 얼마나 다른지 숫자로** 알려 줍니다. 예를 들어 "이 그림에서 시작해 저 그림에서 끝나야 하는" 영상을 사람이 확인하기 전에 살펴볼 때 씁니다. **판정은 없습니다.** 두 그림이 같은지, 장면이 달라졌는지 말하지 않고, 영상을 봤다는 뜻도 아닙니다. 파일을 만들지 않고 그림도 내보내지 않으며, 답은 화면(stdout)의 JSON 한 줄입니다.
 
@@ -334,13 +334,13 @@ python scripts/av_check.py compare --input "C:\work\clip.mp4" --first "C:\work\s
 
 ### 도면·모델 표 비교 도구 (`scripts/plan_compare.py`)
 
-도면에서 읽은 평면 표와 3D 모델에서 다시 읽은 표를 견주어 **벽·문·창이 서로 짝이 되는지 세고, 짝에서 위치 차·벽 길이 차·문·창 폭 차를 계산해 범주별 개수·중앙값·최댓값(정수 mm)으로만 알려 주며, 못 본 것을 적는 참고 도구**입니다. 판정이 없고 아무것도 막지 않으며, 아직 Release 로 내지 않은 기능입니다.
+도면에서 읽은 평면 표와 3D 모델에서 다시 읽은 표를 견주어 **벽·문·창이 서로 짝이 되는지 세고, 짝에서 위치 차·벽 길이 차·문·창 폭 차를 계산해 범주별 개수·중앙값·최댓값(정수 mm)으로만 알려 주며, 못 본 것을 적는 참고 도구**입니다. 판정이 없고 아무것도 막지 않으며, v0.9.0 부터 들어 있습니다.
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 ```
 
-- 입력은 표준 입력으로 JSON 한 덩어리 `{drawing, model, plan_align}` 입니다. 맞춤 점마다 `refs`(그 점이 놓인 요소의 범주와 두 표의 id)를 적어야 차이 수치를 냅니다. 종료 0: 보고서를 끝까지 썼습니다(**통과가 아닙니다**). 1: 아무것도 비교하지 않았습니다(멈춤·표 모양 오류·맞춤 거부). 2: 입력 거부(읽기 실패와 계산 시간 초과 포함, JSON 한 줄).
+- 입력은 표준 입력으로 JSON 한 덩어리 `{drawing, model, plan_align}` 입니다. 맞춤 점마다 `refs`(그 점이 놓인 요소의 범주와 두 표의 id)를 적어야 차이 수치를 냅니다. `refs` 를 빼거나 일부만 적어도 비교 보고와 짝 수는 나오고 차이 수치만 보류합니다(`align_refs_missing`). 모두 적어도 가리킨 요소의 위치 칸이 미확인이면 보류하고(`align_refs_unverifiable`), 잘못된 참조는 맞춤을 거절합니다(`align_mismatch`). 종료 0: 보고서를 끝까지 썼습니다(**통과가 아닙니다**). 1: 아무것도 비교하지 않았습니다(멈춤·표 모양 오류·맞춤 거부). 2: 입력 거부(읽기 실패와 계산 시간 초과 포함, JSON 한 줄).
 - 짝은 서로 가장 가까운 이웃일 뿐 확인된 대응 요소가 아닙니다. 엉뚱한 이웃과 짝이 될 수 있어서 최댓값이 작아도 어긋남이 작다는 뜻이 아닙니다.
 - 한계: 20 mm 는 맞춤 검사의 기준이라 20 mm 이하의 어긋남은 그 검사로 잡히지 않습니다. 두 표가 같이 틀린 맞춤 오류도 잡지 못하고, 방과 벽 두께는 견주지 않으며, 독립 출처는 언제나 "독립 출처 미확인"입니다. 숫자는 힌트입니다.
 
@@ -447,6 +447,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.9.0 (2026-12-22, Release v0.9.0)</strong> <code>scripts/av_check.py</code> 에 명령 <code>sheet</code>(영상 견본 시트)와 <code>compare</code>(처음·끝 비교)를, 새 도구 <code>scripts/plan_compare.py</code>(도면·모델 표 비교)를 더했습니다. 숫자만 알려 주며(<code>sheet --picture</code> 는 예외로 견본을 모은 그림도 답 안에 담습니다) 판정이 없고 영상을 봤다는 뜻이 아닙니다. HTML README 는 없앴습니다. Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요(다시 승인해야 하는지는 아직 확인하지 않았습니다).</p>
 <p><strong>0.8.0 (2026-12-20, Release v0.8.0)</strong> <code>scripts/av_check.py</code> 에 명령 <code>duration</code> 을 더했습니다. 영상·소리 파일의 길이(초)와 영상 줄기·소리 줄기가 있는지만 알려 주며, 파일을 쓰지 않고 영상을 재생하거나 보거나 듣지 않습니다. 영상을 봤다는 뜻이 아닙니다. ffmpeg 는 따로 설치하는 별도 프로그램이며 플러그인에 들어 있지 않습니다. 경로 규칙이 바뀌어(<code>pace</code> 포함) 콜론은 드라이브 문자 바로 뒤에만 허용하고 네트워크 드라이브는 거부합니다. <code>render_gate.py review</code> 는 같은 항목의 같은 이유가 두 기록에 있으면 거부하고(<code>unknown_value</code> 만 한 번으로 셈) 한 항목의 이유는 모든 기록을 합쳐 서로 다른 8개까지만 받습니다. 플러그인 스크립트(<code>av_check.py</code>·<code>render_gate.py</code>)가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.</p>
 <p><strong>0.7.0 (2026-12-20, Release v0.7.0)</strong> 소리 속도 확인 도구 <code>scripts/av_check.py</code>(명령 <code>pace</code> 하나)를 더했습니다. 나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 주는 참고 도구이며 음성 인식과 판정이 없고 사람이 들어야 합니다. Codex판 플러그인 폴더에 파일이 더해지므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요. 또 <code>render_gate.py review</code> 에 선택 칸 <code>unseen</code>(직접 본 것/못 본 것 상자)을 더했습니다. 미확인이 하나라도 있으면 "전부 통과" 류 문구를 쓰지 않으며, 그림 검토 전용이라 영상·소리 검수가 되지는 않습니다.</p>
 <p><strong>0.6.1 (2026-12-19, Release v0.6.1)</strong> <code>check_hook_trust.py</code>(Codex 개발 도구, <code>codex/scripts/</code>)의 출력 문구를 고쳤습니다. <code>WITHDRAWN</code> 은 "설치본의 폴더 지문이 승인 기록의 지문과 다릅니다(이 스크립트는 폴더 지문만 비교합니다)" 라고 말하고, 이어서 Codex 의 실제 승인 상태는 훅 정의 해시(<code>trusted_hash</code>)로 판단되며 이 스크립트는 그 계산법을 몰라 비교하지 않으니, 먼저 새 Codex 세션에서 <code>/hooks</code> 로 Trusted 인지 확인하고 'modified'(검토 필요)로 보일 때만 이 플러그인 훅 하나만 다시 승인하라고 안내합니다. <code>TRUSTED</code> 는 "설치본의 폴더 지문이 승인 기록과 같고 훅이 꺼져 있지 않습니다(실제 /hooks 상태는 새 세션에서 확인)" 라고 말해, 실제 승인이 유효하다는 뜻이 아님을 밝힙니다. 판정값과 종료 코드(TRUSTED 0 · WITHDRAWN 1)는 그대로입니다. 이 도구는 폴더 지문만 달라진 경우와 훅 정의가 달라진 경우를 구분하지 못합니다. 설치되는 플러그인 파일이 아닌 저장소의 개발 도구입니다. <code>render_gate.py review</code> 의 오류 문구를 정비했습니다. <code>review</code> 의 오류는 모두 <code>review:</code> 로 시작해 <code>check</code> 의 오류와 헷갈리지 않고, 검토 기록 목록이 규칙에 맞지 않으면 고정된 한 문장으로 거부합니다(버전 1과 기록 목록, 모든 기록에 <code>item</code>·<code>state</code>·<code>model</code>·<code>verdict</code> 네 칸이 필요하고 <code>review_requested</code> 도 <code>model</code>·<code>verdict</code> 를 <code>null</code> 로 써야 함, <code>--template</code> 은 1~50). 전에는 <code>check</code> 와 같은 "요청 목록" 문장이 나왔습니다. <code>review</code> 의 명령줄 인자 오류(<code>review</code> 만 쓴 경우, <code>--template</code> 값 없음, 없는 옵션, <code>--record</code> 와 <code>--template</code> 동시 사용 등)도 모두 <code>review:</code> 로 시작합니다. 칸이 빠진 기록은 이전처럼 거부하며(종료 2) 입력한 값은 되풀이하지 않습니다. <code>--help</code> 에 같은 설명을 더했습니다. 점검·판정 동작은 그대로입니다. Codex판 플러그인 스크립트(<code>render_gate.py</code>)가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요. 기능은 더하지 않았습니다.</p>

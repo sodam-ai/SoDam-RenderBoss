@@ -4,7 +4,7 @@
 
 ## What this is
 
-`av_check` (`scripts/av_check.py`) only **reads** a narration sound (WAV) and a script (a UTF-8 text file) and prints pace and pause numbers as one JSON line. It reports numbers only. The commands now are `pace`, `duration` (the length of a video or sound file; see the `duration` section below; since v0.8.0), `sheet` (a sample sheet of a video; see the `sheet` section below; not yet in a Release) and `compare` (start and end comparison; see the `compare` section below; not yet in a Release). It does not make videos; it only checks with numbers. The first sections below describe `pace`. This file is the promise for whoever reads that output, for **schema 1**.
+`av_check` (`scripts/av_check.py`) only **reads** a narration sound (WAV) and a script (a UTF-8 text file) and prints pace and pause numbers as one JSON line. It reports numbers only. The commands now are `pace`, `duration` (the length of a video or sound file; see the `duration` section below; since v0.8.0), `sheet` (a sample sheet of a video; see the `sheet` section below; since v0.9.0) and `compare` (start and end comparison; see the `compare` section below; since v0.9.0). It does not make videos; it only checks with numbers. The first sections below describe `pace`. This file is the promise for whoever reads that output, for **schema 1**.
 
 - **No verdict.** It never says passed, failed, fast or slow, and it blocks nothing. `human_review_required` is always `true`.
 - **No speech recognition.** Pace is `Hangul syllables in the script ÷ sound length in seconds`. If the script differs from what was read, the numbers are wrong too.
@@ -185,7 +185,7 @@ Six `numbers.causes` causes (only one of them appears; the first five give exit 
 
 `unreviewed_total` is `null`, `coverage` is `incomplete` and `complete` never appears. When the length was measured there are two items: one is `measured_only`, the other is `video_not_played` when there is a video stream, `audio_not_heard` when there is only a sound stream, or `unknown_value` when there is neither (`what` is `video`, `audio` or `other`, `how` is `measured_only`). When the length could not be measured there is one item and no `measured_only`, with `what` `video` and `how` `not_checked`; its `reason` is `tool_unavailable` when ffmpeg was missing or could not be run (`ffmpeg_not_given`, `ffmpeg_not_runnable`) and `video_not_played` otherwise. `pace` never prints `tool_unavailable` or `video_not_played`.
 
-## `sheet` (sample sheet, not yet in a Release)
+## `sheet` (sample sheet, since v0.9.0)
 
 It **picks a few sample pictures** out of a video and prints scene change candidates and per-picture brightness numbers as one JSON object. With `--picture`, one PNG that collects the tiles comes inside the JSON as base64 text. **The picture and the numbers are not a verdict and do not mean the video was watched.** The tool cannot play or watch the video. Sound is not handled.
 
@@ -303,7 +303,7 @@ For a video file the 3 items are all `what: video`: `measured_only`, `video_not_
 
 A synthetic 18-second solid-colour video made with ffmpeg 7.1 (320×180, 25 frames per second: red 6 s, blue 6 s, dark grey 6 s), run with `--every 5`, gave exit 0, length 18.0 s, 72 small pictures read (as expected), 1 candidate (6.0 s, difference 47.0) and 5 tiles (0 and 5 s even, 6 s candidate, 10 and 15 s even). Mean brightness was 75.0, 75.0, 28.0, 28.0 and 30.0 and all brightness spreads were 0.0, so `uniform_tile_count` is 5. With `--picture` a 972×126 PNG (1,546 bytes) came out and was decoded and checked. Without an ffmpeg path the exit code was 3 (`ffmpeg_not_given`). **It is a solid-colour synthetic video, so this does not mean the same holds on a real architectural video (unverified).**
 
-## `compare` (start and end comparison, not yet in a Release)
+## `compare` (start and end comparison, since v0.9.0)
 
 It gives **only numbers** for how far the pictures taken from the start and end of a video are from two reference pictures. **There is no verdict, it does not say whether pictures are alike, and it does not choose a closest picture.** It does not mean the video was watched. It writes no file and gives out no picture; the answer is one line of JSON (at most 256 KiB).
 
