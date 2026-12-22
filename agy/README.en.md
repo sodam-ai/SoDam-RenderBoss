@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.8.0** (Antigravity **0.7.0**, 2026-12-20).
+> Status: Current Release **v0.9.0** (Antigravity **0.8.0**, 2026-12-22).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (2026-12-20) |
-| Previous Release | `v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)` (2026-12-20) |
-| AGY manifest version | `0.7.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.9.0 — 영상 견본 시트·처음·끝 비교·도면·모델 표 비교 추가 (Claude 0.9.0 · Codex 0.9.0 · Antigravity 0.8.0)` (2026-12-22) |
+| Previous Release | `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (2026-12-20) |
+| AGY manifest version | `0.8.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -116,7 +116,7 @@ python "<plugin folder>/scripts/render_gate.py" review --record records.json
 
 ## Pace check tool
 
-A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its `pace` command are included since v0.7.0. One more command, `duration`, asks for the length of a video or sound file; it has been in a Release since v0.8.0 (see below). Picking pictures out of a video does not exist yet.
+A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its `pace` command are included since v0.7.0. One more command, `duration`, asks for the length of a video or sound file; it has been in a Release since v0.8.0 (see below). There are also `sheet`, which picks sample pictures out of a video and gives numbers about them, and `compare`, which holds the start and end of a video against two reference pictures (both since v0.9.0, see below). Neither means the video was watched.
 
 ```powershell
 python "<plugin folder>/scripts/av_check.py" pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
@@ -144,7 +144,7 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 - **The path checks are not a security control.** The checks that refuse a link, a colon, a network drive or an ffmpeg inside the working folder only reduce mistakes and planted files. They do not stop a harmful ffmpeg, and a short gap remains between checking a path and opening the file, in which the file can be swapped. Asking ffmpeg for `-version` to see that the name fits only prevents typos.
 - The output shows file **names** only. Folder paths, ffmpeg error text and environment variables are never shown.
 
-**Sample sheet `sheet` (not yet in a Release)**
+**Sample sheet `sheet` (since v0.9.0)**
 
 It **picks a few small pictures (tiles)** out of a video and gives numbers about where the scene seems to change and about each picture. By default it is a **numbers report**; with `--picture` one PNG that collects the tiles comes inside the JSON as text (base64). **The picture and the numbers are not a verdict.** The tool cannot play or watch the video, so even with pictures picked the **video stays unconfirmed** and a person has to look. It writes no file (writes: 0). The result comes only on the screen (stdout), as one JSON object.
 
@@ -170,7 +170,7 @@ python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\f
 - The picture and the numbers are **not a verdict** and do not mean the video was watched. Sound is not handled.
 - **Unverified:** accuracy on a real architectural video has not been measured. It was run on this PC only on a synthetic video of three solid-colour parts (ffmpeg 7.1), which showed that numbers and a picture come out. Only this one kind of ffmpeg build was tried, and how other builds behave is unverified. A change of the file while it is read is not fully prevented (see above).
 
-**Start and end comparison `compare` (not yet in a Release)**
+**Start and end comparison `compare` (since v0.9.0)**
 
 It tells **in numbers how different the pictures asked for at the start (0 to 2 s) and at the end (`length − 2.2 s` to `length − 0.2 s`) of a video are from two reference pictures**. Use it, for example, to look over a video that should start at one picture and end at another, before a person checks it. **There is no verdict.** It does not say whether two pictures are alike or whether the scene moved on, and it does not mean the video was watched. It makes no file and gives out no picture; the answer is one line of JSON on the screen (stdout).
 
@@ -202,7 +202,7 @@ Every field and real output examples are explained in `docs/av_check-contract.md
 
 ## Drawing/model table comparison tool
 
-A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, works out the offset, the wall length gap and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen**. It gives no verdict, blocks nothing, and is not yet put into a Release.
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, works out the offset, the wall length gap and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen**. It gives no verdict, blocks nothing, and is included since v0.9.0.
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"

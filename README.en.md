@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.8.0** (Claude 0.8.0 · Codex `0.8.0+codex.20261220150127` · Antigravity 0.7.0, 2026-12-20). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.9.0** (Claude 0.9.0 · Codex `0.9.0+codex.20261222101246` · Antigravity 0.8.0, 2026-12-22). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -52,7 +52,7 @@ Think of a building site:
 | Painter | The tool you choose (Codex, Antigravity, ComfyUI) | Reads the job sheet and draws the picture. |
 | Inspector | `render_guard.py` and `renderboss-reviewer` | Measures size and proportions and paints the area outside the mask back with the original photo's pixels (compositing). The review AI (`renderboss-reviewer`) then compares the original and the result side by side. |
 
-**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only **checks** with numbers (and pictures). What exists now is the narration pace number (`av_check.py pace`) and `av_check.py duration` (since v0.8.0), which only gives the length of a video or sound file and whether it has a video or sound stream (writes no file; it does not mean the video was watched); `av_check.py sheet`, which picks sample pictures out of a video and gives numbers about them, is not yet in a Release (it does not mean the video was watched); `av_check.py compare`, which gives difference numbers between the start and end of a video and two reference pictures, is not yet in a Release either (no verdict); and nothing watches the video in your place.
+**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only **checks** with numbers (and pictures). What exists now is the narration pace number (`av_check.py pace`) and `av_check.py duration` (since v0.8.0), which only gives the length of a video or sound file and whether it has a video or sound stream (writes no file; it does not mean the video was watched); `av_check.py sheet`, which picks sample pictures out of a video and gives numbers about them (since v0.9.0; it does not mean the video was watched); `av_check.py compare`, which gives difference numbers between the start and end of a video and two reference pictures (since v0.9.0; no verdict); and nothing watches the video in your place.
 
 ### Glossary
 
@@ -83,7 +83,7 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (2026-12-20, Codex `0.8.0+codex.20261220150127`) |
+| Version | Current Release `v0.9.0 — 영상 견본 시트·처음·끝 비교·도면·모델 표 비교 추가 (Claude 0.9.0 · Codex 0.9.0 · Antigravity 0.8.0)` (2026-12-22, Codex `0.9.0+codex.20261222101246`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | Automated tests | Repository root 645 · `codex/` 549 · `agy/` 440 were run on Windows with Python 3.14.7 on 2026-12-20: 641 · 539 · 430 of them passed and 4 · 10 · 10 were skipped (0 failed). 4 of them are the `duration` tests that run a real program; they were skipped because no real ffmpeg was given (`RENDERBOSS_FFMPEG`), so **a run with a real ffmpeg was not checked in this run (unverified)**. The other 6 in `codex/` compare contract documents that exist only in the root `docs/` (the split of the 10 in `agy/` was not checked separately). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
@@ -101,10 +101,10 @@ Think of a building site:
 | Independent review | A read-only reviewer (`renderboss-reviewer`), separate from the generator, compares original and result by eye. |
 | Retouch check | Compares the picture before and after retouching and marks "suspected" when the building shape (its lines) seems to have changed ([8.5](#85-retouch_checkpy-retouch-check)). It is a mark, not a verdict, and it can miss changes. |
 | Render check | Marks the size, enlargement, shape change, repeat pattern and empty area of a made picture, and tidies the review records another pair of eyes should add ([8.6](#86-render_gatepy-render-check)). A reference mark: it neither blocks nor judges. |
-| Video sample sheet (not yet in a Release) | Picks a few small pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)). It writes no file and gives no verdict; the video stays unconfirmed, so a person has to look. |
-| Video start and end comparison (not yet in a Release) | Tells only in numbers how far the start and end of a video are from two reference pictures ([8.7](#87-av_checkpy-narration-pace-check)). No verdict, no picture is made, and a person has to look. |
+| Video sample sheet (since v0.9.0) | Picks a few small pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)). It writes no file and gives no verdict; the video stays unconfirmed, so a person has to look. |
+| Video start and end comparison (since v0.9.0) | Tells only in numbers how far the start and end of a video are from two reference pictures ([8.7](#87-av_checkpy-narration-pace-check)). No verdict, no picture is made, and a person has to look. |
 | Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
-| Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check, and it is not yet in a Release. |
+| Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. It is included since v0.9.0. |
 | Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
 
 ### Who draws the picture?
@@ -523,7 +523,7 @@ Values from a real run on test pictures (the same in every edition): a 640×360 
 
 ### 8.7 av_check.py (narration pace check)
 
-A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its `pace` command are included since v0.7.0. One more command, `duration`, asks for the length of a video or sound file; it has been in a Release since v0.8.0 (see below). One more command, `sheet`, picks sample pictures out of a video and gives numbers about them (not yet in a Release, see below). There is also `compare`, which holds the start and end of a video against two reference pictures (not yet in a Release, see below). Neither means the video was watched.
+A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its `pace` command are included since v0.7.0. One more command, `duration`, asks for the length of a video or sound file; it has been in a Release since v0.8.0 (see below). One more command, `sheet`, picks sample pictures out of a video and gives numbers about them (since v0.9.0, see below). There is also `compare`, which holds the start and end of a video against two reference pictures (since v0.9.0, see below). Neither means the video was watched.
 
 ```powershell
 python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
@@ -551,7 +551,7 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 - **The path checks are not a security control.** The checks that refuse a link, a colon, a network drive or an ffmpeg inside the working folder only reduce mistakes and planted files. They do not stop a harmful ffmpeg, and a short gap remains between checking a path and opening the file, in which the file can be swapped. Asking ffmpeg for `-version` to see that the name fits only prevents typos.
 - The output shows file **names** only. Folder paths, ffmpeg error text and environment variables are never shown.
 
-**Sample sheet `sheet` (not yet in a Release)**
+**Sample sheet `sheet` (since v0.9.0)**
 
 It **picks a few small pictures (tiles)** out of a video and gives numbers about where the scene seems to change and about each picture. By default it is a **numbers report**; with `--picture` one PNG that collects the tiles comes inside the JSON as text (base64). **The picture and the numbers are not a verdict.** The tool cannot play or watch the video, so even with pictures picked the **video stays unconfirmed** and a person has to look. It writes no file (writes: 0). The result comes only on the screen (stdout), as one JSON object.
 
@@ -577,7 +577,7 @@ python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\f
 - The picture and the numbers are **not a verdict** and do not mean the video was watched. Sound is not handled.
 - **Unverified:** accuracy on a real architectural video has not been measured. It was run on this PC only on a synthetic video of three solid-colour parts (ffmpeg 7.1), which showed that numbers and a picture come out. Only this one kind of ffmpeg build was tried, and how other builds behave is unverified. A change of the file while it is read is not fully prevented (see above).
 
-**Start and end comparison `compare` (not yet in a Release)**
+**Start and end comparison `compare` (since v0.9.0)**
 
 It tells **in numbers how different the pictures asked for at the start (0 to 2 s) and at the end (`length − 2.2 s` to `length − 0.2 s`) of a video are from two reference pictures**. Use it, for example, to look over a video that should start at one picture and end at another, before a person checks it. **There is no verdict.** It does not say whether two pictures are alike or whether the scene moved on, and it does not mean the video was watched. It makes no file and gives out no picture; the answer is one line of JSON on the screen (stdout).
 
@@ -609,7 +609,7 @@ Every field and real output examples are explained in [the av_check calling cont
 
 ### 8.8 plan_compare.py (comparing a drawing table and a model table)
 
-A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, works out the offset, the wall length gap and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen**. It does not say good or bad and blocks nothing. It is not yet put into a Release. The table shape follows only the SoDam-side contract `plan_evidence` v1; no SoDam program code is in this repository.
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, works out the offset, the wall length gap and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen**. It does not say good or bad and blocks nothing. It is included since v0.9.0. The table shape follows only the SoDam-side contract `plan_evidence` v1; no SoDam program code is in this repository.
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
@@ -751,7 +751,7 @@ Please read these.
 - **Test environment** We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.
 - **The retouch check tool (`retouch_check.py`) only marks suspicion.** On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".
 - **The render check tool (`render_gate.py`) is only a reference mark.** A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (`unknown`), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty `unseen` list of `review` is not proof that everything was seen. Even when it passes, check by eye.
-- **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. `duration` (since v0.8.0) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. `sheet` (not yet in a Release) picks only some frames, its picture and numbers are not a verdict, and it cannot fully prevent a change of the file while it is read. `compare` (not yet in a Release) gives difference numbers for a few pictures only, does not check mirroring or cropping, and has not been measured with ffmpeg builds other than 7.1 or on macOS and Linux. The values in this document come from a synthetic tone sound and a synthetic solid-colour video and are unverified with a real human voice or a real architectural video.
+- **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. `duration` (since v0.8.0) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. `sheet` (since v0.9.0) picks only some frames, its picture and numbers are not a verdict, and it cannot fully prevent a change of the file while it is read. `compare` (since v0.9.0) gives difference numbers for a few pictures only, does not check mirroring or cropping, and has not been measured with ffmpeg builds other than 7.1 or on macOS and Linux. The values in this document come from a synthetic tone sound and a synthetic solid-colour video and are unverified with a real human voice or a real architectural video.
 - **The numbers of the drawing/model table comparison tool (`plan_compare.py`) are hints.** A pair is the nearest neighbour and can be a wrong element, and a small largest value does not mean that the gaps are small. 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check, and an alignment error that both tables share is not caught either. It does not compare rooms or wall thickness, the independent source is always unconfirmed, and exit 0 must not be read as a pass ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)).
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
@@ -827,7 +827,19 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.8.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.9.0.
+
+<details>
+<summary><strong>Claude Code 0.9.0 · Codex 0.9.0 · Antigravity 0.8.0</strong> (2026-12-22, Release v0.9.0) Video sample sheet, start and end comparison, drawing and model table comparison added</summary>
+
+- `av_check.py sheet`: picks sample pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)).
+- `av_check.py compare`: tells only in numbers how far the start and end of a video are from two reference pictures. No verdict, and it does not mean the video was watched.
+- `plan_compare.py`: compares walls, doors and windows of a table read from a drawing with one read from the model and gives counts, medians and largest values (mm) ([8.8](#88-plan_comparepy-comparing-a-drawing-table-with-a-model-table)).
+- The HTML READMEs were removed; the guide is Markdown only. The size budget is 4.5 MiB.
+- The Codex plugin scripts (`av_check.py`, `plan_compare.py`) changed, so after updating check the hint hook status in `/hooks` of a new Codex session (whether it has to be approved again has not been checked yet).
+- Versions: Claude 0.9.0, Codex `0.9.0+codex.20261222101246`, Antigravity 0.8.0. Details and limits are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0</strong> (2026-12-20, Release v0.8.0) Video and sound length check added, repeat rules of review records tightened</summary>
@@ -1146,7 +1158,7 @@ You can request it with `--resolution`, but it is not guaranteed. ComfyUI edits 
 <details>
 <summary>Does it handle video, CAD or 3D?</summary>
 
-No. The plugin's scope is building, architecture and interior **images**. It makes no video. There is only `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)): `pace`, which measures the pace of a narration sound in numbers, and `duration` (since v0.8.0), which only gives the length of a video or sound file and does not mean the video was watched, and `sheet` (not yet in a Release), which picks sample pictures out of a video and gives numbers and does not mean the video was watched, and `compare` (not yet in a Release), which holds the start and end of a video against reference pictures and gives difference numbers only. It gives no verdict.
+No. The plugin's scope is building, architecture and interior **images**. It makes no video. There is only `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)): `pace`, which measures the pace of a narration sound in numbers, and `duration` (since v0.8.0), which only gives the length of a video or sound file and does not mean the video was watched, and `sheet` (since v0.9.0), which picks sample pictures out of a video and gives numbers and does not mean the video was watched, and `compare` (since v0.9.0), which holds the start and end of a video against reference pictures and gives difference numbers only. It gives no verdict.
 
 </details>
 

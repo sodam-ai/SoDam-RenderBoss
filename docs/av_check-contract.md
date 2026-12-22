@@ -4,7 +4,7 @@
 
 ## 이 문서는 무엇인가
 
-`av_check`(`scripts/av_check.py`)는 나레이션 소리(WAV)와 대본(UTF-8 글 파일)을 **읽기만 하고** 속도·쉼 숫자를 JSON 한 줄로 출력하는 참고 도구입니다. 지금 명령은 `pace`, `duration`(영상·소리 파일의 길이, 아래 `duration` 절, v0.8.0 부터), `sheet`(영상 견본 시트, 아래 `sheet` 절, 아직 Release 전), `compare`(처음·끝 비교, 아래 `compare` 절, 아직 Release 전) 네 개입니다. 영상을 만들지 않고 숫자로 점검만 합니다. 아래 첫 절들은 `pace` 기준입니다. 이 출력을 읽어 쓰는 쪽이 지킬 약속이 이 문서이며 **schema 1** 기준입니다.
+`av_check`(`scripts/av_check.py`)는 나레이션 소리(WAV)와 대본(UTF-8 글 파일)을 **읽기만 하고** 속도·쉼 숫자를 JSON 한 줄로 출력하는 참고 도구입니다. 지금 명령은 `pace`, `duration`(영상·소리 파일의 길이, 아래 `duration` 절, v0.8.0 부터), `sheet`(영상 견본 시트, 아래 `sheet` 절, v0.9.0 부터), `compare`(처음·끝 비교, 아래 `compare` 절, v0.9.0 부터) 네 개입니다. 영상을 만들지 않고 숫자로 점검만 합니다. 아래 첫 절들은 `pace` 기준입니다. 이 출력을 읽어 쓰는 쪽이 지킬 약속이 이 문서이며 **schema 1** 기준입니다.
 
 - **판정을 내리지 않습니다.** 합격·불합격·빠름·느림을 말하지 않고 작업을 막지도 않습니다. 출력의 `human_review_required` 는 항상 `true` 입니다.
 - **음성 인식이 없습니다.** 속도는 `대본의 한글 음절 수 ÷ 소리 길이(초)` 입니다. 대본이 실제 읽은 말과 다르면 숫자도 틀립니다.
@@ -185,7 +185,7 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 
 `unreviewed_total` 은 `null`, `coverage` 는 `incomplete` 이며 `complete` 는 나오지 않습니다. 길이를 쟀으면 항목 둘이 나옵니다. 하나는 `measured_only`(측정만 함), 다른 하나는 영상 줄기가 있으면 `video_not_played`(재생하지 않음), 없고 소리 줄기가 있으면 `audio_not_heard`(듣지 않음), 둘 다 없으면 `unknown_value`(알 수 없음)입니다(`what` 은 각각 `video`·`audio`·`other`, `how` 는 `measured_only`). 길이를 못 쟀으면 `measured_only` 없이 항목 하나뿐이며 `what` 은 `video`, `how` 는 `not_checked` 입니다. `reason` 은 ffmpeg 가 없거나 못 돌렸을 때(`ffmpeg_not_given`·`ffmpeg_not_runnable`) `tool_unavailable`(도구를 못 씀), 그 밖에는 `video_not_played` 입니다. `pace` 에서는 `tool_unavailable`·`video_not_played` 가 나오지 않습니다.
 
-## `sheet` (견본 시트, 아직 Release 전)
+## `sheet` (견본 시트, v0.9.0 부터)
 
 영상에서 **견본 사진 몇 장**을 뽑고 장면 바뀜 후보와 사진별 밝기 숫자를 JSON 한 덩어리로 냅니다. `--picture` 를 붙이면 견본을 한 장으로 모은 PNG 가 base64 글자로 JSON 안에 들어옵니다. **그림과 숫자는 판정이 아니며 영상을 봤다는 뜻이 아닙니다.** 이 도구는 영상을 재생하거나 보지 못합니다. 소리는 다루지 않습니다.
 
@@ -303,7 +303,7 @@ if pic:
 
 ffmpeg 7.1 로 만든 320×180, 초당 25장, 18초짜리 단색 영상(빨강 6초·파랑 6초·짙은 회색 6초)으로 `--every 5` 를 돌렸더니 종료 0, 길이 18.0초, 읽은 그림 72장(예상과 같음), 후보 1개(6.0초, 차이 47.0), 견본 5장(0·5초는 고른 것, 6초는 후보, 10·15초는 고른 것)이었습니다. 평균 밝기는 75.0·75.0·28.0·28.0·30.0, 밝기 퍼짐은 모두 0.0 이라 `uniform_tile_count` 는 5 입니다. `--picture` 를 주면 972×126 PNG(1,546 바이트)가 나왔고 풀어서 확인했습니다. ffmpeg 경로를 안 주면 종료 3(`ffmpeg_not_given`)이었습니다. **단색 합성 영상이라 실제 건축 영상에서도 같다는 뜻이 아닙니다(미확인).**
 
-## `compare` (처음·끝 비교, 아직 Release 전)
+## `compare` (처음·끝 비교, v0.9.0 부터)
 
 영상의 처음·끝에서 뽑은 장면이 참고그림 두 장과 얼마나 다른지 **숫자로만** 냅니다. **판정이 없고, 같다·다르다를 말하지 않으며, 가장 닮은 장을 고르지도 않습니다.** 영상을 봤다는 뜻이 아닙니다. 파일을 쓰지 않고 그림도 내보내지 않으며 답은 JSON 한 줄(256 KiB 이하)입니다.
 
