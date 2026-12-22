@@ -615,7 +615,7 @@ python scripts/av_check.py compare --input "C:\work\clip.mp4" --first "C:\work\s
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 ```
 
-- **입력.** 표준 입력으로 JSON 한 덩어리 `{"drawing": <표>, "model": <표>, "plan_align": <맞춤 입력>}`. 명령줄 인자는 받지 않고(`-h` 만 도움말), 파일을 열거나 쓰지 않으며 네트워크도 쓰지 않습니다. `plan_align` 은 두 표에서 같은 자리를 가리키는 점 3개 이상(64개까지)과 두 표의 지문(`digests`)입니다. 점마다 `refs`(그 점이 놓인 벽·문·창의 범주와 두 표의 id)를 적으면 맞춤에 쓴 요소를 알 수 있어 차이 수치를 냅니다. `refs` 를 생략하거나 일부만 적으면 맞춤은 받지만 수치는 내지 않고 사유(`align_refs_missing`)를 적습니다.
+- **입력.** 표준 입력으로 JSON 한 덩어리 `{"drawing": <표>, "model": <표>, "plan_align": <맞춤 입력>}`. 명령줄 인자는 받지 않고(`-h` 만 도움말), 파일을 열거나 쓰지 않으며 네트워크도 쓰지 않습니다. `plan_align` 은 두 표에서 같은 자리를 가리키는 점 3개 이상(64개까지)과 두 표의 지문(`digests`)입니다. 점마다 `refs`(그 점이 놓인 벽·문·창의 범주와 두 표의 id)를 적으면 맞춤에 쓴 요소를 알 수 있어 차이 수치를 냅니다. `refs` 를 빼거나 일부만 적어도 비교 보고와 짝 수는 나오고 차이 수치만 보류합니다(`align_refs_missing`). 모두 적어도 가리킨 요소의 위치 칸이 미확인이면 보류하고(`align_refs_unverifiable`), 잘못된 참조는 맞춤을 거절합니다(`align_mismatch`).
 - **차이 수치.** 짝에서 위치 차(`offset`), 벽 길이 차(`length`), 문·창 폭 차(`width`)를 계산하고, 보고서에는 범주·측정 종류별 `{n, median, max}`(표본 수·중앙값·최댓값, 정수 mm)만 냅니다. 짝별 값은 보고서에 없습니다. 맞춤에 쓴 짝(맞춤 점과 같은 자리를 가진 요소의 짝)은 표본에서 빼고 `pairs_on_alignment_points`·`align_used` 로 알립니다. 허용치나 합격선은 없습니다.
 - **짝은 가장 가까운 이웃입니다.** 반경 1000 mm 는 짝 후보만 제한합니다. 엉뚱한 이웃과 짝이 될 수 있고 진짜 대응 요소가 멀리 있으면 짝 없이 남을 수 있어서(`compare.pairing_note`), 최댓값이 작아도 어긋남이 작다는 뜻이 아닙니다.
 - **상태 5가지.** `compared`·`compared_empty`(종료 0), `stopped_unknown`·`shape_invalid`·`align_rejected`(종료 1: 아무것도 비교하지 않았고 모두 미확인). 입력을 읽지 못했거나 계산을 끝내지 못하면(`compute_timeout` 포함) 종료 2 와 JSON 한 줄(`input_rejected`)만 냅니다. 지문과 `thresholds` 는 끝난 보고(종료 0·1)에만 있고 도움말과 종료 2 출력에는 없습니다. **종료 0 은 보고서를 끝까지 썼다는 뜻일 뿐, 통과나 합격이 아닙니다.**
