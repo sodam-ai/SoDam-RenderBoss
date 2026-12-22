@@ -10,6 +10,11 @@
          lot (measured on small grey copies of the frames), and for every sample the brightness numbers. With
          --picture the answer also carries a contact sheet (a PNG, as base64 text inside the one JSON answer); this
          program never saves it: you decode and save it yourself. Nothing is looked at by this program.
+  compare  How different are the first and last moments of a video from two reference pictures (--first, --last)?
+         Up to 5 samples in the first 2 seconds against --first, up to 5 in the last 2 seconds (of the file) against
+         --last: difference numbers only, no picture comes out. PNG or JPEG references (8 bit, opaque, no rotation
+         note); when the shape of picture and video differ by more than 2 percent no difference is given. Needs
+         Pillow (it is in requirements.txt) and the same ffmpeg rule as `duration`.
 
 This program gives NUMBERS and a list of what it could not see. It never says that something is good, bad, passed or
 failed. Every answer carries "human_review_required": true, and a person has to listen. It cannot hear: the
@@ -24,8 +29,8 @@ not even compiled Python files (nothing is saved, nothing is cleaned up: the onl
 Uses no network. `pace` uses no other program (a WAV file is read with the standard
 library). `duration` and `sheet` run the ffmpeg you name as a separate program (it is not shipped here and is trusted by you: the
 path checks below only catch mistakes and planted files, they are not a defence against a harmful ffmpeg). The check
-of a path and the opening of the file are two steps, so a file swapped in between is not excluded. `sheet` asks ffmpeg many
-times: before and after every call the file is checked again (same drive, size, change time), and a run in which a change
+of a path and the opening of the file are two steps, so a file swapped in between is not excluded. `sheet` and `compare` ask
+ffmpeg many times: before and after every call the file is checked again (same drive, size, change time), and a run in which a change
 was seen is refused as a whole; a change that falls between two checks and leaves no trace is not seen.
 All limits below are START VALUES (estimates), shown again in every answer under "thresholds"; the pass line is not ours.
 """
@@ -53,10 +58,11 @@ import unicodedata
 import warnings
 import wave
 import zlib
+from io import BytesIO
 
 PROGRAM_NAME = "av_check.py"
 SCHEMA = 1
-COMMANDS = ("pace", "duration", "sheet")
+COMMANDS = ("pace", "duration", "sheet", "compare")
 
 MAX_PATH_CHARS = 240
 MAX_PART_CHARS = 100
@@ -93,12 +99,15 @@ LEVEL_FLOOR_DBFS = -120.0
 
 CAUSES = ("audio_format_unsupported", "audio_silent", "audio_too_short", "no_clear_pauses", "script_encoding_unknown",
           "script_no_countable", "script_audio_mismatch", "ffmpeg_not_given", "ffmpeg_not_runnable", "ffmpeg_timeout",
-          "ffmpeg_output_too_large", "video_no_stream", "duration_unknown", "no_frame_decoded", "picture_too_big")
+          "ffmpeg_output_too_large", "video_no_stream", "duration_unknown", "no_frame_decoded", "picture_too_big",
+          "sample_unreadable", "video_rotation_unsupported", "reference_aspect_mismatch", "reference_color_unsupported",
+          "reference_orientation_unsupported", "reference_pixel_aspect_unsupported", "sample_time_out_of_range")
 REFUSALS = ("usage", "path_not_absolute", "path_too_long", "path_chars", "unc_rejected", "dotdot", "device_name",
             "extension_not_allowed", "link_rejected", "missing_file", "not_regular_file", "over_size_limit",
             "format_not_recognized", "changed_while_reading", "inputs_same_file", "read_failed", "interrupted",
             "internal",
-            "path_colon_rejected", "remote_drive_rejected", "ffmpeg_name_rejected", "ffmpeg_path_in_work_area")
+            "path_colon_rejected", "remote_drive_rejected", "ffmpeg_name_rejected", "ffmpeg_path_in_work_area",
+            "image_unreadable", "image_too_many_pixels", "image_multi_frame", "image_library_missing")
 # the reasons this program may print (a subset of the 13 reasons of UNSEEN-F; video and sound reasons are used here,
 # render_gate.py only reserves them)
 REASONS = ("measured_only", "tool_unavailable", "video_not_played", "audio_not_heard", "frames_not_sampled",
@@ -149,6 +158,42 @@ SHEET_LIMITS = ("ffmpeg_is_trusted_by_the_user", "nothing_was_played", "picture_
                 "fast_camera_may_false_trigger", "letterbox_raises_diff", "frame_bytes_trimmed", "frame_count_mismatch",
                 "tiles_capped", "scene_analysis_first_30_minutes")
 SHEET_ALWAYS = SHEET_LIMITS[:15]
+# ---- `compare`: two reference pictures against the first and last moments of a video (numbers only) ----
+COMPARE_ITEMS = ("compare.duration", "compare.first", "compare.last")
+COMPARE_WIDTH, COMPARE_HEIGHT = 256, 144  # every sample and every reference is first brought to this size ...
+MEASURE_WIDTH, MEASURE_HEIGHT = 128, 72  # ... and then halved by one function (both sides) before the numbers
+COMPARE_FRAME_BYTES = COMPARE_WIDTH * COMPARE_HEIGHT * 3
+COMPARE_OFFSETS = (0.0, 0.5, 1.0, 1.5, 2.0)  # seconds from the start, and back from the end (estimate)
+COMPARE_END_MARGIN = 0.2  # the last sample is asked this long before the end: the very last picture is often not readable
+CHANGED_ABOVE = 40  # a pixel counts as changed when its mean channel difference (0..255) is above this (estimate)
+BLOCK_COLUMNS, BLOCK_ROWS, WORST_BLOCKS = 16, 9, 3
+ASPECT_TOLERANCE_PERCENT = 2  # of the reference shape; exactly this much is still compared
+MAX_REFERENCE_BYTES = 50 * 1024 * 1024
+MAX_REFERENCE_PIXELS = 40_000_000  # (estimate) larger pictures are refused before they are decoded
+REFERENCE_KINDS = {".png": ("PNG", b"\x89PNG\r\n\x1a\n"), ".jpg": ("JPEG", b"\xff\xd8\xff"),
+                   ".jpeg": ("JPEG", b"\xff\xd8\xff")}
+PNG_MODES = {0: "L", 2: "RGB", 4: "LA", 6: "RGBA"}  # colour type of the file -> mode, only with 8 bits per value
+# showinfo writes the real size, pixel shape and time of the one picture ffmpeg hands over, after it applied rotation
+COMPARE_OUTPUT = SHEET_VIDEO_ARGS + [
+    "-frames:v", "1", "-vf",
+    f"showinfo,scale={COMPARE_WIDTH}:{COMPARE_HEIGHT}:flags=area,setsar=1,format=rgb24",
+    "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+SHOWINFO = r"\[Parsed_showinfo_0 @ (?:0x)?[0-9A-Fa-f]+\] "
+TIME_BASE_START = re.compile(SHOWINFO + r"config in ")
+TIME_BASE_LINE = re.compile(SHOWINFO + r"config in time_base: ([0-9]{1,10})/([0-9]{1,10})(?:,.*)?")
+FRAME_START = re.compile(SHOWINFO + r"n: *0 ")
+FRAME_LINE = re.compile(SHOWINFO + r"n: *0 pts: *(-?[0-9]{1,18}) pts_time:.*? sar:([0-9]{1,9})/([0-9]{1,9}) "
+                        r"s:([0-9]{1,5})x([0-9]{1,5}) .*")
+MATRIX_LINE = re.compile(r" +displaymatrix: (.*)")
+RIGHT_ANGLE = re.compile(r"rotation of -?(?:0|90|180)(?:\.0+)? degrees")
+MAPPING_LINE = re.compile(r"  Stream #0:([0-9]{1,6}) -> #0:0(?: .*)?")  # which input stream became the sample
+INPUT_STREAM_LINE = re.compile(r" +Stream #0:([0-9]{1,6})(?![0-9]).*")
+COMPARE_ALWAYS = ("ffmpeg_is_trusted_by_the_user", "nothing_was_played", "picture_not_looked_at", "samples_not_all_frames",
+                  "thresholds_are_start_values", "colors_depend_on_ffmpeg_build", "compression_noise_floor",
+                  "shrink_methods_differ", "letterbox_raises_diff", "color_profile_not_applied", "mirroring_not_checked",
+                  "container_crop_not_checked", "end_times_follow_the_file_length")
+COMPARE_LIMITS = COMPARE_ALWAYS + ("sample_aspect_unspecified_assumed_square", "actual_time_differs_from_requested")
+
 # a digit is drawn with up to 7 strokes (numbers into SEGMENT_BOXES: top, upper right, lower right, bottom, lower left,
 # upper left, middle); a box is (left, top, width, height) inside a 6x10 digit
 SEGMENT_BOXES = ((0, 0, 6, 2), (4, 0, 2, 5), (4, 5, 2, 5), (0, 8, 6, 2), (0, 5, 2, 5), (0, 0, 2, 5), (0, 4, 6, 2))
@@ -869,11 +914,12 @@ def build_pace_report(names: tuple[str, str], sizes: tuple[int, int], script: di
 
 # ---------------------------------------------------------------- `sheet`: sample pictures of a video (nothing is written)
 
-def still_same(path: str, status: os.stat_result, handle) -> None:
+def still_same(path: str, status: os.stat_result, handle, extensions: tuple[str, ...] = tuple(MEDIA_KINDS),
+               limit: int = MAX_MEDIA_BYTES) -> None:
     """The input must still be what it was when it was opened: the path walk again (no link, plain file, same drive,
     size and change time) and the open handle. Any difference, also a missing file, is one closed refusal."""
     try:
-        _, _, now = walk_file(path, tuple(MEDIA_KINDS), MAX_MEDIA_BYTES)
+        _, _, now = walk_file(path, extensions, limit)
         opened = os.fstat(handle.fileno())
     except (Refusal, OSError, ValueError):
         raise Refusal("changed_while_reading") from None
@@ -925,7 +971,7 @@ def pick_times(duration: float, every: int, max_tiles: int, scenes: list[dict]) 
     """The sample times: every `every` seconds from 0, plus the picture-change candidates, at most `max_tiles` (the
     candidates with the largest difference first, but half of the room stays for the even samples). An even sample
     within half a second of a candidate is dropped. Returns (samples sorted by time, how many were wanted)."""
-    last = max(duration - 0.1, 0.0)
+    last = round(max(duration - 0.1, 0.0), 3)
     count = int(last // every) + 1
     scenes = [item for item in scenes if item["seconds"] <= last]  # a candidate beyond the length is not a time of the video
     chosen = sorted(scenes, key=lambda item: (-item["diff"], item["seconds"]))[:max_tiles - min(count, max_tiles // 2)]
@@ -1152,13 +1198,13 @@ def add_picture(report: dict, tiles: list[dict]) -> None:
     if len(png) <= MAX_PNG_BYTES:
         sheet["picture"] = {"format": "png", "width": width, "height": height, "png_bytes": len(png),
                             "base64": base64.b64encode(png).decode("ascii")}
+        before = report["measured"]
+        report["measured"] = [*before, "sheet.picture"]  # first, so that the length measured is the length printed
         if len(json.dumps(report, sort_keys=True)) > MAX_PICTURE_OUTPUT_BYTES:
-            sheet["picture"] = None
+            sheet["picture"], report["measured"] = None, before
     if sheet["picture"] is None:
         report["numbers"]["causes"] = [item for item in CAUSES if item in (*report["numbers"]["causes"], "picture_too_big")]
         report["unmeasured"] = [*report["unmeasured"], "sheet.picture"]
-    else:
-        report["measured"] = [*report["measured"], "sheet.picture"]
 
 
 def run_sheet(args: argparse.Namespace) -> int:
@@ -1181,6 +1227,387 @@ def run_sheet(args: argparse.Namespace) -> int:
     elif args.picture:
         report["unmeasured"] = [*report["unmeasured"], "sheet.picture"]
     emit(report, MAX_PICTURE_OUTPUT_BYTES if report["numbers"]["sheet"]["picture"] else MAX_OUTPUT_BYTES)
+    return code
+
+
+# ---------------------------------------------------------------- `compare`
+
+def png_header(data: bytes) -> tuple[int, int, int, int, dict[bytes, bytes]]:
+    """(width, height, bits, colour type, the chunks that matter) read from the chunk list of the file itself: what the decoder
+    library shows later may already be converted (16 bit to 8 bit). Only the small chunks that matter keep their body.
+    Every chunk up to the end mark must carry the right check value: the decoder library does not look at all of them
+    (a damaged picture part or end mark would be read as if nothing had happened)."""
+    position, chunks = 8, {}
+    header = None
+    view = memoryview(data)
+    while b"IEND" not in chunks:
+        length = int.from_bytes(data[position:position + 4], "big")
+        tag = data[position + 4:position + 8]
+        end = position + 12 + length
+        if end > len(data) or (header is None) != (tag == b"IHDR") or (tag == b"IEND" and length) \
+                or zlib.crc32(view[position + 4:end - 4]) != int.from_bytes(view[end - 4:end], "big"):
+            raise Refusal("image_unreadable")
+        if tag == b"IHDR":
+            if length != 13:
+                raise Refusal("image_unreadable")
+            header = data[position + 8:position + 21]
+        if tag == b"acTL":
+            raise Refusal("image_multi_frame")
+        if tag in (b"tRNS", b"pHYs", b"IEND"):  # nothing else is kept: a file of millions of made-up chunks stays small
+            chunks[tag] = data[position + 8:position + 8 + length] if tag == b"pHYs" else b""
+        position = end
+    width, height = int.from_bytes(header[0:4], "big"), int.from_bytes(header[4:8], "big")
+    return width, height, header[8], header[9], chunks
+
+
+def reference_pixels(data: bytes, kind: str, image_module) -> tuple[str | None, tuple[int, int] | None, bytes | None]:
+    """(cause, (width, height), the picture as 256x144 rgb24). A cause means: this picture is not compared (its colour
+    form, a rotation note or a pixel shape we would have to guess). A file that cannot be read at all is a refusal."""
+    if kind == "PNG":
+        width, height, bits, colour, chunks = png_header(data)
+        if not width or not height:
+            raise Refusal("image_unreadable")
+        if width * height > MAX_REFERENCE_PIXELS:
+            raise Refusal("image_too_many_pixels")
+        if bits != 8 or colour not in PNG_MODES or b"tRNS" in chunks:
+            return "reference_color_unsupported", None, None
+        shape = chunks.get(b"pHYs")
+        if shape is not None and shape[0:4] != shape[4:8]:
+            return "reference_pixel_aspect_unsupported", None, None
+    with image_module.open(BytesIO(data), formats=(kind,)) as image:
+        width, height = image.size
+        if width * height > MAX_REFERENCE_PIXELS:
+            raise Refusal("image_too_many_pixels")
+        if getattr(image, "n_frames", 1) != 1:
+            raise Refusal("image_multi_frame")
+        image.load()
+        if image.mode not in ((PNG_MODES[colour],) if kind == "PNG" else ("L", "RGB")):
+            return "reference_color_unsupported", None, None
+        if image.getexif().get(0x0112, 1) != 1:
+            return "reference_orientation_unsupported", None, None
+        for name in ("jfif_density", "dpi"):
+            density = image.info.get(name)
+            if density is not None and density[0] != density[1]:
+                return "reference_pixel_aspect_unsupported", None, None
+        if image.mode in ("LA", "RGBA") and image.getchannel("A").getextrema() != (255, 255):
+            return "reference_color_unsupported", None, None  # a see-through pixel: what is behind it is not ours to invent
+        small = image.convert("RGB").resize((COMPARE_WIDTH, COMPARE_HEIGHT), image_module.Resampling.BOX)
+        return None, (width, height), small.tobytes()
+
+
+def read_reference(text: object) -> dict:
+    """One reference picture: the same path rules as every input, read ONCE from the checked handle (never more than
+    the limit), checked again, and only those bytes are given to the decoder."""
+    extensions = tuple(REFERENCE_KINDS)
+    handle, status, path = open_input(text, extensions, MAX_REFERENCE_BYTES)
+    with handle:
+        data = handle.read(MAX_REFERENCE_BYTES + 1)
+        if len(data) > MAX_REFERENCE_BYTES:
+            raise Refusal("over_size_limit")
+        if len(data) != status.st_size:
+            raise Refusal("changed_while_reading")
+        still_same(path, status, handle, extensions, MAX_REFERENCE_BYTES)
+    kind, magic = REFERENCE_KINDS[os.path.splitext(path)[1].lower()]
+    if not data.startswith(magic):
+        raise Refusal("format_not_recognized")
+    try:
+        from PIL import Image  # only this command needs it
+    except ImportError:
+        raise Refusal("image_library_missing") from None
+    previous = Image.MAX_IMAGE_PIXELS
+    Image.MAX_IMAGE_PIXELS = MAX_REFERENCE_PIXELS
+    try:
+        cause, size, pixels = reference_pixels(data, kind, Image)
+    except Refusal:
+        raise
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+        raise Refusal("image_too_many_pixels") from None
+    except Exception:  # noqa: BLE001 - also a decoder warning: one closed answer, no text of the library
+        raise Refusal("image_unreadable") from None
+    finally:
+        Image.MAX_IMAGE_PIXELS = previous
+    return {"name": shown_name(path), "bytes": status.st_size, "folder": os.path.dirname(path), "cause": cause,
+            "size": size, "pixels": None if pixels is None else halve(pixels)}
+
+
+def halve(data: bytes) -> bytes:
+    """256x144 rgb24 -> 128x72: the mean of every 2x2 block, the same for the sample and for the reference."""
+    row, small = COMPARE_WIDTH * 3, MEASURE_WIDTH * 3
+    out = bytearray(small * MEASURE_HEIGHT)
+    for line in range(MEASURE_HEIGHT):
+        top, bottom = data[2 * line * row:(2 * line + 1) * row], data[(2 * line + 1) * row:(2 * line + 2) * row]
+        for channel in range(3):
+            upper, lower = top[channel::3], bottom[channel::3]
+            out[line * small + channel:(line + 1) * small:3] = bytes(
+                (a + b + c + d + 2) // 4 for a, b, c, d in zip(upper[0::2], upper[1::2], lower[0::2], lower[1::2]))
+    return bytes(out)
+
+
+def difference_numbers(sample: bytes, reference: bytes) -> dict:
+    """Two 128x72 rgb24 pictures: the mean difference, the share of changed pixels and the 3 blocks that differ most."""
+    diff = bytes(map(abs, map(operator.sub, sample, reference)))
+    sums = list(map(operator.add, map(operator.add, diff[0::3], diff[1::3]), diff[2::3]))
+    wide, high = MEASURE_WIDTH // BLOCK_COLUMNS, MEASURE_HEIGHT // BLOCK_ROWS
+    blocks = []
+    for row in range(BLOCK_ROWS):
+        for column in range(BLOCK_COLUMNS):
+            starts = (((row * high + line) * MEASURE_WIDTH + column * wide) * 3 for line in range(high))
+            total = sum(sum(diff[start:start + wide * 3]) for start in starts)
+            blocks.append((-total, row, column))
+    return {"mean_abs_diff_rgb": round(sum(diff) / len(diff), 2),
+            "changed_area_ratio": round(sum(1 for value in sums if value > CHANGED_ABOVE * 3) / len(sums), 4),
+            "worst_blocks": [{"column": column, "row": row, "value": round(-total / (wide * high * 3), 2)}
+                             for total, row, column in sorted(blocks)[:WORST_BLOCKS]]}
+
+
+def selected_stream_lines(lines: list[str]) -> list[str] | None:
+    """The lines ffmpeg wrote under the input stream that it says it gave to the output (side data and the like), or
+    None when that cannot be told for sure. A file may hold other video streams: what they say is not about the sample."""
+    mapped = [found.group(1) for found in map(MAPPING_LINE.fullmatch, lines) if found]
+    start = next((number for number, line in enumerate(lines) if INPUT_LINE.match(line)), None)
+    if len(mapped) != 1 or start is None:
+        return None
+    current, listed, own = None, 0, []
+    for line in lines[start + 1:]:
+        if line and not line.startswith(" "):
+            break
+        stream = INPUT_STREAM_LINE.fullmatch(line)
+        if stream:
+            current = stream.group(1)
+            listed += current == mapped[0]
+        elif current == mapped[0]:
+            own.append(line)
+    return own if listed == 1 else None
+
+
+def odd_turn(line: str) -> bool:
+    matrix = MATRIX_LINE.fullmatch(line)
+    return matrix is not None and not RIGHT_ANGLE.fullmatch(matrix.group(1))
+
+
+def frame_info(done: dict) -> tuple[dict | None, str | None]:
+    """What one sample call gave: the picture plus, from the two showinfo lines, its real time after the seek, its size
+    and pixel shape (after rotation). Anything missing, doubled, cut or shaped differently: this sample is unknown."""
+    if done["state"] == "too_large":
+        return None, "ffmpeg_output_too_large"
+    if done["state"] != "done" or done["code"] != 0:
+        return None, "sample_unreadable"
+    if not done["out"]:
+        return None, "no_frame_decoded"
+    if len(done["out"]) != COMPARE_FRAME_BYTES or len(done["err"]) >= FFMPEG_STDERR_KEEP:
+        return None, "sample_unreadable"  # a full text store may have lost lines
+    lines = done["err"].decode("utf-8", errors="replace").replace("\r", "\n").split("\n")
+    if any(map(odd_turn, lines)):
+        own = selected_stream_lines(lines)
+        if own is None or any(map(odd_turn, own)):  # not known whose it is: not ignored
+            return None, "video_rotation_unsupported"
+    bases = [line for line in lines if TIME_BASE_START.match(line)]
+    firsts = [line for line in lines if FRAME_START.match(line)]
+    base = TIME_BASE_LINE.fullmatch(bases[0]) if len(bases) == 1 else None
+    frame = FRAME_LINE.fullmatch(firsts[0]) if len(firsts) == 1 else None
+    if base is None or frame is None:
+        return None, "sample_unreadable"
+    num, den = int(base.group(1)), int(base.group(2))
+    pts, sar_num, sar_den, width, height = (int(group) for group in frame.groups())
+    unspecified = (sar_num, sar_den) == (0, 1)  # ffmpeg's way of saying that the file does not tell
+    if unspecified:
+        sar_num = 1
+    if not (num and den and sar_num and sar_den and width and height):
+        return None, "sample_unreadable"
+    return {"after": pts * num / den, "shape": (width * sar_num, height * sar_den), "unspecified": unspecified,
+            "picture": done["out"]}, None
+
+
+def same_shape(video: tuple[int, int], reference: tuple[int, int]) -> bool:
+    """Whole numbers only: |video - reference| / reference <= 2 percent."""
+    ours, theirs = video[0] * reference[1], reference[0] * video[1]
+    return 100 * abs(ours - theirs) <= ASPECT_TOLERANCE_PERCENT * theirs
+
+
+def reduced(shape: tuple[int, int]) -> list[int]:
+    common = math.gcd(*shape)
+    return [shape[0] // common, shape[1] // common]
+
+
+def milliseconds(seconds: float) -> int:
+    """Times are added and compared as whole numbers: with fractions 1.002 - 1.000 comes out above 0.002."""
+    return round(seconds * 1000)
+
+
+def compare_times(duration: float) -> dict[str, list[float]]:
+    """The asked times of each side. A time outside the file is left out, never moved (a short video has fewer, and the
+    two sides may overlap)."""
+    end = milliseconds(duration) - milliseconds(COMPARE_END_MARGIN)
+    wanted = {"first": [milliseconds(offset) for offset in COMPARE_OFFSETS],
+              "last": [end - milliseconds(offset) for offset in reversed(COMPARE_OFFSETS)]}
+    return {side: [value / 1000 for value in values if 0 <= value <= milliseconds(duration) - 100]
+            for side, values in wanted.items()}
+
+
+def compare_facts(guard: Guard, program: str, path: str, kind: str) -> dict:
+    """The length and, for each side, one ffmpeg call per asked time. When the time runs out the rest is not asked."""
+    facts = {"found": None, "causes": [], "partial": False, "samples": {"first": [], "last": []}}
+    if not ffmpeg_is_ffmpeg(program):
+        facts["causes"].append("ffmpeg_not_runnable")
+        return facts
+    found, cause = read_probe(guard.run(ffmpeg_command(program, path, kind, "info", []), FFMPEG_STDOUT_LIMIT, FFMPEG_STDERR_KEEP))
+    if found is None:
+        facts["causes"].append(cause)
+        facts["partial"] = cause == "ffmpeg_timeout"
+        return facts
+    facts["found"] = found
+    if not found["video"]:
+        facts["causes"].append("video_no_stream")
+        return facts
+    for side, times in compare_times(found["seconds"]).items():
+        if len(times) < len(COMPARE_OFFSETS):
+            facts["causes"].append("sample_time_out_of_range")
+        for seconds in times:
+            done = guard.run(ffmpeg_command(program, path, kind, "info", COMPARE_OUTPUT, ["-ss", f"{seconds:.3f}"]),
+                             COMPARE_FRAME_BYTES, FFMPEG_STDERR_KEEP)
+            if done["state"] in ("timeout", "not_started"):
+                facts["partial"] = True
+                facts["causes"].append("ffmpeg_timeout" if done["state"] == "timeout" else "ffmpeg_not_runnable")
+                return facts
+            info, cause = frame_info(done)
+            facts["samples"][side].append((seconds, info, cause))
+    return facts
+
+
+def side_numbers(samples: list[tuple], reference: dict) -> tuple[dict, list[str], set[str]]:
+    """The numbers of one side: every sample on its own line, then min, mean and max next to each other."""
+    entries, causes, notes, actual = [], [], set(), []
+    for seconds, info, cause in samples:
+        entry = {"requested_seconds": seconds, "actual_seconds": None, "display_aspect": None, "mean_luma": None,
+                 "luma_stddev": None, "mean_abs_diff_rgb": None, "changed_area_ratio": None, "worst_blocks": None}
+        if info is not None:
+            entry["actual_seconds"] = round(seconds + info["after"], 3)
+            actual.append(entry["actual_seconds"])
+            if abs(info["after"]) > 0.05:
+                notes.add("actual_time_differs_from_requested")
+            if info["unspecified"]:
+                notes.add("sample_aspect_unspecified_assumed_square")
+            entry["display_aspect"] = reduced(info["shape"])
+            small = halve(info["picture"])
+            entry["mean_luma"], entry["luma_stddev"] = tile_numbers(small)
+            if reference["pixels"] is None:
+                cause = reference["cause"]
+            elif not same_shape(info["shape"], reference["size"]):
+                cause = "reference_aspect_mismatch"
+            else:
+                entry.update(difference_numbers(small, reference["pixels"]))
+        entry["cause"] = cause
+        if cause:
+            causes.append(cause)
+        entries.append(entry)
+    shown = [entry for entry in entries if entry["mean_luma"] is not None]
+    compared = [entry for entry in entries if entry["mean_abs_diff_rgb"] is not None]
+    actual.sort()
+    luma = tile_numbers(reference["pixels"]) if reference["pixels"] is not None else (None, None)
+
+    def spread(name: str, digits: int) -> dict | None:
+        values = [entry[name] for entry in compared]
+        if not values:
+            return None
+        return {"min": min(values), "mean": round(sum(values) / len(values), digits), "max": max(values)}
+
+    return {
+        "reference": {"cause": reference["cause"], "mean_luma": luma[0], "luma_stddev": luma[1],
+                      "display_aspect": None if reference["size"] is None else reduced(reference["size"])},
+        "samples_wanted": len(COMPARE_OFFSETS),
+        "samples": entries,
+        "compared_count": len(compared),
+        "distinct_frame_count": sum(1 for number, value in enumerate(actual) if not number or milliseconds(value) - milliseconds(actual[number - 1]) > 2),
+        "dark_frame_count": sum(1 for entry in shown if entry["mean_luma"] < DARK_BELOW_LUMA),
+        "uniform_frame_count": sum(1 for entry in shown if entry["luma_stddev"] < UNIFORM_BELOW_STDDEV),
+        "mean_abs_diff_rgb": spread("mean_abs_diff_rgb", 2),
+        "changed_area_ratio": spread("changed_area_ratio", 4),
+    }, causes, notes
+
+
+def build_compare_report(name: str, size: int, references: dict, facts: dict, cause: str | None) -> tuple[dict, int]:
+    found = facts["found"]
+    causes = list(facts["causes"]) + ([cause] if cause else [])
+    sides, notes = {}, set()
+    for side, reference in references.items():
+        sides[side], more, noted = side_numbers(facts["samples"][side], reference)
+        causes += more + ([reference["cause"]] if reference["cause"] else [])
+        notes |= noted
+    compared = [side for side in references if sides[side]["compared_count"]]
+    measured = (["compare.duration"] if found is not None else []) + [f"compare.{side}" for side in compared]
+    seen = any(entry["mean_luma"] is not None for side in references for entry in sides[side]["samples"])
+    items: list[dict] = []
+    if found is None or not found["video"]:
+        if found is None:
+            reason = "tool_unavailable" if cause == "ffmpeg_not_given" or "ffmpeg_not_runnable" in causes else "video_not_played"
+            items.append({"id": 1, "what": "video", "reason": reason, "how": "not_checked"})
+        else:
+            what = "audio" if found["audio"] else "other"
+            items.append({"id": 1, "what": what, "reason": "measured_only", "how": "measured_only"})
+            items.append({"id": 1, "what": what, "reason": "audio_not_heard" if what == "audio" else "unknown_value",
+                          "how": "measured_only"})
+    else:
+        for reason in ("measured_only", "video_not_played"):
+            items.append({"id": 1, "what": "video", "reason": reason, "how": "measured_only"})
+        items.append({"id": 1, "what": "video", "reason": "frames_not_sampled", "how": "measured_only" if seen else "not_checked"})
+    for number, side in enumerate(references, start=2):
+        items.append({"id": number, "what": "image", "reason": "measured_only" if side in compared else "unknown_value",
+                      "how": "measured_only" if side in compared else "not_checked"})
+    order = {reason: number for number, reason in enumerate(REASONS)}
+    items.sort(key=lambda entry: (order[entry["reason"]], entry["id"]))
+    return {
+        "schema": SCHEMA,
+        "tool": "av_check",
+        "command": "compare",
+        "human_review_required": True,
+        "inputs": [{"id": 1, "role": "media", "name": name, "bytes": size}] + [
+            {"id": number, "role": f"reference_{side}", "name": reference["name"], "bytes": reference["bytes"]}
+            for number, (side, reference) in enumerate(references.items(), start=2)],
+        "measured": measured,
+        "unmeasured": [item for item in COMPARE_ITEMS if item not in measured],
+        "numbers": {
+            "compare": {"duration_seconds": round(found["seconds"], 2) if found else None, "partial": facts["partial"], **sides},
+            "causes": [item for item in CAUSES if item in causes],
+            "thresholds": {
+                "sample_offsets_seconds": list(COMPARE_OFFSETS), "end_margin_seconds": COMPARE_END_MARGIN,
+                "changed_above": CHANGED_ABOVE, "blocks": [BLOCK_COLUMNS, BLOCK_ROWS],
+                "decoded_pixels": [COMPARE_WIDTH, COMPARE_HEIGHT], "measured_pixels": [MEASURE_WIDTH, MEASURE_HEIGHT],
+                "aspect_tolerance_percent": ASPECT_TOLERANCE_PERCENT, "dark_below_luma": DARK_BELOW_LUMA,
+                "uniform_below_stddev": UNIFORM_BELOW_STDDEV, "reference_max_bytes": MAX_REFERENCE_BYTES,
+                "reference_max_pixels": MAX_REFERENCE_PIXELS, "deadline_seconds": SHEET_DEADLINE_SECONDS,
+            },
+        },
+        "unseen_report": {
+            "schema": 1,
+            "unseen_total": len(items),
+            "unreviewed_total": None,
+            "contradictions_total": 0,
+            "coverage": "incomplete",
+            "unseen_items": items,
+        },
+        "limits": [code for code in COMPARE_LIMITS if code in COMPARE_ALWAYS or code in notes],
+    }, 0 if compared else 3
+
+
+def run_compare(args: argparse.Namespace) -> int:
+    handle, status, path = open_input(args.input, tuple(MEDIA_KINDS), MAX_MEDIA_BYTES)
+    with handle:
+        kind = sniff_kind(handle.read(16), os.path.splitext(path)[1].lower())
+        if kind is None:
+            raise Refusal("format_not_recognized")
+        references = {"first": read_reference(args.first), "last": read_reference(args.last)}
+        given = args.ffmpeg or os.environ.get("RENDERBOSS_FFMPEG")
+        cause = None
+        facts = {"found": None, "causes": [], "partial": False, "samples": {"first": [], "last": []}}
+        if not given:
+            cause = "ffmpeg_not_given"
+        else:
+            for folder in (references["first"]["folder"], references["last"]["folder"]):
+                check_ffmpeg(given, os.getcwd(), folder)  # not a program that lies next to one of the pictures either
+            program = check_ffmpeg(given, os.getcwd(), os.path.dirname(path))
+            facts = compare_facts(Guard(path, status, handle), program, path, kind)
+    report, code = build_compare_report(shown_name(path), status.st_size, references, facts, cause)
+    emit(report)
     return code
 
 
@@ -1321,6 +1748,13 @@ def build_parser() -> argparse.ArgumentParser:
                        help="mean difference (1..255) that counts as a picture change (default 28, a start value)")
     sheet.add_argument("--picture", action="store_true",
                        help="also put the contact sheet (PNG, base64 text) into the answer; nothing is saved by this program")
+    compare = commands.add_parser("compare", help="difference numbers: first and last moments of a video against two pictures",
+                                  allow_abbrev=False)
+    compare.add_argument("--input", required=True, help="absolute path of a video file")
+    compare.add_argument("--first", required=True, help="absolute path of the reference picture of the start (PNG or JPEG)")
+    compare.add_argument("--last", required=True, help="absolute path of the reference picture of the end (PNG or JPEG)")
+    compare.add_argument("--ffmpeg", help="absolute path of ffmpeg (else the RENDERBOSS_FFMPEG variable)")
+    compare.set_defaults(run=run_compare)
     pace.set_defaults(run=run_pace)
     duration.set_defaults(run=run_duration)
     sheet.set_defaults(run=run_sheet)

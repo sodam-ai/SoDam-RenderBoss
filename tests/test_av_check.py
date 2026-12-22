@@ -100,6 +100,8 @@ def words_of(value: object) -> set[str]:
 
 ALLOWED_IMPORTS = frozenset({"__future__", "sys", "argparse", "array", "base64", "json", "math", "operator", "os", "re", "stat", "struct", "subprocess",
                              "threading", "time", "unicodedata", "warnings", "wave", "zlib", "ctypes"})
+# outside ALLOWED_IMPORTS: exactly these names, without another name, and no plain `import` of their module
+ALLOWED_FROM = frozenset({("io", "BytesIO"), ("PIL", "Image")})
 FORBIDDEN_CALLS = frozenset({"eval", "exec", "compile", "__import__", "open_process", "system", "popen", "startfile", "posix_spawn",
                              "posix_spawnp", "run", "call", "check_call", "check_output", "getoutput", "getstatusoutput", "fork",
                              "forkpty", "import_module"})
@@ -123,6 +125,8 @@ def run_findings(source: str) -> list[str]:
         if isinstance(node, ast.Import):
             found += [f"import {alias.name}" for alias in node.names if alias.name.split(".")[0] not in ALLOWED_IMPORTS]
         elif isinstance(node, ast.ImportFrom):
+            if not node.level and all((node.module, alias.name) in ALLOWED_FROM and alias.asname is None for alias in node.names):
+                continue
             if node.level or (node.module or "").split(".")[0] not in ALLOWED_IMPORTS or (node.module or "") in ("os", "subprocess", "ctypes"):
                 found.append(f"from {node.module} import")
         elif isinstance(node, ast.Call):
@@ -665,7 +669,8 @@ class WritesNothingTests(Base):
             with self.subTest(snippet=snippet):
                 self.assertTrue(run_findings(base + "\n\ndef sneaky():\n    " + snippet + "\n"), snippet)
         for line in ("import multiprocessing", "import pty", "import webbrowser", "import runpy", "import code", "import asyncio",
-                     "import shlex", "import importlib", "from os import system", "from subprocess import run"):
+                     "import shlex", "import importlib", "from os import system", "from subprocess import run", "import io", "import PIL",
+                     "from io import FileIO", "from PIL import ImageGrab", "from io import BytesIO as buffer"):
             with self.subTest(line=line):
                 self.assertTrue(run_findings(base + "\n" + line + "\n"), line)
         # a second place that starts a program, even a plain Popen call in another function

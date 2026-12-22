@@ -133,8 +133,11 @@ def write_findings(source: str) -> list[str]:
     banned_os = {"open", "mkdir", "makedirs", "remove", "unlink", "rename", "renames", "replace", "rmdir", "removedirs", "truncate",
                  "write", "symlink", "link", "utime", "chmod", "chown", "mkfifo", "startfile", "system"}
     banned_methods = {"write_text", "write_bytes", "touch", "mkdir", "unlink", "rename", "rmdir", "symlink_to",
-                      "hardlink_to", "truncate", "writelines", "dump"}
+                      "hardlink_to", "truncate", "writelines", "dump", "save", "show", "savefig", "tofile"}
     for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module == "io" \
+                and [(alias.name, alias.asname) for alias in node.names] == [("BytesIO", None)]:
+            continue  # a buffer in memory (the decoder of `compare` reads the checked bytes from it); no other io name
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module or ""]
             found += [f"import {name}" for name in names if name.split(".")[0] in ("shutil", "tempfile", "pathlib", "glob", "io")]
@@ -310,6 +313,20 @@ class NumbersAndPictureTests(SheetCase):
                 self.assertEqual(answer["numbers"]["sheet"]["tiles_total"], 4)
                 self.assertNotIn("base64", text)
 
+    def test_the_limit_is_measured_on_the_answer_that_is_really_printed(self) -> None:
+        full = len(self.sheet(picture=True)[1].rstrip("\n"))  # the whole answer, "sheet.picture" in "measured" included
+        with mock.patch.object(mod, "MAX_PICTURE_OUTPUT_BYTES", full):
+            code, _, answer = self.sheet(picture=True)
+        self.assertEqual((code, answer["numbers"]["sheet"]["picture"] is None), (0, False))
+        for short in (1, 17):  # 17 = the length of the entry that is added to "measured"
+            with self.subTest(short=short), mock.patch.object(mod, "MAX_PICTURE_OUTPUT_BYTES", full - short):
+                code, _, answer = self.sheet(picture=True)
+                self.assertEqual(code, 0, answer)
+                self.assertIsNone(answer["numbers"]["sheet"]["picture"])
+                self.assertIn("picture_too_big", answer["numbers"]["causes"])
+                self.assertNotIn("sheet.picture", answer["measured"])
+                self.assertIn("sheet.picture", answer["unmeasured"])
+
     def test_the_answer_without_a_picture_over_the_small_limit_is_internal_not_cut(self) -> None:
         with mock.patch.object(mod, "MAX_OUTPUT_BYTES", 500):
             code, _, answer = self.sheet()
@@ -358,6 +375,16 @@ class PictureChangeTests(SheetCase):
         self.assertEqual(mod.pick_times(0.05, 1, 24, [])[0], [{"seconds": 0.0, "kind": "interval", "diff": None}])
         entries = mod.pick_times(10.0, 1, 24, [{"seconds": 3.2, "diff": 50.0}])[0]
         self.assertEqual([entry["seconds"] for entry in entries if 2.5 < entry["seconds"] < 4.0], [3.2])  # 3.0 dropped: within half a second
+
+    def test_the_last_tenth_of_a_second_is_exact_for_every_length(self) -> None:
+        for length in (0.35, 4.1, 64.1, 1024.1):  # length - 0.1 comes out a hair below the true value in plain arithmetic
+            with self.subTest(length=length):
+                last = round(length - 0.1, 3)
+                entries = mod.pick_times(length, 1, 48, [])[0] if last < 48 else []
+                if entries:
+                    self.assertEqual([entry["seconds"] for entry in entries], [float(number) for number in range(int(last) + 1)])
+                candidates = mod.pick_times(length, 3600, 8, [{"seconds": last, "diff": 50.0}])[0]
+                self.assertIn(last, [entry["seconds"] for entry in candidates if entry["kind"] == "scene"])
 
     def test_the_limit_of_tiles_is_told(self) -> None:
         answer = self.sheet(extra=("--max-tiles", "2"))[2]
@@ -661,7 +688,8 @@ class NoWriteTests(SheetCase):
         for extra in ('open("x.png", "wb").write(b"")', 'open("x.png", "ab")', 'open(path)', 'open(path, mode="w")', "import shutil",
                       "import tempfile", "os.remove(path)", "os.replace(a, b)", "os.mkdir(path)", "os.open(path, 1)",
                       "Path(path).write_bytes(b'')", "path.unlink()", "sys.stdout.write('x')", "sys.stderr.write('x')",
-                      "json.dump(report, handle)", "handle.writelines([])", "os.utime(path)", "os.symlink(a, b)"):
+                      "json.dump(report, handle)", "handle.writelines([])", "os.utime(path)", "os.symlink(a, b)",
+                      "import io", "from io import FileIO", "from io import BytesIO, open", "image.save(path)", "image.show()"):
             with self.subTest(added=extra):
                 self.assertNotEqual(write_findings(source + "\n\ndef added(path, a, b, report, handle):\n    " + extra + "\n"), [])
 
@@ -749,7 +777,7 @@ class ListsTests(unittest.TestCase):
     def test_the_lists_are_closed_and_without_repeats(self) -> None:
         for name in ("CAUSES", "REFUSALS", "SHEET_LIMITS", "SHEET_ITEMS"):
             self.assertEqual(len(getattr(mod, name)), len(set(getattr(mod, name))), name)
-        self.assertEqual(mod.COMMANDS, ("pace", "duration", "sheet"))
+        self.assertEqual(mod.COMMANDS, ("pace", "duration", "sheet", "compare"))
         self.assertTrue({"no_frame_decoded", "picture_too_big"} <= set(mod.CAUSES))
         self.assertEqual(mod.SHEET_ALWAYS, mod.SHEET_LIMITS[:15])
         self.assertEqual(set(mod.SHEET_LIMITS) - set(mod.SHEET_ALWAYS),
