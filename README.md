@@ -4,7 +4,7 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: 현재 Release **v0.10.0** (Claude 0.10.0 · Codex `0.10.0+codex.20261223002528` · Antigravity 0.9.0, 2026-12-23). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.10.1** (Claude 0.10.1 · Codex `0.10.1+codex.20261223054418` · Antigravity 0.9.1, 2026-12-23). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
@@ -83,7 +83,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.10.0 — 일부만 읽은 도면·모델 표 부분 비교 추가 (Claude 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0)` (2026-12-23, Codex `0.10.0+codex.20261223002528`) |
+| 버전 | 현재 Release `v0.10.1 — 도면 표의 문 종류 칸 받기 (Claude 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1)` (2026-12-23, Codex `0.10.1+codex.20261223054418`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | 자동 시험 | 저장소 루트 853개 · `codex/` 757개 · `agy/` 649개를 개발자가 커밋 `e9dc3e0`(2026-12-22~23, 버전·문서 커밋 전)에서 실행했고, 이 중 1개 · 7개 · 7개는 건너뛰었습니다. 건너뛴 이유와 실제 ffmpeg 를 썼는지는 이 실행에서 확인하지 않았습니다(**미확인**). Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
@@ -619,6 +619,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - **차이 수치.** 짝에서 위치 차(`offset`), 벽 길이 차(`length`), 문·창 폭 차(`width`)를 계산하고, 보고서에는 범주·측정 종류별 `{n, median, max}`(표본 수·중앙값·최댓값, 정수 mm)만 냅니다. 짝별 값은 보고서에 없습니다. 맞춤에 쓴 짝(맞춤 점과 같은 자리를 가진 요소의 짝)은 표본에서 빼고 `pairs_on_alignment_points`·`align_used` 로 알립니다. 허용치나 합격선은 없습니다.
 - **짝은 가장 가까운 이웃입니다.** 반경 1000 mm 는 짝 후보만 제한합니다. 엉뚱한 이웃과 짝이 될 수 있고 진짜 대응 요소가 멀리 있으면 짝 없이 남을 수 있어서(`compare.pairing_note`), 최댓값이 작아도 어긋남이 작다는 뜻이 아닙니다.
 - **일부만 읽은 표(v0.10.0 부터).** 표를 다 읽지 못했으면 `schema: 2` 와 `coverage`(범주별로 다 읽음 `complete`·일부 `partial`·못 읽음 `unread`)를 적습니다. 결과는 "부분 비교"(`compared_partial`)로 표시하고, 못 읽은 것은 0개로 세지 않으며, 기준선(나중에 견줄 기준으로 남기는 값)으로 쓰지 않습니다. 한계: 옛 형식(`schema: 1`)의 빈 목록은 못 읽은 것과 구별할 수 없고, 실제 도면·3D 모델로는 미확인입니다.
+- **문 종류 칸(v0.10.1 부터).** 표의 문에 `door_type`(여닫이 `hinged`·미닫이 `sliding`·모름)이 있어도 받습니다. **문 종류는 대조하지 않으며** 보고에 그렇게 적습니다.
 - **상태.** `compared`·`compared_empty`·`compared_partial`(일부만 읽은 표)(종료 0), `stopped_unknown`·`shape_invalid`·`align_rejected`(종료 1: 아무것도 비교하지 않았고 모두 미확인). 입력을 읽지 못했거나 계산을 끝내지 못하면(`compute_timeout` 포함) 종료 2 와 JSON 한 줄(`input_rejected`)만 냅니다. 지문과 `thresholds` 는 끝난 보고(종료 0·1)에만 있고 도움말과 종료 2 출력에는 없습니다. **종료 0 은 보고서를 끝까지 썼다는 뜻일 뿐, 통과나 합격이 아닙니다.**
 - **한도.** 표 한 장 256 KiB, 맞춤 입력 24 KiB, 전체 입력 549,888 바이트, 읽기·계산 각 10초, 목록 하나에 1024개까지. 전체 입력이 바이트 한도를 넘으면 읽는 도중 곧바로 거부하고(`stdin_too_big`), 표별 한도(`table_too_big`)는 다 읽은 뒤에 판단합니다. 읽기가 10초를 넘으면(10.000초 딱 맞으면 통과) `stdin_timeout` 입니다.
 - **한계.**
@@ -828,7 +829,14 @@ claude plugin validate .
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.10.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.10.1까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.10.1 · Codex판 0.10.1 · Antigravity판 0.9.1</strong> (2026-12-23, Release v0.10.1) 도면 표의 문 종류 칸 받기</summary>
+
+- `plan_compare.py` 가 문의 `door_type` 칸을 받습니다. 문 종류는 대조하지 않습니다. 자세한 내용은 [CHANGELOG](CHANGELOG.md)에 있습니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.10.0 · Codex판 0.10.0 · Antigravity판 0.9.0</strong> (2026-12-23, Release v0.10.0) 일부만 읽은 도면·모델 표 부분 비교 추가</summary>

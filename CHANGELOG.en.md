@@ -4,9 +4,16 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.10.1 (2026-12-23, Release v0.10.1)
+
+Codex `0.10.1+codex.20261223054418` · Antigravity 0.9.1 · Current Release: `v0.10.1 — 도면 표의 문 종류 칸 받기 (Claude 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1)` (2026-12-23)
+
+- **`plan_compare.py` accepts the optional `door_type` cell of a door.** Before, a table with it was refused as a whole. Door types are not compared and the report says so. The result for tables without the cell is unchanged.
+- **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the guide hook under `/hooks` in a new Codex session (whether it must be approved again has not been checked).
+
 ## Claude Code 0.10.0 (2026-12-23, Release v0.10.0)
 
-Codex `0.10.0+codex.20261223002528` · Antigravity 0.9.0 · Current Release: `v0.10.0 — 일부만 읽은 도면·모델 표 부분 비교 추가 (Claude 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0)` (2026-12-23)
+Codex `0.10.0+codex.20261223002528` · Antigravity 0.9.0 · Release: `v0.10.0 — 일부만 읽은 도면·모델 표 부분 비교 추가 (Claude 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0)` (2026-12-23)
 
 - **Partly read tables (since v0.10.0).** If a table was not read whole, write `schema: 2` and `coverage` (per category: `complete`, `partial` or `unread`). The result is marked as a partial comparison (`compared_partial`), what was not read is not counted as 0, and it is not to be used as a baseline (a saved result to compare against later). Limits: an empty list in the old form (`schema: 1`) cannot be told apart from "not read", and real drawings and 3D models are unverified. See [`docs/plan_compare-contract.en.md`](docs/plan_compare-contract.en.md#incomplete-tables-schema-2).
 - With two `schema: 1` tables you do not need to change the input.

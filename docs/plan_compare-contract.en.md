@@ -100,6 +100,12 @@ The state of a **report with a comparison** is `compared_partial` (exit 0). `com
 
 **Not to be used as a baseline.** It has not been checked that the re-reading of a 3D model keeps the `coverage`, nor how the side that keeps baselines takes this report. Until that is checked, this report is not used as a baseline (score-gate). When you show it to a person, say with it that the result covers only what was read, not the whole drawing.
 
+## The door type cell (`door_type`)
+
+Since v0.10.1 an item of `doors[]` may carry the optional cell `door_type` (an earlier version refuses the whole table). The only forms are `{"state":"known","value":"hinged"|"sliding","basis":"drawing"|"user"}` and `{"state":"unknown"}`; no cell means unknown. `not_in_key`, a value outside the lists or another form rejects the whole table with `CELL_FORM` or `CELL_VALUE`, and the cell on anything but a door rejects it with `ITEM_KEYS`. The same for `schema` 1 and 2.
+
+**Door types are not compared.** When either table has the cell, a finished report (exit 0 and 1) has `door_type_not_compared` in `limits` and `; door types were not compared` at the end of `summary`. Pairs, counts and numbers are the same as without the cell, and its values are not copied into the report. `digests` cover the whole table, so they change with the cell: make the digests of the alignment input from that table.
+
 ## What is compared
 
 - Walls, doors and windows on the **one floor** of the alignment input. Rooms (`rooms`) are not compared; they are only counted as unseen.
@@ -147,7 +153,7 @@ The 11 causes (exit 0 report of `schema: 1`; the 3 of incomplete tables are unde
 | Whole input (`max_stdin_bytes`) | 549,888 B |
 | Reading time / compute time (`read_seconds`, `compute_seconds`) | 10 seconds each |
 
-Fixed limits that are not printed: 262,144 B for one table, 24,576 B for the alignment input (the whole input is two tables + the alignment input + 1,024 B for the outer JSON), 1024 items per list, 64 characters per text, whole numbers up to 10⁹ (10 digits), 3 to 64 points per room outline, 64 alignment points, output up to 256 KiB. An input over a limit is refused, never partly processed. The `limits` list in the report (7 entries, 8 with an incomplete table) restates the limitations by name; like the digests, it is not in the help or the refused-input output.
+Fixed limits that are not printed: 262,144 B for one table, 24,576 B for the alignment input (the whole input is two tables + the alignment input + 1,024 B for the outer JSON), 1024 items per list, 64 characters per text, whole numbers up to 10⁹ (10 digits), 3 to 64 points per room outline, 64 alignment points, output up to 256 KiB. An input over a limit is refused, never partly processed. The `limits` list in the report (7 entries, one more each with an incomplete table or a `door_type` cell) restates the limitations by name; like the digests, it is not in the help or the refused-input output.
 
 ## Values from a real run
 
