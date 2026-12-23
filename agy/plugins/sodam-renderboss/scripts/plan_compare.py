@@ -36,9 +36,16 @@ that category (nothing of it is drawn), a circle that it was read in part, a bar
 points do not all name their elements in both tables (or a named element has no known place). A yellow frame means that
 something of the floor was left out. A picture is not a result of a comparison and not a pass. Without a picture the exit
 code is 1: the report of the normal mode when no comparison can be made, or one fixed line ("no_picture",
-"nothing_to_draw") when one side has nothing to draw. It is 2 also when the picture could not be sent. To keep a picture,
-send it to a new temporary file, keep it only after exit code 0 with the closing </svg>, and give it a name that does not
-exist yet, so that nothing is replaced.
+"nothing_to_draw") when one side has nothing to draw. It is 2 also when the picture could not be sent. An answer that was
+cut off while it was sent (a picture, a report or a refusal) is followed by nothing more.
+
+To keep a picture, in this order:
+1. In a folder outside the folder of the drawing and 3D model data, make a new temporary file by exclusive creation and
+   send the picture into it.
+2. Go on only after exit code 0, and only when the whole file parses as XML and ends with </svg>.
+3. Publish it under the new name in a way that fails when that name already exists (a hard link does). Looking first
+   whether the name exists is not enough: a file made in between would be replaced.
+If a step fails, delete only the temporary file.
 
 A door may carry "door_type" (hinged or sliding with its basis, or unknown): its form is checked, it is never compared,
 and the report says so.
@@ -1077,15 +1084,27 @@ def draw_picture(tables: dict[str, dict], numbers: dict, withheld: str | None) -
 
 NOTHING_TO_DRAW = {"schema": SCHEMA, "tool": "plan_compare", "command": "picture", "error": "no_picture",
                    "reason": "nothing_to_draw"}
-_broken = False  # the picture was cut off while it was sent: nothing more may be written
+_started = False  # an answer has begun to go out: nothing more may follow it
+_broken = False  # ... and it was cut off: nothing more may be flushed either
+
+
+def send(write) -> None:
+    """The one place where an answer goes out. Whatever stops it, Ctrl+C too, leaves it marked as cut off."""
+    global _started, _broken
+    _started = True
+    try:
+        write()
+    except BaseException:
+        _broken = True
+        raise
 
 
 def send_picture(data: bytes) -> int:
     """The whole picture or a failure. Its size is checked before the first byte, so a refusal never follows a part of it."""
-    global _broken
     if len(data) > MAX_PICTURE_BYTES:
         raise Refusal("internal")
-    try:
+
+    def write() -> None:
         sys.stdout.flush()
         rest = memoryview(data)
         while rest:
@@ -1094,9 +1113,8 @@ def send_picture(data: bytes) -> int:
                 raise OSError
             rest = rest[written:]
         sys.stdout.buffer.flush()
-    except OSError:
-        _broken = True
-        return 2
+
+    send(write)
     return 0
 
 
@@ -1104,16 +1122,25 @@ def emit(report: dict) -> None:
     text = json.dumps(report, sort_keys=True)  # ASCII only
     if len(text) > MAX_OUTPUT_BYTES:
         raise Refusal("internal")
-    sys.stdout.write(text + "\n")
-    sys.stdout.flush()
+
+    def write() -> None:
+        sys.stdout.write(text + "\n")
+        sys.stdout.flush()
+
+    send(write)
 
 
 def refuse(cause: str) -> int:
-    emit({"schema": SCHEMA, "tool": "plan_compare", "command": "compare", "error": "input_rejected", "cause": cause})
+    try:
+        emit({"schema": SCHEMA, "tool": "plan_compare", "command": "compare", "error": "input_rejected", "cause": cause})
+    except (OSError, KeyboardInterrupt):
+        pass  # the refusal could not be sent whole: the exit code still says it
     return 2
 
 
 def main(argv: list[str] | None = None, stream=None) -> int:
+    global _started, _broken
+    _started = _broken = False
     words = list(sys.argv[1:] if argv is None else argv)
     if words in (["-h"], ["--help"]):
         sys.stdout.write(__doc__)
@@ -1131,14 +1158,14 @@ def main(argv: list[str] | None = None, stream=None) -> int:
     except Refusal as refusal:
         return refuse(refusal.cause)
     except KeyboardInterrupt:
-        return refuse("interrupted")
+        return 2 if _started else refuse("interrupted")
     except Exception:  # noqa: BLE001 - one fixed answer: no text of the failure can reach the screen
-        return refuse("internal")
+        return 2 if _started else refuse("internal")
 
 
 if __name__ == "__main__":
     result = main()
-    # a reader thread still waiting for the input must not be waited for; after a cut picture nothing more may be flushed
+    # a reader thread still waiting for the input must not be waited for; after a cut answer nothing more may be flushed
     if _stalled or _broken:
         if not _broken:
             sys.stdout.flush()

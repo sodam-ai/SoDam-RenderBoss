@@ -2244,33 +2244,78 @@ class Picture(unittest.TestCase):
         found = read_svg(self, data)
         self.assertEqual((len(of_colour(found, RED)), len(of_colour(found, BLUE))), (1400, 1400))
 
-    def test_a_pipe_that_breaks_while_sending_gets_nothing_more(self) -> None:
-        class Breaking(io.RawIOBase):
-            def __init__(self):
-                self.calls = []
+    def test_a_picture_cut_off_while_sending_gets_nothing_more(self) -> None:
+        """A broken pipe or Ctrl+C after a part of the picture went out: no refusal line may follow that part."""
 
-            def writable(self):
-                return True
+        class Cut:  # the binary side of the output: takes ten bytes and fails on the next write, or fails on flush
+            def __init__(self, error, at):
+                self.calls, self.error, self.at = [], error, at
 
-            def write(self, data):
-                self.calls.append(bytes(data[:10]))
+            def write(self, part):
+                self.calls.append(bytes(part[:10]))
+                if self.at == "flush":
+                    return len(part)
                 if len(self.calls) > 1:
-                    raise BrokenPipeError
+                    raise self.error
                 return 10
 
-        class Out(io.StringIO):
-            buffer = Breaking()
+            def flush(self):
+                if self.at == "flush":
+                    self.calls.append(b"flush")
+                    raise self.error
 
         tab = two_walls()
         data = json.dumps({"drawing": tab, "model": tab, "plan_align": align(tab, tab, moved([A, B, C], 0, 0))})
-        out = Out()
-        try:
-            with contextlib.redirect_stdout(out):
-                code = mod.main(["--picture"], io.BytesIO(data.encode("utf-8")))
-        finally:
-            mod._broken = False
-        self.assertEqual((code, out.getvalue(), len(Out.buffer.calls)), (2, "", 2))
-        self.assertEqual(Out.buffer.calls[0], b"<svg xmlns")
+        for error in (BrokenPipeError, KeyboardInterrupt):
+            for at in ("second write", "flush"):
+                with self.subTest(error=error.__name__, at=at):
+                    out = io.StringIO()
+                    out.buffer = Cut(error, at)
+                    with contextlib.redirect_stdout(out):
+                        code = mod.main(["--picture"], io.BytesIO(data.encode("utf-8")))
+                    self.assertEqual((code, out.getvalue(), len(out.buffer.calls)), (2, "", 2))
+                    self.assertEqual(out.buffer.calls[0], b"<svg xmlns")
+
+    def test_a_report_or_refusal_cut_off_while_sending_gets_nothing_more(self) -> None:
+        tab = two_walls()
+        good = json.dumps({"drawing": tab, "model": tab, "plan_align": align(tab, tab, moved([A, B, C], 0, 0))})
+        nothing = json.dumps({"drawing": tab, "model": table(), "plan_align": align(tab, table(), moved([A, B, C], 0, 0))})
+
+        class Cutting(io.StringIO):
+            def __init__(self, error):
+                super().__init__()
+                self.calls, self.error = 0, error
+
+            def write(self, text):
+                self.calls += 1
+                super().write(text[:10])
+                raise self.error
+
+        not_aligned = json.dumps({"drawing": tab, "model": tab, "plan_align": {}})
+        cases = {"report": ([], good), "picture_report": (["--picture"], not_aligned), "nothing": (["--picture"], nothing),
+                 "refusal": ([], "{")}
+        for error in (BrokenPipeError, KeyboardInterrupt):
+            for name, (argv, data) in cases.items():
+                with self.subTest(error=error.__name__, case=name):
+                    out = Cutting(error)
+                    try:
+                        with contextlib.redirect_stdout(out):
+                            code = mod.main(argv, io.BytesIO(data.encode("utf-8")))
+                    except (KeyboardInterrupt, OSError):
+                        self.fail("the failure of the writing escaped")
+                    self.assertEqual((code, out.calls, len(out.getvalue())), (2, 1, 10))
+
+    def test_the_help_text_says_how_to_keep_a_picture(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(mod.main(["-h"]), 0)
+        text = " ".join(out.getvalue().split())
+        advice = text[text.index("To keep a picture"):text.index("A door may carry")]
+        steps = ("outside the folder of the drawing and 3D model data", "exclusive creation", "exit code 0",
+                 "parses as XML", "fails when that name already exists", "Looking first whether the name exists is not enough")
+        places = [advice.find(step) for step in steps]
+        self.assertNotIn(-1, places, dict(zip(steps, places, strict=True)))
+        self.assertEqual(places, sorted(places))
 
     def test_a_reader_that_left_gets_a_quiet_failure(self) -> None:
         tab = two_walls()
