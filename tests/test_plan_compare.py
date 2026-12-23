@@ -1044,7 +1044,8 @@ class DifferenceNumbers(unittest.TestCase):
                          ((1, 900, 900), 1))
         note = report["compare"]["pairing_note"]
         self.assertEqual(note, "pairs are nearest neighbours within 1000 mm, not known counterparts; a wrong neighbour can be "
-                               "paired and a real counterpart farther away can stay unmatched")
+                               "paired and a real counterpart farther away can stay unmatched; the angle between the two walls "
+                               "of a pair is not reported, so a turned wall can look close")
         for wording in ("guarantee", "always", "never matched", "ensure", "certain"):
             self.assertNotIn(wording, json.dumps(report).lower())
         self.assertIn("pairs_are_nearest_neighbours_not_known_counterparts", report["limits"])
@@ -1626,6 +1627,15 @@ def stdout_of(data: bytes, argv: list[str]) -> tuple[int, str]:
     return code, out.getvalue()
 
 
+# R-069 added this clause to pairing_note. The pinned bytes are older: they are compared with it taken out again, so that
+# the clause stays the only difference the hashes allow.
+NOTE_CLAUSE_R069 = b"; the angle between the two walls of a pair is not reported, so a turned wall can look close"
+
+
+def hash_without_the_new_clause(text: str) -> str:
+    return hashlib.sha256(text.encode("ascii").replace(NOTE_CLAUSE_R069, b"")).hexdigest()
+
+
 SCHEMA_ONE_OUTPUT = {
     # name: (exit code, SHA-256 of the whole standard output), taken from the program before incomplete tables were read
     "compared_without_refs": (0, "a250ecb0c36c75866274ac4ad580df0d8f4d5e01aca25d3d79dcc478652b7f7f"),
@@ -1661,7 +1671,7 @@ class SchemaOneBytes(unittest.TestCase):
         for name, (data, argv) in inputs.items():
             with self.subTest(case=name):
                 code, text = stdout_of(data, argv)
-                self.assertEqual((code, hashlib.sha256(text.encode("ascii")).hexdigest()), SCHEMA_ONE_OUTPUT[name])
+                self.assertEqual((code, hash_without_the_new_clause(text)), SCHEMA_ONE_OUTPUT[name])
 
 
 # --------------------------------------------------------------------- incomplete tables (schema 2 with "coverage")
@@ -1960,7 +1970,7 @@ class DoorType(unittest.TestCase):
         drawing, model = mixed_pair()
         plan = align(drawing, model, moved([A, B, C], 0, 0))
         code, text = stdout_of(json.dumps({"drawing": drawing, "model": model, "plan_align": plan}).encode("utf-8"), [])
-        self.assertEqual((code, hashlib.sha256(text.encode("ascii")).hexdigest()), (0, "10bfd13019828e391cb3fd29aa295d8f278e1e72e513022b8b6fc21a0c0ea396"))
+        self.assertEqual((code, hash_without_the_new_clause(text)), (0, "10bfd13019828e391cb3fd29aa295d8f278e1e72e513022b8b6fc21a0c0ea396"))
 
 
 # --------------------------------------------------------------------- the picture (--picture)
@@ -2812,6 +2822,138 @@ class CrossingWalls(unittest.TestCase):
         code, text = stdout_of(b"", ["-h"])
         self.assertEqual(code, 0)
         self.assertIn("within 45 degrees", " ".join(text.split()))
+
+
+class SlantedWalls(unittest.TestCase):
+    """Walls that cross at 45 degrees or less, with middles a few mm apart: the direction tells them apart, and it is
+    asked only when every nearest candidate of a wall runs another way."""
+
+    go = CrossingWalls.go
+    MID = 20000
+
+    @classmethod
+    def at(cls, degrees, dy=0, length=6000, cx=None):
+        """A wall of this length and slant about the middle (cx, 20000 + dy)."""
+        cx = cls.MID if cx is None else cx
+        hx, hy = (round(length / 2 * f(math.radians(degrees))) for f in (math.cos, math.sin))
+        return (cx - hx, cls.MID + dy - hy, cx + hx, cls.MID + dy + hy)
+
+    def test_a_slanted_cross_keeps_each_wall(self) -> None:
+        for degrees in (1, 5, 15, 30, 45):
+            for dy in (0, 1, 3, 5, 20):
+                for length in (6000, 4000):
+                    drawn = (self.at(0), self.at(degrees, dy, length))
+                    built = (self.at(0, dy), self.at(degrees, 0, length))
+                    expected = (2, 0, 0, (2, dy, dy), (2, 0, 0))
+                    with self.subTest(degrees=degrees, dy=dy, length=length):
+                        self.assertEqual(self.go(drawn, built), expected)
+                        back = tuple((*w[2:], *w[:2]) for w in built[::-1])
+                        self.assertEqual(self.go(drawn[::-1], back), expected)
+
+    def test_a_missing_wall_of_a_slanted_cross_does_not_take_the_other_one(self) -> None:
+        for degrees in (1, 5, 15, 30, 45):
+            for dy in (1, 3, 5, 20):
+                drawn, built = (self.at(0), self.at(degrees, dy)), (self.at(degrees, 0),)
+                with self.subTest(degrees=degrees, dy=dy):
+                    self.assertEqual(self.go(drawn, built), (1, 1, 0, (1, dy, dy), (1, 0, 0)))
+                    self.assertEqual(self.go(built, drawn), (1, 0, 1, (1, dy, dy), (1, 0, 0)))
+
+    def test_parallel_walls_a_few_mm_apart_are_paired_as_before(self) -> None:
+        for apart in (1, 5, 10, 19, 20):
+            here, up, down = self.at(0), self.at(0, apart), self.at(0, -apart)
+            with self.subTest(apart=apart):  # one exact pair, never two pairs that are both off
+                self.assertEqual(self.go((here, up), (here, down)), (1, 1, 1, (1, 0, 0), (1, 0, 0)))
+                self.assertEqual(self.go((here, up), (here,)), (1, 1, 0, (1, 0, 0), (1, 0, 0)))
+                self.assertEqual(self.go((here,), (here, up)), (1, 0, 1, (1, 0, 0), (1, 0, 0)))
+                # a length that differs by a rounding step does not send a wall to its neighbour
+                self.assertEqual(self.go((here, self.at(0, apart, 6002)), (self.at(0, 0, 6002), up)),
+                                 (2, 0, 0, (2, 0, 0), (2, 2, 2)))
+
+    def test_parallel_walls_with_the_alignment_on_one_of_them(self) -> None:
+        def side(extra):
+            segments = ((0, 0, 6000, 0), (8000, 0, 11000, 0), (0, 4000, 0, 7000), extra)
+            return table(walls=[seg_wall(f"w{n}", s) for n, s in enumerate(segments, 1)])
+
+        drawing, model = side((0, 10, 6000, 10)), side((0, -10, 6000, -10))
+        refs = [{"category": "walls", "drawing": f"w{n}", "model": f"w{n}"} for n in (1, 2, 3)]
+        _code, report = run(drawing, model, align(drawing, model, moved([(0, 0), (8000, 0), (0, 4000)], 0, 0), refs=refs))
+        walls = walls_of(report)
+        self.assertEqual((walls["pairs"], walls["pairs_on_alignment_points"],
+                          walls["items"]["drawing"]["unmatched"], walls["items"]["model"]["unmatched"]), (3, 3, 1, 1))
+
+    def test_the_likeness_is_asked_only_within_twenty_mm_of_the_nearest_and_inside_the_radius(self) -> None:
+        level, turned = self.at(0), self.at(30)
+        for name, dy_twice, offset in (("19.5", 39, 20), ("20", 40, 20), ("20.5", 41, 0)):
+            y = self.MID + dy_twice // 2
+            own = (17000, y, 23000, y + dy_twice % 2)
+            with self.subTest(apart=name):
+                self.assertEqual(self.go((level,), (turned, own))[3], (1, offset, offset))
+        for name, near, far, offset in (("inside", 980, 1000, 1000), ("outside", 990, 1005, 990)):
+            with self.subTest(radius=name):
+                self.assertEqual(self.go((level,), (self.at(30, near), self.at(0, far)))[3], (1, offset, offset))
+
+    def test_a_wall_is_turned_only_when_it_runs_more_than_twenty_mm_aside(self) -> None:
+        level, own = self.at(0), self.at(0, 5)
+        for name, aside, offset in (("20 mm", 20, 0), ("21 mm", 21, 5)):
+            other = (17000, self.MID - aside // 2, 23000, self.MID - aside // 2 + aside)
+            with self.subTest(aside=name):
+                self.assertEqual(self.go((level,), (other, own))[3], (1, offset, offset))
+
+    def test_a_wall_that_is_not_taken_back_keeps_its_nearest(self) -> None:
+        # the upper drawn wall has the upper model wall for itself, so the lower one stays with the slanted wall it had
+        self.assertEqual(self.go((self.at(0), self.at(0, 15)), (self.at(30), self.at(0, 15))),
+                         (2, 0, 0, (2, 0, 0), (2, 1, 1)))
+
+    def test_a_much_shorter_wall_does_not_draw_a_wall_away_from_a_slightly_turned_one(self) -> None:
+        self.assertEqual(self.go((self.at(0),), (self.at(1), self.at(0, 15, 200)))[:4], (1, 0, 1, (1, 0, 0)))
+
+    def test_a_wall_of_no_length_neither_moves_nor_is_left(self) -> None:
+        point = (self.MID, self.MID, self.MID, self.MID)
+        self.assertEqual(self.go((self.at(0),), (point, self.at(0, 3)))[:4], (1, 0, 1, (1, 0, 0)))
+        self.assertEqual(self.go((point,), (self.at(30), self.at(0, 3)))[:4], (1, 0, 1, (1, 0, 0)))
+
+    def test_many_walls_on_one_middle_each_find_their_own(self) -> None:
+        for count in (5, 64, 65, 100):
+            lengths = [3000 + 10 * k for k in range(count)]
+            drawn = tuple(w for n in lengths for w in (self.at(0, 0, n), self.at(30, 3, n)))
+            built = tuple(w for n in lengths for w in (self.at(0, 3, n), self.at(30, 0, n)))
+            with self.subTest(count=count):
+                self.assertEqual(self.go(drawn, built[::-1]), (2 * count, 0, 0, (2 * count, 3, 3), (2 * count, 0, 0)))
+
+    def test_turned_walls_keep_their_pair_when_only_one_can_move(self) -> None:
+        # several walls would rather have the one wall of their direction: the others must not be left without a partner
+        for count in (2, 3, 65):
+            drawn = [self.at(0)] * count
+            built = [self.at(30)] * (count - 1) + [self.at(0, 10)]
+            with self.subTest(count=count):
+                self.assertEqual(self.go(drawn, built)[:3], (count, 0, 0))
+                self.assertEqual(self.go(drawn, built[::-1])[:3], (count, 0, 0))
+
+    def test_a_wall_seen_as_nearest_before_a_nearer_one_still_gets_its_own_direction(self) -> None:
+        drawn = [(3286, 3984, 6750, 5984), (1996, 4977, 7996, 4977)]
+        built = [(3291, 3974, 6753, 5978), (2009, 4998, 8009, 4986), (5089, 4886, 4877, 5098), (4822, 5007, 5120, 5033)]
+        expected = (2, 0, 2, (2, 15, 20), (2, 1, 1))
+        self.assertEqual(self.go(drawn, built), expected)
+        self.assertEqual(self.go(drawn[::-1], built[::-1]), expected)
+
+    def test_shuffled_slanted_tables_give_the_same_numbers(self) -> None:
+        pick = random.Random(69)  # a fixed seed: the same made-up tables on every run
+        for trial in range(40):
+            sides = [[self.at(pick.choice((0, 1, 5, 30, 45)), pick.choice((0, 1, 3, 20, 21)),
+                              pick.choice((4000, 4001, 6000)), pick.choice((20000, 20010, 20500)))
+                      for _ in range(pick.randint(2, 12))] for _side in range(2)]
+            first = self.go(*sides)
+            for turn in range(3):
+                drawn, built = (pick.sample(walls, len(walls)) for walls in sides)
+                built = [w if pick.random() < 0.5 else (*w[2:], *w[:2]) for w in built]
+                with self.subTest(trial=trial, turn=turn):
+                    self.assertEqual(self.go(drawn, built), first)
+
+    def test_the_note_and_the_help_say_that_the_angle_is_not_reported(self) -> None:
+        _code, report = run(*with_anchors())
+        self.assertIn("the angle between the two walls of a pair is not reported", report["compare"]["pairing_note"])
+        said = " ".join(stdout_of(b"", ["-h"])[1].split())
+        self.assertIn("the angle between the two walls of a pair is not reported", said)
 
 
 if __name__ == "__main__":
