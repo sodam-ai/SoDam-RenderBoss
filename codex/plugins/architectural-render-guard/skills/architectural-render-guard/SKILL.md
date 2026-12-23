@@ -37,3 +37,5 @@ When you show the picture of `scripts/plan_compare.py --picture` to the user, ex
 - A yellow frame: something was left out.
 - **The picture is not a pass.** Widths, thickness, rooms and pairs are not in it.
 - To keep it as a file, do not write straight with `>`; follow "To keep a picture" in `plan_compare.py --help`.
+
+If a report has `rounded`, name those wall ids and say that their coordinates or thickness were rounded to 1 mm, so a person should check them.

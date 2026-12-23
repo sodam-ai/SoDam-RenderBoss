@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.11.0** (Claude 0.11.0 · Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0, 2026-12-23). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.12.0** (Claude 0.12.0 · Codex `0.12.0+codex.20261223141530` · Antigravity 0.11.0, 2026-12-23). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23, Codex `0.11.0+codex.20261223114107`) |
+| Version | Current Release `v0.12.0 — 도면 표의 반올림 표시 받기 (Claude 0.12.0 · Codex 0.12.0 · Antigravity 0.11.0)` (2026-12-23, Codex `0.12.0+codex.20261223141530`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 881 · `codex/` 783 · `agy/` 675 tests were run by the documentation owner on the v0.11.0 branch (code commit `ac2b333` and version commit `34336ec`, documents still being edited, 2026-12-23): 16 · 22 · 22 of them were skipped. The reasons for the skips and whether a real ffmpeg was used were not checked for this run (**unverified**). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 895 · `codex/` 797 · `agy/` 689 tests were run by the documentation owner on the v0.12.0 branch (code commit `39cd5b4` and version commit `8b039f4`, documents still being edited, 2026-12-23): 16 · 22 · 22 of them were skipped. The reasons for the skips and whether a real ffmpeg was used were not checked for this run (**unverified**). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -104,7 +104,7 @@ Think of a building site:
 | Video sample sheet (since v0.9.0) | Picks a few small pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)). It writes no file and gives no verdict; the video stays unconfirmed, so a person has to look. |
 | Video start and end comparison (since v0.9.0) | Tells only in numbers how far the start and end of a video are from two reference pictures ([8.7](#87-av_checkpy-narration-pace-check)). No verdict, no picture is made, and a person has to look. |
 | Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
-| Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. It is included since v0.9.0; since v0.10.0 a partly read table gives a partial comparison; since v0.11.0 the two tables can also be seen as an overlay picture. |
+| Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. It is included since v0.9.0; since v0.10.0 a partly read table gives a partial comparison; since v0.11.0 the two tables can also be seen as an overlay picture. Since v0.12.0 a table may carry the `rounded` cell, which marks walls rounded to 1 mm. |
 | Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
 
 ### Who draws the picture?
@@ -621,6 +621,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - **Partly read tables (since v0.10.0).** If a table was not read whole, write `schema: 2` and `coverage` (per category: `complete`, `partial` or `unread`). The result is marked as a partial comparison (`compared_partial`), what was not read is not counted as 0, and it is not to be used as a baseline (a saved result to compare against later). Limits: an empty list in the old form (`schema: 1`) cannot be told apart from "not read", and real drawings and 3D models are unverified.
 - **Door type cell (since v0.10.1).** A door may carry `door_type` (`hinged`, `sliding` or unknown). It is accepted, **door types are not compared**, and the report says so.
 - **Overlay picture (since v0.11.0).** With `--picture`, instead of the numbers a picture of the drawing table and the 3D table laid over each other (SVG, a picture format a web browser opens) is printed **on the standard output**. Do not write it straight to a file with `>` (a file of the same name is wiped, and a failed run can leave an empty or half file). Follow [the keeping steps in the contract](docs/plan_compare-contract.en.md#the-overlay-picture---picture). If one side has nothing to draw, you get one `no_picture` line and exit 1 instead.
+- **Rounded cell (since v0.12.0).** If some wall coordinates or thicknesses were rounded to whole millimetres before the table was made, the table may say so at its top with `rounded` (the wall ids and the largest shift, 1 to 500 µm, a thousandth of a millimetre). The comparison and its numbers stay the same and the report copies both sides. **A person should check the listed walls.** A wrong form or a missing wall id rejects the whole table ([contract](docs/plan_compare-contract.en.md#the-rounded-cell-rounded)).
 - **States.** `compared` and `compared_empty`, `compared_partial` (a partly read table) (exit 0), `stopped_unknown`, `shape_invalid` and `align_rejected` (exit 1: nothing was compared, everything is unconfirmed). If the input cannot be read or the computation cannot be finished (`compute_timeout` included), it gives exit 2 and only one JSON line (`input_rejected`). The digests and `thresholds` are only in a finished report (exit 0 and 1), not in the help or the exit 2 output. **Exit 0 only says that the report was written to the end. It is not a pass.**
 - **Limits.** 256 KiB per table, 24 KiB for the alignment input, 549,888 bytes in total, 10 seconds each for reading and computing, up to 1024 items per list. If the whole input goes over the byte limit it is refused at once while it is read (`stdin_too_big`); the limit for one table (`table_too_big`) is judged after everything was read. Reading that ends later than 10 seconds (exactly 10.000 seconds is accepted) gives `stdin_timeout`.
 - **Limitations.**
@@ -829,7 +830,7 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 881 · `codex/` 783 · `agy/` 675 tests were run on the v0.11.0 branch (code commit `ac2b333`, 2026-12-23, by the documentation owner): 16 · 22 · 22 were skipped, and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Unit tests | Repository root 895 · `codex/` 797 · `agy/` 689 tests were run on the v0.12.0 branch (code commit `39cd5b4`, 2026-12-23, by the documentation owner): 16 · 22 · 22 were skipped, and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
 | Two kinds of test counts | The counts above (881 · 783 · 675) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
@@ -846,7 +847,16 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.11.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.12.0.
+
+<details>
+<summary><strong>Claude Code 0.12.0 · Codex 0.12.0 · Antigravity 0.11.0</strong> (2026-12-23, Release v0.12.0) Drawing tables can mark rounded walls</summary>
+
+- `plan_compare.py` accepts the optional table cell `rounded` (walls whose coordinates or thickness were rounded to 1 mm) and copies it into the report. The comparison is unchanged; a person should check the listed walls ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)).
+- The Codex plugin script `plan_compare.py` changed, so check the guide hook under `/hooks` in a new Codex session. You may have to approve it again.
+- Versions: Claude 0.12.0, Codex `0.12.0+codex.20261223141530`, Antigravity 0.11.0. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0</strong> (2026-12-23, Release v0.11.0) The drawing and 3D tables can be seen as an overlay picture</summary>
@@ -879,7 +889,7 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.11.
 
 - `av_check.py sheet`: picks sample pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)).
 - `av_check.py compare`: tells only in numbers how far the start and end of a video are from two reference pictures. No verdict, and it does not mean the video was watched.
-- `plan_compare.py`: compares walls, doors and windows of a table read from a drawing with one read from the model and gives counts, medians and largest values (mm) ([8.8](#88-plan_comparepy-comparing-a-drawing-table-with-a-model-table)).
+- `plan_compare.py`: compares walls, doors and windows of a table read from a drawing with one read from the model and gives counts, medians and largest values (mm) ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)).
 - The HTML READMEs were removed; the guide is Markdown only. The size budget is 4.5 MiB.
 - The Codex plugin scripts (`av_check.py`, `plan_compare.py`) changed, so after updating check the hint hook status in `/hooks` of a new Codex session (whether it has to be approved again has not been checked yet).
 - Versions: Claude 0.9.0, Codex `0.9.0+codex.20261222101246`, Antigravity 0.8.0. Details and limits are in the [changelog](CHANGELOG.en.md).

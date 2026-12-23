@@ -20,7 +20,7 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 {"drawing": <표>, "model": <표>, "plan_align": <맞춤 입력>}
 ```
 
-세 칸이 모두 있어야 하고 다른 칸이 있으면 거부합니다. `drawing` 과 `model` 은 plan_evidence v1 표(`tool`·`schema`·`unit`·`units_source`·`scale`·`floors`·`walls`·`rooms`·`doors`·`windows`, 선택 `independent_sources`)입니다. 일부만 읽은 표는 `schema: 2` 입니다([미완성 표](#미완성-표schema-2)). 따로 적지 않은 아래 설명은 두 표가 모두 `schema: 1` 인 경우입니다.
+세 칸이 모두 있어야 하고 다른 칸이 있으면 거부합니다. `drawing` 과 `model` 은 plan_evidence v1 표(`tool`·`schema`·`unit`·`units_source`·`scale`·`floors`·`walls`·`rooms`·`doors`·`windows`, 선택 `independent_sources`·`rounded`)입니다. 일부만 읽은 표는 `schema: 2` 입니다([미완성 표](#미완성-표schema-2)). 따로 적지 않은 아래 설명은 두 표가 모두 `schema: 1` 인 경우입니다.
 
 읽는 규칙(어기면 종료 2):
 
@@ -105,6 +105,21 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 v0.10.1 부터 `doors[]` 항목에 선택 칸 `door_type` 을 받습니다(그 전 판은 표 전체를 거부합니다). 모양은 `{"state":"known","value":"hinged"|"sliding","basis":"drawing"|"user"}` 또는 `{"state":"unknown"}` 뿐이며, 칸이 없으면 unknown 과 같습니다. `not_in_key`, 목록 밖 값, 다른 모양은 `CELL_FORM`·`CELL_VALUE`, 문이 아닌 항목에 있으면 `ITEM_KEYS` 로 표 전체를 거부합니다. `schema` 1·2 모두 같습니다.
 
 **문 종류는 대조하지 않습니다.** 한쪽 표에라도 이 칸이 있으면 끝난 보고(종료 0·1)의 `limits` 에 `door_type_not_compared` 가, `summary` 끝에 `; door types were not compared` 가 붙습니다. 짝·개수·수치는 칸이 없을 때와 같고 칸의 값은 보고에 옮기지 않습니다. `digests` 는 표 전체의 지문이라 칸을 넣으면 달라지므로, 맞춤 입력의 지문은 그 표로 만드세요.
+
+## 반올림 표시 칸(`rounded`)
+
+v0.12.0 부터 `drawing`·`model` 표의 맨 위에 선택 칸 `rounded` 를 받습니다(그 전 판은 표 전체를 거부합니다). 표를 만들기 전에 **일부 벽의 좌표나 두께를 1 mm 정수에 맞췄다**는 표시입니다. 모양은 다음 하나뿐입니다.
+
+```json
+"rounded": {"walls": ["w1", "w2"], "max_shift_um": 250}
+```
+
+- `walls`: 맞춘 벽의 id. 1개 이상, 같은 id 는 한 번만 씁니다. 그 표에 있고 위치 칸(`segment_mm`)을 아는 벽이어야 합니다.
+- `max_shift_um`: 가장 많이 옮긴 거리. 1~500 의 정수이며 단위는 마이크로미터(µm, 1000분의 1 mm)입니다.
+
+다른 모양, 모르는 키, 없는 벽 id 면 **표 전체를 거부**합니다(`shape_invalid`, 이유 코드 `ROUNDED`, 위치 `top`). `schema` 1·2 모두 같습니다.
+
+**비교는 달라지지 않습니다.** 숫자, 짝, 허용 거리, 겹친 그림이 모두 그대로이며, 칸이 없는 표의 결과도 그대로입니다. 두 표의 모양이 맞고 한쪽에라도 이 칸이 있으면, 보고의 `rounded` 에 양쪽 값을 적은 그대로 싣습니다(`{"drawing": …, "model": …}`, 칸이 없는 쪽은 `null`). 둘 다 없으면 `rounded` 를 생략합니다. 표가 거부된 보고(`shape_invalid`)에는 싣지 않습니다. **`rounded` 가 있으면 적힌 벽을 사람이 확인하세요.** 이 도구는 얼마나 맞췄는지를 검증하지 않고 적힌 값을 옮기기만 합니다. `digests` 는 표 전체의 지문이라 칸을 넣으면 달라지므로, 맞춤 입력의 지문은 그 표로 만드세요.
 
 ## 무엇을 견주나
 

@@ -4,6 +4,14 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.12.0 (2026-12-23, Release v0.12.0)
+
+Codex `0.12.0+codex.20261223141530` · Antigravity 0.11.0 · 현재 Release: `v0.12.0 — 도면 표의 반올림 표시 받기 (Claude 0.12.0 · Codex 0.12.0 · Antigravity 0.11.0)` (2026-12-23)
+
+- **`plan_compare.py` 가 표의 선택 칸 `rounded` 를 받습니다.** 표를 만들기 전에 일부 벽의 좌표나 두께를 1 mm 정수에 맞췄다는 표시입니다(`{"walls": [벽 id], "max_shift_um": 1~500}`). 비교 방식·허용 거리·겹친 그림은 그대로이고 보고에 양쪽 값을 그대로 싣습니다. 모양이 틀리거나 모르는 키, 없는 벽 id 면 표 전체를 거부합니다(`ROUNDED`). 칸이 없는 표의 결과는 그대로입니다. 적힌 벽은 사람이 확인해야 합니다([계약 문서](docs/plan_compare-contract.md#반올림-표시-칸rounded)).
+- **갱신 안내(Codex).** 플러그인 스크립트 `plan_compare.py` 가 바뀌었으므로 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하세요. 다시 승인해야 할 수 있습니다.
+- **버전.** Claude 0.12.0, Codex `0.12.0+codex.20261223141530`, Antigravity 0.11.0 으로 올렸습니다.
+
 ## Claude Code 0.11.0 (2026-12-23, Release v0.11.0)
 
 Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · 현재 Release: `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23)
