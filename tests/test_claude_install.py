@@ -175,7 +175,7 @@ class CheckerTests(unittest.TestCase):
 
     def test_the_folder_itself_as_a_junction(self) -> None:
         shutil.rmtree(self.folder)
-        self.junction(self.folder, self.root / "claude")
+        self.junction(self.folder, self.root / "hooks")
         self.assertEqual(self.problems(), [f"link or junction: {INSTALL_REL}"])
 
     def test_a_symlinked_file(self) -> None:

@@ -370,8 +370,8 @@ class PackageContentTests(unittest.TestCase):
         # A size budget, not a safety check.
         # 2026-12-24 R-071: two budgets replace the single one. What a user downloads is one install folder per
         # edition, and each must stay below 768 KiB. The repository total is a second, looser cap (6 MiB): the Claude
-        # Code install folder is a second copy of the root files it needs, so the tracked total grew by that much on
-        # 4,717,620 bytes. Size budgets, not safety checks.
+        # Code install folder is a second copy of the root files it needs (about 451 KB), so the tracked total went
+        # from 4,717,620 to about 5.19 million bytes. Size budgets, not safety checks.
         sizes = {}
         for name, folder in install_folders().items():
             sizes[name] = sum(path.stat().st_size for path in self.files
