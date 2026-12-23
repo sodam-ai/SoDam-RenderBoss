@@ -31,7 +31,7 @@ tables' lists does not decide how many pairs there are or what numbers they give
 prints how many are paired and how many are not, with a list of what stays unconfirmed. Rooms are not compared. For the
 pairs it also prints whole-number differences (offset, wall length and "endpoint", door and window width: how many, the
 median and the largest, in mm). A wall's "endpoint" is the smaller of the farther end gaps of the two ways to match the
-ends: it grows when a wall is turned, also with the same middle and length. A pair that stands on an alignment
+ends: with the same middle and length, a different direction can show. A pair that stands on an alignment
 point (one side of it is an element of a point, or shares its place) is not a sample: it is counted and listed. When
 every point does not name its elements in both tables, or a named
 element has no known place, the differences are not given and the reason is printed. The pairs are nearest neighbours, not

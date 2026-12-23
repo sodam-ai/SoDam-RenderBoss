@@ -1079,7 +1079,7 @@ class DifferenceNumbers(unittest.TestCase):
 
 
 class EndDistance(unittest.TestCase):
-    """compare.stats.walls.endpoint: the farther of the two end gaps, the ends of the two walls matched the closer way."""
+    """compare.stats.walls.endpoint: the smaller of the farther end gaps of both end matchings."""
 
     def stats(self, drawn, built, shift=(137, -59)):
         dx, dy = shift
