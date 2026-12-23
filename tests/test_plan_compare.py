@@ -823,7 +823,7 @@ class Answers(unittest.TestCase):
         self.assertEqual(mod.SHAPE_CODES, ("FORMAT", "TOP_KEYS", "UNITS_SOURCE", "SCALE", "INDEPENDENT_TYPE", "CATEGORY_TYPE",
                                            "ITEM_KEYS", "ITEM_ID", "ID_DUP", "FLOOR_NAME", "FLOOR_DUP", "FLOOR_MIXED",
                                            "FLOOR_LEVEL", "FLOOR_REF", "CELL_FORM", "CELL_VALUE", "TEXT_FORM", "OUTLINE_SIZE",
-                                           "COVERAGE"))
+                                           "COVERAGE", "ROUNDED"))
         self.assertEqual(mod.ALIGN_REASONS, ("align_shape", "align_mismatch", "align_too_few", "align_duplicate",
                                              "align_points_too_close", "align_collinear", "align_scale_anomaly",
                                              "align_residual_too_large"))
@@ -2388,6 +2388,164 @@ class CallerSaving(unittest.TestCase):
             with self.subTest(case=name):
                 self.assertFalse(save_picture(data, self.folder, "new.svg", command))
                 self.assertEqual(self.files(), older)  # no new.svg, no leftover, and old.svg is as it was
+
+
+# --------------------------------------------------------------------- the optional top-level "rounded" cell (contract I)
+def rounded(*walls, shift=250) -> dict:
+    return {"walls": list(walls), "max_shift_um": shift}
+
+
+def marked(tab: dict, cell) -> dict:
+    return {**tab, "rounded": cell}
+
+
+def rounded_base() -> dict:
+    return table(walls=[wall("w1", 0), wall("w2", 3000)], doors=[door("d1", 100, 0)], windows=[window("n1", 2000, 3000)])
+
+
+def without_the_cell(report: dict) -> dict:
+    """What must not change: the whole report but the copy, and the two values that follow the bytes of the tables."""
+    return {k: v for k, v in report.items() if k not in ("digests", "inputs", "rounded")}
+
+
+BAD_ROUNDED = [
+    ("null", None), ("list", ["w1"]), ("text", "w1"), ("number", 1), ("empty", {}),
+    ("no_walls", {"max_shift_um": 1}), ("no_shift", {"walls": ["w1"]}), ("extra_key", {**rounded("w1"), "note": "x"}),
+    ("other_key", {"walls": ["w1"], "max_shift_mm": 1}),
+    ("walls_empty", rounded()), ("walls_text", {"walls": "w1", "max_shift_um": 1}),
+    ("walls_object", {"walls": {"w1": 1}, "max_shift_um": 1}), ("walls_null", {"walls": None, "max_shift_um": 1}),
+    ("twice", rounded("w1", "w1")), ("unknown_id", rounded("w1", "w9")), ("a_door_id", rounded("d1")),
+    ("a_window_id", rounded("n1")), ("number_id", rounded(1)), ("null_id", rounded(None)), ("list_id", rounded(["w1"])),
+    ("object_id", rounded({"id": "w1"})), ("other_case", rounded("W1")), ("space_after", rounded("w1 ")),
+    ("newline_after", rounded("w1\n")),
+    ("shift_0", rounded("w1", shift=0)), ("shift_501", rounded("w1", shift=501)), ("shift_negative", rounded("w1", shift=-1)),
+    ("shift_bool", rounded("w1", shift=True)), ("shift_text", rounded("w1", shift="1")),
+    ("shift_null", rounded("w1", shift=None)), ("shift_list", rounded("w1", shift=[1])),
+]
+
+
+class Rounded(unittest.TestCase):
+    def test_the_cell_is_copied_for_both_sides_and_changes_nothing_else(self) -> None:
+        plain = rounded_base()
+        _code, base = on_abc(plain, plain)
+        self.assertNotIn("rounded", base)
+        one, two = rounded("w2", "w1", shift=500), rounded("w1", shift=1)
+        for drawn, built in ((one, None), (None, one), (one, two)):
+            with self.subTest(drawing=drawn, model=built):
+                drawing = plain if drawn is None else marked(plain, drawn)
+                model = plain if built is None else marked(plain, built)
+                code, report = on_abc(drawing, model)
+                self.assertEqual((code, report["state"], report["schema"]), (0, "compared", 1))
+                self.assertEqual(report["rounded"], {"drawing": drawn, "model": built})  # as typed, the order kept
+                self.assertEqual(without_the_cell(report), without_the_cell(base))
+                self.assertFalse(words_of(report) & FORBIDDEN_WORDS)
+
+    def test_no_limit_of_the_comparison_is_widened(self) -> None:
+        drawing = table(walls=[wall("w1", 0), wall("w2", 3000)], doors=[door("d1", 100, 0)])
+        far = table(walls=drawing["walls"], doors=[door("d1", 100 + mod.MATCH_RADIUS_MM + 1, 0)])
+        for pair in ((drawing, far), (marked(drawing, rounded("w1", "w2")), marked(far, rounded("w1", "w2")))):
+            code, report = on_abc(*pair)
+            self.assertEqual((code, report["compare"]["categories"]["doors"]["pairs"]), (0, 0))
+
+    def test_every_finished_report_of_two_well_formed_tables_copies_it(self) -> None:
+        tab = marked(rounded_base(), rounded("w1"))
+        partial = marked(incomplete(), rounded("w2"))
+        cases = {
+            "compared_partial": on_abc(partial, tab),
+            "stopped_unknown": run(tab, {**tab, "units_source": "unknown"}, {}),
+            "align_rejected": run(tab, tab, {}),
+        }
+        for state, (code, report) in cases.items():
+            with self.subTest(case=state):
+                self.assertEqual((code, report["state"]), (0 if state == "compared_partial" else 1, state))
+                self.assertIn("rounded", report)
+        self.assertEqual(cases["compared_partial"][1]["rounded"], {"drawing": rounded("w2"), "model": rounded("w1")})
+        self.assertEqual(cases["compared_partial"][1]["schema"], 2)
+
+    def test_the_bounds_and_the_three_states_that_are_accepted(self) -> None:
+        for shift in (1, 500):
+            with self.subTest(shift=shift):
+                self.assertEqual(on_abc(marked(rounded_base(), rounded("w1", shift=shift)), rounded_base())[0], 0)
+        thick = marked(table(walls=[wall("w1", 0, thickness=U), wall("w2", 3000)]), rounded("w1"))
+        self.assertEqual(on_abc(thick, thick)[0], 0)  # only the place of the wall must be known
+
+    def test_a_wrong_cell_rejects_the_whole_table(self) -> None:
+        for name, cell in BAD_ROUNDED:
+            for tab in (rounded_base(), incomplete(doors=[door("d1", 100, 0)], windows=[window("n1", 2000, 3000)])):
+                with self.subTest(case=name, schema=tab["schema"]):
+                    self.assertEqual(shape_of(marked(tab, cell)), (1, "shape_invalid", [("ROUNDED", "top")]))
+
+    def test_a_wall_without_a_known_place_cannot_be_listed(self) -> None:
+        for place in (U, N):
+            walls = [{**wall("w1", 0), "segment_mm": place}, wall("w2", 3000)]
+            with self.subTest(place=place):
+                self.assertEqual(shape_of(marked(table(walls=walls), rounded("w1"))),
+                                 (1, "shape_invalid", [("ROUNDED", "top")]))
+        for tab in (table(walls=1), table(walls=[1]), {k: v for k, v in table().items() if k != "walls"}):
+            code, state, reasons = shape_of(marked(tab, rounded("w1")))
+            self.assertEqual((code, state, reasons[-1]), (1, "shape_invalid", ("ROUNDED", "top")))
+
+    def test_a_typed_text_in_the_cell_never_reaches_an_answer(self) -> None:
+        typed_text = "c:/users/someone/plan"
+        named = table(walls=[{**wall("w1", 0), "id": typed_text}])
+        code, state, reasons = shape_of(marked(named, rounded(typed_text)))
+        self.assertEqual((code, state, reasons), (1, "shape_invalid", [("ITEM_ID", "walls"), ("ROUNDED", "top")]))
+        for tab in (marked(named, rounded(typed_text)), marked(rounded_base(), rounded(typed_text))):
+            self.assertNotIn("someone", json.dumps(run(tab, tab, {})[1]))
+
+    def test_nothing_is_copied_when_a_table_is_rejected(self) -> None:
+        good = marked(rounded_base(), rounded("w1"))
+        for pair in ((good, table(tool="x")), (table(tool="x"), good), (marked(rounded_base(), rounded()), good)):
+            code, report = run(*pair, {})
+            self.assertEqual((code, report["state"]), (1, "shape_invalid"))
+            self.assertNotIn("rounded", report)
+
+    def test_another_spelling_stays_an_unknown_key(self) -> None:
+        for key in ("Rounded", "rounded ", "snapped"):
+            with self.subTest(key=key):
+                self.assertEqual(shape_of({**rounded_base(), key: rounded("w1")}),
+                                 (1, "shape_invalid", [("TOP_KEYS", "top")]))
+
+    def test_a_fraction_is_refused_as_every_fraction_is(self) -> None:
+        code, report = on_abc(marked(rounded_base(), rounded("w1", shift=1.5)), rounded_base())
+        self.assertEqual((code, report["cause"]), (2, "integer_form"))
+
+    def test_the_largest_two_lists_still_fit_in_one_answer(self) -> None:
+        names = [f"w{index:059d}" for index in range(mod.MAX_ITEMS)]  # as long as one table of 256 KiB still takes
+        walls = [wall(name, index * 10) for index, name in enumerate(names)]
+        tab = marked(table(walls=walls), rounded(*names, shift=500))
+        data = json.dumps({"drawing": tab, "model": tab, "plan_align": {}}, separators=(",", ":")).encode("ascii")
+        code, text = stdout_of(data, [])
+        self.assertEqual(code, 1, text[:200])
+        self.assertEqual(json.loads(text)["rounded"]["model"]["walls"], names)
+        self.assertLessEqual(len(text), mod.MAX_OUTPUT_BYTES + 1)
+
+    def test_the_picture_is_the_same_with_the_cell(self) -> None:
+        plain = rounded_base()
+        cell = marked(plain, rounded("w1", "w2"))
+        self.assertEqual(picture_bytes(cell, plain), picture_bytes(plain, plain))
+        self.assertEqual(picture_bytes(plain, cell), picture_bytes(plain, plain))
+        self.assertEqual(picture_bytes(cell, cell)[0], 0)
+        code, data = picture_bytes(cell, plain, {})
+        self.assertEqual((code, json.loads(data)["rounded"]), (1, {"drawing": rounded("w1", "w2"), "model": None}))
+
+    def test_a_picture_without_the_cell_keeps_its_bytes(self) -> None:
+        """Taken from the program before the cell was read (main c44cad3)."""
+        drawing = table(walls=[wall("w1", 0), wall("w2", 3000)], doors=[door("d1", 1000, 0)],
+                        windows=[window("n1", 2000, 3000)])
+        kept = {"whole": ((drawing, drawing), "ebe1a26db20fda082d70b4757741515afa03302af3008c4ef68f24b09338e958"),
+                "partial": ((incomplete(), two_walls()), "e7f68f5f469e5ef859c59188df913983f826b2df29f8e2dd848aa0db532f205a")}
+        for name, (pair, expected) in kept.items():
+            with self.subTest(case=name):
+                code, data = picture_bytes(*pair)
+                self.assertEqual((code, hashlib.sha256(data).hexdigest()), (0, expected))
+
+    def test_the_help_text_says_what_the_cell_is(self) -> None:
+        code, text = stdout_of(b"", ["-h"])
+        self.assertEqual(code, 0)
+        text = " ".join(text.split())
+        for part in ('"rounded": {"walls":', '"max_shift_um": 1 to 500', "rejects the whole table"):
+            self.assertIn(part, text)
 
 
 if __name__ == "__main__":

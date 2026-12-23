@@ -50,6 +50,12 @@ If a step fails, delete only the temporary file.
 A door may carry "door_type" (hinged or sliding with its basis, or unknown): its form is checked, it is never compared,
 and the report says so.
 
+A table may carry, at its top, "rounded": {"walls": [wall ids], "max_shift_um": 1 to 500}: some wall coordinates or thicknesses were
+rounded to whole millimetres before the table was made. Each id is listed once and names a wall of that table whose
+segment_mm is known; any other form rejects the whole table. It changes no number and no limit of the comparison and it
+does not show in the picture. A report on two well-formed tables copies it as typed for both sides (null for a side
+without it); a person should check those walls.
+
 When a table is incomplete (schema 2) the answer is schema 2: the state of a made comparison is "compared_partial", it
 says which categories were compared, read in part or not compared, gives no total number of pairs, copies the coverage and
 carries "baseline_use": "withheld" (it is not to be kept as a baseline). A category that one side did not read is not paired.
@@ -116,7 +122,7 @@ ALIGN_MIN_PAIR_MM = 2000
 MATCH_RADIUS_MM = 1000
 
 TOP_REQUIRED = ("tool", "schema", "unit", "units_source", "scale", "floors", "walls", "rooms", "doors", "windows")
-TOP_OPTIONAL = ("independent_sources",)
+TOP_OPTIONAL = ("independent_sources", "rounded")
 CATEGORIES = ("floors", "walls", "rooms", "doors", "windows")
 ITEM_KEYS = {
     "floors": ("id", "level_mm"),
@@ -134,6 +140,7 @@ CELL_KINDS = {
 CELL_STATES = ("known", "unknown", "not_in_key")
 DOOR_TYPES = ("hinged", "sliding")  # "door_type": the one optional cell, of a door only; accepted and never compared
 DOOR_TYPE_BASES = ("drawing", "user")
+ROUNDED_MAX_UM = 500  # "rounded": the largest shift a table may declare (less than half a millimetre, rounded up)
 FLOOR_NAMES = ("B3", "B2", "B1", *(f"{n}F" for n in range(1, 31)), "M", "RF", "PH", "\uc625\ud0d1")
 UNITS_SOURCES = ("confirmed", "header", "unknown")
 ID_PATTERN = re.compile(r"[a-z0-9_-]{1,64}")
@@ -141,7 +148,7 @@ HEX64 = re.compile(r"[0-9a-f]{64}")
 STOP_CODES = ("floor_unknown", "units_unknown", "scale_unknown")
 SHAPE_CODES = ("FORMAT", "TOP_KEYS", "UNITS_SOURCE", "SCALE", "INDEPENDENT_TYPE", "CATEGORY_TYPE", "ITEM_KEYS",
                "ITEM_ID", "ID_DUP", "FLOOR_NAME", "FLOOR_DUP", "FLOOR_MIXED", "FLOOR_LEVEL", "FLOOR_REF", "CELL_FORM",
-               "CELL_VALUE", "TEXT_FORM", "OUTLINE_SIZE", "COVERAGE")
+               "CELL_VALUE", "TEXT_FORM", "OUTLINE_SIZE", "COVERAGE", "ROUNDED")
 ALIGN_REASONS = ("align_shape", "align_mismatch", "align_too_few", "align_duplicate", "align_points_too_close",
                  "align_collinear", "align_scale_anomaly", "align_residual_too_large")
 REFUSALS = ("usage", "stdin_is_terminal", "stdin_empty", "stdin_timeout", "stdin_too_big", "encoding", "json_syntax",
@@ -400,6 +407,21 @@ def has_door_type(table: dict) -> bool:
     return isinstance(doors, list) and any(isinstance(door, dict) and "door_type" in door for door in doors)
 
 
+def rounded_ok(table: dict) -> bool:
+    """The "rounded" cell: exactly the two keys; the walls are walls of this very table with a known place, each once."""
+    cell, walls = table["rounded"], table.get("walls")
+    if not isinstance(cell, dict) or sorted(cell) != ["max_shift_um", "walls"] or not isinstance(walls, list):
+        return False
+    named = cell["walls"]
+    if not is_int(cell["max_shift_um"], 1, ROUNDED_MAX_UM) or not isinstance(named, list) or not named:
+        return False
+    placed = {wall["id"] for wall in walls
+              if isinstance(wall, dict) and isinstance(wall.get("id"), str) and ID_PATTERN.fullmatch(wall["id"])
+              and isinstance(wall.get("segment_mm"), dict) and wall["segment_mm"].get("state") == "known"}
+    # only an id that passed the id form can be listed, so a copy of the cell never carries another text
+    return all(isinstance(name, str) and name in placed for name in named) and len(set(named)) == len(named)
+
+
 def is_number_list(value, count: int) -> bool:
     return isinstance(value, list) and len(value) == count and all(is_int(v, -MAX_ABS, MAX_ABS) for v in value)
 
@@ -528,6 +550,8 @@ def judge(table: dict) -> tuple[list[tuple[str, str]], str | None]:
     if incomplete:
         for where in coverage_places(table):
             add("COVERAGE", where)
+    if "rounded" in table and not rounded_ok(table):
+        add("ROUNDED")
     stop = None
     if not found:
         if "?" in floor_ids or any_item_unknown_floor:
@@ -933,6 +957,9 @@ def compare(root: dict, sizes: dict, picture: bool = False) -> tuple[dict | byte
     if isinstance(report, dict) and any(has_door_type(table) for table in tables.values()):  # every finished report, also one without a comparison
         report["limits"].append("door_type_not_compared")
         report["summary"] += "; door types were not compared"
+    if (isinstance(report, dict) and report["state"] != "shape_invalid"  # nothing is copied from a rejected table
+            and any("rounded" in table for table in tables.values())):
+        report["rounded"] = {name: table.get("rounded") for name, table in tables.items()}
     check_time(deadline)  # after the last piece of work too
     return report, code
 
