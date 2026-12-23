@@ -19,7 +19,8 @@ The digests are printed in every finished report (exit 0 and 1, "digests"), not 
 What it does: reads the input strictly, checks the shape of both tables (all reasons are listed, never repeating a typed
 text), stops with a closed reason when the floor, the units or the scale is unknown, checks the alignment (at least 3
 points, the shift only: no scaling, no rotation, nothing is corrected) and, if all of that holds, pairs walls, doors and
-windows of the aligned floor that lie next to each other (the nearest on both sides, within a start-value radius) and
+windows of the aligned floor that lie next to each other (the nearest on both sides, within a start-value radius; two
+walls only when their lines are within 45 degrees of each other, so walls that cross are not taken for one another) and
 prints how many are paired and how many are not, with a list of what stays unconfirmed. Rooms are not compared. For the
 pairs it also prints whole-number differences (offset, wall length, door and window width: how many, the median and the
 largest, in mm). A pair that stands on an alignment point (one side of it is an element of a point, or shares its place)
@@ -726,6 +727,25 @@ def summary_of(values: list[int]) -> dict:
     return {"n": len(ordered), "median": median, "max": ordered[-1]}
 
 
+def lines_agree(drawn_line: tuple, built_line: tuple) -> bool:
+    """True when two walls run within 45 degrees of each other, whichever way each was written (whole numbers only). A
+    wall of no length has no direction and agrees with any."""
+    (ax, ay), (bx, by) = drawn_line, built_line
+    return abs(ax * bx + ay * by) >= abs(ax * by - ay * bx)
+
+
+def unlikeness(category: str, drawn_entry: tuple, built_entry: tuple) -> int:
+    """Orders candidates that are exactly as near as each other (walls with one middle, doors on one place): the smaller,
+    the more alike in run and length (walls) or in width (doors, windows; a width read on one side only comes last)."""
+    if category == "walls":
+        (ax, ay), (bx, by) = drawn_entry[4], built_entry[4]
+        return min((ax - bx) ** 2 + (ay - by) ** 2, (ax + bx) ** 2 + (ay + by) ** 2)
+    drawn_width, built_width = drawn_entry[3], built_entry[3]
+    if drawn_width is None or built_width is None:
+        return 0 if drawn_width is built_width else 2 * MAX_ABS
+    return abs(drawn_width - built_width)
+
+
 def compare_category(category: str, tables: dict[str, dict], floor: str, shift: tuple[int, int], deadline: float,
                      causes: dict[str, list[str]], anchors: dict[str, set]) -> tuple[dict, dict]:
     """Pairs the elements of one category, counts them and gives the differences of the pairs that do not stand on an
@@ -753,9 +773,11 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
                     cause = "cell_absent"
                 else:
                     value = item[field]["value"]
+                    line = None
                     if category == "walls":
                         spot = (value[0] + value[2], value[1] + value[3])
-                        extra = (value[2] - value[0]) ** 2 + (value[3] - value[1]) ** 2  # the squared length
+                        line = (value[2] - value[0], value[3] - value[1])
+                        extra = line[0] ** 2 + line[1] ** 2  # the squared length
                     else:
                         spot = (2 * value[0], 2 * value[1])
                         cell = item["width_mm"]
@@ -763,31 +785,52 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
                     anchored = any(corner in anchors[name] for corner in element_corners(category, item))
                     if name == "model":
                         spot = (spot[0] - 2 * shift[0], spot[1] - 2 * shift[1])  # the shift is applied once, to the model side
-                    usable[name].append((index, spot, anchored, extra))
+                    usable[name].append((index, spot, anchored, extra, line))
                     continue
             counts[name][cause] += 1
             causes[cause].append(scope)
     check_time(deadline)
     drawn, built = usable["drawing"], usable["model"]
-    best_d: list = [None] * len(drawn)
+    best_d: list = [None] * len(drawn)  # the (doubled, squared) distance to the nearest candidate of each one
     best_m: list = [None] * len(built)
-    for a, (_, (ax, ay), _anchored, _extra) in enumerate(drawn):
+    radius = (2 * MATCH_RADIUS_MM) ** 2  # the places are doubled, so are the distances
+    total = len(drawn) * len(built)
+    near: list[int] = []  # candidates nearest to both when seen, each packed into one number: unlikeness, a, b
+    for a, drawn_entry in enumerate(drawn):
         check_time(deadline)
-        for b, (_, (bx, by), _anchored, _extra) in enumerate(built):
+        ax, ay = drawn_entry[1]
+        for b, built_entry in enumerate(built):
+            bx, by = built_entry[1]
             gap = (ax - bx) ** 2 + (ay - by) ** 2
-            if best_d[a] is None or gap < best_d[a][0]:
-                best_d[a] = (gap, b)
-            if best_m[b] is None or gap < best_m[b][0]:
-                best_m[b] = (gap, a)
+            if gap > radius or (best_d[a] is not None and gap > best_d[a]
+                                and best_m[b] is not None and gap > best_m[b]):
+                continue  # farther than what both already have: it cannot change either
+            if category == "walls" and not lines_agree(drawn_entry[4], built_entry[4]):
+                continue
+            if best_d[a] is None or gap < best_d[a]:
+                best_d[a] = gap
+            if best_m[b] is None or gap < best_m[b]:
+                best_m[b] = gap
+            if gap == best_d[a] == best_m[b]:
+                near.append(unlikeness(category, drawn_entry, built_entry) * total + a * len(built) + b)
+    check_time(deadline)
+    near.sort()  # among equally near ones the most alike come first, then the order of the lists
     paired_d: set[int] = set()
     paired_m: set[int] = set()
     pairs: list[tuple[int, int, int]] = []
-    for a, nearest in enumerate(best_d):
-        if nearest is None or best_m[nearest[1]][1] != a or nearest[0] > (2 * MATCH_RADIUS_MM) ** 2:
+    for number, packed in enumerate(near, 1):
+        if number % 65536 == 0:
+            check_time(deadline)
+        a, b = divmod(packed % total, len(built))
+        if a in paired_d or b in paired_m:
             continue
-        paired_d.add(a)
-        paired_m.add(nearest[1])
-        pairs.append((a, nearest[1], nearest[0]))
+        (ax, ay), (bx, by) = drawn[a][1], built[b][1]
+        gap = (ax - bx) ** 2 + (ay - by) ** 2
+        if gap == best_d[a] == best_m[b]:  # still nearest on both sides now that every candidate was seen
+            paired_d.add(a)
+            paired_m.add(b)
+            pairs.append((a, b, gap))
+    pairs.sort()
     for name, entries, paired in (("drawing", drawn, paired_d), ("model", built, paired_m)):
         left = [entries[n][0] for n in range(len(entries)) if n not in paired]
         counts[name]["unmatched"] = len(left)
