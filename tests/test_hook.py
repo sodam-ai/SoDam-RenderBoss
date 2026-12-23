@@ -276,6 +276,48 @@ class NeverBreaksTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0)
 
 
+@unittest.skipUnless(NODE, "node is required for hook tests")
+class EntryPointTests(unittest.TestCase):
+    """The hook runs when node starts it, also through a junction or a symlink, and not when it is only imported."""
+
+    def setUp(self) -> None:
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.base = Path(holder.name).resolve()
+        self.real = self.base / "real plugin"
+        (self.real / "hooks").mkdir(parents=True)
+        shutil.copyfile(HOOK, self.real / "hooks" / HOOK.name)
+        self.link = self.base / "linked plugin"
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(self.real), str(self.link))
+            self.addCleanup(os.rmdir, self.link)  # runs before the folder is cleared; removes the junction only
+        else:
+            os.symlink(self.real, self.link, target_is_directory=True)
+            self.addCleanup(os.remove, self.link)
+        self.event = prompt_event("건축 투시도 이미지 새로 만들어줘").encode("utf-8")
+
+    def test_a_typed_path_and_a_linked_path_both_give_the_hint(self) -> None:
+        for folder in (self.real, self.link):
+            with self.subTest(folder=folder.name):
+                done = subprocess.run([NODE, str(folder / "hooks" / HOOK.name)], input=self.event, capture_output=True,
+                                      timeout=10, check=False)
+                self.assertEqual((done.returncode, done.stderr), (0, b""))
+                self.assertTrue(done.stdout.strip(), "the hook did nothing")
+                self.assertTrue(json.loads(done.stdout)["hookSpecificOutput"]["additionalContext"])
+
+    def test_importing_the_hook_leaves_stdin_alone(self) -> None:
+        runner = self.base / "runner.mjs"
+        runner.write_text("await import(process.argv[2]);\nlet text = '';\n"
+                          "for await (const chunk of process.stdin) text += chunk;\nprocess.stdout.write(text);\n",
+                          encoding="utf-8")
+        for folder in (self.real, self.link):
+            with self.subTest(folder=folder.name):
+                done = subprocess.run([NODE, str(runner), (folder / "hooks" / HOOK.name).as_uri()], input=self.event,
+                                      capture_output=True, timeout=10, check=False)
+                self.assertEqual((done.returncode, done.stdout, done.stderr), (0, self.event, b""))
+
+
 class StaticSafetyTests(unittest.TestCase):
     def test_hooks_json_only_registers_a_short_user_prompt_hook(self) -> None:
         config = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))

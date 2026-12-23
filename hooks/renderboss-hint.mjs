@@ -130,8 +130,20 @@ async function main() {
   );
 }
 
+// Node loads a module by its real path but keeps the typed one in argv, so through a junction or a symlink the two
+// differ and the hook would do nothing. The usual case needs no look at the disk; only otherwise are real paths compared.
+function isEntryPoint() {
+  try {
+    const typed = resolve(process.argv[1]);
+    return pathToFileURL(typed).href === import.meta.url
+      || realpathSync.native(typed) === realpathSync.native(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
 // Run only when executed as a hook (importing this file for tests must not read stdin).
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (isEntryPoint()) {
   // If the host stops reading our output (EPIPE), there is nothing to do: the hook still ends with exit code 0.
   process.stdout.on("error", () => {});
   try {
