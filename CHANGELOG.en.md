@@ -4,9 +4,19 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.11.0 (2026-12-23, Release v0.11.0)
+
+Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · Current Release: `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23)
+
+- **`plan_compare.py --picture` (overlay picture).** Prints on the standard output an SVG picture of the drawing table (red) and the 3D table (blue) laid over each other. Lines are walls, circles doors, squares windows; the four boxes at the top left and a yellow frame tell what was not read ([how to read the picture](README.en.md#how-to-read-the-picture)). The picture is not a pass and pairs nothing. No file is written. The keeping steps are in [the contract](docs/plan_compare-contract.en.md#the-overlay-picture---picture).
+- **Nothing follows a cut-off answer.** If a picture, a report or a refusal line is cut off while it is sent, the exit code is 2 and no other text is added.
+- **Fix (Claude Code edition hint hook).** Run through a junction (a Windows folder that points to another folder), the hint hook ended without saying anything. It no longer does.
+- **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the guide hook under `/hooks` in a new Codex session. You may have to approve it again.
+- **Versions.** Raised to Claude 0.11.0, Codex `0.11.0+codex.20261223114107`, Antigravity 0.10.0.
+
 ## Claude Code 0.10.1 (2026-12-23, Release v0.10.1)
 
-Codex `0.10.1+codex.20261223054418` · Antigravity 0.9.1 · Current Release: `v0.10.1 — 도면 표의 문 종류 칸 받기 (Claude 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1)` (2026-12-23)
+Codex `0.10.1+codex.20261223054418` · Antigravity 0.9.1 · Release: `v0.10.1 — 도면 표의 문 종류 칸 받기 (Claude 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1)` (2026-12-23)
 
 - **`plan_compare.py` accepts the optional `door_type` cell of a door.** Before, a table with it was refused as a whole. Door types are not compared and the report says so. The result for tables without the cell is unchanged.
 - **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the guide hook under `/hooks` in a new Codex session (whether it must be approved again has not been checked).

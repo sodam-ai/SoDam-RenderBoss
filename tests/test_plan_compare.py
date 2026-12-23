@@ -17,10 +17,12 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
 import unittest.mock
+import xml.parsers.expat
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
@@ -849,6 +851,10 @@ class SourceScan(unittest.TestCase):
     def test_the_program_opens_nothing_and_sends_nothing(self) -> None:
         source = SCRIPT.read_text(encoding="utf-8")
         code = re.sub(r'""".*?"""', "", source, count=1, flags=re.DOTALL)  # the description at the top is not code
+        # The one address in the code is the fixed name of the SVG language in the picture: it is printed, never fetched.
+        name_of_svg = 'SVG_NAMESPACE = "http://www.w3.org/2000/svg"\n'
+        self.assertEqual(code.count(name_of_svg), 1)
+        code = code.replace(name_of_svg, "")
         for pattern in (r"\bopen\s*\(", r"io\.open", r"os\.open", r"pathlib", r"\bPath\b", r"subprocess", r"socket",
                         r"urllib", r"http", r"requests", r"write_text", r"write_bytes", r"__import__", r"\beval\s*\(",
                         r"\bexec\s*\(", r"\bpickle\b", r"tempfile", r"shutil", r"os\.(remove|rename|system|popen)",
@@ -1954,6 +1960,434 @@ class DoorType(unittest.TestCase):
         plan = align(drawing, model, moved([A, B, C], 0, 0))
         code, text = stdout_of(json.dumps({"drawing": drawing, "model": model, "plan_align": plan}).encode("utf-8"), [])
         self.assertEqual((code, hashlib.sha256(text.encode("ascii")).hexdigest()), (0, "10bfd13019828e391cb3fd29aa295d8f278e1e72e513022b8b6fc21a0c0ea396"))
+
+
+# --------------------------------------------------------------------- the picture (--picture)
+SVG_NS = "http://www.w3.org/2000/svg"
+SVG_ATTRIBUTES = {
+    "svg": {"xmlns", "viewBox", "width", "height"}, "g": {"fill", "stroke", "stroke-width", "stroke-linecap"},
+    "rect": {"x", "y", "width", "height", "fill", "stroke", "stroke-width"}, "line": {"x1", "y1", "x2", "y2"},
+    "circle": {"cx", "cy", "r"},
+}
+SVG_FIXED = {"xmlns": (SVG_NS,), "fill": ("none", "#ffffff"), "stroke-linecap": ("round",),
+             "stroke": ("#999999", "#000000", "#e6a700", "#d62728", "#1f4fd8")}
+RED, BLUE, YELLOW, BLACK = "#d62728", "#1f4fd8", "#e6a700", "#000000"
+
+
+def picture_bytes(drawing, model, plan_align=None, argv=("--picture",)):
+    if plan_align is None:
+        plan_align = align(drawing, model, moved([A, B, C], 0, 0))
+    data = json.dumps({"drawing": drawing, "model": model, "plan_align": plan_align}).encode("utf-8")
+    raw = io.BytesIO()
+    out = io.TextIOWrapper(raw, encoding="utf-8", newline="")
+    with contextlib.redirect_stdout(out):
+        code = mod.main(list(argv), io.BytesIO(data))
+    out.flush()
+    return code, raw.getvalue()
+
+
+def read_svg(case, data: bytes) -> dict:
+    """Parses the picture strictly (only the listed elements and attributes, numbers and fixed values, no text, nothing
+    that can load or run anything) and returns its shapes by group colour."""
+    case.assertTrue(data.startswith(b"<svg ") and data.endswith(b"</svg>\n"), data[:80])
+    case.assertNotIn(b"\r", data)
+    data.decode("ascii")
+    found = {"elements": [], "size": None}
+    colors = []
+    parser = xml.parsers.expat.ParserCreate()
+
+    def forbidden(*_args):
+        case.fail("a doctype, processing instruction, comment, CDATA or declaration in the picture")
+
+    def start(tag, attributes):
+        case.assertIn(tag, SVG_ATTRIBUTES)
+        case.assertTrue(set(attributes) <= SVG_ATTRIBUTES[tag], (tag, attributes))
+        for name, value in attributes.items():
+            if name in SVG_FIXED:
+                case.assertIn(value, SVG_FIXED[name])
+            elif name == "viewBox":
+                case.assertRegex(value, r"\A0 0 [1-9][0-9]* [1-9][0-9]*\Z")
+            else:
+                case.assertRegex(value, r"\A(0|[1-9][0-9]*)\Z")
+        if tag == "svg":
+            found["size"] = tuple(int(v) for v in attributes["viewBox"].split()[2:])
+        if tag == "g":
+            colors.append(attributes["stroke"])
+        elif tag != "svg":
+            numbers = {k: int(v) for k, v in attributes.items() if k not in SVG_FIXED}
+            found["elements"].append((attributes.get("stroke") or (colors[-1] if colors else None), tag, numbers))
+
+    def end(tag):
+        if tag == "g":
+            colors.pop()
+
+    parser.StartElementHandler, parser.EndElementHandler = start, end
+    parser.CharacterDataHandler = lambda text: case.assertEqual(text.strip(), "")
+    for name in ("StartDoctypeDeclHandler", "ProcessingInstructionHandler", "CommentHandler", "StartCdataSectionHandler",
+                 "XmlDeclHandler", "EntityDeclHandler"):
+        setattr(parser, name, forbidden)
+    parser.Parse(data, True)
+    return found
+
+
+def of_colour(found, colour):
+    return [(tag, numbers) for stroke, tag, numbers in found["elements"] if stroke == colour]
+
+
+def marks_of(found):
+    """The marks in the top band: {slot number: "unread" | "partial" | "unverified"}."""
+    slots = [n for _tag, n in of_colour(found, "#999999")]
+    result = {}
+    for tag, numbers in of_colour(found, BLACK):
+        x = numbers.get("cx", numbers.get("x1"))
+        slot = next(i for i, box in enumerate(slots) if box["x"] <= x <= box["x"] + box["width"])
+        kind = "partial" if tag == "circle" else ("unverified" if numbers["y1"] == numbers["y2"] else "unread")
+        result[slot] = kind
+    return result
+
+
+def plan_with_refs(drawing, model):
+    """Three alignment points, each on the end of its own wall of three_walls()."""
+    points = [((0, 0), "w1"), ((6000, 3000), "w2"), ((0, 6000), "w3")]
+    refs = [{"category": "walls", "drawing": ident, "model": ident} for _spot, ident in points]
+    return align(drawing, model, moved([spot for spot, _ident in points], 0, 0), refs=refs)
+
+
+def two_walls(**over):
+    over.setdefault("walls", [wall("w1", 0), wall("w2", 3000)])
+    return table(**over)
+
+
+def three_walls(**over):
+    over.setdefault("walls", [wall("w1", 0), wall("w2", 3000), wall("w3", 6000)])
+    return table(**over)
+
+
+class Picture(unittest.TestCase):
+    def drawn(self, drawing, model, plan_align=None):
+        code, data = picture_bytes(drawing, model, plan_align)
+        self.assertEqual(code, 0, data)
+        return read_svg(self, data)
+
+    def not_drawn(self, drawing, model, plan_align=None):
+        code, data = picture_bytes(drawing, model, plan_align)
+        self.assertEqual(code, 1, data)
+        self.assertNotIn(b"<", data)
+        return json.loads(data)
+
+    def test_exact_places_shift_once_same_scale_and_up_is_up(self) -> None:
+        drawing = table(walls=[wall("w1", 0), wall("w2", 3000)], doors=[door("d1", 1000, 0)],
+                        windows=[window("n1", 2000, 3000)])
+        model = table(walls=[wall("w1", 0, dx=1000, dy=500), wall("w2", 3000, dx=1000, dy=500)],
+                      doors=[door("d1", 2000, 500)], windows=[window("n1", 3000, 3500)])
+        found = self.drawn(drawing, model, align(drawing, model, moved([A, B, C], 1000, 500)))
+        # span 6000 -> one step is 5; margin 150, top band 200; y is turned over: 3000 is above 0
+        self.assertEqual(found["size"], (6300, 3500))
+        lines = [("line", {"x1": 150, "y1": 3350, "x2": 6150, "y2": 3350}),
+                 ("line", {"x1": 150, "y1": 350, "x2": 6150, "y2": 350})]
+        self.assertEqual(of_colour(found, RED), lines + [("circle", {"cx": 1150, "cy": 3350, "r": 45}),
+                                                         ("rect", {"x": 2110, "y": 310, "width": 80, "height": 80})])
+        self.assertEqual(of_colour(found, BLUE), lines + [("circle", {"cx": 1150, "cy": 3350, "r": 25}),
+                                                          ("rect", {"x": 2130, "y": 330, "width": 40, "height": 40})])
+        strokes = [stroke for stroke, _tag, _numbers in found["elements"] if stroke in (RED, BLUE)]
+        self.assertEqual(strokes, [RED] * 4 + [BLUE] * 4)  # the drawing first, the model on top of it
+        self.assertEqual(of_colour(found, YELLOW), [])
+
+    def test_the_marks_stay_above_every_shape(self) -> None:
+        found = self.drawn(incomplete(doors=[door("d1", 0, 3000)]), two_walls(doors=[door("d1", 0, 3000)]))
+        bottom = max(n["y"] + n["height"] for _tag, n in of_colour(found, "#999999"))
+        for stroke, _tag, n in found["elements"]:
+            if stroke in (RED, BLUE, YELLOW):
+                tops = [n[k] - n.get("r", 0) for k in ("y", "y1", "y2", "cy") if k in n]
+                self.assertGreater(min(tops), bottom)
+
+    def test_each_coverage_of_each_category(self) -> None:
+        items = {"walls": [wall("w9", 1500)], "doors": [door("d1", 100, 0)], "windows": [window("n1", 200, 0)]}
+        shapes = {"walls": "line", "doors": "circle", "windows": "rect"}
+        words = ("complete", "partial", "unread")
+        for slot, category in enumerate(("walls", "doors", "windows")):
+            for first in words if category != "walls" else words[:2]:
+                for second in words if category != "walls" else words[:2]:
+                    with self.subTest(category=category, drawing=first, model=second):
+                        tables = []
+                        for value in (first, second):
+                            over = {} if category == "walls" else {category: [] if value == "unread" else items[category]}
+                            tables.append(two_walls(**over) if value == "complete"
+                                          else incomplete(coverage(**{category: value}), **over))
+                        found = self.drawn(*tables)
+                        unread = "unread" in (first, second)
+                        partial = not unread and "partial" in (first, second)
+                        expected = {slot: "unread" if unread else "partial"} if unread or partial else {}
+                        self.assertEqual(marks_of(found), {**expected, 3: "unverified"})
+                        for colour in (RED, BLUE):
+                            count = sum(tag == shapes[category] for tag, _n in of_colour(found, colour))
+                            self.assertEqual(count, 2 if category == "walls" else (0 if unread else 1))
+                        self.assertEqual(bool(of_colour(found, YELLOW)), unread)
+
+    def test_no_pair_is_still_drawn(self) -> None:
+        drawing, model = two_walls(), table(walls=[wall("w1", 9000), wall("w2", 12000)])
+        _code, report = on_abc(drawing, model)
+        self.assertEqual(report["compare"]["pairs_total"], 0)
+        found = self.drawn(drawing, model)
+        self.assertEqual((len(of_colour(found, RED)), len(of_colour(found, BLUE))), (2, 2))
+
+    def test_references_that_are_missing_or_unread_are_marked(self) -> None:
+        drawing = three_walls()
+        self.assertEqual(marks_of(self.drawn(drawing, drawing, plan_with_refs(drawing, drawing))), {})
+        self.assertEqual(marks_of(self.drawn(drawing, drawing)), {3: "unverified"})
+        unread = three_walls(walls=[wall("w1", 0), {**wall("w2", 3000), "segment_mm": U}, wall("w3", 6000)])
+        found = self.drawn(drawing, unread, plan_with_refs(drawing, unread))
+        self.assertEqual(marks_of(found), {3: "unverified"})
+
+    def test_an_unknown_place_is_not_zero(self) -> None:
+        spot = door("d1", 0, 0)
+        found = self.drawn(two_walls(doors=[spot]), two_walls(doors=[spot]))
+        self.assertEqual([tag for tag, _n in of_colour(found, BLUE)].count("circle"), 1)
+        self.assertEqual(of_colour(found, YELLOW), [])
+        for cell in (U, N):
+            with self.subTest(cell=cell["state"]):
+                found = self.drawn(two_walls(doors=[spot]), two_walls(doors=[{**spot, "position_mm": cell}]))
+                self.assertEqual([tag for tag, _n in of_colour(found, BLUE)].count("circle"), 0)
+                self.assertEqual([tag for tag, _n in of_colour(found, RED)].count("circle"), 1)
+                self.assertEqual(len(of_colour(found, YELLOW)), 1)
+
+    def test_nothing_to_draw_on_one_side_is_a_fixed_answer(self) -> None:
+        floors = [{"id": "1F", "level_mm": K(0)}, {"id": "2F", "level_mm": K(3000)}]
+        walls = two_walls(floors=floors)
+        upstairs = table(floors=floors, walls=[wall("w1", 0, floor="2F")])
+        doors_only = table(doors=[door("d1", 100, 0)])
+        unread = incomplete(coverage(walls="partial", doors="unread"))
+        unplaced = table(doors=[{**door("d1", 100, 0), "position_mm": U}])
+        for name, pair in {"other_floor_model": (walls, upstairs), "other_floor_drawing": (upstairs, walls),
+                           "unread_takes_the_rest": (doors_only, unread), "unread_takes_the_rest_swapped": (unread, doors_only),
+                           "unknown_places_only": (two_walls(), unplaced), "empty": (two_walls(), table())}.items():
+            with self.subTest(case=name):
+                self.assertEqual(self.not_drawn(*pair), {"schema": 1, "tool": "plan_compare", "command": "picture",
+                                                         "error": "no_picture", "reason": "nothing_to_draw"})
+
+    def test_states_without_a_comparison_give_the_report_and_no_picture(self) -> None:
+        good = two_walls()
+        cases = {"shape_invalid": (table(tool="x"), good, {}), "align_rejected": (good, good, {}),
+                 "stopped_unknown": (good, table(units_source="unknown"), {})}
+        for state, (drawing, model, plan) in cases.items():
+            with self.subTest(case=state):
+                report = self.not_drawn(drawing, model, plan)
+                self.assertEqual(report["state"], state)
+                self.assertEqual(report, run(drawing, model, plan)[1])  # the same checks, the same answer
+
+    def test_the_picture_does_not_pair(self) -> None:
+        with unittest.mock.patch.object(mod, "compare_category", side_effect=AssertionError("paired")):
+            self.drawn(two_walls(), two_walls())
+
+    def test_kind_width_direction_and_thickness_are_not_drawn(self) -> None:
+        plain = two_walls(doors=[door("d1", 100, 0)], windows=[window("n1", 2000, 0)])
+        other = two_walls(walls=[wall("w1", 0, thickness=K(900)), wall("w2", 3000, thickness=U)],
+                          doors=[{**door("d1", 100, 0, width=1800), "wall_direction": K("y"), "door_type": SLIDING}],
+                          windows=[{**window("n1", 2000, 0, width=2400), "wall_direction": U, "outward_deg": K(90)}])
+        first = picture_bytes(plain, plain)
+        self.assertEqual(first, picture_bytes(plain, plain))
+        self.assertEqual((first[0], picture_bytes(other, other)), (0, first))
+
+    def test_no_typed_text_reaches_the_picture(self) -> None:
+        secret = "sk-live-" + "0a1b2c3d4e5f"
+        room = {**GOOD_ROOM, "id": secret, "name": K(secret), "use": K(secret)}
+        tab = table(walls=[wall(secret, 0), wall("w2", 3000)], doors=[door(secret, 100, 0)], rooms=[room])
+        code, data = picture_bytes(tab, tab)
+        self.assertEqual(code, 0, data)
+        for word in (b"sk-live", b"0a1b2c", b"w2"):
+            self.assertNotIn(word, data)
+
+    def test_only_the_one_argument_is_taken(self) -> None:
+        for argv in (["--picture", "x"], ["x", "--picture"], ["--Picture"], ["--picture=a.svg"], ["--picture", "--picture"]):
+            with self.subTest(argv=argv):
+                code, report = run_raw(b"{}", argv)
+                self.assertEqual((code, report["cause"]), (2, "usage"))
+
+    def test_the_size_limit_is_inclusive_and_nothing_partial_leaves(self) -> None:
+        tab = two_walls()
+        code, data = picture_bytes(tab, tab)
+        self.assertEqual(code, 0)
+        with unittest.mock.patch.object(mod, "MAX_PICTURE_BYTES", len(data)):
+            self.assertEqual(picture_bytes(tab, tab), (0, data))
+        with unittest.mock.patch.object(mod, "MAX_PICTURE_BYTES", len(data) - 1):
+            code, data = picture_bytes(tab, tab)
+        self.assertEqual((code, json.loads(data)["cause"]), (2, "internal"))
+
+    def test_a_late_picture_is_not_started(self) -> None:
+        with unittest.mock.patch.object(mod, "COMPUTE_SECONDS", -1):
+            code, data = picture_bytes(two_walls(), two_walls())
+        self.assertEqual((code, json.loads(data)["cause"]), (2, "compute_timeout"))
+        tab, clock = two_walls(), [100.0]
+        real = mod.draw_picture
+
+        def slow(*args):
+            data = real(*args)
+            clock[0] += mod.COMPUTE_SECONDS + 1
+            return data
+
+        with unittest.mock.patch.object(mod, "draw_picture", slow), \
+                unittest.mock.patch.object(mod.time, "monotonic", lambda: clock[0]):
+            code, data = picture_bytes(tab, tab)
+        self.assertEqual((code, json.loads(data)["cause"]), (2, "compute_timeout"))
+
+    def test_a_large_picture_of_far_apart_places_fits(self) -> None:
+        far = 10 ** 9
+        walls = [{"id": f"w{i}", "floor": "1F", "segment_mm": K([-far, i - far, far, far - i]), "thickness_mm": U}
+                 for i in range(800)]
+        doors = [door(f"d{i}", far - i, -far) for i in range(600)]
+        tab = table(walls=walls, doors=doors)
+        self.assertLess(len(json.dumps(tab)), mod.MAX_TABLE_BYTES)
+        plan = align(tab, tab, moved([(-far, -far), (far, far), (far, -far)], 0, 0))
+        code, data = picture_bytes(tab, tab, plan)
+        self.assertEqual(code, 0, data[:200])
+        self.assertLess(len(data), mod.MAX_PICTURE_BYTES)
+        found = read_svg(self, data)
+        self.assertEqual((len(of_colour(found, RED)), len(of_colour(found, BLUE))), (1400, 1400))
+
+    def test_a_picture_cut_off_while_sending_gets_nothing_more(self) -> None:
+        """A broken pipe or Ctrl+C after a part of the picture went out: no refusal line may follow that part."""
+
+        class Cut:  # the binary side of the output: takes ten bytes and fails on the next write, or fails on flush
+            def __init__(self, error, at):
+                self.calls, self.error, self.at = [], error, at
+
+            def write(self, part):
+                self.calls.append(bytes(part[:10]))
+                if self.at == "flush":
+                    return len(part)
+                if len(self.calls) > 1:
+                    raise self.error
+                return 10
+
+            def flush(self):
+                if self.at == "flush":
+                    self.calls.append(b"flush")
+                    raise self.error
+
+        tab = two_walls()
+        data = json.dumps({"drawing": tab, "model": tab, "plan_align": align(tab, tab, moved([A, B, C], 0, 0))})
+        for error in (BrokenPipeError, KeyboardInterrupt):
+            for at in ("second write", "flush"):
+                with self.subTest(error=error.__name__, at=at):
+                    out = io.StringIO()
+                    out.buffer = Cut(error, at)
+                    with contextlib.redirect_stdout(out):
+                        code = mod.main(["--picture"], io.BytesIO(data.encode("utf-8")))
+                    self.assertEqual((code, out.getvalue(), len(out.buffer.calls)), (2, "", 2))
+                    self.assertEqual(out.buffer.calls[0], b"<svg xmlns")
+
+    def test_a_report_or_refusal_cut_off_while_sending_gets_nothing_more(self) -> None:
+        tab = two_walls()
+        good = json.dumps({"drawing": tab, "model": tab, "plan_align": align(tab, tab, moved([A, B, C], 0, 0))})
+        nothing = json.dumps({"drawing": tab, "model": table(), "plan_align": align(tab, table(), moved([A, B, C], 0, 0))})
+
+        class Cutting(io.StringIO):
+            def __init__(self, error):
+                super().__init__()
+                self.calls, self.error = 0, error
+
+            def write(self, text):
+                self.calls += 1
+                super().write(text[:10])
+                raise self.error
+
+        not_aligned = json.dumps({"drawing": tab, "model": tab, "plan_align": {}})
+        cases = {"report": ([], good), "picture_report": (["--picture"], not_aligned), "nothing": (["--picture"], nothing),
+                 "refusal": ([], "{")}
+        for error in (BrokenPipeError, KeyboardInterrupt):
+            for name, (argv, data) in cases.items():
+                with self.subTest(error=error.__name__, case=name):
+                    out = Cutting(error)
+                    try:
+                        with contextlib.redirect_stdout(out):
+                            code = mod.main(argv, io.BytesIO(data.encode("utf-8")))
+                    except (KeyboardInterrupt, OSError):
+                        self.fail("the failure of the writing escaped")
+                    self.assertEqual((code, out.calls, len(out.getvalue())), (2, 1, 10))
+
+    def test_the_help_text_says_how_to_keep_a_picture(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(mod.main(["-h"]), 0)
+        text = " ".join(out.getvalue().split())
+        advice = text[text.index("To keep a picture"):text.index("A door may carry")]
+        steps = ("outside the folder of the drawing and 3D model data", "exclusive creation", "exit code 0",
+                 "parses as XML", "fails when that name already exists", "Looking first whether the name exists is not enough")
+        places = [advice.find(step) for step in steps]
+        self.assertNotIn(-1, places, dict(zip(steps, places, strict=True)))
+        self.assertEqual(places, sorted(places))
+
+    def test_a_reader_that_left_gets_a_quiet_failure(self) -> None:
+        tab = two_walls()
+        data = json.dumps({"drawing": tab, "model": tab, "plan_align": align(tab, tab, moved([A, B, C], 0, 0))})
+        env = {k: v for k, v in os.environ.items() if k != "GEMINI_API_KEY"}
+        process = subprocess.Popen([sys.executable, "-X", "utf8", str(SCRIPT), "--picture"], stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        try:
+            process.stdout.close()  # the reader leaves before the first byte of the picture
+            process.stdin.write(data.encode("utf-8"))
+            process.stdin.close()
+            process.wait(timeout=30)
+            errors = process.stderr.read()
+        finally:
+            if process.poll() is None:
+                process.kill()
+            process.stderr.close()
+        self.assertEqual((process.returncode, errors), (2, b""))
+
+
+def save_picture(data: bytes, folder: Path, name: str, command=None) -> bool:
+    """The documented way for a caller to keep a picture: a new temporary file in a folder of its own, kept only after
+    exit 0 and a complete SVG, then published under a name that does not exist yet. Nothing is ever replaced."""
+    handle, temporary = tempfile.mkstemp(dir=folder, suffix=".part")
+    try:
+        with os.fdopen(handle, "wb") as out:
+            done = subprocess.run(command or [sys.executable, "-B", "-X", "utf8", str(SCRIPT), "--picture"], input=data,
+                                  stdout=out, stderr=subprocess.DEVNULL, timeout=30, check=False)
+        kept = Path(temporary).read_bytes()
+        if done.returncode != 0 or not kept.endswith(b"</svg>\n"):
+            return False
+        try:
+            xml.parsers.expat.ParserCreate().Parse(kept, True)
+            os.link(temporary, folder / name)  # one step: fails when the name is taken, and never shows a part
+        except (xml.parsers.expat.ExpatError, FileExistsError):
+            return False
+        return True
+    finally:
+        os.remove(temporary)
+
+
+class CallerSaving(unittest.TestCase):
+    def setUp(self) -> None:
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.folder = Path(holder.name)
+        tab = two_walls()
+        self.good = json.dumps({"drawing": tab, "model": tab,
+                                "plan_align": align(tab, tab, moved([A, B, C], 0, 0))}).encode("utf-8")
+
+    def files(self):
+        return {p.name: p.read_bytes() for p in self.folder.iterdir()}
+
+    def test_a_new_name_is_published_and_a_taken_name_is_never_replaced(self) -> None:
+        self.assertTrue(save_picture(self.good, self.folder, "one.svg"))
+        kept = self.files()
+        self.assertEqual(list(kept), ["one.svg"])
+        self.assertFalse(save_picture(self.good, self.folder, "one.svg"))
+        (self.folder / "mine.svg").write_bytes(b"user data")
+        self.assertFalse(save_picture(self.good, self.folder, "mine.svg"))
+        self.assertEqual(self.files(), {**kept, "mine.svg": b"user data"})
+
+    def test_a_failed_run_or_a_cut_picture_is_not_published_and_an_older_one_stays_old(self) -> None:
+        self.assertTrue(save_picture(self.good, self.folder, "old.svg"))
+        older = self.files()
+        cut = [sys.executable, "-c", "import sys; sys.stdout.write('<svg xmlns=\"x\">\\n<rect/>\\n')"]
+        failed = [sys.executable, "-c", "import sys; sys.stdout.write('<svg></svg>\\n'); sys.exit(2)"]
+        for name, data, command in (("refused", b"{}", None), ("not_aligned", b'{"drawing":{},"model":{},"plan_align":{}}', None),
+                                    ("cut_off", self.good, cut), ("bad_exit", self.good, failed)):
+            with self.subTest(case=name):
+                self.assertFalse(save_picture(data, self.folder, "new.svg", command))
+                self.assertEqual(self.files(), older)  # no new.svg, no leftover, and old.svg is as it was
 
 
 if __name__ == "__main__":

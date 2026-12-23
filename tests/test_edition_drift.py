@@ -86,12 +86,13 @@ SAME = (
 # 2026-12-18: R-052 rework 2: Claude and Codex render_guard.py only, the same change (one exit for every refusal when the command line contains --summarize-sends or any prefix of it; unreadable[].reason is a closed code, never exception text); the Antigravity render_guard.py is unchanged.
 # 2026-12-18: R-052 rework 3: Claude and Codex render_guard.py only, the same change (SafeParser scrubs every typed value from argparse errors in all modes via scrub_arguments; summary_mode is only a convenience for a fixed sentence); the Antigravity render_guard.py is unchanged.
 # 2026-12-18: R-052 rework 4: Claude and Codex render_guard.py only, the same change (SafeParser.error throws the argparse text away and prints one fixed sentence plus the parser's own option names in every mode; the cleaning code scrub_arguments is deleted); the Antigravity render_guard.py is unchanged.
+# 2026-12-23: R-065: hooks/renderboss-hint.mjs only (the entry check also compares real paths, so the hook runs through a junction or a symlink); the Codex and Antigravity hook entries call main() directly and have no such check.
 PINNED = {
     "scripts/render_guard.py": "fc4b3256416184c6f427694eb755a72812873a8dbe0789340f786a460c522fd0",
     "codex/scripts/render_guard.py": "183b54d377b0e9976a2fb47faf40d0f01c3d2473a84e3ce79decd6411569d13f",
     "scripts/builtin_guard.py": "c8126cbb6f6cb52d48cded8dc8bed0e7ee1a4571aa90527acf25c6c840edbdb5",
     "codex/scripts/builtin_guard.py": "1d5bdddf3f38d162b4d6e12a077ae09406ef9e386c369b83de9e4976b0d4b50e",
-    "hooks/renderboss-hint.mjs": "441f2f9a9fcd1e3afd97596986df7dbb819cd63c5c69d320404a41621e48fbaf",
+    "hooks/renderboss-hint.mjs": "8cde74625d12a79386168b2fa725a17998ffe8343b28c0e7dafde57bc50c9ef1",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "6614ff5b6a828baac4fd6f3e20111e1159f85fa73fca6ffaa67df68bde4e63ed",
     "agy/plugins/sodam-renderboss/scripts/render_guard.py": "556a96bc8bc57096a2251748c0224f6ebafd79d738a6187394f85a8d7ed1cd0e",

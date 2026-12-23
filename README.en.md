@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.10.1** (Claude 0.10.1 · Codex `0.10.1+codex.20261223054418` · Antigravity 0.9.1, 2026-12-23). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.11.0** (Claude 0.11.0 · Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0, 2026-12-23). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.10.1 — 도면 표의 문 종류 칸 받기 (Claude 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1)` (2026-12-23, Codex `0.10.1+codex.20261223054418`) |
+| Version | Current Release `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23, Codex `0.11.0+codex.20261223114107`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 853 · `codex/` 757 · `agy/` 649 tests were run by the developer at commit `e9dc3e0` (2026-12-22 to 23, before the version and document commits): 1 · 7 · 7 of them were skipped. The reasons for the skips and whether a real ffmpeg was used were not checked for this run (**unverified**). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 881 · `codex/` 783 · `agy/` 675 tests were run by the documentation owner on the v0.11.0 branch (code commit `ac2b333` and version commit `34336ec`, documents still being edited, 2026-12-23): 16 · 22 · 22 of them were skipped. The reasons for the skips and whether a real ffmpeg was used were not checked for this run (**unverified**). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -104,7 +104,7 @@ Think of a building site:
 | Video sample sheet (since v0.9.0) | Picks a few small pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)). It writes no file and gives no verdict; the video stays unconfirmed, so a person has to look. |
 | Video start and end comparison (since v0.9.0) | Tells only in numbers how far the start and end of a video are from two reference pictures ([8.7](#87-av_checkpy-narration-pace-check)). No verdict, no picture is made, and a person has to look. |
 | Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
-| Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. It is included since v0.9.0; since v0.10.0 a partly read table gives a partial comparison. |
+| Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. It is included since v0.9.0; since v0.10.0 a partly read table gives a partial comparison; since v0.11.0 the two tables can also be seen as an overlay picture. |
 | Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
 
 ### Who draws the picture?
@@ -615,11 +615,12 @@ A reference tool that compares a flat table read from a drawing with a table rea
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 ```
 
-- **Input.** One JSON object on standard input: `{"drawing": <table>, "model": <table>, "plan_align": <alignment input>}`. It takes no command-line arguments (only `-h` prints the help), opens or writes no file and uses no network. `plan_align` is three or more points (up to 64) that mark the same place in both tables, plus the digests of both tables (`digests`). If each point carries `refs` (the category and the two ids of the wall, door or window the point sits on), the elements the alignment stands on are known and the difference numbers can be given. If `refs` is left out or written on only some points, the report and the pair counts are still given and only the difference numbers are withheld (`align_refs_missing`). Even with all of them, the numbers are withheld when the position cell of a named element is unknown (`align_refs_unverifiable`), and a wrong reference rejects the alignment (`align_mismatch`).
+- **Input.** One JSON object on standard input: `{"drawing": <table>, "model": <table>, "plan_align": <alignment input>}`. The only command-line arguments are `-h`, `--help` (help) and `--picture` (overlay picture). It opens or writes no file and uses no network. `plan_align` is three or more points (up to 64) that mark the same place in both tables, plus the digests of both tables (`digests`). If each point carries `refs` (the category and the two ids of the wall, door or window the point sits on), the elements the alignment stands on are known and the difference numbers can be given. If `refs` is left out or written on only some points, the report and the pair counts are still given and only the difference numbers are withheld (`align_refs_missing`). Even with all of them, the numbers are withheld when the position cell of a named element is unknown (`align_refs_unverifiable`), and a wrong reference rejects the alignment (`align_mismatch`).
 - **Difference numbers.** The offset (`offset`), the wall length gap (`length`) and the door and window width gap (`width`) are worked out from the pairs, but the report holds only `{n, median, max}` per category and kind of measure (sample count, median, largest, whole mm). There is no value per pair. Pairs that stand on the alignment (pairs of elements that have the same place as an alignment point) are left out of the samples and reported in `pairs_on_alignment_points` and `align_used`. There is no tolerance or pass line.
 - **A pair is the nearest neighbour.** The 1000 mm radius only limits which items can be paired. A wrong neighbour can be paired, and a real counterpart that is farther away can stay without a pair (`compare.pairing_note`), so a small largest value does not mean that the gaps are small.
 - **Partly read tables (since v0.10.0).** If a table was not read whole, write `schema: 2` and `coverage` (per category: `complete`, `partial` or `unread`). The result is marked as a partial comparison (`compared_partial`), what was not read is not counted as 0, and it is not to be used as a baseline (a saved result to compare against later). Limits: an empty list in the old form (`schema: 1`) cannot be told apart from "not read", and real drawings and 3D models are unverified.
 - **Door type cell (since v0.10.1).** A door may carry `door_type` (`hinged`, `sliding` or unknown). It is accepted, **door types are not compared**, and the report says so.
+- **Overlay picture (since v0.11.0).** With `--picture`, instead of the numbers a picture of the drawing table and the 3D table laid over each other (SVG, a picture format a web browser opens) is printed **on the standard output**. Do not write it straight to a file with `>` (a file of the same name is wiped, and a failed run can leave an empty or half file). Follow [the keeping steps in the contract](docs/plan_compare-contract.en.md#the-overlay-picture---picture). If one side has nothing to draw, you get one `no_picture` line and exit 1 instead.
 - **States.** `compared` and `compared_empty`, `compared_partial` (a partly read table) (exit 0), `stopped_unknown`, `shape_invalid` and `align_rejected` (exit 1: nothing was compared, everything is unconfirmed). If the input cannot be read or the computation cannot be finished (`compute_timeout` included), it gives exit 2 and only one JSON line (`input_rejected`). The digests and `thresholds` are only in a finished report (exit 0 and 1), not in the help or the exit 2 output. **Exit 0 only says that the report was written to the end. It is not a pass.**
 - **Limits.** 256 KiB per table, 24 KiB for the alignment input, 549,888 bytes in total, 10 seconds each for reading and computing, up to 1024 items per list. If the whole input goes over the byte limit it is refused at once while it is read (`stdin_too_big`); the limit for one table (`table_too_big`) is judged after everything was read. Reading that ends later than 10 seconds (exactly 10.000 seconds is accepted) gives `stdin_timeout`.
 - **Limitations.**
@@ -628,9 +629,25 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
   - The independent source is always "independent source not confirmed".
   - An alignment error that both tables share is not caught.
   - With no pair at all (`compared_empty`) both tables are written as not checked. The numbers are hints, not a verdict. It was not tried with a real drawing and model (unconfirmed).
-  - A feature that draws the pair numbers as a picture is not in this version and waits for a separate review.
+  - The overlay picture draws only the places of the two tables, not pairs or pair numbers.
 
 The input shape, the `refs` rules, the 8 alignment rejection reasons, the 11 unseen causes, the states and exit codes, and the values from a real run are in [the plan_compare calling contract](docs/plan_compare-contract.en.md).
+
+#### How to read the picture
+
+| In the picture | Meaning |
+|---|---|
+| Thick red lines and marks | the table read from the drawing |
+| Thin blue lines and marks (on top) | the table read from the 3D model |
+| Line · circle · square | wall · door · window |
+| Four boxes at the top left | in order: walls · doors · windows · alignment (the points that lay the two tables over each other) |
+| Empty box | nothing to report for that place (it does not mean a pass) |
+| × (first three boxes) | one side did not read that category, so neither side is drawn |
+| ○ (first three boxes) | that category was read only in part |
+| Horizontal bar in the fourth box | the alignment points do not all name their elements (ids) in both tables, or a named element has no known place |
+| Yellow frame | something on this floor was left out (a category not read, or an item with no known place). With only ○ there may be no frame |
+
+**The picture is not a pass.** Kind, width, direction and thickness, rooms, text and names, pairs and other floors are not in it.
 
 ## 9. How it works and workflow
 
@@ -812,8 +829,8 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 853 · `codex/` 757 · `agy/` 649 tests were run at commit `e9dc3e0` (2026-12-22 to 23, by the developer): 1 · 7 · 7 were skipped, and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above (853 · 757 · 649) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Unit tests | Repository root 881 · `codex/` 783 · `agy/` 675 tests were run on the v0.11.0 branch (code commit `ac2b333`, 2026-12-23, by the documentation owner): 16 · 22 · 22 were skipped, and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Two kinds of test counts | The counts above (881 · 783 · 675) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -829,7 +846,17 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.10.1.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.11.0.
+
+<details>
+<summary><strong>Claude Code 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0</strong> (2026-12-23, Release v0.11.0) The drawing and 3D tables can be seen as an overlay picture</summary>
+
+- `plan_compare.py --picture` prints an SVG picture of the drawing table and the 3D table laid over each other ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). The picture is not a pass.
+- Run through a junction, the Claude Code edition hint hook ended without saying anything. It no longer does.
+- The Codex edition plugin script `plan_compare.py` changed, so check the guide hook under `/hooks` in a new Codex session. You may have to approve it again.
+- Versions: Claude 0.11.0, Codex `0.11.0+codex.20261223114107`, Antigravity 0.10.0. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1</strong> (2026-12-23, Release v0.10.1) The door type cell of a table is accepted</summary>

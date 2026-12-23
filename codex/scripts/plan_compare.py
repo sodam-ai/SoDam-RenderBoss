@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """plan_compare.py: compares two plan tables of the same shape and prints numbers (nothing is judged, written or sent).
 
-One JSON object arrives on the standard input (nothing else is read, no file is opened, no argument is taken):
+One JSON object arrives on the standard input (nothing else is read and no file is opened; the only arguments are -h,
+--help and --picture):
 
     {"drawing": <plan_evidence v1 table>, "model": <plan_evidence v1 table>, "plan_align": <alignment input>}
 
@@ -25,6 +26,26 @@ largest, in mm). A pair that stands on an alignment point (one side of it is an 
 is not a sample: it is counted and listed. When every point does not name its elements in both tables, or a named
 element has no known place, the differences are not given and the reason is printed. The pairs are nearest neighbours, not
 known counterparts. Every number is a HINT for a person, never a verdict or a block.
+
+With the one argument --picture the same input is checked in the same way and, instead of the numbers, an SVG picture of
+the two tables is printed on the standard output: the drawing red and thick, the model blue and thin on top of it, moved
+by the accepted shift, both at the same scale. Walls are lines, doors circles, windows squares. Kind, width, direction and
+thickness are not shown, rooms are not drawn, nothing is paired and no text, name or id is in the picture. The four places
+in the top band stand for walls, doors, windows and the alignment, in this order: a cross means that one side did not read
+that category (nothing of it is drawn), a circle that it was read in part, a bar in the fourth place that the alignment
+points do not all name their elements in both tables (or a named element has no known place). A yellow frame means that
+something of the floor was left out. A picture is not a result of a comparison and not a pass. Without a picture the exit
+code is 1: the report of the normal mode when no comparison can be made, or one fixed line ("no_picture",
+"nothing_to_draw") when one side has nothing to draw. It is 2 also when the picture could not be sent. An answer that was
+cut off while it was sent (a picture, a report or a refusal) is followed by nothing more.
+
+To keep a picture, in this order:
+1. In a folder outside the folder of the drawing and 3D model data, make a new temporary file by exclusive creation and
+   send the picture into it.
+2. Go on only after exit code 0, and only when the whole file parses as XML and ends with </svg>.
+3. Publish it under the new name in a way that fails when that name already exists (a hard link does). Looking first
+   whether the name exists is not enough: a file made in between would be replaced.
+If a step fails, delete only the temporary file.
 
 A door may carry "door_type" (hinged or sliding with its basis, or unknown): its form is checked, it is never compared,
 and the report says so.
@@ -87,6 +108,7 @@ OUTLINE_MIN, OUTLINE_MAX = 3, 64
 MAX_ALIGN_POINTS = 64
 MAX_SCOPE_LISTED = 50
 MAX_OUTPUT_BYTES = 256 * 1024
+MAX_PICTURE_BYTES = 512 * 1024
 
 # ---- start values (estimates, not pass lines); the first three are printed under "thresholds" ----
 ALIGN_RESIDUAL_MM = 20
@@ -883,7 +905,9 @@ def build_report(state: str, sizes: dict, digests: dict, **extra) -> dict:
     return report
 
 
-def compare(root: dict, sizes: dict) -> tuple[dict, int]:
+def compare(root: dict, sizes: dict, picture: bool = False) -> tuple[dict | bytes | None, int]:
+    """Returns (report, exit code). With picture, a comparison that could be made gives the picture instead of its report
+    (bytes, or None when one side has nothing to draw)."""
     deadline = time.monotonic() + COMPUTE_SECONDS  # from the first step on, not from the pairing
     tables = {"drawing": root["drawing"], "model": root["model"]}
     digests = {name: digest_of(table) for name, table in tables.items()}
@@ -905,8 +929,8 @@ def compare(root: dict, sizes: dict) -> tuple[dict, int]:
             report, code = build_report("stopped_unknown", sizes, digests, stop={"reason": chosen, "tables": listed},
                                         tables=facts, table_coverage=table_coverage), 1
         else:
-            report, code = compare_aligned(root, sizes, tables, digests, facts, table_coverage, deadline)
-    if any(has_door_type(table) for table in tables.values()):  # every finished report, also one without a comparison
+            report, code = compare_aligned(root, sizes, tables, digests, facts, table_coverage, deadline, picture)
+    if isinstance(report, dict) and any(has_door_type(table) for table in tables.values()):  # every finished report, also one without a comparison
         report["limits"].append("door_type_not_compared")
         report["summary"] += "; door types were not compared"
     check_time(deadline)  # after the last piece of work too
@@ -914,12 +938,15 @@ def compare(root: dict, sizes: dict) -> tuple[dict, int]:
 
 
 def compare_aligned(root: dict, sizes: dict, tables: dict, digests: dict, facts: dict, table_coverage: dict | None,
-                    deadline: float):
+                    deadline: float, picture: bool):
     reason, numbers, withheld = check_align(root["plan_align"], tables, digests)
     check_time(deadline)
     if reason:
         return build_report("align_rejected", sizes, digests, align={"reason": reason, "note": ALIGN_NOTE, "numbers": numbers},
                             tables=facts, table_coverage=table_coverage), 1
+    if picture:  # the same checks up to here; the picture pairs nothing
+        drawn = draw_picture(tables, numbers, withheld)
+        return drawn, 1 if drawn is None else 0
     causes: dict[str, list[str]] = {cause: [] for cause in CAUSES}
     anchors = {side: {tuple(point[side]) for point in root["plan_align"]["points"]} for side in ("drawing", "model")}
     incomplete = table_coverage is not None
@@ -963,43 +990,184 @@ def compare_aligned(root: dict, sizes: dict, tables: dict, digests: dict, facts:
     return build_report(state, sizes, digests, table_coverage=table_coverage, **extra), 0
 
 
+# ---------------------------------------------------------------- the picture (--picture)
+
+SVG_NAMESPACE = "http://www.w3.org/2000/svg"
+# the two sources in drawing order: colour, line width and half size of a door or window mark (both in steps)
+PICTURE_STYLES = (("drawing", "#d62728", 6, 9, 8), ("model", "#1f4fd8", 2, 5, 4))
+
+
+def picture_shapes(tables: dict[str, dict], floor: str, shift: tuple[int, int]) -> tuple[dict[str, list], bool]:
+    """What can be drawn: per side the (category, places) of the floor, the model side moved by the shift, and whether
+    something of the floor is left out. A category that one side did not read is left out on both sides."""
+    shapes: dict[str, list] = {"drawing": [], "model": []}
+    left_out = False
+    for category in COMPARED_CATEGORIES:
+        if category_status(tables, category) == "not_compared":
+            left_out = True
+            continue
+        field = "segment_mm" if category == "walls" else "position_mm"
+        for side, found in shapes.items():
+            move = shift if side == "model" else (0, 0)
+            for item in tables[side][category]:
+                if item["floor"] != floor:
+                    continue
+                if item[field]["state"] != "known":
+                    left_out = True  # an unknown place is not drawn anywhere, and it is not zero
+                    continue
+                found.append((category, [value - move[k % 2] for k, value in enumerate(item[field]["value"])]))
+    return shapes, left_out
+
+
+def draw_picture(tables: dict[str, dict], numbers: dict, withheld: str | None) -> bytes | None:
+    """The SVG picture, or None when one side has nothing to draw. Only fixed words and whole numbers go into it."""
+    shapes, left_out = picture_shapes(tables, numbers["floor"], tuple(numbers["shift_mm"]))
+    if not all(shapes.values()):
+        return None
+    places = [values for found in shapes.values() for _category, values in found]
+    xs = [x for values in places for x in values[0::2]]
+    ys = [y for values in places for y in values[1::2]]
+    left, top = min(xs), max(ys)
+    step = max(1, max(max(xs) - left, top - min(ys), 1000) // 1200)  # one step is about one dot of a 1200 wide picture
+    margin, band = 30 * step, 40 * step
+    width = max(max(xs) - left + 2 * margin, 2 * margin + 4 * 28 * step)
+    height = top - min(ys) + 2 * margin + band
+    longer = max(width, height)
+
+    def x_of(x: int) -> int:
+        return x - left + margin
+
+    def y_of(y: int) -> int:  # up in the table is up in the picture
+        return top - y + margin + band
+
+    def line(x1: int, y1: int, x2: int, y2: int) -> str:
+        return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"/>'
+
+    def group(stroke: str, thick: int, body: list[str]) -> list[str]:
+        return [f'<g fill="none" stroke="{stroke}" stroke-width="{thick}" stroke-linecap="round">', *body, "</g>"]
+
+    shown = f'width="{max(1, width * 1200 // longer)}" height="{max(1, height * 1200 // longer)}"'
+    parts = [f'<svg xmlns="{SVG_NAMESPACE}" viewBox="0 0 {width} {height}" {shown}>',
+             f'<rect x="0" y="0" width="{width}" height="{height}" fill="#ffffff"/>']
+    slots, marks = [], []
+    states = [category_status(tables, category) for category in COMPARED_CATEGORIES]
+    states.append("unverified" if withheld else "compared")
+    for number, state in enumerate(states):
+        x, y, size = margin + number * 28 * step, 8 * step, 24 * step
+        slots.append(f'<rect x="{x}" y="{y}" width="{size}" height="{size}"/>')
+        low, high, middle = 6 * step, 18 * step, 12 * step
+        if state == "not_compared":
+            marks += [line(x + low, y + low, x + high, y + high), line(x + low, y + high, x + high, y + low)]
+        elif state == "read_items_only":
+            marks.append(f'<circle cx="{x + middle}" cy="{y + middle}" r="{low}"/>')
+        elif state == "unverified":
+            marks.append(line(x + low, y + middle, x + high, y + middle))
+    parts += group("#999999", 2 * step, slots) + group("#000000", 3 * step, marks)
+    if left_out:
+        edge = 4 * step
+        inside = f'width="{width - 2 * edge}" height="{height - band - edge}"'
+        parts += group("#e6a700", edge, [f'<rect x="{edge}" y="{band}" {inside}/>'])
+    for side, colour, thick, radius, half in PICTURE_STYLES:
+        body = []
+        for category, values in shapes[side]:
+            if category == "walls":
+                body.append(line(x_of(values[0]), y_of(values[1]), x_of(values[2]), y_of(values[3])))
+            elif category == "doors":
+                body.append(f'<circle cx="{x_of(values[0])}" cy="{y_of(values[1])}" r="{radius * step}"/>')
+            else:
+                body.append(f'<rect x="{x_of(values[0]) - half * step}" y="{y_of(values[1]) - half * step}" '
+                            f'width="{2 * half * step}" height="{2 * half * step}"/>')
+        parts += group(colour, thick * step, body)
+    parts.append("</svg>")
+    return ("\n".join(parts) + "\n").encode("ascii")
+
+
+NOTHING_TO_DRAW = {"schema": SCHEMA, "tool": "plan_compare", "command": "picture", "error": "no_picture",
+                   "reason": "nothing_to_draw"}
+_started = False  # an answer has begun to go out: nothing more may follow it
+_broken = False  # ... and it was cut off: nothing more may be flushed either
+
+
+def send(write) -> None:
+    """The one place where an answer goes out. Whatever stops it, Ctrl+C too, leaves it marked as cut off."""
+    global _started, _broken
+    _started = True
+    try:
+        write()
+    except BaseException:
+        _broken = True
+        raise
+
+
+def send_picture(data: bytes) -> int:
+    """The whole picture or a failure. Its size is checked before the first byte, so a refusal never follows a part of it."""
+    if len(data) > MAX_PICTURE_BYTES:
+        raise Refusal("internal")
+
+    def write() -> None:
+        sys.stdout.flush()
+        rest = memoryview(data)
+        while rest:
+            written = sys.stdout.buffer.write(rest)  # may take only a part
+            if not written:
+                raise OSError
+            rest = rest[written:]
+        sys.stdout.buffer.flush()
+
+    send(write)
+    return 0
+
+
 def emit(report: dict) -> None:
     text = json.dumps(report, sort_keys=True)  # ASCII only
     if len(text) > MAX_OUTPUT_BYTES:
         raise Refusal("internal")
-    sys.stdout.write(text + "\n")
-    sys.stdout.flush()
+
+    def write() -> None:
+        sys.stdout.write(text + "\n")
+        sys.stdout.flush()
+
+    send(write)
 
 
 def refuse(cause: str) -> int:
-    emit({"schema": SCHEMA, "tool": "plan_compare", "command": "compare", "error": "input_rejected", "cause": cause})
+    try:
+        emit({"schema": SCHEMA, "tool": "plan_compare", "command": "compare", "error": "input_rejected", "cause": cause})
+    except (OSError, KeyboardInterrupt):
+        pass  # the refusal could not be sent whole: the exit code still says it
     return 2
 
 
 def main(argv: list[str] | None = None, stream=None) -> int:
+    global _started, _broken
+    _started = _broken = False
     words = list(sys.argv[1:] if argv is None else argv)
     if words in (["-h"], ["--help"]):
         sys.stdout.write(__doc__)
         return 0
     try:
-        if words:
+        if words not in ([], ["--picture"]):
             raise Refusal("usage")
         data = read_bytes(sys.stdin.buffer if stream is None else stream)
         root, sizes = parse_input(data)
-        report, code = compare(root, sizes)
-        emit(report)
+        report, code = compare(root, sizes, picture=bool(words))
+        if isinstance(report, bytes):
+            return send_picture(report)
+        emit(NOTHING_TO_DRAW if report is None else report)
         return code
     except Refusal as refusal:
         return refuse(refusal.cause)
     except KeyboardInterrupt:
-        return refuse("interrupted")
+        return 2 if _started else refuse("interrupted")
     except Exception:  # noqa: BLE001 - one fixed answer: no text of the failure can reach the screen
-        return refuse("internal")
+        return 2 if _started else refuse("internal")
 
 
 if __name__ == "__main__":
     result = main()
-    if _stalled:  # a reader thread is still waiting for the input: do not wait for it at the end of the process
-        sys.stdout.flush()
+    # a reader thread still waiting for the input must not be waited for; after a cut answer nothing more may be flushed
+    if _stalled or _broken:
+        if not _broken:
+            sys.stdout.flush()
         os._exit(result)
     raise SystemExit(result)
