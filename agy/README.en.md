@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.12.2** (Antigravity **0.11.2**, 2026-12-24).
+> Status: Current Release **v0.13.0** (Antigravity **0.12.0**, 2026-12-24).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.12.2 — 비스듬한 벽의 짝 바뀜 줄임 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24) |
-| Previous Release | `v0.12.1 — 십자 벽의 짝 빠짐 고침 (Claude 0.12.1 · Codex 0.12.1 · Antigravity 0.11.1)` (2026-12-23) |
-| AGY manifest version | `0.11.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-24) |
+| Previous Release | `v0.12.2 — 비스듬한 벽의 짝 바뀜 줄임 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24) |
+| AGY manifest version | `0.12.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -202,7 +202,7 @@ Every field and real output examples are explained in `docs/av_check-contract.md
 
 ## Drawing/model table comparison tool
 
-A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, works out the offset, the wall length gap and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen**. It gives no verdict, blocks nothing, and is included since v0.9.0.
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, works out the offset, the wall length gap, the wall end distance and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen**. It gives no verdict, blocks nothing, and is included since v0.9.0.
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
@@ -211,7 +211,8 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - The input is one JSON object `{drawing, model, plan_align}` on standard input. Each alignment point needs `refs` (the category of the element the point sits on and its two ids) for the difference numbers to be given. If `refs` is left out or written on only some points, the report and the pair counts are still given and only the difference numbers are withheld (`align_refs_missing`). Even with all of them, the numbers are withheld when the position cell of a named element is unknown (`align_refs_unverifiable`), and a wrong reference rejects the alignment (`align_mismatch`). Exit 0: the report was written to the end (**not a pass**). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).
 - A pair is only the nearest neighbour, not a confirmed counterpart. A wrong neighbour can be paired, so a small largest value does not mean that the gaps are small.
 - **How partners are chosen (since v0.12.1).** Two walls can be paired only when their directions differ by 45 degrees or less (a wall of length 0 has no direction and can be paired with any wall). Among candidates at exactly the same distance, as many pairs as possible are made first, and among those the most alike are chosen (walls: direction and length; doors and windows: width). When more than 64 elements on one side compete, the result may not be the most alike one. Before, two walls with the same middle (a cross shape) could leave one without a partner.
-- **Slanted walls (since v0.12.2).** When all the nearest walls run another way (they part by more than 20 mm sideways over the shorter wall), walls of the same direction that are up to 20 mm farther are looked at too, and the one whose ends fit better can be chosen. Before, slanted walls that overlap with middles a few mm apart could swap partners. What remains: short walls that part by 20 mm or less count as one direction. A turned wall with no candidate of its own direction is still paired, and the angle difference is not reported, so it can look close. A long wall (6 m: about 0.2 degrees) may take another wall that lies almost on it. In a group with more than 64 competing elements on one side, the choice may not be the best. The report is for reference, not a verdict.
+- **Slanted walls (since v0.12.2).** When all the nearest walls run another way (they part by more than 20 mm sideways over the shorter wall), walls of the same direction that are up to 20 mm farther are looked at too, and the one whose ends fit better can be chosen. Before, slanted walls that overlap with middles a few mm apart could swap partners. What remains: short walls that part by 20 mm or less count as one direction. A turned wall with no candidate of its own direction is still paired, and the angle itself is not reported (see the end distance below). A long wall (6 m: about 0.2 degrees) may take another wall that lies almost on it. In a group with more than 64 competing elements on one side, the choice may not be the best. The report is for reference, not a verdict.
+- **Wall end distance (since v0.13.0).** `compare.stats.walls.endpoint` {n, median, max}: the smaller of the farther end gaps of the two ways to match the ends (whole mm, rounded up). With the same middle and length, a different direction can show. A hint that means something only if the pair is right; no verdict. The angle itself is not given.
 - **Partly read tables (since v0.10.0).** If a table was not read whole, write `schema: 2` and `coverage` (per category: `complete`, `partial` or `unread`). The result is marked as a partial comparison (`compared_partial`), what was not read is not counted as 0, and it is not to be used as a baseline (a saved result to compare against later). Limits: an empty list in the old form (`schema: 1`) cannot be told apart from "not read", and real drawings and 3D models are unverified.
 - **Door type cell (since v0.10.1).** A door may carry `door_type` (`hinged`, `sliding` or unknown). It is accepted, **door types are not compared**, and the report says so.
 - **Overlay picture (since v0.11.0).** With `--picture`, instead of the numbers a picture of the drawing table and the 3D table laid over each other (SVG, a picture format a web browser opens) is printed **on the standard output**. Do not write it straight to a file with `>` (a file of the same name is wiped, and a failed run can leave an empty or half file). Follow [the keeping steps in the contract](../docs/plan_compare-contract.en.md#the-overlay-picture---picture). If one side has nothing to draw, you get one `no_picture` line and exit 1 instead.

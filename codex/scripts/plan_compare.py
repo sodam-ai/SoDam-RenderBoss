@@ -29,9 +29,11 @@ the angle between the two walls of a pair is not reported, so a turned wall can 
 windows: width; in a competing group of more than 64 on one side the most alike are only tried first); the order of the
 tables' lists does not decide how many pairs there are or what numbers they give. It
 prints how many are paired and how many are not, with a list of what stays unconfirmed. Rooms are not compared. For the
-pairs it also prints whole-number differences (offset, wall length, door and window width: how many, the median and the
-largest, in mm). A pair that stands on an alignment point (one side of it is an element of a point, or shares its place)
-is not a sample: it is counted and listed. When every point does not name its elements in both tables, or a named
+pairs it also prints whole-number differences (offset, wall length and "endpoint", door and window width: how many, the
+median and the largest, in mm). A wall's "endpoint" is the smaller of the farther end gaps of the two ways to match the
+ends: with the same middle and length, a different direction can show. A pair that stands on an alignment
+point (one side of it is an element of a point, or shares its place) is not a sample: it is counted and listed. When
+every point does not name its elements in both tables, or a named
 element has no known place, the differences are not given and the reason is printed. The pairs are nearest neighbours, not
 known counterparts. Every number is a HINT for a person, never a verdict or a block.
 
@@ -84,7 +86,7 @@ from __future__ import annotations
 
 import sys
 
-sys.dont_write_bytecode = True  # before any import below: this program must not leave a __pycache__ folder
+sys.dont_write_bytecode = True  # before the imports: no __pycache__
 
 import hashlib
 import json
@@ -108,7 +110,7 @@ ALIGN_NOTE = ("a gap of 20 mm or less is not caught by the alignment check; "
 
 MAX_TABLE_BYTES = 262144
 MAX_ALIGN_BYTES = 24576
-OUTER_JSON_BYTES = 1024  # the wrapping object itself (its three names, the colons, commas and any white space around the parts)
+OUTER_JSON_BYTES = 1024  # the wrapping object itself: names, commas, spaces
 MAX_STDIN_BYTES = 2 * MAX_TABLE_BYTES + MAX_ALIGN_BYTES + OUTER_JSON_BYTES
 READ_SECONDS = 10
 COMPUTE_SECONDS = 10
@@ -117,8 +119,8 @@ MAX_STRING = 64
 MAX_ABS = 10 ** 9
 MAX_DIGITS = 10
 MAX_ITEMS = 1024
-EXACT_GROUP = 64  # up to this many on each side of a competing group, the most alike of all choices is searched
-TURNED_COST = 1 << 80  # added for a pair of walls that run another way: more than all other costs of a group together
+EXACT_GROUP = 64  # per side; a group up to this size is searched exactly
+TURNED_COST = 1 << 80  # turned pair: above all other costs
 SCALE_MAX = 100000
 OUTLINE_MIN, OUTLINE_MAX = 3, 64
 MAX_ALIGN_POINTS = 64
@@ -175,7 +177,7 @@ PAIR_NOTE = (f"pairs are nearest neighbours within {MATCH_RADIUS_MM} mm, not kno
 COMPARED_CATEGORIES = ("walls", "doors", "windows")
 UNSEEN_REASONS = ("measured_only", "unknown_value")
 
-_stalled = False  # set when the standard input did not answer: the process must then end without waiting for it
+_stalled = False  # silent input: end without waiting
 
 
 class Refusal(Exception):
@@ -189,8 +191,8 @@ class Refusal(Exception):
 # ---------------------------------------------------------------- reading: bytes, then text, then values
 
 def read_bytes(stream) -> bytes:
-    """Reads the whole input in pieces. The size limit is judged first, as soon as the bytes are there (a pipe that stays
-    open after more than the limit has arrived is a too big input, not a silent one); silence is judged after READ_SECONDS."""
+    """Reads the input in pieces. Size is judged as soon as the bytes are there (even on an open pipe), silence after
+    READ_SECONDS."""
     global _stalled
     if getattr(stream, "isatty", lambda: False)():
         raise Refusal("stdin_is_terminal")
@@ -209,11 +211,11 @@ def read_bytes(stream) -> bytes:
                 if box["total"] > MAX_STDIN_BYTES:
                     return
             box["data"] = b"".join(chunks)
-            box["finished"] = time.monotonic()  # when the end of the input was seen, judged against the same limit below
+            box["finished"] = time.monotonic()  # judged against the same limit below
         except Exception:  # noqa: BLE001 - a fixed cause below
             box["failed"] = True
 
-    end = time.monotonic() + READ_SECONDS  # before the reader starts: the time is counted from the first byte asked for
+    end = time.monotonic() + READ_SECONDS  # counted from the first byte asked for
     reader = threading.Thread(target=work, daemon=True)
     reader.start()
     while True:
@@ -429,7 +431,7 @@ def rounded_ok(table: dict) -> bool:
     placed = {wall["id"] for wall in walls
               if isinstance(wall, dict) and isinstance(wall.get("id"), str) and ID_PATTERN.fullmatch(wall["id"])
               and isinstance(wall.get("segment_mm"), dict) and wall["segment_mm"].get("state") == "known"}
-    # only an id that passed the id form can be listed, so a copy of the cell never carries another text
+    # only ids of the id form: a copy carries no other text
     return all(isinstance(name, str) and name in placed for name in named) and len(set(named)) == len(named)
 
 
@@ -623,9 +625,8 @@ def element_corners(category: str, item: dict) -> set[tuple[int, int]] | None:
 
 
 def check_refs(points: list, refs_list: list, floor: str, tables: dict[str, dict]) -> tuple[str | None, str | None]:
-    """Returns (reason, withheld). A reference that is given and wrong is a mismatch (the alignment is rejected); a
-    reference that is absent, one-sided or on a cell nobody read does not reject the alignment, it only means that the
-    difference numbers cannot be given (withheld), because the elements the alignment stands on are not all known."""
+    """Returns (reason, withheld). A given, wrong reference rejects the alignment (mismatch); one that cannot be checked
+    (an element is not known) only withholds the numbers."""
     missing = unverifiable = False
     seen: dict[str, set[tuple[str, str]]] = {"drawing": set(), "model": set()}
     for (drawn, built), refs in zip(points, refs_list, strict=True):
@@ -635,7 +636,7 @@ def check_refs(points: list, refs_list: list, floor: str, tables: dict[str, dict
         category = refs["category"]
         for side, spot in (("drawing", drawn), ("model", built)):
             if side not in refs:
-                missing = True  # the other side is not named: only the numbers are withheld, what is named is checked
+                missing = True  # one side unnamed: check the other
                 continue
             item = next((it for it in tables[side][category] if it["id"] == refs[side]), None)
             if item is None or item["floor"] != floor or (category, refs[side]) in seen[side]:
@@ -710,7 +711,8 @@ def check_time(deadline: float) -> None:
 
 def pair_numbers(category: str, drawn_entry: tuple, built_entry: tuple, gap: int) -> dict[str, int | None]:
     """The whole-number differences of one pair: the offset (the distance of the two middles or positions, the gap is the
-    squared distance of the doubled places, rounded up to a whole mm), the length of a wall, the width of a door or window."""
+    squared distance of the doubled places, rounded up to a whole mm), the length and endpoint of a wall, the width of a
+    door or window."""
     numbers: dict[str, int | None] = {"offset": ceil_root((gap + 3) // 4)}
     if category == "walls":
         near, far = drawn_entry[3], built_entry[3]
@@ -722,6 +724,11 @@ def pair_numbers(category: str, drawn_entry: tuple, built_entry: tuple, gap: int
             else:
                 high = mid
         numbers["length"] = low
+        (ax, ay), (bx, by), (lx, ly), (mx, my) = drawn_entry[1], built_entry[1], drawn_entry[4], built_entry[4]
+        # doubled end gaps: middle gap -+ run difference (or sum)
+        farther = min(x * x + y * y + 2 * abs((ax - bx) * x + (ay - by) * y)
+                      for x, y in ((lx - mx, ly - my), (lx + mx, ly + my)))
+        numbers["endpoint"] = ceil_root((gap + farther) // 4)
     else:
         known = drawn_entry[3] is not None and built_entry[3] is not None
         numbers["width"] = abs(built_entry[3] - drawn_entry[3]) if known else None
@@ -745,8 +752,8 @@ def lines_agree(drawn_line: tuple, built_line: tuple) -> bool:
 
 
 def unlikeness(category: str, drawn_entry: tuple, built_entry: tuple) -> int:
-    """How unlike two candidates are, to choose among equally near ones (walls with one middle, doors on one place): the
-    smaller, the more alike in run and length (walls) or width (doors, windows; a width read on one side only is last)."""
+    """To choose among equally near candidates: the smaller, the more alike in run and length (walls) or width (doors,
+    windows; a width read on one side only is last)."""
     if category == "walls":
         (ax, ay), (bx, by) = drawn_entry[4], built_entry[4]
         return min((ax - bx) ** 2 + (ay - by) ** 2, (ax + bx) ** 2 + (ay + by) ** 2)
@@ -757,8 +764,7 @@ def unlikeness(category: str, drawn_entry: tuple, built_entry: tuple) -> int:
 
 
 def runs_aside(first: tuple, second: tuple) -> bool:
-    """True when two walls with a length run another way: over the shorter one they part by more than ALIGN_RESIDUAL_MM
-    (whole numbers only). A wall of no length runs no way."""
+    """True when two walls with a length part by more than ALIGN_RESIDUAL_MM over the shorter one (whole numbers)."""
     (ax, ay), (bx, by) = first, second
     shorter, longer = sorted((ax * ax + ay * ay, bx * bx + by * by))
     return shorter > 0 and (ax * by - ay * bx) ** 2 > ALIGN_RESIDUAL_MM ** 2 * longer
@@ -771,9 +777,8 @@ def doubled_gap(first: tuple, second: tuple) -> int:
 
 
 def takes(entry: tuple, other: tuple, gap: int, nearest: int, turned: bool, alike: int) -> bool:
-    """Whether a wall takes another wall of its own direction, as far as this wall goes: that one is one of its nearest,
-    or every nearest one runs another way and that one is at most ALIGN_RESIDUAL_MM farther, with ends that lie closer to
-    its own than those of every nearest one (gap + unlikeness is twice the sum of the squared distances of the ends)."""
+    """Whether a wall, for its part, takes another of its direction: one of its nearest, or, when all its nearest run
+    another way, one at most ALIGN_RESIDUAL_MM farther with closer ends (gap + unlikeness: twice their squares)."""
     if not turned:
         return gap == nearest
     return (not spread_exceeds(nearest, gap, 2 * ALIGN_RESIDUAL_MM)
@@ -781,10 +786,8 @@ def takes(entry: tuple, other: tuple, gap: int, nearest: int, turned: bool, alik
 
 
 def own_way_candidates(entries: tuple, nearest: tuple, turned: tuple, alike: tuple, deadline: float) -> set[int]:
-    """The candidates besides the nearest ones, each as drawn place * number of built walls + built place: two walls of
-    one direction, within the radius, that each take the other. Both conditions are read from the two walls and their own
-    nearest ones only, never from who was chosen for whom. entries, nearest (the gap), turned (every nearest one runs
-    another way) and alike (the smallest unlikeness among the nearest) are given for the drawing and the model."""
+    """The candidates besides the nearest ones, each as drawn place * len(built) + built place: two walls of one
+    direction in the radius that take each other, judged by their own nearest only. Arguments: (drawing, model)."""
     found: set[int] = set()
     width = len(entries[1])
     for side in (0, 1):
@@ -841,8 +844,7 @@ def competing_groups(choices: list):
 
 
 def pair_exactly(choices: list, drawn: list, built: list, deadline: float) -> dict[int, int]:
-    """The most pairs of one group and, among all such choices, the smallest sum of unlikeness (the assignment method with
-    potentials; two that are no candidates cost more than all real candidates together)."""
+    """Most pairs of one group, then the smallest cost sum (the assignment method with potentials)."""
     turned = len(drawn) > len(built)  # the shorter side makes the rows
     rows, columns = (built, drawn) if turned else (drawn, built)
     barred = (max(max(choices[a].values()) for a in drawn) + 1) * (len(rows) + 1)
@@ -885,8 +887,7 @@ def pair_exactly(choices: list, drawn: list, built: list, deadline: float) -> di
 
 
 def grow_pairs(choices: list, drawn: list, partner: dict, deadline: float) -> None:
-    """Adds pairs to partner ({drawn: built}) until no chain of exchanges in this group gives one more (augmenting paths,
-    without recursion). Nobody who has a partner is left without one."""
+    """Adds pairs to partner ({drawn: built}) while augmenting paths exist (no recursion); nobody loses a partner."""
     holder = {b: a for a, b in partner.items()}
     grew = True
     while grew:
@@ -916,9 +917,8 @@ def grow_pairs(choices: list, drawn: list, partner: dict, deadline: float) -> No
 
 
 def most_pairs(choices: list, partner: dict, deadline: float) -> dict[int, int]:
-    """choices[a] is {b: cost}, the most alike (smallest cost) first; partner is a first choice {a: b} made in that order. Gives as
-    many pairs as the candidates allow and, in a group of up to EXACT_GROUP on each side, the most alike of all such
-    choices. A bigger group keeps its first choice and only adds what that lacks."""
+    """choices[a] is {b: cost}, smallest first; partner is a first choice in that order. Gives the most pairs and, up to
+    EXACT_GROUP a side, the cheapest such choice; a bigger group only adds what its first choice lacks."""
     for drawn, built in competing_groups(choices):
         check_time(deadline)
         if max(len(drawn), len(built)) <= EXACT_GROUP:
@@ -932,9 +932,8 @@ def most_pairs(choices: list, partner: dict, deadline: float) -> dict[int, int]:
 
 def compare_category(category: str, tables: dict[str, dict], floor: str, shift: tuple[int, int], deadline: float,
                      causes: dict[str, list[str]], anchors: dict[str, set]) -> tuple[dict, dict]:
-    """Pairs the elements of one category, counts them and gives the differences of the pairs that do not stand on an
-    alignment point. The pairs are made first, on every usable element; the elements of the alignment points are only
-    marked afterwards (taking them away first would pair their neighbours differently). Returns (counts, differences)."""
+    """Pairs one category, counts it and gives the differences of the pairs off the alignment points. These are marked
+    after pairing: taking them away first would pair their neighbours differently. Returns (counts, differences)."""
     field = "segment_mm" if category == "walls" else "position_mm"
     usable: dict[str, list] = {}
     counts: dict = {}
@@ -982,7 +981,7 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
     walls = category == "walls"
     turned_d, turned_m = [False] * len(drawn), [False] * len(built)  # every nearest candidate runs another way
     alike_d, alike_m = [0] * len(drawn), [0] * len(built)  # the smallest unlikeness among the nearest candidates
-    near: list[int] = []  # candidates nearest to both when seen, each packed into one number: unlikeness, a, b
+    near: list[int] = []  # nearest to both when seen: unlikeness, a, b in one number
     for a, drawn_entry in enumerate(drawn):
         check_time(deadline)
         ax, ay = drawn_entry[1]
@@ -1040,13 +1039,13 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
         if doubled_gap(drawn[a], built[b]) == best_d[a] == best_m[b] or packed % total in added:  # still a candidate
             choices[a][b] = packed // total
     check_time(deadline)
-    if added:  # (in a group without an added candidate this leaves the unlikeness: all its gaps are one and the same)
+    if added:  # (without an added candidate the gaps are equal)
         widened = {place // len(built) for place in added}  # the drawn walls of the added candidates
         line: tuple = ()
-        aside: dict[tuple, bool] = {}  # by the model wall's run, for the drawn run in line (walls alike stand together)
+        aside: dict[tuple, bool] = {}  # per model run, for this drawn run
         for places, _built in competing_groups(choices):
             base = min(doubled_gap(drawn[a], built[b]) for a in places for b in choices[a])
-            marked = not widened.isdisjoint(places)  # here a pair of walls that run another way comes after the others
+            marked = not widened.isdisjoint(places)  # turned pairs come last here
             for a in places:
                 check_time(deadline)
                 row = {b: cost - base for b, cost in choices[a].items()}
@@ -1084,7 +1083,8 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
         counts[name]["paired"] = len(paired)
         causes["unmatched"].extend(f"{name}.{category}#{index}" for index in left)
     check_time(deadline)
-    values: dict[str, list[int]] = {"offset": [], "length" if category == "walls" else "width": []}
+    keys = ("length", "endpoint") if category == "walls" else ("width",)
+    values: dict[str, list[int]] = {key: [] for key in ("offset", *keys)}
     excluded = 0
     for number, (a, b, gap) in enumerate(pairs, 1):
         if number % 64 == 0:
@@ -1133,8 +1133,7 @@ ALWAYS = ("wall_reference_unknown", "no_door_window_height_in_contract", "indepe
 
 
 def unseen_numbers(causes: dict[str, list[str]], tables: dict[str, dict]) -> tuple[list[dict], int, set[str]]:
-    """The listed causes (each place list cut at MAX_SCOPE_LISTED), the total, and the sides that have a cell nobody read.
-    The sides are taken from the full lists, before any cut: a cut list must never hide a side."""
+    """Causes (places cut at MAX_SCOPE_LISTED), total and sides with an unread cell (taken before the cut)."""
     causes["rooms_not_compared"] = [f"{name}.rooms#{i}" for name in ("drawing", "model")
                                     for i in range(1, len(tables[name]["rooms"]) + 1)]
     listed, total = [], 0
@@ -1161,16 +1160,15 @@ def table_facts(table: dict, incomplete: bool) -> dict:
              "scale_use": "display_only"}
     if not incomplete:
         facts["items"] = {c: len(table[c]) for c in CATEGORIES}
-    else:  # another name, so that a count of what was read is not taken for the count of the whole drawing
+    else:  # read counts are not drawing counts
         coverage = coverage_of(table)
         facts["items_read"] = {c: None if coverage[c] == "unread" else len(table[c]) for c in CATEGORIES}
     return facts
 
 
 def unseen_sheet(measured: bool, unknown_sides: set[str]) -> dict:
-    """One line per producer of numbers: input 1 is the drawing table, input 2 the model table. A side that has cells
-    nobody read, or any answer in which no pair was made (nothing was measured against anything), is "not checked", never
-    "measured"."""
+    """One line per input (1 drawing, 2 model). A side with cells nobody read, or an answer without a pair, is
+    "not checked", never "measured"."""
     items = []
     for ident, what, side in ((1, "drawing", "drawing"), (2, "other", "model")):
         read = measured and side not in unknown_sides
@@ -1310,13 +1308,13 @@ def compare_aligned(root: dict, sizes: dict, tables: dict, digests: dict, facts:
 # ---------------------------------------------------------------- the picture (--picture)
 
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
-# the two sources in drawing order: colour, line width and half size of a door or window mark (both in steps)
+# source, colour, line width, mark half size (steps); in drawing order
 PICTURE_STYLES = (("drawing", "#d62728", 6, 9, 8), ("model", "#1f4fd8", 2, 5, 4))
 
 
 def picture_shapes(tables: dict[str, dict], floor: str, shift: tuple[int, int]) -> tuple[dict[str, list], bool]:
-    """What can be drawn: per side the (category, places) of the floor, the model side moved by the shift, and whether
-    something of the floor is left out. A category that one side did not read is left out on both sides."""
+    """Per side the (category, places) of the floor, the model moved by the shift, and whether something is left out
+    (a category unread on one side is left out on both)."""
     shapes: dict[str, list] = {"drawing": [], "model": []}
     left_out = False
     for category in COMPARED_CATEGORIES:
@@ -1482,7 +1480,7 @@ def main(argv: list[str] | None = None, stream=None) -> int:
 
 if __name__ == "__main__":
     result = main()
-    # a reader thread still waiting for the input must not be waited for; after a cut answer nothing more may be flushed
+    # never wait for a stuck reader or flush after a cut answer
     if _stalled or _broken:
         if not _broken:
             sys.stdout.flush()

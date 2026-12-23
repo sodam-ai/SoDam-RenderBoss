@@ -952,12 +952,14 @@ class DifferenceNumbers(unittest.TestCase):
         self.assertEqual(report["compare"]["categories"]["walls"]["pairs"], 4)
         self.assertEqual(numbers(walls["offset"]), (4, 4, 25))  # 1 3 4 25: the middle two are 3 and 4, 3.5 rounds to 4
         self.assertEqual(numbers(walls["length"]), (4, 7, 50))  # 1 5 8 50: 6.5 rounds to 7
-        self.assertEqual(set(walls), {"offset", "length"})
+        self.assertEqual(numbers(walls["endpoint"]), (4, 7, 50))  # 1 5 8 50, here the same as the lengths
+        self.assertEqual(set(walls), {"offset", "length", "endpoint"})
 
     def test_the_odd_median_is_the_middle_value(self) -> None:
         _code, report = self.go(*self.wall_input(WALL_CASES[:3]))
         walls = report["compare"]["stats"]["walls"]
         self.assertEqual((numbers(walls["offset"]), numbers(walls["length"])), ((3, 3, 25), (3, 5, 50)))
+        self.assertEqual(numbers(walls["endpoint"]), (3, 5, 50))
 
     def test_the_radius_is_in_whole_mm_on_the_doubled_places(self) -> None:
         # the middles are 1000 mm apart (the doubled places 2000): a pair with offset 1000; 1000.5 mm (2001): no pair
@@ -1057,7 +1059,7 @@ class DifferenceNumbers(unittest.TestCase):
         code, report = self.go(drawing, model, plan)
         self.assertEqual(consume(report, code), "numbers")
         keys = keys_of(report["compare"]["stats"])
-        self.assertEqual(keys, {"walls", "doors", "windows", "offset", "length", "width", "n", "median", "max"})
+        self.assertEqual(keys, {"walls", "doors", "windows", "offset", "length", "endpoint", "width", "n", "median", "max"})
         self.assertFalse(words_of(report) & FORBIDDEN_WORDS)
         self.assertNotIn("difference_numbers", report["compare"])
 
@@ -1074,6 +1076,74 @@ class DifferenceNumbers(unittest.TestCase):
         self.assertIsNone(report["compare"]["stats_withheld"])
         self.assertNotIn("stats_withheld", {c["cause"] for c in report["unseen_causes"]})
         self.assertEqual(report["unconfirmed_total"], sum(c["count"] for c in report["unseen_causes"]))
+
+
+class EndDistance(unittest.TestCase):
+    """compare.stats.walls.endpoint: the smaller of the farther end gaps of both end matchings."""
+
+    def stats(self, drawn, built, shift=(137, -59)):
+        dx, dy = shift
+        drawing, model, plan = with_anchors(
+            {"walls": [seg_wall(f"w{n}", d) for n, d in enumerate(drawn, 1)]},
+            {"walls": [seg_wall(f"m{n}", (m[0] + dx, m[1] + dy, m[2] + dx, m[3] + dy)) for n, m in enumerate(built, 1)]},
+            shift=shift)
+        _code, report = run(drawing, model, plan)
+        return report["compare"]["stats"]["walls"]
+
+    def one(self, drawn, built):
+        walls = self.stats([drawn], [built])
+        return tuple(numbers(walls[key]) for key in ("offset", "length", "endpoint"))
+
+    def test_a_turned_wall_with_the_same_middle_and_length_shows_in_the_end_distance(self) -> None:
+        # half of the model wall, about 3000 long, at 0, 1, 5, about 37, 30 and 45 degrees; the middles are one point
+        for half, length, end in (((3000, 0), 0, 0), ((3000, 52), 1, 52), ((2989, 261), 1, 262), ((2400, 1800), 0, 1898),
+                                  ((2598, 1500), 1, 1553), ((2121, 2121), 1, 2296)):
+            with self.subTest(half=half):
+                x, y = half
+                self.assertEqual(self.one((0, 20000, 6000, 20000), (3000 - x, 20000 - y, 3000 + x, 20000 + y)),
+                                 ((1, 0, 0), (1, length, length), (1, end, end)))
+
+    def test_the_end_a_wall_is_written_from_does_not_matter(self) -> None:
+        drawn, built = (0, 20000, 6000, 20000), (400, 18200, 5600, 21800)
+        flip = lambda s: s[2:] + s[:2]
+        found = {self.one(d, m) for d in (drawn, flip(drawn)) for m in (built, flip(built))}
+        self.assertEqual(found, {((1, 0, 0), (1, 325, 325), (1, 1844, 1844))})  # ends 400 and 1800 apart each way
+
+    def test_it_is_a_whole_number_rounded_up_once_without_floating_point(self) -> None:
+        far = 10 ** 8  # the square of the gap is 10**16 + 1: a float root would say exactly far
+        self.assertEqual(self.one((0, 20000, 2 * far, 20000), (-far, 19999, 3 * far, 20001))[2], (1, far + 1, far + 1))
+
+    def test_it_matches_its_definition_and_is_never_below_the_offset(self) -> None:
+        def up(square):
+            return math.isqrt(square - 1) + 1 if square else 0
+
+        def defined(a, b):
+            gap = lambda i, j: (a[i] - b[j]) ** 2 + (a[i + 1] - b[j + 1]) ** 2
+            return up(min(max(gap(0, 0), gap(2, 2)), max(gap(0, 2), gap(2, 0))))
+
+        chance, seen = random.Random(7001), 0
+        for trial in range(300):
+            x, y, turn = chance.randrange(-9000, 9000), chance.randrange(20000, 30000), chance.uniform(0, 7)
+            size = chance.randrange(1, 9000)
+            drawn = (x, y, x + round(size * math.cos(turn)), y + round(size * math.sin(turn)))
+            built = tuple(value + chance.randrange(-400, 401) for value in drawn)
+            built = built[2:] + built[:2] if trial % 2 else built
+            walls = self.stats([drawn], [built])
+            if walls["endpoint"]["n"]:
+                seen += 1
+                self.assertEqual(walls["endpoint"]["max"], defined(drawn, built), (drawn, built))
+                self.assertGreaterEqual(walls["endpoint"]["max"], walls["offset"]["max"], (drawn, built))
+        self.assertGreater(seen, 200)
+
+    def test_the_samples_are_those_of_the_offset_and_only_walls_have_it(self) -> None:
+        walls = self.stats([(0, 0, 4000, 0), (0, 20000, 4000, 20000)], [(0, 0, 4040, 0), (0, 20000, 4030, 20000)])
+        self.assertEqual((walls["offset"]["n"], numbers(walls["endpoint"])), (1, (1, 30, 30)))  # one wall is on a point
+        drawing, model, plan = with_anchors({"windows": [window("n1", 2000, 9000)]}, {"windows": [window("n1", 2000, 9000)]})
+        found = run(drawing, model, plan)[1]["compare"]["stats"]
+        self.assertEqual({name: set(found[name]) for name in found},
+                         {"walls": {"offset", "length", "endpoint"}, "doors": {"offset", "width"},
+                          "windows": {"offset", "width"}})
+        self.assertEqual(numbers(found["walls"]["endpoint"]), (0, None, None))
 
 
 def refs_for(count=3):
@@ -1633,8 +1703,14 @@ def stdout_of(data: bytes, argv: list[str]) -> tuple[int, str]:
 NOTE_CLAUSE_R069 = b"; the angle between the two walls of a pair is not reported, so a turned wall can look close"
 
 
+# R-070 added one number for walls. In these inputs only "compared_with_refs" has a wall sample (40 mm longer): exactly
+# these bytes are taken out, so another value, place or name would change the hash.
+END_DISTANCE_R070 = b'"endpoint": {"max": 40, "median": 40, "n": 1}, '
+
+
 def hash_without_the_new_clause(text: str) -> str:
-    return hashlib.sha256(text.encode("ascii").replace(NOTE_CLAUSE_R069, b"")).hexdigest()
+    old = text.encode("ascii").replace(NOTE_CLAUSE_R069, b"").replace(END_DISTANCE_R070, b"", 1)
+    return hashlib.sha256(old).hexdigest()
 
 
 SCHEMA_ONE_OUTPUT = {
