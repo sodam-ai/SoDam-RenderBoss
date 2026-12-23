@@ -6,7 +6,7 @@
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.12.2 — 비스듬한 벽의 짝 바뀜 고침 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24) |
+| Current Release | `v0.12.2 — 비스듬한 벽의 짝 바뀜 줄임 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24) |
 | Previous Release | `v0.12.1 — 십자 벽의 짝 빠짐 고침 (Claude 0.12.1 · Codex 0.12.1 · Antigravity 0.11.1)` (2026-12-23) |
 | AGY manifest version | `0.11.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
 

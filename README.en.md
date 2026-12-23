@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.12.2 — 비스듬한 벽의 짝 바뀜 고침 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24, Codex `0.12.2+codex.20261224000436`) |
+| Version | Current Release `v0.12.2 — 비스듬한 벽의 짝 바뀜 줄임 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24, Codex `0.12.2+codex.20261224000436`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 940 · `codex/` 842 · `agy/` 734 tests were run by the QA owner on the v0.12.2 branch (code commit `198075b`, 2026-12-24) with Python 3.14 and a real ffmpeg. They passed; 1 · 7 · 7 were skipped. On Python 3.10 only the root tests were run (2 skipped). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 940 · `codex/` 842 · `agy/` 734 tests were run by the QA owner on the v0.12.2 branch (code commit `198075b`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 940 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
