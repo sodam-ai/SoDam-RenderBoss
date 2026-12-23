@@ -9,7 +9,7 @@ Each entry lists the versions of all three editions on the date of the change.
 Codex `0.12.1+codex.20261223181834` · Antigravity 0.11.1 · Current Release: `v0.12.1 — 십자 벽의 짝 빠짐 고침 (Claude 0.12.1 · Codex 0.12.1 · Antigravity 0.11.1)` (2026-12-23)
 
 - **Crossing walls no longer lose their partner.** `plan_compare.py` paired only one of two walls that share the same middle. It could also pair a wall with the one across it, depending on list order.
-- **New pairing rule.** Walls are candidates only when their directions differ by 45 degrees or less. Among candidates at the same distance, the most alike comes first (walls: direction and length; doors and windows: width) ([contract](docs/plan_compare-contract.en.md)). The 1000 mm radius, the numbers, the report keys and the overlay picture are unchanged.
+- **New pairing rule.** Walls are candidates only when their directions differ by 45 degrees or less (a wall of length 0 can be paired with any wall). Among candidates at the same distance, as many pairs as possible are made first, and among those the most alike are chosen (walls: direction and length; doors and windows: width) ([contract](docs/plan_compare-contract.en.md)). The 1000 mm radius, the numbers, the report keys and the overlay picture are unchanged.
 - **Remaining limit.** Walls that overlap at a slant of 45 degrees or less, with middles only a few mm apart, can be paired wrongly.
 - **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the reminder hook in `/hooks` in a new Codex session. It may need approval again.
 - **Versions.** Claude 0.12.1, Codex `0.12.1+codex.20261223181834`, Antigravity 0.11.1.
