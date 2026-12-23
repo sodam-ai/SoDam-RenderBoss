@@ -30,8 +30,8 @@ windows: width; in a competing group of more than 64 on one side the most alike 
 tables' lists does not decide how many pairs there are or what numbers they give. It
 prints how many are paired and how many are not, with a list of what stays unconfirmed. Rooms are not compared. For the
 pairs it also prints whole-number differences (offset, wall length and "endpoint", door and window width: how many, the
-median and the largest, in mm). A wall's "endpoint" is the farther of its two end gaps, the ends of the two walls matched
-the closer way: it grows when a wall is turned, also with the same middle and length. A pair that stands on an alignment
+median and the largest, in mm). A wall's "endpoint" is the smaller of the farther end gaps of the two ways to match the
+ends: it grows when a wall is turned, also with the same middle and length. A pair that stands on an alignment
 point (one side of it is an element of a point, or shares its place) is not a sample: it is counted and listed. When
 every point does not name its elements in both tables, or a named
 element has no known place, the differences are not given and the reason is printed. The pairs are nearest neighbours, not
