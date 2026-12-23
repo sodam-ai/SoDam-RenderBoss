@@ -19,8 +19,12 @@ The digests are printed in every finished report (exit 0 and 1, "digests"), not 
 What it does: reads the input strictly, checks the shape of both tables (all reasons are listed, never repeating a typed
 text), stops with a closed reason when the floor, the units or the scale is unknown, checks the alignment (at least 3
 points, the shift only: no scaling, no rotation, nothing is corrected) and, if all of that holds, pairs walls, doors and
-windows of the aligned floor that lie next to each other (the nearest on both sides, within a start-value radius; two
-walls only when their lines are within 45 degrees of each other, so walls that cross are not taken for one another) and
+windows of the aligned floor that lie next to each other (the nearest on both sides, within a start-value radius). Two
+walls are candidates only when their lines are within 45 degrees of each other (exactly 45 included), so walls that cross
+at more than 45 degrees are not paired; a wall of no length has no direction and may be paired with any. Where several
+candidates are equally near, as many pairs as they allow are made, then the most alike (walls: run and length; doors,
+windows: width; in a competing group of more than 64 on one side the most alike are only tried first); the order of the
+tables' lists does not decide how many pairs there are or what numbers they give. It
 prints how many are paired and how many are not, with a list of what stays unconfirmed. Rooms are not compared. For the
 pairs it also prints whole-number differences (offset, wall length, door and window width: how many, the median and the
 largest, in mm). A pair that stands on an alignment point (one side of it is an element of a point, or shares its place)
@@ -110,6 +114,7 @@ MAX_STRING = 64
 MAX_ABS = 10 ** 9
 MAX_DIGITS = 10
 MAX_ITEMS = 1024
+EXACT_GROUP = 64  # up to this many on each side of a competing group, the most alike of all choices is searched
 SCALE_MAX = 100000
 OUTLINE_MIN, OUTLINE_MAX = 3, 64
 MAX_ALIGN_POINTS = 64
@@ -735,8 +740,8 @@ def lines_agree(drawn_line: tuple, built_line: tuple) -> bool:
 
 
 def unlikeness(category: str, drawn_entry: tuple, built_entry: tuple) -> int:
-    """Orders candidates that are exactly as near as each other (walls with one middle, doors on one place): the smaller,
-    the more alike in run and length (walls) or in width (doors, windows; a width read on one side only comes last)."""
+    """How unlike two candidates are, to choose among equally near ones (walls with one middle, doors on one place): the
+    smaller, the more alike in run and length (walls) or width (doors, windows; a width read on one side only is last)."""
     if category == "walls":
         (ax, ay), (bx, by) = drawn_entry[4], built_entry[4]
         return min((ax - bx) ** 2 + (ay - by) ** 2, (ax + bx) ** 2 + (ay + by) ** 2)
@@ -744,6 +749,127 @@ def unlikeness(category: str, drawn_entry: tuple, built_entry: tuple) -> int:
     if drawn_width is None or built_width is None:
         return 0 if drawn_width is built_width else 2 * MAX_ABS
     return abs(drawn_width - built_width)
+
+
+def content_order(entry: tuple) -> tuple:
+    """Orders usable elements by what they say, not by their place in the list (a wall written from either end is one)."""
+    _index, spot, anchored, extra, line = entry
+    run = () if line is None else max(line, (-line[0], -line[1]))
+    return spot, run, extra is None, extra or 0, anchored
+
+
+def competing_groups(choices: list):
+    """The sets of elements that compete for partners through shared candidates, as (drawn places, built places)."""
+    owners: dict[int, list[int]] = {}
+    for a, found in enumerate(choices):
+        for b in found:
+            owners.setdefault(b, []).append(a)
+    seen: set[int] = set()
+    for start, found in enumerate(choices):
+        if not found or start in seen:
+            continue
+        seen.add(start)
+        drawn, built, waiting = [start], set(), [start]
+        while waiting:
+            for b in choices[waiting.pop()]:
+                if b not in built:
+                    built.add(b)
+                    for a in owners[b]:
+                        if a not in seen:
+                            seen.add(a)
+                            drawn.append(a)
+                            waiting.append(a)
+        yield sorted(drawn), sorted(built)
+
+
+def pair_exactly(choices: list, drawn: list, built: list, deadline: float) -> dict[int, int]:
+    """The most pairs of one group and, among all such choices, the smallest sum of unlikeness (the assignment method with
+    potentials; two that are no candidates cost more than all real candidates together)."""
+    turned = len(drawn) > len(built)  # the shorter side makes the rows
+    rows, columns = (built, drawn) if turned else (drawn, built)
+    barred = (max(max(choices[a].values()) for a in drawn) + 1) * (len(rows) + 1)
+    cost = [[choices[c].get(r, barred) if turned else choices[r].get(c, barred) for c in columns] for r in rows]
+    width = len(columns)
+    row_part, column_part = [0] * (len(rows) + 1), [0] * (width + 1)
+    holder, way = [0] * (width + 1), [0] * (width + 1)  # holder: the row (from 1) that has each column (from 1)
+    for row in range(1, len(rows) + 1):
+        check_time(deadline)
+        holder[0], column = row, 0
+        slack, used = [None] * (width + 1), [False] * (width + 1)
+        while holder[column]:
+            used[column] = True
+            current, step, following = holder[column], None, 0
+            for j in range(1, width + 1):
+                if used[j]:
+                    continue
+                reduced = cost[current - 1][j - 1] - row_part[current] - column_part[j]
+                if slack[j] is None or reduced < slack[j]:
+                    slack[j], way[j] = reduced, column
+                if step is None or slack[j] < step:
+                    step, following = slack[j], j
+            for j in range(width + 1):
+                if used[j]:
+                    row_part[holder[j]] += step
+                    column_part[j] -= step
+                elif slack[j] is not None:
+                    slack[j] -= step
+            column = following
+        while column:
+            holder[column] = holder[way[column]]
+            column = way[column]
+    found: dict[int, int] = {}
+    for j in range(width):
+        row = holder[j + 1]
+        if row and cost[row - 1][j] < barred:
+            a, b = (columns[j], rows[row - 1]) if turned else (rows[row - 1], columns[j])
+            found[a] = b
+    return found
+
+
+def grow_pairs(choices: list, drawn: list, partner: dict, deadline: float) -> None:
+    """Adds pairs to partner ({drawn: built}) until no chain of exchanges in this group gives one more (augmenting paths,
+    without recursion). Nobody who has a partner is left without one."""
+    holder = {b: a for a, b in partner.items()}
+    grew = True
+    while grew:
+        grew = False
+        tried: set[int] = set()
+        for start in drawn:
+            if start in partner:
+                continue
+            check_time(deadline)
+            walk, taken = [(start, iter(choices[start]))], []
+            while walk:
+                b = next((b for b in walk[-1][1] if b not in tried), None)
+                if b is None:
+                    walk.pop()
+                    if taken:
+                        taken.pop()
+                    continue
+                tried.add(b)
+                taken.append(b)
+                if b not in holder:
+                    for (a, _rest), to in zip(walk, taken):
+                        partner[a] = to
+                        holder[to] = a
+                    grew = True
+                    break
+                walk.append((holder[b], iter(choices[holder[b]])))
+
+
+def most_pairs(choices: list, partner: dict, deadline: float) -> dict[int, int]:
+    """choices[a] is {b: unlikeness}, the most alike first; partner is a first choice {a: b} made in that order. Gives as
+    many pairs as the candidates allow and, in a group of up to EXACT_GROUP on each side, the most alike of all such
+    choices. A bigger group keeps its first choice and only adds what that lacks."""
+    for drawn, built in competing_groups(choices):
+        check_time(deadline)
+        if max(len(drawn), len(built)) <= EXACT_GROUP:
+            for a in drawn:
+                partner.pop(a, None)
+            partner.update(pair_exactly(choices, drawn, built, deadline))
+        else:
+            grow_pairs(choices, drawn, partner, deadline)
+    return partner
 
 
 def compare_category(category: str, tables: dict[str, dict], floor: str, shift: tuple[int, int], deadline: float,
@@ -790,7 +916,7 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
             counts[name][cause] += 1
             causes[cause].append(scope)
     check_time(deadline)
-    drawn, built = usable["drawing"], usable["model"]
+    drawn, built = (sorted(usable[name], key=content_order) for name in ("drawing", "model"))
     best_d: list = [None] * len(drawn)  # the (doubled, squared) distance to the nearest candidate of each one
     best_m: list = [None] * len(built)
     radius = (2 * MATCH_RADIUS_MM) ** 2  # the places are doubled, so are the distances
@@ -814,25 +940,25 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
             if gap == best_d[a] == best_m[b]:
                 near.append(unlikeness(category, drawn_entry, built_entry) * total + a * len(built) + b)
     check_time(deadline)
-    near.sort()  # among equally near ones the most alike come first, then the order of the lists
-    paired_d: set[int] = set()
-    paired_m: set[int] = set()
-    pairs: list[tuple[int, int, int]] = []
+    near.sort()  # the most alike first, then the places in the two ordered lists
+    choices: list[dict[int, int]] = [{} for _ in drawn]
+    partner: dict[int, int] = {}
+    held: set[int] = set()
     for number, packed in enumerate(near, 1):
         if number % 65536 == 0:
             check_time(deadline)
         a, b = divmod(packed % total, len(built))
-        if a in paired_d or b in paired_m:
-            continue
         (ax, ay), (bx, by) = drawn[a][1], built[b][1]
-        gap = (ax - bx) ** 2 + (ay - by) ** 2
-        if gap == best_d[a] == best_m[b]:  # still nearest on both sides now that every candidate was seen
-            paired_d.add(a)
-            paired_m.add(b)
-            pairs.append((a, b, gap))
-    pairs.sort()
+        if (ax - bx) ** 2 + (ay - by) ** 2 == best_d[a] == best_m[b]:  # still nearest on both sides
+            choices[a][b] = packed // total
+            if a not in partner and b not in held:
+                partner[a] = b
+                held.add(b)
+    most_pairs(choices, partner, deadline)
+    pairs = sorted(((a, b, best_d[a]) for a, b in partner.items()), key=lambda pair: drawn[pair[0]][0])
+    paired_d, paired_m = set(partner), set(partner.values())
     for name, entries, paired in (("drawing", drawn, paired_d), ("model", built, paired_m)):
-        left = [entries[n][0] for n in range(len(entries)) if n not in paired]
+        left = sorted(entries[n][0] for n in range(len(entries)) if n not in paired)
         counts[name]["unmatched"] = len(left)
         counts[name]["paired"] = len(paired)
         causes["unmatched"].extend(f"{name}.{category}#{index}" for index in left)

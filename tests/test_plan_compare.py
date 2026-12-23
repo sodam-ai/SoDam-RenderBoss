@@ -2673,6 +2673,141 @@ class CrossingWalls(unittest.TestCase):
         twice = [window("n1", 20000, 20000), window("n2", 20000, 20000)]
         self.assertEqual(pair_up("windows", twice, [{**w, "id": f"e{n}"} for n, w in enumerate(twice, 1)])[0], [0, 0])
 
+    @staticmethod
+    def level(y, length):
+        """A level wall of this length about the middle (20000, y)."""
+        return (20000 - length // 2, y, 20000 + length // 2, y)
+
+    def in_every_order(self, drawn, built, expected) -> None:
+        for d_name, d in (("as listed", drawn), ("reversed", drawn[::-1])):
+            for m_name, m in (("as listed", built), ("reversed", built[::-1])):
+                with self.subTest(drawing=d_name, model=m_name):
+                    self.assertEqual(self.go(d, m), expected)
+
+    def test_likeness_never_costs_a_pair(self) -> None:
+        # the two alike walls are 100 mm apart, but pairing them would leave the other two without a partner
+        drawn = (self.level(20200, 1100), self.level(20000, 1000))
+        built = (self.level(19900, 1200), self.level(20100, 1000))
+        self.in_every_order(drawn, built, (2, 0, 0, (2, 100, 100), (2, 150, 200)))
+
+    def test_the_order_of_the_lists_does_not_change_the_number_of_pairs(self) -> None:
+        drawn = (self.level(20200, 1000), self.level(20000, 1000))
+        built = (self.level(19900, 1000), self.level(20100, 1000))
+        self.in_every_order(drawn, built, (2, 0, 0, (2, 100, 100), (2, 0, 0)))
+
+    def test_doors_keep_the_most_pairs_too(self) -> None:
+        def pair_up(drawn, built):
+            _code, report = run(*with_anchors({"doors": drawn}, {"doors": built}))
+            found, stats = report["compare"]["categories"]["doors"], report["compare"]["stats"]["doors"]
+            return found["items"]["drawing"]["unmatched"], found["items"]["model"]["unmatched"], numbers(stats["width"])
+
+        drawn = [door("d1", 20000, 20200, 1100), door("d2", 20000, 20000, 1000)]
+        built = [door("e1", 20000, 19900, 1200), door("e2", 20000, 20100, 1000)]
+        for d in (drawn, drawn[::-1]):
+            for m in (built, built[::-1]):
+                self.assertEqual(pair_up(d, m), (0, 0, (2, 150, 200)))
+
+    def test_shuffled_tables_give_the_same_numbers(self) -> None:
+        pick = random.Random(671)  # a fixed seed: the same made-up tables on every run
+        for trial in range(25):
+            sides = []
+            for _side in range(2):
+                walls = []
+                for _ in range(pick.randint(3, 14)):
+                    x, y = pick.choice((20000, 20100, 20200)), pick.choice((20000, 20100, 20200, 20300))
+                    dx, dy = pick.choice(((500, 0), (600, 0), (0, 500), (500, 500), (500, -400), (0, 0)))
+                    walls.append((x - dx, y - dy, x + dx, y + dy))
+                sides.append(walls)
+            first = self.go(*sides)
+            for turn in range(3):
+                drawn, built = (pick.sample(walls, len(walls)) for walls in sides)
+                built = [w if pick.random() < 0.5 else (*w[2:], *w[:2]) for w in built]
+                with self.subTest(trial=trial, turn=turn):
+                    self.assertEqual(self.go(drawn, built), first)
+
+    def test_a_long_row_of_equally_near_walls_is_paired_to_the_last_one(self) -> None:
+        # drawn and model walls take turns, 100 mm apart; every drawn one is most like the model wall on its far side
+        for count in (5, 100):  # a small group and one above the size that is searched exactly
+            drawn = tuple(self.level(20100 + 200 * k, 1000 + 10 * k) for k in range(count))
+            built = tuple(self.level(20000 + 200 * k, 990 + 10 * k) for k in range(count))
+            with self.subTest(count=count):
+                first = self.go(drawn, built)
+                self.assertEqual(first[:4], (count, 0, 0, (count, 100, 100)))
+                self.assertEqual(self.go(drawn[::-1], built[::-1]), first)
+
+    def test_the_pairs_are_as_many_and_as_alike_as_any_choice(self) -> None:
+        def every_matching(choices, a=0, taken=frozenset()):
+            if a == len(choices):
+                yield 0, 0
+                return
+            yield from every_matching(choices, a + 1, taken)
+            for b, cost in choices[a].items():
+                if b not in taken:
+                    for found, total in every_matching(choices, a + 1, taken | {b}):
+                        yield found + 1, total + cost
+
+        def judge(choices):
+            first: dict[int, int] = {}
+            for a, found in enumerate(choices):  # any start will do: here the first free one of each
+                for b in found:
+                    if b not in first.values():
+                        first[a] = b
+                        break
+            partner = mod.most_pairs(choices, first, time.monotonic() + 60)
+            self.assertEqual(len(set(partner.values())), len(partner))
+            self.assertTrue(all(b in choices[a] for a, b in partner.items()))
+            return len(partner), sum(choices[a][b] for a, b in partner.items())
+
+        pick = random.Random(672)
+        for trial in range(300):
+            width = pick.randint(1, 6)
+            choices = [{b: pick.choice((0, 1, 2, 10, 50)) for b in pick.sample(range(width), pick.randint(0, width))}
+                       for _ in range(pick.randint(1, 6))]
+            most, least = max(every_matching(choices), key=lambda found: (found[0], -found[1]))
+            with self.subTest(trial=trial):
+                self.assertEqual(judge(choices), (most, least))
+                with unittest.mock.patch.object(mod, "EXACT_GROUP", 1):  # the way of the big groups
+                    self.assertEqual(judge(choices)[0], most)
+
+    def test_the_end_a_wall_was_written_from_does_not_choose_between_two_alike(self) -> None:
+        longer = (17950, 20000, 22050, 20000)  # as unlike H as the slanted one, but 100 mm longer
+        slanted = (18000, 19950, 22000, 20050)
+        first = self.go((self.H,), (longer, slanted))
+        for built in ((longer, slanted), (slanted, longer)):
+            for turned in ((), (0,), (1,), (0, 1)):
+                written = tuple((*w[2:], *w[:2]) if n in turned else w for n, w in enumerate(built))
+                with self.subTest(built=written):
+                    self.assertEqual(self.go((self.H,), written), first)
+
+    def test_unmatched_walls_are_listed_in_the_order_of_their_list(self) -> None:
+        walls = [seg_wall("w1", (0, 30000, 1000, 30000)), seg_wall("w2", (0, 10000, 1000, 10000))]
+        _code, report = run(*with_anchors({"walls": walls}))
+        cause = {c["cause"]: c for c in report["unseen_causes"]}["unmatched"]
+        self.assertEqual(cause["scope"], ["drawing.walls#1", "drawing.walls#2"])
+
+    def test_a_big_group_is_grown_until_nothing_more_can_be_added(self) -> None:
+        with unittest.mock.patch.object(mod, "EXACT_GROUP", 1):
+            partner = mod.most_pairs([{0: 0, 1: 1}, {0: 0}], {}, time.monotonic() + 60)
+        self.assertEqual(partner, {0: 1, 1: 0})
+
+    def test_a_wall_of_no_length_has_no_direction_and_is_paired_with_any(self) -> None:
+        point = (20000, 20000, 20000, 20000)
+        for name, other in (("level", self.H), ("upright", self.V), ("slanted", (19000, 19000, 21000, 21000)),
+                            ("of no length", point)):
+            with self.subTest(other=name):
+                self.assertEqual(self.go((point,), (other,))[:3], (1, 0, 0))
+                self.assertEqual(self.go((other,), (point,))[:3], (1, 0, 0))
+
+    def test_walls_that_cross_at_forty_five_degrees_are_a_pair(self) -> None:
+        self.assertEqual(self.go((self.H,), ((19000, 19000, 21000, 21000),))[:3], (1, 0, 0))
+
+    def test_the_help_text_says_where_the_direction_rule_ends(self) -> None:
+        code, text = stdout_of(b"", ["-h"])
+        self.assertEqual(code, 0)
+        said = " ".join(text.split())
+        for part in ("cross at more than 45 degrees", "a wall of no length has no direction", "as many pairs as"):
+            self.assertIn(part, said)
+
     def test_the_help_text_says_that_walls_across_each_other_are_not_paired(self) -> None:
         code, text = stdout_of(b"", ["-h"])
         self.assertEqual(code, 0)
