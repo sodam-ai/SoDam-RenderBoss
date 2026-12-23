@@ -29,3 +29,11 @@ Use `<plugin root>/scripts/render_guard.py` for preparation, local previews, mas
 No user API key or Gemini is used. The built-in tool is an agent tool, not a Python library; the local CLI alone cannot generate an image. `--list-formats` reports the original GPT reference dimensions, which are not guaranteed native outputs from this tool. Exact native 1K/2K output, streaming partial previews, and semantic geometry preservation cannot be guaranteed through the built-in tool. Local mask compositing guarantees only protected pixels at the primary image's dimensions, not perfect generated alignment inside the editable area. Never present a requested setting as a measured result. If built-in `image_gen` is unavailable, report that this keyless plugin cannot generate in the current Codex task; do not fall back to an API.
 
 - If even one item of a review is unseen (not seen or only partly seen), do not write "all passed" style wording; start with "N unseen left, check before use". `render_gate.py review` has an optional `unseen` key for reason codes, and an empty list is not proof that everything was seen. It is for picture review only and does not make a video or sound review. `av_check.py duration` only gives the length of a video or sound file and whether it has a video or sound stream; it does not mean the video was watched, so do not use it as a video review.
+
+## Showing the drawing/3D overlay picture
+When you show the picture of `scripts/plan_compare.py --picture` to the user, explain it briefly next to the picture, in the user's language.
+- Red is the drawing, blue the 3D model. Lines are walls, circles doors, squares windows.
+- The four boxes at the top left are walls, doors, windows and alignment, in this order. A cross: one side did not read that category, so it is not drawn. A circle: read only in part. A bar in the fourth box: the alignment points do not all name their elements (or a named element has no known place).
+- A yellow frame: something was left out.
+- **The picture is not a pass.** Widths, thickness, rooms and pairs are not in it.
+- To keep it as a file, do not write straight with `>`; follow "To keep a picture" in `plan_compare.py --help`.

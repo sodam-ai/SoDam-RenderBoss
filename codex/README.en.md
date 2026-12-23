@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex edition
 
-> Documentation date: 2026-12-23 · Current Release: `v0.10.1 — 도면 표의 문 종류 칸 받기 (Claude 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1)` (plugin version `0.10.1+codex.20261223054418`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-23 · Current Release: `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (plugin version `0.11.0+codex.20261223114107`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -111,7 +111,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.10.1+codex.20261223054418`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.11.0+codex.20261223114107`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -344,9 +344,26 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - A pair is only the nearest neighbour, not a confirmed counterpart. A wrong neighbour can be paired, so a small largest value does not mean that the gaps are small.
 - **Partly read tables (since v0.10.0).** If a table was not read whole, write `schema: 2` and `coverage` (per category: `complete`, `partial` or `unread`). The result is marked as a partial comparison (`compared_partial`), what was not read is not counted as 0, and it is not to be used as a baseline (a saved result to compare against later). Limits: an empty list in the old form (`schema: 1`) cannot be told apart from "not read", and real drawings and 3D models are unverified.
 - **Door type cell (since v0.10.1).** A door may carry `door_type` (`hinged`, `sliding` or unknown). It is accepted, **door types are not compared**, and the report says so.
+- **Overlay picture (since v0.11.0).** With `--picture`, instead of the numbers a picture of the drawing table and the 3D table laid over each other (SVG, a picture format a web browser opens) is printed **on the standard output**. Do not write it straight to a file with `>` (a file of the same name is wiped, and a failed run can leave an empty or half file). Follow [the keeping steps in the contract](../docs/plan_compare-contract.en.md#the-overlay-picture---picture). If one side has nothing to draw, you get one `no_picture` line and exit 1 instead.
 - Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms and wall thickness are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.
 
 The input shape, the `refs` rules and the values from a real run are in `docs/plan_compare-contract.en.md` at the repository root.
+
+#### How to read the picture
+
+| In the picture | Meaning |
+|---|---|
+| Thick red lines and marks | the table read from the drawing |
+| Thin blue lines and marks (on top) | the table read from the 3D model |
+| Line · circle · square | wall · door · window |
+| Four boxes at the top left | in order: walls · doors · windows · alignment (the points that lay the two tables over each other) |
+| Empty box | nothing to report for that place (it does not mean a pass) |
+| × (first three boxes) | one side did not read that category, so neither side is drawn |
+| ○ (first three boxes) | that category was read only in part |
+| Horizontal bar in the fourth box | the alignment points do not all name their elements (ids) in both tables, or a named element has no known place |
+| Yellow frame | something on this floor was left out (a category not read, or an item with no known place). With only ○ there may be no frame |
+
+**The picture is not a pass.** Kind, width, direction and thickness, rooms, text and names, pairs and other floors are not in it.
 
 <a id="workflow"></a>
 ## 6. How it works, workflow, and architecture
@@ -449,6 +466,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.11.0 (2026-12-23, Release v0.11.0)</strong> <code>scripts/plan_compare.py --picture</code> prints an SVG picture of the drawing table and the 3D table laid over each other. The picture is not a verdict. The Codex plugin script changed, so check the guide hook under <code>/hooks</code> in a new Codex session. You may have to approve it again.</p>
 <p><strong>0.10.1 (2026-12-23, Release v0.10.1)</strong> <code>scripts/plan_compare.py</code> accepts the <code>door_type</code> cell of a door. Door types are not compared. Check the guide hook under <code>/hooks</code> in a new Codex session.</p>
 <p><strong>0.10.0 (2026-12-23, Release v0.10.0)</strong> <code>scripts/plan_compare.py</code> now takes partly read tables and marks the result as a partial comparison, with no verdict. The Codex plugin script changed, so after updating check the hint hook status in <code>/hooks</code> of a new Codex session (whether it has to be approved again has not been checked yet).</p>
 <p><strong>0.9.0 (2026-12-22, Release v0.9.0)</strong> The commands <code>sheet</code> (video sample sheet) and <code>compare</code> (start and end comparison) are added to <code>scripts/av_check.py</code>, and a new tool <code>scripts/plan_compare.py</code> compares a drawing table with a model table. They give numbers only (except that <code>sheet --picture</code> also puts a picture of the samples into the answer), with no verdict, and do not mean the video was watched. The HTML READMEs were removed. The Codex plugin scripts changed, so after updating check the hint hook status in <code>/hooks</code> of a new Codex session (whether it has to be approved again has not been checked yet).</p>

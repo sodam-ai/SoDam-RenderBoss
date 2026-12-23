@@ -2,13 +2,13 @@
 
 [한국어](plan_compare-contract.md) · [README 8.8](../README.en.md#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)
 
-`scripts/plan_compare.py` is a reference tool that takes **two flat plan tables of the same shape** (one read from a drawing, one read again from the 3D model), **counts which walls, doors and windows form pairs, works out the offset, the wall length gap and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen** (included since v0.9.0; partly read tables, `schema: 2`, since v0.10.0). A pair is only "the nearest one", not an element confirmed as the real counterpart. It gives no verdict, opens or writes no file, uses no network and uses only the standard library. Every report carries `human_review_required: true` and `hints only, never a verdict or a block`. **Every number is a hint for a person, and exit code 0 must not be read as a pass.**
+`scripts/plan_compare.py` is a reference tool that takes **two flat plan tables of the same shape** (one read from a drawing, one read again from the 3D model), **counts which walls, doors and windows form pairs, works out the offset, the wall length gap and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen** (included since v0.9.0; partly read tables, `schema: 2`, since v0.10.0; the overlay picture `--picture` since v0.11.0). A pair is only "the nearest one", not an element confirmed as the real counterpart. It gives no verdict, opens or writes no file, uses no network and uses only the standard library. Every report carries `human_review_required: true` and `hints only, never a verdict or a block`. **Every number is a hint for a person, and exit code 0 must not be read as a pass.**
 
 The table shape follows only the SoDam-side contract `plan_evidence` v1 (unit mm, whole numbers only). No SoDam program code is in this repository, and the input reading (the JSON parsing) was also newly written here with the standard library.
 
 ## Calling it
 
-The input is **one JSON object on standard input (stdin)**. It takes no command-line argument (only `-h` and `--help` print the help and exit 0; any other argument is refused as `usage`) and opens or writes no file.
+The input is **one JSON object on standard input (stdin)**. The only command-line arguments are `-h`, `--help` (help, exit 0) and `--picture` ([the overlay picture](#the-overlay-picture---picture)); any other argument is refused as `usage`. It opens or writes no file.
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
@@ -121,7 +121,55 @@ Since v0.10.1 an item of `doors[]` may carry the optional cell `door_type` (an e
 - **When the difference numbers are not given**: if not every alignment point names an element in both tables (`align_refs_missing`), or the place cell of a named element is unknown (`align_refs_unverifiable`), it cannot be known which elements the alignment stands on. Then `compare.stats` is `null`, the reason is written in `compare.stats_withheld.reason`, and `stats_withheld` is listed once among the unseen. The counted values, such as the number of pairs, `unmatched` and `align_used`, are still given. When the numbers are given, `stats_withheld` is `null`.
 - There is no field or value such as a tolerance, a pass line or "within limit". Only numbers are given, and they are not a verdict.
 - With no pair at all (`compared_empty`: far apart, another floor, or an empty table) nothing was measured.
-- A feature that draws the pair numbers as a picture is not in this version and waits for a separate review.
+- [The overlay picture](#the-overlay-picture---picture) draws only the places of the two tables, not pairs or pair numbers.
+
+## The overlay picture (`--picture`)
+
+Since v0.11.0. With the one argument `--picture` the same input is checked in the same way and, instead of the numbers, an SVG picture of the two tables laid over each other is printed on the standard output. The drawing is thick red, the 3D model thin blue on top of it, moved by the accepted shift, both at the same scale. Only the one floor of the alignment input is drawn.
+
+```powershell
+cmd /c "python scripts\plan_compare.py --picture < C:\work\pair.json"
+```
+
+### How to read the picture
+
+| In the picture | Meaning |
+|---|---|
+| Thick red lines and marks | the table read from the drawing |
+| Thin blue lines and marks (on top) | the table read from the 3D model |
+| Line · circle · square | wall · door · window |
+| Four boxes at the top left | in order: walls · doors · windows · alignment (the points that lay the two tables over each other) |
+| Empty box | nothing to report for that place (it does not mean a pass) |
+| × (first three boxes) | one side did not read that category, so neither side is drawn |
+| ○ (first three boxes) | that category was read only in part |
+| Horizontal bar in the fourth box | the alignment points do not all name their elements (ids) in both tables, or a named element has no known place |
+| Yellow frame | something on this floor was left out (a category not read, or an item with no known place). With only ○ there may be no frame |
+
+**The picture is not a pass.** Kind, width, direction and thickness, rooms, text and names, pairs and other floors are not in it.
+
+- × and ○ in the first three boxes follow the weaker of the two tables.
+- An item with no known place is left out; it is not drawn at position 0.
+- Only fixed words and whole numbers go into the picture, no typed text, name or id. The size limit is 524,288 bytes.
+
+### Exit codes
+
+| Exit | What comes out |
+|---|---|
+| 0 | the picture |
+| 1 | no picture: the report of the normal mode when no comparison can be made (stopped, table shape error, alignment rejected), or one line `error: no_picture`, `reason: nothing_to_draw` when one side has nothing to draw |
+| 2 | the input was refused (any other argument than `--picture` is `usage`), or the answer could not be sent |
+
+**Nothing follows a cut-off answer.** If a picture, a report or a refusal line is cut off while it is sent (the reader closed, Ctrl+C and so on), the exit code is 2 and no other text is added after what already went out. So do not take what you received as whole: look at the exit code first.
+
+### Steps to keep the picture as a file
+
+The tool writes no file. The caller keeps the picture in this order.
+
+1. In a folder **outside** the folder of the drawing and 3D model data, make a new temporary file by **exclusive creation** (fails if the name exists) and receive the picture into it.
+2. Go on only after **exit code 0**, and only when **the whole file parses as XML** and ends with `</svg>`.
+3. **Publish** it under the new name in a way that fails when that name already exists (a hard link does). Looking first whether the name exists and then moving is not enough: a file made in between would be replaced.
+
+If a step fails, delete only the temporary file. Writing straight with `>` wipes a file of the same name and can leave a half file. These steps were run with made-up tables: a new name was kept; an existing name and a run with exit 2 were not. A disk without hard links was not tried (unverified).
 
 ## What was not seen (`unseen_causes`)
 

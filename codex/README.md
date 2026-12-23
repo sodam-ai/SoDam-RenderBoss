@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-23 · 현재 Release: `v0.10.1 — 도면 표의 문 종류 칸 받기 (Claude 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1)` (플러그인 버전 `0.10.1+codex.20261223054418`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-23 · 현재 Release: `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (플러그인 버전 `0.11.0+codex.20261223114107`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.10.1+codex.20261223054418`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.11.0+codex.20261223114107`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -344,9 +344,26 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - 짝은 서로 가장 가까운 이웃일 뿐 확인된 대응 요소가 아닙니다. 엉뚱한 이웃과 짝이 될 수 있어서 최댓값이 작아도 어긋남이 작다는 뜻이 아닙니다.
 - **일부만 읽은 표(v0.10.0 부터).** 표를 다 읽지 못했으면 `schema: 2` 와 `coverage`(범주별로 다 읽음 `complete`·일부 `partial`·못 읽음 `unread`)를 적습니다. 결과는 "부분 비교"(`compared_partial`)로 표시하고, 못 읽은 것은 0개로 세지 않으며, 기준선(나중에 견줄 기준으로 남기는 값)으로 쓰지 않습니다. 한계: 옛 형식(`schema: 1`)의 빈 목록은 못 읽은 것과 구별할 수 없고, 실제 도면·3D 모델로는 미확인입니다.
 - **문 종류 칸(v0.10.1 부터).** 표의 문에 `door_type`(여닫이 `hinged`·미닫이 `sliding`·모름)이 있어도 받습니다. **문 종류는 대조하지 않으며** 보고에 그렇게 적습니다.
+- **겹친 그림(v0.11.0 부터).** `--picture` 를 붙이면 숫자 대신 도면과 3D 표를 겹친 그림(SVG, 웹 브라우저로 여는 그림 파일 형식)이 **화면 출력으로** 나옵니다. 파일로 남길 때는 `>` 로 바로 적지 마세요(같은 이름의 파일이 지워지고, 실패해도 빈 파일이나 반쪽 파일이 남을 수 있습니다). [계약 문서의 저장 순서](../docs/plan_compare-contract.md#겹친-그림---picture)를 따르세요. 한쪽에 그릴 것이 없으면 그림 대신 `no_picture` 한 줄과 종료 1 입니다.
 - 한계: 20 mm 는 맞춤 검사의 기준이라 20 mm 이하의 어긋남은 그 검사로 잡히지 않습니다. 두 표가 같이 틀린 맞춤 오류도 잡지 못하고, 방과 벽 두께는 견주지 않으며, 독립 출처는 언제나 "독립 출처 미확인"입니다. 숫자는 힌트입니다.
 
 입력 모양·`refs` 규칙과 실제 실행한 값은 저장소 루트의 `docs/plan_compare-contract.md` 에 있습니다.
+
+#### 그림 읽는 법
+
+| 그림에서 | 뜻 |
+|---|---|
+| 빨간 굵은 선·표시 | 도면에서 읽은 표 |
+| 파란 가는 선·표시(위에 겹침) | 3D 모델에서 읽은 표 |
+| 선 · 동그라미 · 네모 | 벽 · 문 · 창 |
+| 왼쪽 위 네모 4개 | 차례로 벽 · 문 · 창 · 맞춤(두 표를 겹치는 기준점) |
+| 빈 네모 | 그 칸에 알릴 표시가 없음(합격이라는 뜻이 아님) |
+| × (앞 세 칸) | 한쪽이 못 읽어 그 종류는 양쪽 다 안 그림 |
+| ○ (앞 세 칸) | 그 종류를 일부만 읽음 |
+| 넷째 칸의 가로 막대 | 맞춤점이 두 표의 요소 이름(id)을 다 대지 않았거나, 이름 댄 요소의 자리를 모름 |
+| 노란 테두리 | 이 층에서 빠진 것이 있음(못 읽은 종류나 자리를 모르는 것). ○만 있으면 테두리가 없을 수 있음 |
+
+**그림은 합격 판정이 아닙니다.** 종류·폭·방향·두께, 방, 글자와 이름, 짝, 다른 층은 그림에 나오지 않습니다.
 
 <a id="workflow"></a>
 ## 6. 작동 원리·워크플로우·아키텍처
@@ -449,6 +466,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.11.0 (2026-12-23, Release v0.11.0)</strong> <code>scripts/plan_compare.py --picture</code> 가 도면과 3D 표를 겹친 그림(SVG)을 냅니다. 그림은 판정이 아닙니다. Codex판 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요. 다시 승인해야 할 수 있습니다.</p>
 <p><strong>0.10.1 (2026-12-23, Release v0.10.1)</strong> <code>scripts/plan_compare.py</code> 가 문의 <code>door_type</code> 칸을 받습니다. 문 종류는 대조하지 않습니다. 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요.</p>
 <p><strong>0.10.0 (2026-12-23, Release v0.10.0)</strong> <code>scripts/plan_compare.py</code> 가 일부만 읽은 표도 받아 부분 비교로 표시합니다. 판정은 없습니다. Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요(다시 승인해야 하는지는 아직 확인하지 않았습니다).</p>
 <p><strong>0.9.0 (2026-12-22, Release v0.9.0)</strong> <code>scripts/av_check.py</code> 에 명령 <code>sheet</code>(영상 견본 시트)와 <code>compare</code>(처음·끝 비교)를, 새 도구 <code>scripts/plan_compare.py</code>(도면·모델 표 비교)를 더했습니다. 숫자만 알려 주며(<code>sheet --picture</code> 는 예외로 견본을 모은 그림도 답 안에 담습니다) 판정이 없고 영상을 봤다는 뜻이 아닙니다. HTML README 는 없앴습니다. Codex판 플러그인 스크립트가 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요(다시 승인해야 하는지는 아직 확인하지 않았습니다).</p>
