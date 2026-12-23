@@ -20,7 +20,7 @@ Piping with PowerShell's `|` may change the text encoding, so use `cmd /c` with 
 {"drawing": <table>, "model": <table>, "plan_align": <alignment input>}
 ```
 
-All three keys must be there and any other key is refused. `drawing` and `model` are plan_evidence v1 tables (`tool`, `schema`, `unit`, `units_source`, `scale`, `floors`, `walls`, `rooms`, `doors`, `windows`, optional `independent_sources`). A table read only in part is `schema: 2` ([Incomplete tables](#incomplete-tables-schema-2)). Unless said otherwise, the text below is about two `schema: 1` tables.
+All three keys must be there and any other key is refused. `drawing` and `model` are plan_evidence v1 tables (`tool`, `schema`, `unit`, `units_source`, `scale`, `floors`, `walls`, `rooms`, `doors`, `windows`, optional `independent_sources` and `rounded`). A table read only in part is `schema: 2` ([Incomplete tables](#incomplete-tables-schema-2)). Unless said otherwise, the text below is about two `schema: 1` tables.
 
 Reading rules (breaking one gives exit 2):
 
@@ -105,6 +105,21 @@ The state of a **report with a comparison** is `compared_partial` (exit 0). `com
 Since v0.10.1 an item of `doors[]` may carry the optional cell `door_type` (an earlier version refuses the whole table). The only forms are `{"state":"known","value":"hinged"|"sliding","basis":"drawing"|"user"}` and `{"state":"unknown"}`; no cell means unknown. `not_in_key`, a value outside the lists or another form rejects the whole table with `CELL_FORM` or `CELL_VALUE`, and the cell on anything but a door rejects it with `ITEM_KEYS`. The same for `schema` 1 and 2.
 
 **Door types are not compared.** When either table has the cell, a finished report (exit 0 and 1) has `door_type_not_compared` in `limits` and `; door types were not compared` at the end of `summary`. Pairs, counts and numbers are the same as without the cell, and its values are not copied into the report. `digests` cover the whole table, so they change with the cell: make the digests of the alignment input from that table.
+
+## The rounded cell (`rounded`)
+
+Since v0.12.0 a `drawing` or `model` table may carry the optional top-level cell `rounded` (an earlier version refuses the whole table). It says that **some wall coordinates or thicknesses were rounded to whole millimetres** before the table was made. There is one form only.
+
+```json
+"rounded": {"walls": ["w1", "w2"], "max_shift_um": 250}
+```
+
+- `walls`: ids of the rounded walls. At least one, each listed once. Each must be a wall of that table whose place (`segment_mm`) is known.
+- `max_shift_um`: the largest shift. A whole number from 1 to 500, in micrometres (µm, a thousandth of a millimetre).
+
+Any other form, an unknown key or a missing wall id **rejects the whole table** (`shape_invalid`, reason code `ROUNDED`, place `top`). The same for `schema` 1 and 2.
+
+**The comparison does not change.** Numbers, pairs, the matching radius and the overlay picture stay the same, and so does the result for tables without the cell. When both tables are well formed and at least one has the cell, the report's `rounded` copies both sides as typed (`{"drawing": …, "model": …}`, `null` for a side without it). With neither, `rounded` is left out. A report that rejects a table (`shape_invalid`) does not carry it. **When `rounded` is there, a person should check the listed walls.** The tool does not verify how much was rounded; it only copies what was written. `digests` fingerprint the whole table and change when the cell is added, so build the alignment input from that table.
 
 ## What is compared
 

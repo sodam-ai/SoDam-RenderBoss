@@ -4,6 +4,14 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.12.0 (2026-12-23, Release v0.12.0)
+
+Codex `0.12.0+codex.20261223141530` · Antigravity 0.11.0 · Current Release: `v0.12.0 — 도면 표의 반올림 표시 받기 (Claude 0.12.0 · Codex 0.12.0 · Antigravity 0.11.0)` (2026-12-23)
+
+- **`plan_compare.py` accepts the optional table cell `rounded`.** It says that some wall coordinates or thicknesses were rounded to whole millimetres before the table was made (`{"walls": [wall ids], "max_shift_um": 1 to 500}`). The comparison, the matching radius and the overlay picture are unchanged and the report copies both sides. A wrong form, an unknown key or a missing wall id rejects the whole table (`ROUNDED`). Results for tables without the cell are unchanged. A person should check the listed walls ([contract](docs/plan_compare-contract.en.md#the-rounded-cell-rounded)).
+- **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the guide hook under `/hooks` in a new Codex session. You may have to approve it again.
+- **Versions.** Raised to Claude 0.12.0, Codex `0.12.0+codex.20261223141530`, Antigravity 0.11.0.
+
 ## Claude Code 0.11.0 (2026-12-23, Release v0.11.0)
 
 Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · Current Release: `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23)
