@@ -201,7 +201,7 @@ The 11 causes (exit 0 report of `schema: 1`; the 3 of incomplete tables are unde
 | Whole input (`max_stdin_bytes`) | 549,888 B |
 | Reading time / compute time (`read_seconds`, `compute_seconds`) | 10 seconds each |
 
-Fixed limits that are not printed: 262,144 B for one table, 24,576 B for the alignment input (the whole input is two tables + the alignment input + 1,024 B for the outer JSON), 1024 items per list, 64 characters per text, whole numbers up to 10⁹ (10 digits), 3 to 64 points per room outline, 64 alignment points, output up to 256 KiB. An input over a limit is refused, never partly processed. The `limits` list in the report (7 entries, one more each with an incomplete table or a `door_type` cell) restates the limitations by name; like the digests, it is not in the help or the refused-input output.
+Fixed limits that are not printed: 262,144 B for one table, 24,576 B for the alignment input (the whole input is two tables + the alignment input + 1,024 B for the outer JSON), 1024 items per list, 64 characters per text, whole numbers up to 10⁹ (10 digits), 3 to 64 points per room outline, 64 alignment points, JSON output up to 256 KiB (the SVG picture has its own limit, 524,288 B = 512 KiB). An input over a limit is refused, never partly processed. The `limits` list in the report (7 entries, one more each with an incomplete table or a `door_type` cell) restates the limitations by name; like the digests, it is not in the help or the refused-input output.
 
 ## Values from a real run
 

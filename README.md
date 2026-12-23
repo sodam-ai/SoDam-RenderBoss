@@ -846,7 +846,17 @@ claude plugin validate .
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.10.1까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.11.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.11.0 · Codex판 0.11.0 · Antigravity판 0.10.0</strong> (2026-12-23, Release v0.11.0) 도면·3D 표를 겹친 그림으로 보기</summary>
+
+- `plan_compare.py --picture` 가 도면과 3D 표를 겹친 그림(SVG)을 냅니다([8.8](#88-plan_comparepy-도면모델-표-비교)). 그림은 합격 판정이 아닙니다.
+- 바로가기 폴더(정션)로 실행하면 Claude Code판 안내 훅이 조용히 끝나던 문제를 고쳤습니다.
+- Codex판 플러그인 스크립트 `plan_compare.py` 가 바뀌었으므로 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하세요. 다시 승인해야 할 수 있습니다.
+- 버전: Claude 0.11.0, Codex `0.11.0+codex.20261223114107`, Antigravity 0.10.0. 자세한 내용은 [CHANGELOG](CHANGELOG.md)에 있습니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.10.1 · Codex판 0.10.1 · Antigravity판 0.9.1</strong> (2026-12-23, Release v0.10.1) 도면 표의 문 종류 칸 받기</summary>

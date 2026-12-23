@@ -846,7 +846,17 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.10.1.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.11.0.
+
+<details>
+<summary><strong>Claude Code 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0</strong> (2026-12-23, Release v0.11.0) The drawing and 3D tables can be seen as an overlay picture</summary>
+
+- `plan_compare.py --picture` prints an SVG picture of the drawing table and the 3D table laid over each other ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). The picture is not a pass.
+- Run through a junction, the Claude Code edition hint hook ended without saying anything. It no longer does.
+- The Codex edition plugin script `plan_compare.py` changed, so check the guide hook under `/hooks` in a new Codex session. You may have to approve it again.
+- Versions: Claude 0.11.0, Codex `0.11.0+codex.20261223114107`, Antigravity 0.10.0. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1</strong> (2026-12-23, Release v0.10.1) The door type cell of a table is accepted</summary>
