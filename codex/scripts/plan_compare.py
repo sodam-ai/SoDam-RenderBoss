@@ -118,7 +118,7 @@ MAX_ABS = 10 ** 9
 MAX_DIGITS = 10
 MAX_ITEMS = 1024
 EXACT_GROUP = 64  # up to this many on each side of a competing group, the most alike of all choices is searched
-TURNED_COST = 1 << 80  # added for a turned wall that has one of its own direction: more than all other costs together
+TURNED_COST = 1 << 80  # added for a pair of walls that run another way: more than all other costs of a group together
 SCALE_MAX = 100000
 OUTLINE_MIN, OUTLINE_MAX = 3, 64
 MAX_ALIGN_POINTS = 64
@@ -1016,16 +1016,13 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
                 near.append(unlike * total + a * len(built) + b)
     check_time(deadline)
     added = own_way_candidates((drawn, built), (best_d, best_m), (turned_d, turned_m), (alike_d, alike_m), deadline)
-    own_d = {place // len(built) for place in added}  # the walls that have a candidate of their own direction
-    own_m = {place % len(built) for place in added}
-    if added:  # gaps now differ between candidates, so the cost is gap + unlikeness; turned nearest ones come last
+    if added:  # gaps now differ between candidates, so the cost is gap + unlikeness
         for number, packed in enumerate(near):
             if number % 65536 == 0:
                 check_time(deadline)
             if packed % total not in added:  # (one of the added ones may have looked nearest when it was seen)
                 a, b = divmod(packed % total, len(built))
-                near[number] = packed + (doubled_gap(drawn[a], built[b])
-                                         + ((a in own_d) + (b in own_m)) * TURNED_COST) * total
+                near[number] = packed + doubled_gap(drawn[a], built[b]) * total
             else:
                 near[number] = -1  # it is added below
         near = [packed for packed in near if packed >= 0]
@@ -1036,23 +1033,47 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
             near.append((doubled_gap(drawn[a], built[b]) + unlikeness(category, drawn[a], built[b])) * total + place)
     near.sort()  # the most alike first, then the places in the two ordered lists
     choices: list[dict[int, int]] = [{} for _ in drawn]
-    partner: dict[int, int] = {}
-    held: set[int] = set()
     for number, packed in enumerate(near, 1):
         if number % 65536 == 0:
             check_time(deadline)
         a, b = divmod(packed % total, len(built))
         if doubled_gap(drawn[a], built[b]) == best_d[a] == best_m[b] or packed % total in added:  # still a candidate
             choices[a][b] = packed // total
-            if a not in partner and b not in held:
-                partner[a] = b
-                held.add(b)
     check_time(deadline)
     if added:  # (in a group without an added candidate this leaves the unlikeness: all its gaps are one and the same)
+        widened = {place // len(built) for place in added}  # the drawn walls of the added candidates
+        line: tuple = ()
+        aside: dict[tuple, bool] = {}  # by the model wall's run, for the drawn run in line (walls alike stand together)
         for places, _built in competing_groups(choices):
             base = min(doubled_gap(drawn[a], built[b]) for a in places for b in choices[a])
+            marked = not widened.isdisjoint(places)  # here a pair of walls that run another way comes after the others
             for a in places:
-                choices[a] = {b: cost - base for b, cost in choices[a].items()}
+                check_time(deadline)
+                row = {b: cost - base for b, cost in choices[a].items()}
+                if marked:  # by the two walls alone, wherever the candidate came from
+                    if drawn[a][4] != line:
+                        line, aside = drawn[a][4], {}
+                    for b in list(row):
+                        other = built[b][4]
+                        turned = aside.get(other)
+                        if turned is None:
+                            turned = aside[other] = runs_aside(line, other)
+                        if turned:  # to the end of the row, the most alike of the turned ones still first
+                            row[b] = row.pop(b) + TURNED_COST
+                choices[a] = row
+    partner: dict[int, int] = {}
+    held: set[int] = set()
+    most = min(len(drawn), len(built))
+    for later in (False, True) if added else (False,):  # the first choice takes no turned pair before all the others
+        for number, packed in enumerate(near if len(partner) < most else (), 1):
+            if number % 65536 == 0:
+                check_time(deadline)
+            a, b = divmod(packed % total, len(built))
+            if a not in partner and b not in held and b in choices[a] and (choices[a][b] >= TURNED_COST) == later:
+                partner[a] = b
+                held.add(b)
+                if len(partner) == most:
+                    break
     most_pairs(choices, partner, deadline)
     pairs = sorted(((a, b, doubled_gap(drawn[a], built[b])) for a, b in partner.items()),
                    key=lambda pair: drawn[pair[0]][0])

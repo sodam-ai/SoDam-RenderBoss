@@ -2875,7 +2875,20 @@ def every_choice_the_rule_allows(drawn, built):
                 cost[i, j] = ends(a, b)
                 if not mutual:
                     added.add((i, j))
-    moved_d, moved_m = {i for i, _j in added}, {j for _i, j in added}
+    # a pair counts as turned by the way its two walls run alone, wherever it came from; only in a set of walls joined
+    # by candidates that holds an added one
+    turned_pairs = set()
+    waiting = set(cost)
+    while waiting:
+        group, left, right = [waiting.pop()], set(), set()
+        for i, j in group:
+            left.add(i)
+            right.add(j)
+            joined = {pair for pair in waiting if pair[0] in left or pair[1] in right}
+            waiting -= joined
+            group += joined
+        if added.intersection(group):
+            turned_pairs.update((i, j) for i, j in group if aside(drawn[i], built[j]))
 
     def choices(i, used):
         if i == len(drawn):
@@ -2888,8 +2901,7 @@ def every_choice_the_rule_allows(drawn, built):
                     yield ((i, j), *rest)
 
     def rank(chosen):
-        turned = sum((i in moved_d) + (j in moved_m) for i, j in chosen if (i, j) not in added)
-        return -len(chosen), turned, sum(cost[pair] for pair in chosen)
+        return -len(chosen), len(turned_pairs.intersection(chosen)), sum(cost[pair] for pair in chosen)
 
     def numbers_of(squares):  # each value is the root of a square, or the difference of two, rounded up to a whole mm
         values = sorted(int(v.to_integral_value(rounding=decimal.ROUND_CEILING)) for v in squares)
@@ -3042,6 +3054,26 @@ class SlantedWalls(unittest.TestCase):
         self.assertEqual(self.go_named(drawn, built), (2, 0, 1, (2, 8, 15), (2, 0, 0), frozenset({"model.walls#3"})))
         self.assertEqual(self.go_named(built, drawn), (2, 1, 0, (2, 8, 15), (2, 0, 0), frozenset({"drawing.walls#3"})))
         self.assertEqual(self.go(drawn[::-1], built[::-1]), (2, 0, 1, (2, 8, 15), (2, 0, 0)))
+
+    def test_a_pair_of_one_direction_is_not_marked_down_for_where_the_other_candidate_came_from(self) -> None:
+        # the level model wall and the level drawn wall of its length are nearest to each other; a longer drawn wall on
+        # the turned pair takes the same model wall besides its own nearest: the equal lengths still go together
+        drawn = (self.at(0), self.at(0, 20, 6100), self.at(30, 20))
+        built = (self.at(0, 10), self.at(30, 20))
+        self.assertEqual(self.go_named(drawn, built), (2, 1, 0, (2, 5, 10), (2, 0, 0), frozenset({"drawing.walls#2"})))
+        self.assertEqual(self.go_named(built, drawn), (2, 0, 1, (2, 5, 10), (2, 0, 0), frozenset({"model.walls#2"})))
+        back = tuple((*w[2:], *w[:2]) for w in built[::-1])
+        self.assertEqual(self.go(drawn[::-1], back), (2, 1, 0, (2, 5, 10), (2, 0, 0)))
+
+    def test_near_walls_of_other_lengths_with_turned_ones_match_a_full_search_of_the_rule(self) -> None:
+        pick = random.Random(6903)  # a fixed seed: the same made-up tables on every run
+        for trial in range(600):
+            drawn, built = ([self.at(30, pick.choice((0, 20)), pick.choice((5900, 6000, 6000)))
+                             if pick.random() < 0.35 else
+                             self.at(0, pick.choice((0, 10, 20)), pick.choice((5900, 6000, 6100)))
+                             for _ in range(pick.randint(1, 4))] for _side in range(2))
+            with self.subTest(trial=trial, drawn=drawn, built=built):
+                self.assertIn(self.go_named(drawn, built), every_choice_the_rule_allows(drawn, built))
 
     def test_small_tables_give_what_a_full_search_of_the_rule_gives(self) -> None:
         pick = random.Random(6902)  # a fixed seed: the same made-up tables on every run
