@@ -4,6 +4,16 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.12.2 (2026-12-24, Release v0.12.2)
+
+Codex `0.12.2+codex.20261224000436` · Antigravity 0.11.2 · Current Release: `v0.12.2 — 비스듬한 벽의 짝 바뀜 줄임 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24)
+
+- **Fewer slanted walls swap partners.** `plan_compare.py` could swap the partners of walls that overlap at a slant of 45 degrees or less with middles a few mm apart. It now also looks at the direction and the ends of the walls, which fixes some of these cases. The order of the lists does not change the number of pairs or the numbers ([contract](docs/plan_compare-contract.en.md)).
+- **Remaining limits.** Short walls that part by 20 mm or less sideways count as one direction. A turned wall with no counterpart can look close, and the angle difference is not reported. A long wall (6 m: about 0.2 degrees) may take another wall that lies almost on it. In groups of more than 64 the best choice is not guaranteed. The report is for reference, not a verdict.
+- **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the reminder hook in `/hooks` in a new Codex session. It may need approval again.
+- **Tests.** Root · `codex/` · `agy/`: 940 · 842 · 734 tests in total, 1 · 7 · 7 skipped, 0 failed (Python 3.14). 3.10, root only: 2 of 940 skipped, 0 failed.
+- **Versions.** Claude 0.12.2, Codex `0.12.2+codex.20261224000436`, Antigravity 0.11.2.
+
 ## Claude Code 0.12.1 (2026-12-23, Release v0.12.1)
 
 Codex `0.12.1+codex.20261223181834` · Antigravity 0.11.1 · Current Release: `v0.12.1 — 십자 벽의 짝 빠짐 고침 (Claude 0.12.1 · Codex 0.12.1 · Antigravity 0.11.1)` (2026-12-23)

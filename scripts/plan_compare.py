@@ -21,8 +21,11 @@ text), stops with a closed reason when the floor, the units or the scale is unkn
 points, the shift only: no scaling, no rotation, nothing is corrected) and, if all of that holds, pairs walls, doors and
 windows of the aligned floor that lie next to each other (the nearest on both sides, within a start-value radius). Two
 walls are candidates only when their lines are within 45 degrees of each other (exactly 45 included), so walls that cross
-at more than 45 degrees are not paired; a wall of no length has no direction and may be paired with any. Where several
-candidates are equally near, as many pairs as they allow are made, then the most alike (walls: run and length; doors,
+at more than 45 degrees are not paired; a wall of no length has no direction and may be paired with any. Two walls run
+another way when they part by more than 20 mm sideways over the shorter one. A wall whose nearest candidates all run
+another way may also take a wall of its own direction that is at most 20 mm farther, when the ends of that one lie closer
+to its own ends and that one takes it back; it takes that one before a turned one, unless that would give fewer pairs;
+the angle between the two walls of a pair is not reported, so a turned wall can look close. Where several candidates are equally near, as many pairs as they allow are made, then the most alike (walls: run and length; doors,
 windows: width; in a competing group of more than 64 on one side the most alike are only tried first); the order of the
 tables' lists does not decide how many pairs there are or what numbers they give. It
 prints how many are paired and how many are not, with a list of what stays unconfirmed. Rooms are not compared. For the
@@ -115,6 +118,7 @@ MAX_ABS = 10 ** 9
 MAX_DIGITS = 10
 MAX_ITEMS = 1024
 EXACT_GROUP = 64  # up to this many on each side of a competing group, the most alike of all choices is searched
+TURNED_COST = 1 << 80  # added for a pair of walls that run another way: more than all other costs of a group together
 SCALE_MAX = 100000
 OUTLINE_MIN, OUTLINE_MAX = 3, 64
 MAX_ALIGN_POINTS = 64
@@ -166,7 +170,8 @@ CAUSES = ("cell_unknown", "cell_absent", "width_not_compared", "unmatched", "ali
 REF_KEYS = ("category", "drawing", "model")
 STATS_WITHHELD = ("align_refs_missing", "align_refs_unverifiable")
 PAIR_NOTE = (f"pairs are nearest neighbours within {MATCH_RADIUS_MM} mm, not known counterparts; a wrong neighbour can "
-             "be paired and a real counterpart farther away can stay unmatched")
+             "be paired and a real counterpart farther away can stay unmatched; the angle between the two walls of a pair "
+             "is not reported, so a turned wall can look close")
 COMPARED_CATEGORIES = ("walls", "doors", "windows")
 UNSEEN_REASONS = ("measured_only", "unknown_value")
 
@@ -751,6 +756,59 @@ def unlikeness(category: str, drawn_entry: tuple, built_entry: tuple) -> int:
     return abs(drawn_width - built_width)
 
 
+def runs_aside(first: tuple, second: tuple) -> bool:
+    """True when two walls with a length run another way: over the shorter one they part by more than ALIGN_RESIDUAL_MM
+    (whole numbers only). A wall of no length runs no way."""
+    (ax, ay), (bx, by) = first, second
+    shorter, longer = sorted((ax * ax + ay * ay, bx * bx + by * by))
+    return shorter > 0 and (ax * by - ay * bx) ** 2 > ALIGN_RESIDUAL_MM ** 2 * longer
+
+
+def doubled_gap(first: tuple, second: tuple) -> int:
+    """The squared distance of the doubled places of two elements (walls: of their middles)."""
+    (ax, ay), (bx, by) = first[1], second[1]
+    return (ax - bx) ** 2 + (ay - by) ** 2
+
+
+def takes(entry: tuple, other: tuple, gap: int, nearest: int, turned: bool, alike: int) -> bool:
+    """Whether a wall takes another wall of its own direction, as far as this wall goes: that one is one of its nearest,
+    or every nearest one runs another way and that one is at most ALIGN_RESIDUAL_MM farther, with ends that lie closer to
+    its own than those of every nearest one (gap + unlikeness is twice the sum of the squared distances of the ends)."""
+    if not turned:
+        return gap == nearest
+    return (not spread_exceeds(nearest, gap, 2 * ALIGN_RESIDUAL_MM)
+            and gap + unlikeness("walls", entry, other) < nearest + alike)
+
+
+def own_way_candidates(entries: tuple, nearest: tuple, turned: tuple, alike: tuple, deadline: float) -> set[int]:
+    """The candidates besides the nearest ones, each as drawn place * number of built walls + built place: two walls of
+    one direction, within the radius, that each take the other. Both conditions are read from the two walls and their own
+    nearest ones only, never from who was chosen for whom. entries, nearest (the gap), turned (every nearest one runs
+    another way) and alike (the smallest unlikeness among the nearest) are given for the drawing and the model."""
+    found: set[int] = set()
+    width = len(entries[1])
+    for side in (0, 1):
+        if not any(turned[side]):  # doors and windows have no line and never turn
+            continue
+        answers: dict[tuple, list] = {}  # walls that say the same get the same answer: it is searched once
+        others = [(n, other) for n, other in enumerate(entries[1 - side])  # a turned drawn wall was searched already
+                  if any(other[4]) and not (side and turned[0][n])]
+        for place, entry in enumerate(entries[side]):
+            if not turned[side][place]:
+                continue
+            check_time(deadline)
+            asked = (entry[1], entry[4], nearest[side][place], alike[side][place])
+            if asked not in answers:
+                answers[asked] = [
+                    n for n, other in others
+                    if (gap := doubled_gap(entry, other)) <= (2 * MATCH_RADIUS_MM) ** 2
+                    and lines_agree(entry[4], other[4]) and not runs_aside(entry[4], other[4])
+                    and takes(entry, other, gap, nearest[side][place], True, alike[side][place])
+                    and takes(other, entry, gap, nearest[1 - side][n], turned[1 - side][n], alike[1 - side][n])]
+            found.update(n * width + place if side else place * width + n for n in answers[asked])
+    return found
+
+
 def content_order(entry: tuple) -> tuple:
     """Orders usable elements by what they say, not by their place in the list (a wall written from either end is one)."""
     _index, spot, anchored, extra, line = entry
@@ -858,7 +916,7 @@ def grow_pairs(choices: list, drawn: list, partner: dict, deadline: float) -> No
 
 
 def most_pairs(choices: list, partner: dict, deadline: float) -> dict[int, int]:
-    """choices[a] is {b: unlikeness}, the most alike first; partner is a first choice {a: b} made in that order. Gives as
+    """choices[a] is {b: cost}, the most alike (smallest cost) first; partner is a first choice {a: b} made in that order. Gives as
     many pairs as the candidates allow and, in a group of up to EXACT_GROUP on each side, the most alike of all such
     choices. A bigger group keeps its first choice and only adds what that lacks."""
     for drawn, built in competing_groups(choices):
@@ -921,6 +979,9 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
     best_m: list = [None] * len(built)
     radius = (2 * MATCH_RADIUS_MM) ** 2  # the places are doubled, so are the distances
     total = len(drawn) * len(built)
+    walls = category == "walls"
+    turned_d, turned_m = [False] * len(drawn), [False] * len(built)  # every nearest candidate runs another way
+    alike_d, alike_m = [0] * len(drawn), [0] * len(built)  # the smallest unlikeness among the nearest candidates
     near: list[int] = []  # candidates nearest to both when seen, each packed into one number: unlikeness, a, b
     for a, drawn_entry in enumerate(drawn):
         check_time(deadline)
@@ -931,31 +992,91 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
             if gap > radius or (best_d[a] is not None and gap > best_d[a]
                                 and best_m[b] is not None and gap > best_m[b]):
                 continue  # farther than what both already have: it cannot change either
-            if category == "walls" and not lines_agree(drawn_entry[4], built_entry[4]):
+            if walls and not lines_agree(drawn_entry[4], built_entry[4]):
                 continue
-            if best_d[a] is None or gap < best_d[a]:
+            new_d, new_m = best_d[a] is None or gap < best_d[a], best_m[b] is None or gap < best_m[b]
+            if new_d:
                 best_d[a] = gap
-            if best_m[b] is None or gap < best_m[b]:
+            if new_m:
                 best_m[b] = gap
-            if gap == best_d[a] == best_m[b]:
-                near.append(unlikeness(category, drawn_entry, built_entry) * total + a * len(built) + b)
+            at_d, at_m = gap == best_d[a], gap == best_m[b]
+            if not (at_d or at_m):
+                continue
+            unlike = unlikeness(category, drawn_entry, built_entry)
+            if walls:
+                asked = (at_d and (new_d or turned_d[a])) or (at_m and (new_m or turned_m[b]))  # can one stay True?
+                aside = asked and runs_aside(drawn_entry[4], built_entry[4])
+                if at_d:
+                    turned_d[a] = aside and (new_d or turned_d[a])
+                    alike_d[a] = unlike if new_d else min(alike_d[a], unlike)
+                if at_m:
+                    turned_m[b] = aside and (new_m or turned_m[b])
+                    alike_m[b] = unlike if new_m else min(alike_m[b], unlike)
+            if at_d and at_m:
+                near.append(unlike * total + a * len(built) + b)
     check_time(deadline)
+    added = own_way_candidates((drawn, built), (best_d, best_m), (turned_d, turned_m), (alike_d, alike_m), deadline)
+    if added:  # gaps now differ between candidates, so the cost is gap + unlikeness
+        for number, packed in enumerate(near):
+            if number % 65536 == 0:
+                check_time(deadline)
+            if packed % total not in added:  # (one of the added ones may have looked nearest when it was seen)
+                a, b = divmod(packed % total, len(built))
+                near[number] = packed + doubled_gap(drawn[a], built[b]) * total
+            else:
+                near[number] = -1  # it is added below
+        near = [packed for packed in near if packed >= 0]
+        for number, place in enumerate(added, 1):
+            if number % 65536 == 0:
+                check_time(deadline)
+            a, b = divmod(place, len(built))
+            near.append((doubled_gap(drawn[a], built[b]) + unlikeness(category, drawn[a], built[b])) * total + place)
     near.sort()  # the most alike first, then the places in the two ordered lists
     choices: list[dict[int, int]] = [{} for _ in drawn]
-    partner: dict[int, int] = {}
-    held: set[int] = set()
     for number, packed in enumerate(near, 1):
         if number % 65536 == 0:
             check_time(deadline)
         a, b = divmod(packed % total, len(built))
-        (ax, ay), (bx, by) = drawn[a][1], built[b][1]
-        if (ax - bx) ** 2 + (ay - by) ** 2 == best_d[a] == best_m[b]:  # still nearest on both sides
+        if doubled_gap(drawn[a], built[b]) == best_d[a] == best_m[b] or packed % total in added:  # still a candidate
             choices[a][b] = packed // total
-            if a not in partner and b not in held:
+    check_time(deadline)
+    if added:  # (in a group without an added candidate this leaves the unlikeness: all its gaps are one and the same)
+        widened = {place // len(built) for place in added}  # the drawn walls of the added candidates
+        line: tuple = ()
+        aside: dict[tuple, bool] = {}  # by the model wall's run, for the drawn run in line (walls alike stand together)
+        for places, _built in competing_groups(choices):
+            base = min(doubled_gap(drawn[a], built[b]) for a in places for b in choices[a])
+            marked = not widened.isdisjoint(places)  # here a pair of walls that run another way comes after the others
+            for a in places:
+                check_time(deadline)
+                row = {b: cost - base for b, cost in choices[a].items()}
+                if marked:  # by the two walls alone, wherever the candidate came from
+                    if drawn[a][4] != line:
+                        line, aside = drawn[a][4], {}
+                    for b in list(row):
+                        other = built[b][4]
+                        turned = aside.get(other)
+                        if turned is None:
+                            turned = aside[other] = runs_aside(line, other)
+                        if turned:  # to the end of the row, the most alike of the turned ones still first
+                            row[b] = row.pop(b) + TURNED_COST
+                choices[a] = row
+    partner: dict[int, int] = {}
+    held: set[int] = set()
+    most = min(len(drawn), len(built))
+    for later in (False, True) if added else (False,):  # the first choice takes no turned pair before all the others
+        for number, packed in enumerate(near if len(partner) < most else (), 1):
+            if number % 65536 == 0:
+                check_time(deadline)
+            a, b = divmod(packed % total, len(built))
+            if a not in partner and b not in held and b in choices[a] and (choices[a][b] >= TURNED_COST) == later:
                 partner[a] = b
                 held.add(b)
+                if len(partner) == most:
+                    break
     most_pairs(choices, partner, deadline)
-    pairs = sorted(((a, b, best_d[a]) for a, b in partner.items()), key=lambda pair: drawn[pair[0]][0])
+    pairs = sorted(((a, b, doubled_gap(drawn[a], built[b])) for a, b in partner.items()),
+                   key=lambda pair: drawn[pair[0]][0])
     paired_d, paired_m = set(partner), set(partner.values())
     for name, entries, paired in (("drawing", drawn, paired_d), ("model", built, paired_m)):
         left = sorted(entries[n][0] for n in range(len(entries)) if n not in paired)
