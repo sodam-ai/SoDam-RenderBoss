@@ -469,7 +469,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
-<p><strong>0.12.2 (2026-12-24, Release v0.12.2)</strong> <code>scripts/plan_compare.py</code> 가 비스듬히 겹치는 벽을 서로 바꿔 짝짓던 경우를 고쳤습니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요. 다시 승인해야 할 수 있습니다.</p>
+<p><strong>0.12.2 (2026-12-24, Release v0.12.2)</strong> <code>scripts/plan_compare.py</code> 가 비스듬히 겹치는 벽을 서로 바꿔 짝짓던 경우 일부를 고쳤습니다. 남는 한계가 있습니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요. 다시 승인해야 할 수 있습니다.</p>
 <p><strong>0.12.1 (2026-12-23, Release v0.12.1)</strong> <code>scripts/plan_compare.py</code> 가 십자 모양(가운데가 같은 벽 두 개)에서 짝을 빠뜨리던 문제를 고쳤습니다. 벽은 방향 차이가 45도 이내일 때만 짝 후보입니다(길이가 0인 벽은 예외). Codex판 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요. 다시 승인해야 할 수 있습니다.</p>
 <p><strong>0.12.0 (2026-12-23, Release v0.12.0)</strong> <code>scripts/plan_compare.py</code> 가 표의 선택 칸 <code>rounded</code>(좌표나 두께를 1 mm 에 맞춘 벽 표시)를 받아 보고에 그대로 싣습니다. 적힌 벽은 사람이 확인하세요. Codex판 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요. 다시 승인해야 할 수 있습니다.</p>
 <p><strong>0.11.0 (2026-12-23, Release v0.11.0)</strong> <code>scripts/plan_compare.py --picture</code> 가 도면과 3D 표를 겹친 그림(SVG)을 냅니다. 그림은 판정이 아닙니다. Codex판 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요. 다시 승인해야 할 수 있습니다.</p>

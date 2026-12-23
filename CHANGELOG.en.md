@@ -8,9 +8,10 @@ Each entry lists the versions of all three editions on the date of the change.
 
 Codex `0.12.2+codex.20261224000436` · Antigravity 0.11.2 · Current Release: `v0.12.2 — 비스듬한 벽의 짝 바뀜 고침 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24)
 
-- **Slanted walls no longer swap partners.** `plan_compare.py` could swap the partners of walls that overlap at a slant of 45 degrees or less with middles a few mm apart. It now also looks at the direction and the ends of the walls. The order of the lists does not change the number of pairs or the numbers ([contract](docs/plan_compare-contract.en.md)).
+- **Fewer slanted walls swap partners.** `plan_compare.py` could swap the partners of walls that overlap at a slant of 45 degrees or less with middles a few mm apart. It now also looks at the direction and the ends of the walls, which fixes some of these cases. The order of the lists does not change the number of pairs or the numbers ([contract](docs/plan_compare-contract.en.md)).
 - **Remaining limits.** Short walls that part by 20 mm or less sideways count as one direction. A turned wall with no counterpart can look close, and the angle difference is not reported. A long wall (6 m: about 0.2 degrees) may take another wall that lies almost on it. In groups of more than 64 the best choice is not guaranteed. The report is for reference, not a verdict.
 - **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the reminder hook in `/hooks` in a new Codex session. It may need approval again.
+- **Tests.** Root 940 · `codex/` 842 · `agy/` 734 passed (Python 3.14; skipped 1, 7, 7); root also passed on 3.10 (skipped 2).
 - **Versions.** Claude 0.12.2, Codex `0.12.2+codex.20261224000436`, Antigravity 0.11.2.
 
 ## Claude Code 0.12.1 (2026-12-23, Release v0.12.1)

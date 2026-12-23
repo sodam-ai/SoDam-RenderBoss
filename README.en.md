@@ -85,7 +85,7 @@ Think of a building site:
 |---|---|
 | Version | Current Release `v0.12.2 — 비스듬한 벽의 짝 바뀜 고침 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24, Codex `0.12.2+codex.20261224000436`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 922 · `codex/` 824 · `agy/` 716 tests were run by the documentation owner on the v0.12.1 branch (up to code commit `071a5b1`, documents still being edited, 2026-12-23): 16 · 22 · 22 of them were skipped. The reasons for the skips and whether a real ffmpeg was used were not checked for this run (**unverified**). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | Repository root 940 · `codex/` 842 · `agy/` 734 tests were run by the QA owner on the v0.12.2 branch (code commit `198075b`, 2026-12-24) with Python 3.14 and a real ffmpeg. They passed; 1 · 7 · 7 were skipped. On Python 3.10 only the root tests were run (2 skipped). On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -832,8 +832,8 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | Repository root 922 · `codex/` 824 · `agy/` 716 tests were run on the v0.12.1 branch (code commit `071a5b1`, 2026-12-23, by the documentation owner): 16 · 22 · 22 were skipped, and this depends on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above (922 · 824 · 716) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Unit tests | The counts and skips in the automated tests row above depend on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Two kinds of test counts | The counts above (940 · 842 · 734) are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
 | Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -852,9 +852,9 @@ Taken from the Git history (merge commits and individual commit titles). A chang
 See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.12.2.
 
 <details>
-<summary><strong>Claude Code 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2</strong> (2026-12-24, Release v0.12.2) Slanted walls no longer swap partners</summary>
+<summary><strong>Claude Code 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2</strong> (2026-12-24, Release v0.12.2) Fewer slanted walls swap partners</summary>
 
-- Fixed: `plan_compare.py` could swap the partners of slanted walls that overlap ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). The remaining limits are described there.
+- Fixed in part: `plan_compare.py` could swap the partners of slanted walls that overlap ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). The remaining limits are described there.
 - The Codex plugin script changed, so check the reminder hook in `/hooks` in a new Codex session. It may need approval again.
 - Versions: Claude 0.12.2, Codex `0.12.2+codex.20261224000436`, Antigravity 0.11.2.
 
