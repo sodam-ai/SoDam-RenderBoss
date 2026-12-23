@@ -1,6 +1,6 @@
 {
   "name": "architectural-render-guard",
-  "version": "0.12.0+codex.20261223141530",
+  "version": "0.12.1+codex.20261223181834",
   "description": "Keyless architectural generation and editing through Codex built-in image generation with building preservation review.",
   "author": {
     "name": "SoDam AI Studio"
