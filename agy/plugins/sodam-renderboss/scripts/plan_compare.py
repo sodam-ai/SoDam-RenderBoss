@@ -770,52 +770,43 @@ def doubled_gap(first: tuple, second: tuple) -> int:
     return (ax - bx) ** 2 + (ay - by) ** 2
 
 
-def same_way_instead(entry: tuple, others: list, nearest: int, limit: int) -> list[int]:
-    """For a wall whose nearest candidates all run another way: the walls of its own direction, at most ALIGN_RESIDUAL_MM
-    farther than those, whose ends lie closest to its ends, if closer than the ends of every nearest one (limit). The
-    sum gap + unlikeness is twice the sum of the squared distances of the ends."""
-    found: list[int] = []
-    for place, other in enumerate(others):
-        gap = doubled_gap(entry, other)
-        if gap > (2 * MATCH_RADIUS_MM) ** 2 or spread_exceeds(nearest, gap, 2 * ALIGN_RESIDUAL_MM):
-            continue
-        if not (any(other[4]) and lines_agree(entry[4], other[4])) or runs_aside(entry[4], other[4]):
-            continue
-        cost = gap + unlikeness("walls", entry, other)
-        if cost < limit:
-            found, limit = [place], cost
-        elif found and cost == limit:
-            found.append(place)
-    return found
+def takes(entry: tuple, other: tuple, gap: int, nearest: int, turned: bool, alike: int) -> bool:
+    """Whether a wall takes another wall of its own direction, as far as this wall goes: that one is one of its nearest,
+    or every nearest one runs another way and that one is at most ALIGN_RESIDUAL_MM farther, with ends that lie closer to
+    its own than those of every nearest one (gap + unlikeness is twice the sum of the squared distances of the ends)."""
+    if not turned:
+        return gap == nearest
+    return (not spread_exceeds(nearest, gap, 2 * ALIGN_RESIDUAL_MM)
+            and gap + unlikeness("walls", entry, other) < nearest + alike)
 
 
-def own_direction_walls(entries: tuple, nearest: tuple, turned: tuple, alike: tuple, deadline: float) -> tuple:
-    """Which walls get candidates of their own direction besides their turned nearest ones, as ({drawn: built},
-    {built: drawn}) with sets as values. entries, nearest (the gap), turned (every nearest one runs another way) and alike
-    (the smallest unlikeness among the nearest) are given for the drawing and the model. Only a wall that takes it back
-    becomes a candidate: it has to choose this one too, or to have it among its own nearest."""
-    wanted: list[dict[int, set]] = [{}, {}]
+def own_way_candidates(entries: tuple, nearest: tuple, turned: tuple, alike: tuple, deadline: float) -> set[int]:
+    """The candidates besides the nearest ones, each as drawn place * number of built walls + built place: two walls of
+    one direction, within the radius, that each take the other. Both conditions are read from the two walls and their own
+    nearest ones only, never from who was chosen for whom. entries, nearest (the gap), turned (every nearest one runs
+    another way) and alike (the smallest unlikeness among the nearest) are given for the drawing and the model."""
+    found: set[int] = set()
+    width = len(entries[1])
     for side in (0, 1):
-        answers: dict[tuple, set] = {}  # walls that say the same get the same answer: it is searched once
+        if not any(turned[side]):  # doors and windows have no line and never turn
+            continue
+        answers: dict[tuple, list] = {}  # walls that say the same get the same answer: it is searched once
+        others = [(n, other) for n, other in enumerate(entries[1 - side])  # a turned drawn wall was searched already
+                  if any(other[4]) and not (side and turned[0][n])]
         for place, entry in enumerate(entries[side]):
-            if turned[side][place]:
-                check_time(deadline)
-                asked = (entry[1], entry[4], nearest[side][place], alike[side][place])
-                if asked not in answers:
-                    answers[asked] = set(same_way_instead(entry, entries[1 - side], nearest[side][place],
-                                                          nearest[side][place] + alike[side][place]))
-                if answers[asked]:
-                    wanted[side][place] = answers[asked]
-    taken: list[dict[int, set]] = [{}, {}]
-    for side in (0, 1):
-        for place, others in wanted[side].items():
+            if not turned[side][place]:
+                continue
             check_time(deadline)
-            back = {other for other in others
-                    if place in wanted[1 - side].get(other, ())
-                    or doubled_gap(entries[side][place], entries[1 - side][other]) == nearest[1 - side][other]}
-            if back:
-                taken[side][place] = back
-    return taken[0], taken[1]
+            asked = (entry[1], entry[4], nearest[side][place], alike[side][place])
+            if asked not in answers:
+                answers[asked] = [
+                    n for n, other in others
+                    if (gap := doubled_gap(entry, other)) <= (2 * MATCH_RADIUS_MM) ** 2
+                    and lines_agree(entry[4], other[4]) and not runs_aside(entry[4], other[4])
+                    and takes(entry, other, gap, nearest[side][place], True, alike[side][place])
+                    and takes(other, entry, gap, nearest[1 - side][n], turned[1 - side][n], alike[1 - side][n])]
+            found.update(n * width + place if side else place * width + n for n in answers[asked])
+    return found
 
 
 def content_order(entry: tuple) -> tuple:
@@ -1024,15 +1015,9 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
             if at_d and at_m:
                 near.append(unlike * total + a * len(built) + b)
     check_time(deadline)
-    taken_d, taken_m = own_direction_walls((drawn, built), (best_d, best_m), (turned_d, turned_m), (alike_d, alike_m),
-                                           deadline)
-    added: set[int] = set()  # the candidates of their own direction, as a * len(built) + b
-    for a, found in taken_d.items():
-        check_time(deadline)
-        added.update(a * len(built) + b for b in found)
-    for b, found in taken_m.items():
-        check_time(deadline)
-        added.update(a * len(built) + b for a in found)
+    added = own_way_candidates((drawn, built), (best_d, best_m), (turned_d, turned_m), (alike_d, alike_m), deadline)
+    own_d = {place // len(built) for place in added}  # the walls that have a candidate of their own direction
+    own_m = {place % len(built) for place in added}
     if added:  # gaps now differ between candidates, so the cost is gap + unlikeness; turned nearest ones come last
         for number, packed in enumerate(near):
             if number % 65536 == 0:
@@ -1040,7 +1025,7 @@ def compare_category(category: str, tables: dict[str, dict], floor: str, shift: 
             if packed % total not in added:  # (one of the added ones may have looked nearest when it was seen)
                 a, b = divmod(packed % total, len(built))
                 near[number] = packed + (doubled_gap(drawn[a], built[b])
-                                         + ((a in taken_d) + (b in taken_m)) * TURNED_COST) * total
+                                         + ((a in own_d) + (b in own_m)) * TURNED_COST) * total
             else:
                 near[number] = -1  # it is added below
         near = [packed for packed in near if packed >= 0]

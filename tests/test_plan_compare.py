@@ -8,6 +8,7 @@ The answer is also checked for what it must never contain: a verdict word, a typ
 from __future__ import annotations
 
 import contextlib
+import decimal
 import hashlib
 import importlib.util
 import io
@@ -2824,6 +2825,96 @@ class CrossingWalls(unittest.TestCase):
         self.assertIn("within 45 degrees", " ".join(text.split()))
 
 
+def every_choice_the_rule_allows(drawn, built):
+    """The wall rule read on its own and searched in full (small tables only): every (pairs, unmatched in the drawing,
+    unmatched in the model, offset numbers, length numbers, names of the unmatched) a best choice of pairs can give."""
+    ctx = decimal.Context(prec=60)
+
+    def run_of(w):
+        return w[2] - w[0], w[3] - w[1]
+
+    def gap(a, b):  # the squared distance of the doubled middles
+        return (a[0] + a[2] - b[0] - b[2]) ** 2 + (a[1] + a[3] - b[1] - b[3]) ** 2
+
+    def ends(a, b):  # twice the sum of the squared distances of the ends, whichever way round
+        return 2 * min(sum((p - q) ** 2 for p, q in zip(a, other)) for other in (b, (*b[2:], *b[:2])))
+
+    def near_enough(a, b):
+        (ux, uy), (vx, vy) = run_of(a), run_of(b)
+        return gap(a, b) <= 2000 ** 2 and abs(ux * vx + uy * vy) >= abs(ux * vy - uy * vx)
+
+    def aside(a, b):
+        (ux, uy), (vx, vy) = run_of(a), run_of(b)
+        squares = (ux * ux + uy * uy, vx * vx + vy * vy)
+        return min(squares) > 0 and (ux * vy - uy * vx) ** 2 > 400 * max(squares)
+
+    def nearest(a, others):
+        found = [b for b in others if near_enough(a, b)]
+        least = min((gap(a, b) for b in found), default=None)
+        return [b for b in found if gap(a, b) == least]
+
+    def takes(a, b, others):
+        best = nearest(a, others)
+        if not best:
+            return False
+        if gap(a, b) == gap(a, best[0]):
+            return True
+        if not all(aside(a, other) for other in best):
+            return False
+        farther = ctx.sqrt(decimal.Decimal(gap(a, b))) - ctx.sqrt(decimal.Decimal(gap(a, best[0])))
+        return farther <= 40 and ends(a, b) < min(ends(a, other) for other in best)
+
+    cost, added = {}, set()
+    for i, a in enumerate(drawn):
+        for j, b in enumerate(built):
+            if not near_enough(a, b):
+                continue
+            mutual = b in nearest(a, built) and a in nearest(b, drawn)
+            own = any(run_of(a)) and any(run_of(b)) and not aside(a, b) and takes(a, b, built) and takes(b, a, drawn)
+            if mutual or own:
+                cost[i, j] = ends(a, b)
+                if not mutual:
+                    added.add((i, j))
+    moved_d, moved_m = {i for i, _j in added}, {j for _i, j in added}
+
+    def choices(i, used):
+        if i == len(drawn):
+            yield ()
+            return
+        yield from choices(i + 1, used)
+        for j in range(len(built)):
+            if (i, j) in cost and j not in used:
+                for rest in choices(i + 1, used | {j}):
+                    yield ((i, j), *rest)
+
+    def rank(chosen):
+        turned = sum((i in moved_d) + (j in moved_m) for i, j in chosen if (i, j) not in added)
+        return -len(chosen), turned, sum(cost[pair] for pair in chosen)
+
+    def numbers_of(squares):  # each value is the root of a square, or the difference of two, rounded up to a whole mm
+        values = sorted(int(v.to_integral_value(rounding=decimal.ROUND_CEILING)) for v in squares)
+        if not values:
+            return 0, None, None
+        middle = len(values) // 2
+        median = values[middle] if len(values) % 2 else (values[middle - 1] + values[middle] + 1) // 2
+        return len(values), median, values[-1]
+
+    def length(w):
+        (ux, uy) = run_of(w)
+        return ctx.sqrt(decimal.Decimal(ux * ux + uy * uy))
+
+    every = list(choices(0, frozenset()))
+    best = min(map(rank, every))
+    found = set()
+    for chosen in (c for c in every if rank(c) == best):
+        left = [f"drawing.walls#{i + 1}" for i in range(len(drawn)) if i not in {i for i, _j in chosen}]
+        left += [f"model.walls#{j + 1}" for j in range(len(built)) if j not in {j for _i, j in chosen}]
+        offsets = numbers_of(ctx.sqrt(decimal.Decimal(gap(drawn[i], built[j]))) / 2 for i, j in chosen)
+        lengths = numbers_of(abs(length(drawn[i]) - length(built[j])) for i, j in chosen)
+        found.add((len(chosen), len(drawn) - len(chosen), len(built) - len(chosen), offsets, lengths, frozenset(left)))
+    return found
+
+
 class SlantedWalls(unittest.TestCase):
     """Walls that cross at 45 degrees or less, with middles a few mm apart: the direction tells them apart, and it is
     asked only when every nearest candidate of a wall runs another way."""
@@ -2935,6 +3026,31 @@ class SlantedWalls(unittest.TestCase):
         expected = (2, 0, 2, (2, 15, 20), (2, 1, 1))
         self.assertEqual(self.go(drawn, built), expected)
         self.assertEqual(self.go(drawn[::-1], built[::-1]), expected)
+
+    def go_named(self, drawn, built):
+        """go, and the names of the walls that were left without a partner."""
+        over = ({"walls": [seg_wall(f"w{n}", s) for n, s in enumerate(drawn, 1)]},
+                {"walls": [seg_wall(f"m{n}", s) for n, s in enumerate(built, 1)]})
+        _code, report = run(*with_anchors(*over))
+        left = [scope for cause in report["unseen_causes"] if cause["cause"] == "unmatched" for scope in cause["scope"]]
+        return (*self.go(drawn, built), frozenset(left))
+
+    def test_a_wall_refused_by_its_best_one_takes_the_next_one_that_accepts_it(self) -> None:
+        # the lower drawn wall is closest to the upper model wall, which has its own partner; the one 15 mm below takes it
+        drawn = (self.at(0), self.at(0, 10))
+        built = (self.at(0, 10), self.at(0, -15), self.at(30))
+        self.assertEqual(self.go_named(drawn, built), (2, 0, 1, (2, 8, 15), (2, 0, 0), frozenset({"model.walls#3"})))
+        self.assertEqual(self.go_named(built, drawn), (2, 1, 0, (2, 8, 15), (2, 0, 0), frozenset({"drawing.walls#3"})))
+        self.assertEqual(self.go(drawn[::-1], built[::-1]), (2, 0, 1, (2, 8, 15), (2, 0, 0)))
+
+    def test_small_tables_give_what_a_full_search_of_the_rule_gives(self) -> None:
+        pick = random.Random(6902)  # a fixed seed: the same made-up tables on every run
+        for trial in range(600):
+            drawn, built = ([self.at(pick.choice((0, 0, 0, 1, 30, 45)), pick.choice((-15, 0, 5, 10, 20, 25)),
+                                     pick.choice((4000, 6000, 6000)), pick.choice((20000, 20000, 20010)))
+                             for _ in range(pick.randint(1, 4))] for _side in range(2))
+            with self.subTest(trial=trial, drawn=drawn, built=built):
+                self.assertIn(self.go_named(drawn, built), every_choice_the_rule_allows(drawn, built))
 
     def test_shuffled_slanted_tables_give_the_same_numbers(self) -> None:
         pick = random.Random(69)  # a fixed seed: the same made-up tables on every run
