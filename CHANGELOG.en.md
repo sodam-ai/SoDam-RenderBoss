@@ -4,6 +4,14 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.13.0 (2026-12-24, Release v0.13.0)
+
+Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · Current Release: `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-24)
+
+- **Wall end distance.** `plan_compare.py` also gives `compare.stats.walls.endpoint` {n, median, max} ([contract](docs/plan_compare-contract.en.md)). A hint that grows for a turned wall, not a verdict. Pairing, `offset` and `length` are unchanged. The angle itself is not given.
+- **Note.** The report has one more key; check programs that expect a fixed set. Codex edition: the plugin script changed, so check `/hooks` in a new session.
+- **Tests.** Root · `codex/` · `agy/`: 945 · 847 · 739 tests in total, 1 · 7 · 7 skipped, 0 failed (Python 3.14). 3.10, root only: 2 of 945 skipped, 0 failed.
+
 ## Claude Code 0.12.2 (2026-12-24, Release v0.12.2)
 
 Codex `0.12.2+codex.20261224000436` · Antigravity 0.11.2 · Current Release: `v0.12.2 — 비스듬한 벽의 짝 바뀜 줄임 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24)

@@ -4,6 +4,14 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.13.0 (2026-12-24, Release v0.13.0)
+
+Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · 현재 Release: `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-24)
+
+- **벽 끝점 거리.** `plan_compare.py` 가 `compare.stats.walls.endpoint` {n, median, max} 를 더 냅니다([계약 문서](docs/plan_compare-contract.md)). 돌아간 벽에서 커지는 참고값이며 판정이 아닙니다. 짝짓기와 `offset`·`length` 는 그대로입니다. 각도 자체는 내지 않습니다.
+- **주의.** 보고에 키가 하나 늘었습니다. 키를 고정해 읽는 프로그램은 확인하세요. Codex판은 플러그인 스크립트가 바뀌었으므로 새 세션의 `/hooks` 를 확인하세요.
+- **시험.** 루트 · `codex/` · `agy/` 전체 시험 945·847·739개, 건너뜀 1·7·7개, 실패 0개(Python 3.14). 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개.
+
 ## Claude Code 0.12.2 (2026-12-24, Release v0.12.2)
 
 Codex `0.12.2+codex.20261224000436` · Antigravity 0.11.2 · 현재 Release: `v0.12.2 — 비스듬한 벽의 짝 바뀜 줄임 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24)
