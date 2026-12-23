@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex edition
 
-> Documentation date: 2026-12-23 · Current Release: `v0.12.0 — 도면 표의 반올림 표시 받기 (Claude 0.12.0 · Codex 0.12.0 · Antigravity 0.11.0)` (plugin version `0.12.0+codex.20261223141530`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-23 · Current Release: `v0.12.1 — 십자 벽의 짝 빠짐 고침 (Claude 0.12.1 · Codex 0.12.1 · Antigravity 0.11.1)` (plugin version `0.12.1+codex.20261223181834`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -111,7 +111,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.12.0+codex.20261223141530`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.12.1+codex.20261223181834`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -342,6 +342,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 
 - The input is one JSON object `{drawing, model, plan_align}` on standard input. Each alignment point needs `refs` (the category of the element the point sits on and its two ids) for the difference numbers to be given. If `refs` is left out or written on only some points, the report and the pair counts are still given and only the difference numbers are withheld (`align_refs_missing`). Even with all of them, the numbers are withheld when the position cell of a named element is unknown (`align_refs_unverifiable`), and a wrong reference rejects the alignment (`align_mismatch`). Exit 0: the report was written to the end (**not a pass**). 1: nothing was compared (stopped, table shape error or alignment rejected). 2: input refused (an unreadable input and a compute timeout included, one JSON line).
 - A pair is only the nearest neighbour, not a confirmed counterpart. A wrong neighbour can be paired, so a small largest value does not mean that the gaps are small.
+- **How partners are chosen (since v0.12.1).** Two walls can be paired only when their directions differ by 45 degrees or less. Among candidates at exactly the same distance, the most alike comes first (walls: direction and length; doors and windows: width). Before, two walls with the same middle (a cross shape) could leave one without a partner. Walls that overlap at a slant of 45 degrees or less, with middles only a few mm apart, can still be paired wrongly.
 - **Partly read tables (since v0.10.0).** If a table was not read whole, write `schema: 2` and `coverage` (per category: `complete`, `partial` or `unread`). The result is marked as a partial comparison (`compared_partial`), what was not read is not counted as 0, and it is not to be used as a baseline (a saved result to compare against later). Limits: an empty list in the old form (`schema: 1`) cannot be told apart from "not read", and real drawings and 3D models are unverified.
 - **Door type cell (since v0.10.1).** A door may carry `door_type` (`hinged`, `sliding` or unknown). It is accepted, **door types are not compared**, and the report says so.
 - **Overlay picture (since v0.11.0).** With `--picture`, instead of the numbers a picture of the drawing table and the 3D table laid over each other (SVG, a picture format a web browser opens) is printed **on the standard output**. Do not write it straight to a file with `>` (a file of the same name is wiped, and a failed run can leave an empty or half file). Follow [the keeping steps in the contract](../docs/plan_compare-contract.en.md#the-overlay-picture---picture). If one side has nothing to draw, you get one `no_picture` line and exit 1 instead.
@@ -467,6 +468,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.12.1 (2026-12-23, Release v0.12.1)</strong> <code>scripts/plan_compare.py</code> no longer leaves a wall without a partner in a cross shape (two walls with the same middle). Walls can be paired only when their directions differ by 45 degrees or less. The Codex plugin script changed, so check the reminder hook in <code>/hooks</code> in a new Codex session. It may need approval again.</p>
 <p><strong>0.12.0 (2026-12-23, Release v0.12.0)</strong> <code>scripts/plan_compare.py</code> accepts the optional table cell <code>rounded</code> (walls whose coordinates or thickness were rounded to 1 mm) and copies it into the report. A person should check the listed walls. The Codex plugin script changed, so check the guide hook under <code>/hooks</code> in a new Codex session. You may have to approve it again.</p>
 <p><strong>0.11.0 (2026-12-23, Release v0.11.0)</strong> <code>scripts/plan_compare.py --picture</code> prints an SVG picture of the drawing table and the 3D table laid over each other. The picture is not a verdict. The Codex plugin script changed, so check the guide hook under <code>/hooks</code> in a new Codex session. You may have to approve it again.</p>
 <p><strong>0.10.1 (2026-12-23, Release v0.10.1)</strong> <code>scripts/plan_compare.py</code> accepts the <code>door_type</code> cell of a door. Door types are not compared. Check the guide hook under <code>/hooks</code> in a new Codex session.</p>
