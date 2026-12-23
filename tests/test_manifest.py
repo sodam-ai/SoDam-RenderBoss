@@ -16,6 +16,8 @@ PLUGIN_JSON = ROOT / ".claude-plugin" / "plugin.json"
 MARKET_JSON = ROOT / ".claude-plugin" / "marketplace.json"
 SEMVER = re.compile(r"\d+\.\d+\.\d+")
 TEXT_SUFFIXES = {".py", ".md", ".json", ".mjs", ".txt", ".html", ".toml", ".yml", ".yaml", ".gitattributes"}
+PER_INSTALL_LIMIT = 768 * 1024  # 786,432 bytes: what one user downloads for one edition
+REPOSITORY_LIMIT = 6 * 1024 * 1024  # 6,291,456 bytes: every tracked file together
 
 
 def load(path: Path) -> dict:
@@ -31,6 +33,23 @@ def tracked_files() -> list[Path]:
     if done.returncode != 0:
         return []
     return [ROOT / line for line in done.stdout.splitlines() if line]
+
+
+def install_folders() -> dict[str, Path]:
+    """The folder each edition installs, read from the file that tells the host where to look."""
+    claude = load(MARKET_JSON)["plugins"][0]["source"]
+    codex = load(ROOT / ".agents" / "plugins" / "marketplace.json")["plugins"][0]["source"]["path"]
+    return {"Claude Code": ROOT / claude, "Codex": ROOT / codex,
+            "Antigravity": ROOT / "agy" / "plugins" / "sodam-renderboss"}
+
+
+def over_budget(installs: dict[str, int], repository: int) -> list[str]:
+    """Sizes that are not strictly below their limit."""
+    problems = [f"{name} installs {size:,} bytes (limit {PER_INSTALL_LIMIT:,})"
+                for name, size in installs.items() if size >= PER_INSTALL_LIMIT]
+    if repository >= REPOSITORY_LIMIT:
+        problems.append(f"the repository holds {repository:,} bytes (limit {REPOSITORY_LIMIT:,})")
+    return problems
 
 
 class PluginManifestTests(unittest.TestCase):
@@ -55,7 +74,7 @@ class PluginManifestTests(unittest.TestCase):
         self.assertEqual(len(market["plugins"]), 1)
         entry = market["plugins"][0]
         self.assertEqual(entry["name"], plugin["name"])
-        self.assertEqual(entry["source"], "./")
+        self.assertEqual(entry["source"], "./claude/plugins/sodam-renderboss")
         self.assertEqual(entry["version"], plugin["version"])
         self.assertEqual(entry["license"], plugin["license"])
 
@@ -334,7 +353,6 @@ class PackageContentTests(unittest.TestCase):
                 self.assertIsNone(secret.search(text), f"secret-like text in {relative}")
 
     def test_plugin_package_is_small(self) -> None:
-        total = sum(path.stat().st_size for path in self.files if path.is_file())
         # Size budget, not a safety check. 2026-12-18 R-056: raised from 2 MiB to 2.5 MiB because retouch_check.py
         # (33 KB) must exist once per edition (4 copies) plus its test (38 KB, 3 copies): +254 KB on 2,075,125 bytes.
         # 2026-12-19 R-057: raised from 2.5 MiB to 3 MiB because render_gate.py (about 47 KB) must exist once per
@@ -350,7 +368,26 @@ class PackageContentTests(unittest.TestCase):
         # contract documents (ko/en), the three README editions, and the reworked plan_compare.py and its tests were
         # added on the same branch: measured about 4,470,000 bytes (sum of tracked file sizes in the working tree).
         # A size budget, not a safety check.
-        self.assertLess(total, 4718592)
+        # 2026-12-24 R-071: two budgets replace the single one. What a user downloads is one install folder per
+        # edition, and each must stay below 768 KiB. The repository total is a second, looser cap (6 MiB): the Claude
+        # Code install folder is a second copy of the root files it needs, so the tracked total grew by that much on
+        # 4,717,620 bytes. Size budgets, not safety checks.
+        sizes = {}
+        for name, folder in install_folders().items():
+            sizes[name] = sum(path.stat().st_size for path in self.files
+                              if path.is_file() and path.is_relative_to(folder))
+            with self.subTest(edition=name):
+                self.assertGreater(sizes[name], 0, f"nothing tracked in {folder}")
+        total = sum(path.stat().st_size for path in self.files if path.is_file())
+        self.assertEqual(over_budget(sizes, total), [])
+
+    def test_size_budgets_refuse_the_limit_itself(self) -> None:
+        self.assertEqual((PER_INSTALL_LIMIT, REPOSITORY_LIMIT), (786432, 6291456))
+        self.assertEqual(over_budget({"one": PER_INSTALL_LIMIT - 1}, REPOSITORY_LIMIT - 1), [])
+        for name, installs, repository in (("install", {"one": PER_INSTALL_LIMIT}, 0),
+                                           ("repository", {"one": 1}, REPOSITORY_LIMIT)):
+            with self.subTest(at_limit=name):
+                self.assertEqual(len(over_budget(installs, repository)), 1)
 
 
 if __name__ == "__main__":

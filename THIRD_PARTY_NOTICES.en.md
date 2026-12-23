@@ -1,6 +1,6 @@
 # Third-party notices (THIRD_PARTY_NOTICES)
 
-[한국어](THIRD_PARTY_NOTICES.md) · [README](README.en.md)
+[한국어](THIRD_PARTY_NOTICES.md) · [README](https://github.com/sodam-ai/SoDam-RenderBoss/blob/main/README.en.md)
 
 **AI draft pending legal review.** On 2026-12-15 we checked the repository logo, runtime and test dependencies, and ComfyUI data flow. Earlier model and program labels reflect the 2026-12-09 inventory and the 2026-12-13 follow-up. Check the applicable service agreement and account settings separately.
 
@@ -9,7 +9,7 @@
 | Category | Details |
 |---|---|
 | External works **contained** in this repository | Code and documents inherited from the upstream `architectural-render-guard` (MIT) |
-| Image assets | One [SVG product logo](agy/plugins/sodam-renderboss/assets/logo.svg) in the Antigravity edition. Ownership still needs verification. |
+| Image assets | One [SVG product logo](https://github.com/sodam-ai/SoDam-RenderBoss/blob/main/agy/plugins/sodam-renderboss/assets/logo.svg) in the Antigravity edition. Ownership still needs verification. |
 | Code of `plan_compare.py` | No SoDam code. Only the contract `plan_evidence` v1 is referenced for the table shape, and the code and the JSON reading were newly written in this repository with the standard library |
 | Excluded | Customer and sample photos, external fonts, model weights, datasets and source code for the separately installed programs below |
 | Installed or downloaded separately | Python, Pillow, Node.js, Claude Code, Codex CLI, Antigravity, ComfyUI, ComfyUI-GGUF, ffmpeg (optional), 4 model files (chapter 3) |
@@ -45,7 +45,7 @@ The plugin distribution excludes the code of the items below. Each item is subje
 
 ### Optional component and tools for testing and development
 
-The plugin runs without the items below. We checked the versions of the three GitHub Actions and Ruff against the [test workflow](.github/workflows/tests.yml) on 2026-12-15.
+The plugin runs without the items below. We checked the versions of the three GitHub Actions and Ruff against the [test workflow](https://github.com/sodam-ai/SoDam-RenderBoss/blob/main/.github/workflows/tests.yml) on 2026-12-15.
 
 | Item | Use | License and source |
 |---|---|---|

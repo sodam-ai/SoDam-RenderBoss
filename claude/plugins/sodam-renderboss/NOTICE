@@ -1,0 +1,20 @@
+SoDam-RenderBoss
+Copyright 2026 SoDam AI Studio for new contributions.
+
+Lineage (three stages):
+1. Upstream: architectural-render-guard by m174460635, Copyright (c) 2026 m174460635.
+   Original project: https://github.com/m174460635/architectural-render-guard
+   The original code and documentation retain the MIT License and notice in LICENSES/MIT-upstream.txt.
+2. Codex edition: SoDam-RenderBoss-Codex by SoDam AI Studio. It modified the upstream render script, publishing script, plugin metadata, skill instructions, and documentation, and added the keyless image workflow and a local marketplace builder.
+3. This Claude Code edition: derived from the Codex edition. It keeps the preparation, mask-compositing, size-measurement and manifest logic and its tests, replaces the Codex-specific wording and defaults, and uses a local ComfyUI image backend instead of Codex's built-in image tool. The Codex marketplace builder is not part of this edition.
+
+This repository also contains the Codex edition (codex/, moved here with its history from SoDam-RenderBoss-Codex)
+and the Antigravity edition (agy/). Each keeps its own NOTICE file.
+
+New contributions are licensed under Apache License, Version 2.0; see LICENSE.
+The upstream MIT notice remains in LICENSES/MIT-upstream.txt.
+This attribution does not grant rights to third-party trademarks, input materials or generated outputs.
+
+Supplementary inventory (AI draft pending legal review / AI 초안, 법률 자문 전):
+THIRD_PARTY_NOTICES.md (Korean) and THIRD_PARTY_NOTICES.en.md (English).
+The original copyright notices and license texts apply.

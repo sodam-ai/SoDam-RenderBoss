@@ -1,0 +1,12 @@
+{
+  "1":  {"class_type": "CLIPLoader", "inputs": {"clip_name": "{{clip_name}}", "type": "qwen_image", "device": "default"}},
+  "3":  {"class_type": "VAELoader", "inputs": {"vae_name": "{{vae_name}}"}},
+  "4":  {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "{{unet_name}}"}},
+  "2":  {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["4", 0], "shift": 3.1}},
+  "9":  {"class_type": "CLIPTextEncode", "inputs": {"clip": ["1", 0], "text": "{{prompt}}"}},
+  "10": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["1", 0], "text": "{{negative}}"}},
+  "11": {"class_type": "EmptySD3LatentImage", "inputs": {"width": "{{width}}", "height": "{{height}}", "batch_size": 1}},
+  "15": {"class_type": "KSampler", "inputs": {"model": ["2", 0], "positive": ["9", 0], "negative": ["10", 0], "latent_image": ["11", 0], "seed": "{{seed}}", "steps": "{{steps}}", "cfg": 4, "sampler_name": "euler", "scheduler": "simple", "denoise": 1}},
+  "12": {"class_type": "VAEDecode", "inputs": {"samples": ["15", 0], "vae": ["3", 0]}},
+  "30": {"class_type": "PreviewImage", "inputs": {"images": ["12", 0]}}
+}

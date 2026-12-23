@@ -1,6 +1,6 @@
 # 외부 자료 고지 (THIRD_PARTY_NOTICES)
 
-[English](THIRD_PARTY_NOTICES.en.md) · [README](README.md)
+[English](THIRD_PARTY_NOTICES.en.md) · [README](https://github.com/sodam-ai/SoDam-RenderBoss/blob/main/README.md)
 
 **AI 초안, 법률 자문 전.** 2026-12-15에 저장소의 로고와 실행·시험 의존성, ComfyUI 전송 경로를 대조했습니다. 기존 모델·프로그램 표시는 2026-12-09 조사와 12-13 재확인 기록입니다. 서비스별 계약이나 실제 계정 설정은 별도 확인이 필요합니다.
 
@@ -9,7 +9,7 @@
 | 구분 | 내용 |
 |---|---|
 | 이 저장소에 **들어 있는** 외부 저작물 | 업스트림 `architectural-render-guard` (MIT)에서 이어받은 코드와 문서 |
-| 저장소의 이미지 자료 | Antigravity판의 [제품 로고 SVG 1개](agy/plugins/sodam-renderboss/assets/logo.svg). 로고의 권리 귀속은 별도 확인 대상입니다. |
+| 저장소의 이미지 자료 | Antigravity판의 [제품 로고 SVG 1개](https://github.com/sodam-ai/SoDam-RenderBoss/blob/main/agy/plugins/sodam-renderboss/assets/logo.svg). 로고의 권리 귀속은 별도 확인 대상입니다. |
 | `plan_compare.py` 의 코드 | SoDam 코드 없음. 표 모양은 계약 `plan_evidence` v1 만 참조하고, 코드와 JSON 읽기는 표준 라이브러리로 이 저장소에서 새로 썼습니다 |
 | 포함하지 않는 자료 | 고객·예시 사진, 외부 폰트, 모델 가중치, 데이터셋, 아래 별도 설치 프로그램의 소스 코드 |
 | 별도로 설치·내려받는 것 | Python, Pillow, Node.js, Claude Code, Codex CLI, Antigravity, ComfyUI, ComfyUI-GGUF, ffmpeg(선택), 모델 파일 4종 (3장) |
@@ -45,7 +45,7 @@
 
 ### 선택 구성요소와 시험·개발 도구
 
-아래 항목은 플러그인 실행에 필요하지 않습니다. GitHub Actions 세 항목과 Ruff의 버전은 2026-12-15에 [자동 시험 설정](.github/workflows/tests.yml)과 대조했습니다.
+아래 항목은 플러그인 실행에 필요하지 않습니다. GitHub Actions 세 항목과 Ruff의 버전은 2026-12-15에 [자동 시험 설정](https://github.com/sodam-ai/SoDam-RenderBoss/blob/main/.github/workflows/tests.yml)과 대조했습니다.
 
 | 항목 | 용도 | 라이선스 및 근거 |
 |---|---|---|
