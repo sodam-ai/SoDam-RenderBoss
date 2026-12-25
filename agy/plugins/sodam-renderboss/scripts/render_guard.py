@@ -38,6 +38,7 @@ def build_parser(guard: object = None) -> argparse.ArgumentParser:
     parser.add_argument("--mask", type=Path)
     parser.add_argument("--prompt", default="")
     parser.add_argument("--locked-subject", default="")
+    parser.add_argument("--space", choices=("interior", "exterior"), default=None, help="With --prepare only. interior: keep the walls, windows, doors, columns, ceiling, camera view and large furniture; materials, small things and people may change. exterior, or leaving it out: the wording for the outside of a building")
     parser.add_argument("--style", default="")
     parser.add_argument("--edit-area", default="")
     parser.add_argument("--keep-text", default="")
@@ -573,6 +574,8 @@ def agy_handoff(args: argparse.Namespace) -> dict:
 
 def main() -> int:
     parser, args = parse_arguments(sys.argv[1:], builtin_guard)
+    if args.space is not None and not args.prepare:
+        parser.error("--space is only for --prepare")
     try:
         if args.init:
             skill_present = (Path(__file__).resolve().parents[1] /

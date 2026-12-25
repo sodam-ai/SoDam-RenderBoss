@@ -87,15 +87,16 @@ SAME = (
 # 2026-12-18: R-052 rework 3: Claude and Codex render_guard.py only, the same change (SafeParser scrubs every typed value from argparse errors in all modes via scrub_arguments; summary_mode is only a convenience for a fixed sentence); the Antigravity render_guard.py is unchanged.
 # 2026-12-18: R-052 rework 4: Claude and Codex render_guard.py only, the same change (SafeParser.error throws the argparse text away and prints one fixed sentence plus the parser's own option names in every mode; the cleaning code scrub_arguments is deleted); the Antigravity render_guard.py is unchanged.
 # 2026-12-23: R-065: hooks/renderboss-hint.mjs only (the entry check also compares real paths, so the hook runs through a junction or a symlink); the Codex and Antigravity hook entries call main() directly and have no such check.
+# 2026-12-25: R-072: builtin_guard.py and render_guard.py of all editions, the same change applied by hand (--space interior|exterior on --prepare; leaving it out writes the same instruction as before, checked by tests/test_space.py).
 PINNED = {
-    "scripts/render_guard.py": "fc4b3256416184c6f427694eb755a72812873a8dbe0789340f786a460c522fd0",
-    "codex/scripts/render_guard.py": "183b54d377b0e9976a2fb47faf40d0f01c3d2473a84e3ce79decd6411569d13f",
-    "scripts/builtin_guard.py": "c8126cbb6f6cb52d48cded8dc8bed0e7ee1a4571aa90527acf25c6c840edbdb5",
-    "codex/scripts/builtin_guard.py": "1d5bdddf3f38d162b4d6e12a077ae09406ef9e386c369b83de9e4976b0d4b50e",
+    "scripts/render_guard.py": "5685e87e95a8673b16ba6b69551cce0214627fd36fe42030b03022b842cd68f9",
+    "codex/scripts/render_guard.py": "a6857112012a96ce6a578baadd25ed2c7a814a34e00ba8f8d925fe3c8ed11bbe",
+    "scripts/builtin_guard.py": "28a2fee6f74042de6d89f5412680bc37d066d71e8b62a0c73659eb7cbab12981",
+    "codex/scripts/builtin_guard.py": "8416aba28ec862c00fe6f788f1f849f7a895922ecd9e35a45e77204c77624685",
     "hooks/renderboss-hint.mjs": "8cde74625d12a79386168b2fa725a17998ffe8343b28c0e7dafde57bc50c9ef1",
     "codex/hooks/renderboss-hint-core.mjs": "b36bc72ab76a9c060c8f095612fba2a33ac1b29f8d0020045c0dbc71ae5ce645",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "6614ff5b6a828baac4fd6f3e20111e1159f85fa73fca6ffaa67df68bde4e63ed",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "556a96bc8bc57096a2251748c0224f6ebafd79d738a6187394f85a8d7ed1cd0e",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "625f6a9c5c98e5b243f5d12b020a80e273b21de00cb9154731cdc17c3fca9e47",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "85847f94a2f0c8cef580d6f4b84456c1226205e19c48b3eab3f7a5f8c477efdd",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

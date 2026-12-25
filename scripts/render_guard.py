@@ -746,6 +746,7 @@ def main() -> int:
     parser.add_argument("--mask", type=Path)
     parser.add_argument("--prompt", default="")
     parser.add_argument("--locked-subject", default="")
+    parser.add_argument("--space", choices=("interior", "exterior"), default=None, help="With --prepare only. interior: keep the walls, windows, doors, columns, ceiling, camera view and large furniture; materials, small things and people may change. exterior, or leaving it out: the wording for the outside of a building")
     parser.add_argument("--style", default="")
     parser.add_argument("--edit-area", default="")
     parser.add_argument("--keep-text", default="")
@@ -779,6 +780,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.limit is not None and args.summarize_sends is None:
         parser.refuse("--limit is only for --summarize-sends")
+    if args.space is not None and not args.prepare:
+        parser.refuse("--space is only for --prepare")
     try:
         if args.summarize_sends is not None:
             result = run_summary(parser, args)
