@@ -6,7 +6,7 @@
 
 `render_gate` (`scripts/render_gate.py`) only reads picture files and prints **hints** as one JSON line. This document is the agreement for other tools (turnkey, Sodam ARCH-GATES and so on) that read this output. The agreement is for **schema 1**.
 
-- The tool **never gives a verdict.** It does not say pass or fail, and it never blocks the work.
+- `check` and `review` **never give a verdict.** They do not say pass or fail, and they never block the work. The one exception is [video-check](#video-check-check-before-a-video), which tells with `ready` and the exit code whether the records are complete.
 - It does not look for people either. `person` is **always `unknown`**.
 - It writes no file, generates no picture and does not connect to the internet (the code has no network module). However, when the work folder (`--root`) is a shared or remote folder, reading it is done by the operating system, and that has not been tried on this PC (unverified).
 - The caller **must not build a PASS from this output.** The best result is "no hint", and when unsure the caller keeps `UNKNOWN` (see "UNKNOWN rules" below).
@@ -33,6 +33,7 @@ The output carries three different kinds of information. Do not read them as one
 python scripts/render_gate.py check  --root <work folder> --requests <request file.json> [--enlarge-limit 1000..10000]
 python scripts/render_gate.py review --root <work folder> --record <review record.json> [--of N]
 python scripts/render_gate.py review --template N        (N is 1..50, prints an empty frame)
+python scripts/render_gate.py video-check --root <work folder> --cuts <cut list.json> --record <review record.json>
 ```
 
 `--root` (the work folder, the current folder when left out) may also be an absolute or shared (UNC) path. Every other path (request file, pictures, derived pictures, review record) is a **short relative path** below the work folder (no drive letter, no server name, no `..`). The request file has the shape `{"version": 1, "items": [...]}` with 1 to 50 items.
@@ -183,7 +184,7 @@ The output of the `review` command. `reviews` has 1 to 150 entries; `input_sha25
 
 ## reviews[] entry
 
-`review_id` is a number the tool assigns from 1 (the number in the input is not accepted). `item` is 1 to 50. The combinations by state: `review_requested` has both `model` and `verdict` `null`; `review_recorded` has both with a value; `human_confirmed` has `model` `null` and a value in `verdict`. The same `(item, state, model)` cannot be written twice. `--template N` takes N from 1 to 50 and prints `review_id` and `item` in the order 1..N. **`human_confirmed` and `pass` are only values typed in the input; the tool does not verify them.**
+`review_id` is a number the tool assigns from 1 (the number in the input is not accepted). `item` is 1 to 50. The combinations by state: `review_requested` has both `model` and `verdict` `null`; `review_recorded` has both with a value; `human_confirmed` has `model` `null` and a value in `verdict`. The same `(item, state, model)` cannot be written twice. The input may carry the optional key `sha256` (fingerprint of the picture file, 64 lowercase hex characters; `null`, uppercase or another length is refused). For a record with `sha256` a duplicate is `(state, model, sha256)`; without it, `(item, state, model)` as before. The `review` output shows `sha256` only for records that had it in the input. `--template N` takes N from 1 to 50 and prints `review_id` and `item` in the order 1..N. **`human_confirmed` and `pass` are only values typed in the input; the tool does not verify them.**
 
 <!-- contract:review.entry -->
 
@@ -492,6 +493,47 @@ A `review.state` of a `check` item that is neither `review_requested` nor `null`
 **Whether a review happened is a separate matter from run state and hints.** A normal `check` output (exit code 0) that meets none of the rules above is not `UNKNOWN`; it is **hints (HINTS) in the state "no review evidence"**. The `check` output holds no evidence that a person looked; that evidence is checked only in the `review` output or in the caller's own separate record, and only when reading the output of the `review` command: keep `state` and `verdict` exactly as typed in the input as that evidence, and never turn `human_confirmed` or `pass` into a PASS. Even then it is only a value typed in the input that the tool does not verify. The caller never builds a PASS from the render_gate result alone, whether `human_confirmed` is typed or not and whether there are hints or not (at best `UNKNOWN` or hint level).
 
 Even when all of these are avoided, the most you get is **hints (HINTS)**, and the case of no hint at all ("no hint") is not a pass either. `person` is always `unknown`, so no conclusion about people can be drawn either.
+
+## video-check (check before a video)
+
+Checks that every picture going into a video has a review record that passes the file as it is now. It only reads and stores nothing. The paths are short relative paths below `--root` (picture paths too).
+
+```text
+cuts.json    {"version":1,"cuts":[{"image":"out/01.png","space":"interior","representative":true}]}
+reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model":null,"verdict":"pass","sha256":"<64 characters>"}]}
+```
+
+**Input.** 1 to 50 cuts; the cut number is the position in the list (from 1) and `item` is that number. `image` and `space` (`interior`, `exterior`) are required; `representative` is optional and takes only `true` or `false` (1 and 0 are refused). Unknown keys, duplicate keys, decimals and NaN are refused. The review record has the shape of `review --record` plus the optional `sha256`, 1 to 150 records. Both files are at most 256 KiB. Pictures are single-frame PNG, JPEG or WEBP, at most 32 MiB and 12 million pixels, each side 8 to 8192, 512 MiB per command.
+
+**Exit codes.**
+
+| Code | Meaning | stdout |
+|---|---|---|
+| 0 | every cut is ready | one JSON line |
+| 1 | some cut or kind is not ready | one JSON line (with the reason) |
+| 2 | could not be judged | empty; stderr has `render_gate.py: error: video-check: …` |
+
+The caller treats **only 0 as a pass**.
+
+**When a cut passes.** `verdict` is `pass`, `sha256` equals the current file, and `unseen` has none of `not_opened`, `reference_not_opened`, `tool_unavailable`, `unknown_value`, `measured_only`. The partial codes (`region_not_viewed`, `text_unreadable`, `detail_too_small`, `mask_inside_unchecked`) are allowed and shown in the result `unseen`. The rule is the same for AI and person. Each kind has exactly one representative cut, and it needs a `human_confirmed` pass.
+
+**Reason codes (`cuts[].reason`, the first that applies, from the top).**
+
+| Code | Meaning |
+|---|---|
+| `image_*` | the picture cannot be read (`image_not_file`, `image_too_large`, `image_changed`, `image_format`, `image_unreadable`, `image_image_size`, `image_frames`, `image_depth`, `image_color`) |
+| `space_conflict` | the same file is listed as interior and as exterior |
+| `fail_recorded` | a `fail` with the same `sha256`, or a `fail` without `sha256` for the same cut number |
+| `user_needs_eyes` | a person wrote `needs_eyes` |
+| `needs_eyes` | an AI wrote `needs_eyes` and no person's pass counts |
+| `pass_not_seen`, `only_requested`, `other_file`, `record_without_sha`, `no_record` | no pass counts (written as not seen, only requested, record of another file, no `sha256`, no record) |
+| `no_user_check` | representative cut without a person's pass |
+
+`spaces[].problem` is `representative_missing` (none) or `representative_many` (two or more).
+
+**Output keys.** `tool`, `schema` (1), `command` ("video-check"), `run` ("ok"), `ready`, `cuts[]` (`cut`, `space`, `representative`, `sha256`, `ready`, `reason`, `message`, `checked_by`, `unseen`), `spaces[]` (`space`, `representative_cut`, `problem`, `message`), `ai_only[]`, `input_sha256` (`cuts`, `record`), `notice` (a fixed sentence about the limits). `checked_by` is `user_confirmation_claimed` (it is **written** that a person checked), `ai_only` or `null`. It is not a verified fact, so the caller should show it as it is.
+
+**Limits.** A record is a text file: who wrote it, and whether anyone looked, cannot be checked (an AI can make up a human confirmation). A cut left out of the list, or a wrongly named kind, is not noticed. Files can change after the check, so compare order, kind, representative and `sha256` again right before running. If the video tool does not run this check, nothing is blocked. A `fail` without `sha256` keeps applying to that cut number until it is removed or given a `sha256`.
 
 ## Version rules
 

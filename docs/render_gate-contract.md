@@ -6,7 +6,7 @@
 
 `render_gate`(`scripts/render_gate.py`)는 사진 파일을 읽기만 하고 **힌트**를 JSON 한 줄로 출력하는 도구입니다. 다른 도구(턴키, 소담 ARCH-GATES 등)가 이 출력을 읽어 쓸 때 지켜야 할 약속이 이 문서입니다. 약속은 **schema 1** 기준입니다.
 
-- 이 도구는 **판정을 내리지 않습니다.** 합격·불합격을 말하지 않고, 작업을 막지도 않습니다.
+- `check`·`review` 는 **판정을 내리지 않습니다.** 합격·불합격을 말하지 않고, 작업을 막지도 않습니다. 예외는 [video-check](#video-check-영상-전-확인) 하나입니다. 기록이 준비됐는지 `ready` 와 종료 코드로 알려 줍니다.
 - 사람이 있는지도 찾지 않습니다. `person` 은 **항상 `unknown`** 입니다.
 - 파일을 쓰지 않고, 그림을 만들지 않고, 인터넷에 접속하지 않습니다(코드에 네트워크 모듈이 없습니다). 다만 작업 폴더(`--root`)가 공유·원격 폴더이면 그 폴더 읽기는 운영체제가 하며, 이 PC 에서 시험하지 않았습니다(미확인).
 - 호출하는 쪽은 이 출력으로 **PASS 를 만들어서는 안 됩니다.** 가장 좋은 결과도 "힌트 없음"이고, 확신이 없으면 `UNKNOWN` 으로 둡니다(아래 "UNKNOWN 규칙").
@@ -33,6 +33,7 @@
 python scripts/render_gate.py check  --root <작업 폴더> --requests <요청 파일.json> [--enlarge-limit 1000..10000]
 python scripts/render_gate.py review --root <작업 폴더> --record <검수 기록.json> [--of N]
 python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀을 출력)
+python scripts/render_gate.py video-check --root <작업 폴더> --cuts <컷 목록.json> --record <검수 기록.json>
 ```
 
 `--root`(작업 폴더, 생략하면 현재 폴더)는 절대 경로나 공유(UNC) 경로도 쓸 수 있습니다. 그 밖의 경로(요청 파일, 사진, 파생 사진, 검수 기록)는 모두 작업 폴더 아래의 **짧은 상대 경로**입니다(드라이브 글자·서버 이름·`..` 없음). 요청 파일은 `{"version": 1, "items": [...]}` 모양이고 항목은 1~50 개입니다.
@@ -183,7 +184,7 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 
 ## reviews[] 항목
 
-`review_id` 는 도구가 1부터 붙이는 번호입니다(입력의 번호는 받지 않습니다). `item` 은 1~50 입니다. 상태별 조합은 다음과 같습니다. `review_requested` 는 `model`·`verdict` 둘 다 `null`, `review_recorded` 는 둘 다 값이 있음, `human_confirmed` 는 `model` 이 `null` 이고 `verdict` 에 값이 있음입니다. `(item, state, model)` 이 같은 기록을 두 번 적을 수 없습니다. `--template N` 은 N 이 1..50 이고 `review_id`·`item` 이 1..N 순서로 나옵니다. **`human_confirmed` 와 `pass` 는 입력에 적힌 값일 뿐 도구가 검증하지 않습니다.**
+`review_id` 는 도구가 1부터 붙이는 번호입니다(입력의 번호는 받지 않습니다). `item` 은 1~50 입니다. 상태별 조합은 다음과 같습니다. `review_requested` 는 `model`·`verdict` 둘 다 `null`, `review_recorded` 는 둘 다 값이 있음, `human_confirmed` 는 `model` 이 `null` 이고 `verdict` 에 값이 있음입니다. `(item, state, model)` 이 같은 기록을 두 번 적을 수 없습니다. 입력에는 선택 칸 `sha256`(그림 파일 지문, 소문자 16진수 64자. `null`·대문자·다른 길이는 거부)을 적을 수 있습니다. `sha256` 이 있는 줄의 겹침 기준은 `(state, model, sha256)` 이고, 없는 줄은 `(item, state, model)` 그대로입니다. `review` 출력의 `sha256` 은 입력에 적은 줄에만 나옵니다. `--template N` 은 N 이 1..50 이고 `review_id`·`item` 이 1..N 순서로 나옵니다. **`human_confirmed` 와 `pass` 는 입력에 적힌 값일 뿐 도구가 검증하지 않습니다.**
 
 <!-- contract:review.entry -->
 
@@ -492,6 +493,47 @@ python scripts/render_gate.py review --template N        (N 은 1..50, 빈 틀�
 **검수 여부는 실행·힌트와 별개의 문제입니다.** 위 규칙에 하나도 해당하지 않는 정상 `check` 출력(종료 코드 0)은 `UNKNOWN` 이 아니라 **"검수 증거 없음" 상태의 힌트(HINTS)** 입니다. `check` 출력에는 사람이 봤다는 증거가 없고, 그 증거는 `review` 출력이나 호출하는 쪽의 별도 기록에서만 확인합니다. `review` 명령의 출력을 읽는 경우에만, 그 증거로서 `state`·`verdict` 를 입력에 적힌 그대로 보존하고 `human_confirmed`·`pass` 를 PASS 로 바꾸지 않습니다. 그 증거도 입력에 적힌 값일 뿐 도구가 검증하지 않습니다. 호출하는 쪽은 `human_confirmed` 가 적혀 있든 없든, 힌트가 있든 없든 render_gate 결과만으로 PASS 를 만들지 않습니다(가장 좋아야 `UNKNOWN` 또는 힌트 수준).
 
 위를 모두 피해도 얻을 수 있는 것은 **힌트(HINTS)** 까지이고, 힌트가 하나도 없는 경우("힌트 없음")도 통과가 아닙니다. `person` 은 항상 `unknown` 이므로 사람에 대한 결론도 낼 수 없습니다.
+
+## video-check (영상 전 확인)
+
+영상에 넣을 그림마다 "지금 그 파일"을 통과시킨 검수 기록이 있는지 확인합니다. 읽기만 하고 아무것도 저장하지 않습니다. 세 경로는 `--root` 아래 짧은 상대 경로입니다(그림 경로 포함).
+
+```text
+cuts.json    {"version":1,"cuts":[{"image":"out/01.png","space":"interior","representative":true}]}
+reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model":null,"verdict":"pass","sha256":"<64자>"}]}
+```
+
+**입력.** 컷은 1~50개이고 컷 번호는 목록 순서(1부터)입니다. `item` 이 이 번호입니다. `image`·`space`(`interior`·`exterior`)는 필수, `representative` 는 선택이며 `true`·`false` 만 받습니다(1·0 거부). 모르는 칸, 겹친 칸, 소수·NaN 은 거부합니다. 검수 기록은 `review --record` 와 같은 형식에 선택 칸 `sha256` 을 더한 것이고 1~150줄입니다. 두 파일 모두 256 KiB 까지입니다. 그림은 PNG·JPEG·WEBP 한 장짜리, 32 MiB·1200만 화소 이하, 한 변 8~8192, 한 명령 합계 512 MiB 입니다.
+
+**종료 코드.**
+
+| 코드 | 뜻 | stdout |
+|---|---|---|
+| 0 | 모든 컷이 준비됨 | JSON 한 줄 |
+| 1 | 준비 안 된 컷이나 종류가 있음 | JSON 한 줄(이유 포함) |
+| 2 | 판단하지 못함 | 비어 있음. stderr 에 `render_gate.py: error: video-check: …` |
+
+부르는 쪽은 **0 만 통과**로 봅니다.
+
+**컷이 통과하는 조건.** `verdict` 가 `pass`, `sha256` 이 지금 파일과 같음, `unseen` 에 `not_opened`·`reference_not_opened`·`tool_unavailable`·`unknown_value`·`measured_only` 가 없음. 일부만 못 본 코드(`region_not_viewed`·`text_unreadable`·`detail_too_small`·`mask_inside_unchecked`)는 허용하고 결과 `unseen` 에 그대로 보여 줍니다. AI 와 사람에게 같은 기준입니다. 종류마다 대표컷은 정확히 1장이고 `human_confirmed` 통과가 필요합니다.
+
+**이유 코드(`cuts[].reason`, 위에서부터 먼저 걸리는 것).**
+
+| 코드 | 뜻 |
+|---|---|
+| `image_*` | 그림을 못 읽음(`image_not_file`·`image_too_large`·`image_changed`·`image_format`·`image_unreadable`·`image_image_size`·`image_frames`·`image_depth`·`image_color`) |
+| `space_conflict` | 같은 파일이 실내와 실외 둘 다로 적힘 |
+| `fail_recorded` | 같은 `sha256` 의 `fail`, 또는 `sha256` 없는 같은 컷 번호의 `fail` 이 있음 |
+| `user_needs_eyes` | 사람이 `needs_eyes` 로 적음 |
+| `needs_eyes` | AI 가 `needs_eyes` 로 적었고 인정되는 사람 통과가 없음 |
+| `pass_not_seen`·`only_requested`·`other_file`·`record_without_sha`·`no_record` | 인정되는 통과가 없음(못 봤다고 적음·요청만 있음·다른 파일의 기록·`sha256` 없음·기록 없음) |
+| `no_user_check` | 대표컷인데 사람 통과가 없음 |
+
+`spaces[].problem` 은 `representative_missing`(대표컷 없음) 또는 `representative_many`(2장 이상)입니다.
+
+**출력 칸.** `tool`, `schema`(1), `command`("video-check"), `run`("ok"), `ready`, `cuts[]`(`cut`, `space`, `representative`, `sha256`, `ready`, `reason`, `message`, `checked_by`, `unseen`), `spaces[]`(`space`, `representative_cut`, `problem`, `message`), `ai_only[]`, `input_sha256`(`cuts`, `record`), `notice`(고정 한계 문장). `checked_by` 는 `user_confirmation_claimed`(사람이 확인했다고 **적힌** 것)·`ai_only`·`null` 입니다. 확인된 사실이 아니니 부르는 쪽도 그대로 보여 주세요.
+
+**한계.** 기록은 글 파일이라 누가 적었는지, 실제로 봤는지 확인하지 못합니다(AI 가 사람 확인을 꾸밀 수 있음). 목록에서 컷을 빼거나 종류를 거짓으로 적으면 잡지 못합니다. 확인 뒤에 파일이 바뀔 수 있으니 실행 직전에 순서·종류·대표컷·`sha256` 을 다시 비교하세요. 영상 도구가 이 확인을 부르지 않으면 아무것도 막지 못합니다. `sha256` 없는 `fail` 은 지우거나 `sha256` 을 적을 때까지 그 컷 번호에 계속 적용됩니다.
 
 ## 버전 규칙
 
