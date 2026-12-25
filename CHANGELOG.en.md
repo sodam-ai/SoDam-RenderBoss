@@ -4,6 +4,15 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.13.1 (2026-12-25, Release v0.13.1)
+
+Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · Current Release: `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-25)
+
+- **Smaller Claude install.** The Claude Code edition installs only the `claude/plugins/sodam-renderboss/` folder (exact copies of 21 root files, about 451KB) instead of the whole repository (159 files, about 4.7MB). No file was removed from the repository and root usage is unchanged.
+- **Unchanged.** No feature change. The Codex and Antigravity editions keep their versions.
+- **How to update.** Run `claude plugin marketplace update sodam-renderboss-marketplace`, then `claude plugin update sodam-renderboss@sodam-renderboss-marketplace`, and restart Claude Code. README and `docs/` are not in the installed copy.
+- **Tests.** Root · `codex/` · `agy/` test counts 968 · 847 · 739. The size test now checks each edition's install folder (below 768 KiB) and the whole repository (below 6 MiB).
+
 ## Claude Code 0.13.0 (2026-12-24, Release v0.13.0)
 
 Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · Current Release: `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-24)

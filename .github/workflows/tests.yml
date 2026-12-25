@@ -78,6 +78,7 @@ jobs:
           py="$RUNNER_TEMP/no-pillow/Scripts/python.exe"
           for script in \
             scripts/render_guard.py \
+            claude/plugins/sodam-renderboss/scripts/render_guard.py \
             codex/plugins/architectural-render-guard/scripts/render_guard.py \
             agy/plugins/sodam-renderboss/scripts/render_guard.py; do
             code=0
@@ -89,8 +90,24 @@ jobs:
             fi
           done
 
-      - name: Lint (repository root and agy/)
-        run: python -m ruff check --no-cache scripts tests agy
+      - name: Claude Code install folder, used on its own
+        shell: bash
+        run: |
+          # The marketplace installs only this folder. Run it from a copy outside the repository, so that nothing
+          # can be taken from the repository root by accident. (The root copies are checked by the steps above.)
+          cp -r claude/plugins/sodam-renderboss "$RUNNER_TEMP/claude-install"
+          cd "$RUNNER_TEMP/claude-install"
+          for script in scripts/*.py; do
+            echo "$script --help"
+            python -B -X utf8 "$script" --help > /dev/null
+          done
+          python -B -X utf8 scripts/render_guard.py --init --no-install | grep '"skill_file_exists": true'
+          python -B -X utf8 -c "import sys; sys.path.insert(0, 'scripts'); import comfy_connector as c; print(c.WORKFLOWS); c.load_template('qwen-image-2512'); c.load_template('qwen-image-edit-2511')"
+          echo '{"hook_event_name":"UserPromptSubmit","prompt":"archviz of a house, please generate an image"}' \
+            | node hooks/renderboss-hint.mjs | grep 'claude-install'
+
+      - name: Lint (repository root, claude/ and agy/)
+        run: python -m ruff check --no-cache scripts tests claude agy
 
       - name: Lint (codex/)
         working-directory: codex

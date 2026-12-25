@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-24 · 현재 Release: `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (플러그인 버전 `0.13.0+codex.20261224040647`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-25 · 현재 Release: `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (플러그인 버전 `0.13.0+codex.20261224040647`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -470,6 +470,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>Release v0.13.1 (2026-12-25)</strong> Claude Code판의 설치 크기만 줄였습니다. Codex판은 바뀐 것이 없습니다.</p>
 <p><strong>0.13.0 (2026-12-24, Release v0.13.0)</strong> <code>scripts/plan_compare.py</code> 가 벽 끝점 거리를 참고값으로 냅니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요.</p>
 <p><strong>0.12.2 (2026-12-24, Release v0.12.2)</strong> <code>scripts/plan_compare.py</code> 가 비스듬한 벽을 서로 바꿔 짝짓던 경우 일부를 고쳤습니다.</p>
 <p><strong>0.12.1 (2026-12-23, Release v0.12.1)</strong> <code>scripts/plan_compare.py</code> 가 십자 모양(가운데가 같은 벽 두 개)에서 짝을 빠뜨리던 문제를 고쳤습니다. 벽은 방향 차이가 45도 이내일 때만 짝 후보입니다(길이가 0인 벽은 예외). Codex판 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요. 다시 승인해야 할 수 있습니다.</p>

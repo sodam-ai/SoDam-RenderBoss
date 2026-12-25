@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex edition
 
-> Documentation date: 2026-12-24 · Current Release: `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (plugin version `0.13.0+codex.20261224040647`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-25 · Current Release: `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (plugin version `0.13.0+codex.20261224040647`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -470,6 +470,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>Release v0.13.1 (2026-12-25)</strong> Only the Claude Code edition's install got smaller. Nothing changed in the Codex edition.</p>
 <p><strong>0.13.0 (2026-12-24, Release v0.13.0)</strong> <code>scripts/plan_compare.py</code> adds the wall end distance as a hint. The plugin script changed, so check the reminder hook in <code>/hooks</code> in a new Codex session.</p>
 <p><strong>0.12.2 (2026-12-24, Release v0.12.2)</strong> <code>scripts/plan_compare.py</code> swaps the partners of slanted walls in fewer cases.</p>
 <p><strong>0.12.1 (2026-12-23, Release v0.12.1)</strong> <code>scripts/plan_compare.py</code> no longer leaves a wall without a partner in a cross shape (two walls with the same middle). Walls can be paired only when their directions differ by 45 degrees or less (a wall of length 0 is the exception). The Codex plugin script changed, so check the reminder hook in <code>/hooks</code> in a new Codex session. It may need approval again.</p>

@@ -4,6 +4,15 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.13.1 (2026-12-25, Release v0.13.1)
+
+Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · 현재 Release: `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-25)
+
+- **Claude 설치 크기 줄임.** Claude Code판은 저장소 전체(159개, 약 4.7MB) 대신 `claude/plugins/sodam-renderboss/` 폴더(루트 파일 21개의 똑같은 사본, 약 451KB)만 설치합니다. 저장소에서 지운 파일은 없고 루트 사용법도 그대로입니다.
+- **그대로인 것.** 기능 변화는 없습니다. Codex판과 Antigravity판은 버전이 그대로입니다.
+- **갱신 방법.** `claude plugin marketplace update sodam-renderboss-marketplace` 다음 `claude plugin update sodam-renderboss@sodam-renderboss-marketplace` 를 실행하고 Claude Code를 다시 시작하세요. README 와 `docs/` 는 설치본에 없습니다.
+- **시험.** 루트 · `codex/` · `agy/` 시험 수 968·847·739개. 판마다 설치 폴더가 768KiB 미만인지, 저장소 합계가 6MiB 미만인지 확인하는 시험으로 바꿨습니다.
+
 ## Claude Code 0.13.0 (2026-12-24, Release v0.13.0)
 
 Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · 현재 Release: `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-24)
