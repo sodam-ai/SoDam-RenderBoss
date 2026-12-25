@@ -27,8 +27,8 @@ def frontmatter(path: Path) -> dict[str, str]:
     return fields
 
 
-def help_text(script: str) -> str:
-    done = subprocess.run([sys.executable, str(ROOT / "scripts" / script), "--help"],
+def help_text(script: str, *command: str) -> str:
+    done = subprocess.run([sys.executable, str(ROOT / "scripts" / script), *command, "--help"],
                           capture_output=True, text=True, encoding="utf-8", check=False)
     return done.stdout
 
@@ -41,6 +41,8 @@ class SkillTests(unittest.TestCase):
 
     def test_every_documented_flag_exists(self) -> None:
         known = help_text("render_guard.py") + help_text("comfy_connector.py")
+        # the skill also documents one command of the check program (R-072): only the options of that command are added
+        known += help_text("render_gate.py", "video-check")
         body = SKILL.read_text(encoding="utf-8")
         flags = set(re.findall(r"`[^`]*?(--[a-z][a-z-]+)", body))
         flags |= set(re.findall(r"(?<=\s)(--[a-z][a-z-]+)(?=[\s`=,)])", body))

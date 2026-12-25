@@ -4,9 +4,20 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.14.0 (2026-12-25, Release v0.14.0)
+
+Codex `0.14.0+codex.20261225165729` · Antigravity 0.13.0 · Current Release: `v0.14.0 — 영상 전 검수 확인과 실내 지시문 추가 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (2026-12-25)
+
+- **Check before a video (`video-check`).** `render_gate.py video-check --cuts cuts.json --record reviews.json` checks, for every picture that will go into a video, that a review record passes the file as it is now. One representative cut of each kind (interior, exterior) needs an accepted pass record of a person for that file. Exit code 0 all ready · 1 some cut not ready · 2 could not be judged. It only reads and stores nothing.
+- **`sha256` key in review records.** A record can carry the fingerprint of the picture file (sha256, a 64-character value that changes when the content changes). With it, the record counts for that file only. Without it, `review` behaves as before.
+- **Interior instruction (`--prepare --space interior`).** Writes the instruction for an indoor photo: keep walls, windows, doors, columns, ceiling, the camera view and the position of large furniture. With `exterior`, or when left out, the instruction is the same as before. The kind is not detected automatically. The result of a real generation with the interior value is **unverified**.
+- **Limits.** A review record is a text file, so an AI that writes a made-up human confirmation is not stopped. A cut left out of the list, or a wrongly named kind, is not noticed. If the video tool does not run this check, nothing is blocked.
+- **How to update.** The plugin scripts of the Codex edition changed: after updating, check the reminder hook (the note shown before work) in `/hooks` in a new Codex session, and approve only this plugin's hook again if it shows 'modified'.
+- **Tests.** Root · `codex/` · `agy/` test counts 998 · 877 · 769.
+
 ## Claude Code 0.13.1 (2026-12-25, Release v0.13.1)
 
-Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · Current Release: `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-25)
+Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · Current Release: `v0.13.1 — Claude Code판 설치를 가볍게 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-25)
 
 - **Smaller Claude install.** The Claude Code edition installs only the `claude/plugins/sodam-renderboss/` folder (exact copies of 21 root files, about 451KB) instead of the whole repository (159 files, about 4.7MB). No file was removed from the repository and root usage is unchanged.
 - **Unchanged.** No feature change. The Codex and Antigravity editions keep their versions.

@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.13.1** (Claude 0.13.1 · Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0, 2026-12-25). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.14.0** (Claude 0.14.0 · Codex `0.14.0+codex.20261225165729` · Antigravity 0.13.0, 2026-12-25). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-25, Codex `0.13.0+codex.20261224040647`) |
+| Version | Current Release `v0.14.0 — 영상 전 검수 확인과 실내 지시문 추가 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (2026-12-25, Codex `0.14.0+codex.20261225165729`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.13.1 has 968 tests at the repository root, 847 in `codex/` and 739 in `agy/` (counted 2026-12-25). The run results below are from the release before it. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.14.0 has 998 tests at the repository root, 877 in `codex/` and 769 in `agy/` (counted 2026-12-25). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -100,7 +100,9 @@ Think of a building site:
 | Result checks | Measures the real size and proportions of the result (within 3 % of the original's proportions) and writes a record file. |
 | Independent review | A read-only reviewer (`renderboss-reviewer`), separate from the generator, compares original and result by eye. |
 | Retouch check | Compares the picture before and after retouching and marks "suspected" when the building shape (its lines) seems to have changed ([8.5](#85-retouch_checkpy-retouch-check)). It is a mark, not a verdict, and it can miss changes. |
-| Render check | Marks the size, enlargement, shape change, repeat pattern and empty area of a made picture, and tidies the review records another pair of eyes should add ([8.6](#86-render_gatepy-render-check)). A reference mark: it neither blocks nor judges. |
+| Render check | Marks the size, enlargement, shape change, repeat pattern and empty area of a made picture, and tidies the review records another pair of eyes should add ([8.6](#86-render_gatepy-render-check)). The size and repeat marks and the review records (`check`, `review`) are for reference: they neither block nor judge. |
+| Check before a video | Checks that every picture going into a video has a review record that passes the file as it is now (`video-check`, [8.6](#86-render_gatepy-render-check)). |
+| Interior instruction | For an indoor photo, `--prepare --space interior` writes an instruction to keep the structure and the position of large furniture. A real generation with it is unverified. |
 | Video sample sheet (since v0.9.0) | Picks a few small pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)). It writes no file and gives no verdict; the video stays unconfirmed, so a person has to look. |
 | Video start and end comparison (since v0.9.0) | Tells only in numbers how far the start and end of a video are from two reference pictures ([8.7](#87-av_checkpy-narration-pace-check)). No verdict, no picture is made, and a person has to look. |
 | Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
@@ -191,7 +193,7 @@ claude plugin marketplace add "<repository folder>"
 claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
-**What gets installed (since v0.13.1).** The methods above install only the `claude/plugins/sodam-renderboss/` folder of the repository as the plugin (the 21 files it needs to run, about 451KB). Up to v0.13.0 the whole repository was copied (tests, documents and the other two editions, about 4.7MB). The copy of the repository that holds the marketplace list is still downloaded in full. README and `docs/` are not in the installed folder; read them on GitHub or in a downloaded folder.
+**What gets installed (since v0.13.1).** The methods above install only the `claude/plugins/sodam-renderboss/` folder of the repository as the plugin (the 21 files it needs to run, about 468KB). Up to v0.13.0 the whole repository was copied (tests, documents and the other two editions, about 4.7MB). The copy of the repository that holds the marketplace list is still downloaded in full. README and `docs/` are not in the installed folder; read them on GitHub or in a downloaded folder.
 
 Then close any Claude Code that is open and **open it again** (a new session; see [step 6 of chapter 5](#5-quick-start) for how). Windows that were already open are not affected.
 
@@ -291,12 +293,14 @@ If you get stuck, see [chapter 13 Troubleshooting](#13-troubleshooting).
 - "Change this building exterior photo to sunset lighting. Keep floors, windows, entrance and signage unchanged"
 - "Create an exterior image of a two-storey timber library in 16:9"
 - "Change only the sky of this photo to an overcast day" (to change only the sky, using a mask is the safe way)
+- "Change the finishes in this living room photo to light wood. Keep walls, windows, doors and the position of large furniture" (indoor photo)
 
 ### 6.2 What Claude asks you
 
 | Task | Information needed |
 |---|---|
 | Edit | The original photo (if it is in the work folder, its file name is enough), **what must not be touched** (floors, windows, entrance, signage and so on), **what to change**, (optional) a mask |
+| Indoor or outdoor | For an indoor photo the instruction keeps different things (`--space`). It is not detected automatically |
 | New image | What to draw, the proportions (default 16:9) |
 
 For video, CAD/BIM or 3D requests, the plugin is not used and Claude tells you so.
@@ -386,6 +390,7 @@ To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Enviro
 | Descriptions you can add to `--prepare` | `--edit-area "…"` (the part to change), `--keep-text "…"` (sign text that must stay readable), `--extra "…"` (extra requirements), `--avoid "…"` (what to avoid) |
 | Reference purposes you can add to `--prepare`: `--ref-role` (repeat once per reference image) | Purpose of a reference: `lighting`, `mood`, `material` (`color` is read as `material`). `--ref-take`, `--ref-avoid`, `--ref-source` and `--ref-license` record what to take, what to avoid, the source and the usage terms. Building form and camera come from the original (image 1). |
 | `--size WIDTHxHEIGHT` added to `--prepare` | Request an exact pixel size (for example `2528x1696`). It is only checked after generation and not guaranteed. Each side must be at most 3840, both sides must be multiples of 16, the long side at most 3 times the short side, and the total between 655,360 and 8,294,400 pixels; if the picture that was made has a different size, it is saved but the reason is written in `errors` and the exit code is 2. For a masked edit it must equal the original's size, and it is rejected if its proportions differ from `--aspect-ratio`. |
+| `--space interior` or `--space exterior` added to `--prepare` | `interior`: asks to keep walls, windows, doors, columns, ceiling, the camera view and the position of large furniture. Materials, furniture details, small objects and people's poses and faces may change. With `exterior`, or when left out, the instruction is the same as before. An instruction is only a request, so check the result by eye |
 | `python scripts/render_guard.py --finalize --job "…_job.json" --output "received_picture"` | Verify the result, composite the mask and write the record file |
 | `python scripts/render_guard.py --preview-only --image "picture"` | Make only a preview |
 
@@ -440,7 +445,7 @@ How it decides, the real run results, known misses and the picture limits are in
 
 ### 8.6 render_gate.py (render check)
 
-A **reference tool that tells you where to look by eye** after a picture is made. It records the size of the original and the result, and marks whether the picture was enlarged a lot, whether its shape changed, whether the same pattern repeats, and whether much of it is empty. It only marks; it never judges and it blocks nothing. It does not create or edit pictures, no command writes any file (not even Python's compiled cache, `__pycache__`), and nothing is sent to an image-generation service or the internet (the code uses no network module). It only reads pictures. Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on this PC (unverified). The result is printed on screen as JSON; save the screen yourself if you need it.
+A **reference tool that tells you where to look by eye** after a picture is made. It records the size of the original and the result, and marks whether the picture was enlarged a lot, whether its shape changed, whether the same pattern repeats, and whether much of it is empty. The results of `check` and `review` are only marks: they never judge and they block nothing. Only the check before a video (`video-check`) returns exit code 1 or 2 when something is not ready. It does not create or edit pictures, no command writes any file (not even Python's compiled cache, `__pycache__`), and nothing is sent to an image-generation service or the internet (the code uses no network module). It only reads pictures. Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on this PC (unverified). The result is printed on screen as JSON; save the screen yourself if you need it.
 
 | Command | What it does |
 |---|---|
@@ -448,6 +453,7 @@ A **reference tool that tells you where to look by eye** after a picture is made
 | `python scripts/render_gate.py review --template 3` | Give the number of items N (1 to 50, digits only) and it prints a blank record form in the "review requested" state for items 1 to N |
 | `python scripts/render_gate.py review --record records.json` | Checks that the review records you typed follow the rules, numbers them, and prints them back |
 | `python scripts/render_gate.py review --record records.json --of 3` | Same as above; with the item total (N = 1 to 50) it also counts the items that have no review record yet (`unreviewed_total`). Without `--of` that number is `null` (not 0) |
+| `python scripts/render_gate.py video-check --root work --cuts cuts.json --record reviews.json` | Reads the list of pictures for a video and the review records, and checks that all are ready (see [Check before a video](#check-before-a-video-video-check) below) |
 
 `--root` (the work folder, default `.`) can be any folder (a link does not work); every other path below it must be a short relative path (no drive letter, server name or `..`). Reading a shared (UNC) or remote folder is done by the operating system and has not been tried on this PC. The request file looks like this (`version` is 1, 1 to 50 items, `id` uses lowercase letters, digits, `-` and `_` up to 32 characters, `result` and `derived` are optional). The `id` is used only for checking and for finding duplicates and is never printed back; in the result an item is called by its number in the request list (from 1):
 
@@ -486,7 +492,7 @@ Scores and marks (findings) alone do not change the exit code. An item with any 
 | `review_recorded` | one of `claude` `codex` `antigravity` `gemini` `gpt` `other` | one of `pass` `fail` `needs_eyes` |
 | `human_confirmed` | empty | one of `pass` `fail` `needs_eyes` |
 
-Up to 150 records per run; the same item, state and model cannot be written twice. The tool numbers the records (`review_id`) from 1 and refuses numbers you type. **A record is only what was typed.** The tool cannot know who looked, or whether anyone did; it stores nothing, and no verdict blocks anything.
+Up to 150 records per run; the same item, state and model cannot be written twice. A record with the optional key `sha256` (the fingerprint of the picture file, 64 lowercase characters) is a duplicate only when state, model and `sha256` are all the same. The tool numbers the records (`review_id`) from 1 and refuses numbers you type. **A record is only what was typed.** The tool cannot know who looked, or whether anyone did; it stores nothing, and in `review` no verdict blocks anything.
 
 **Optional key `unseen` (writing down what was not seen).** A review record may add an `unseen` list to separate "what was looked at" from "what was not". The list has at most 8 entries and accepts only the codes below. It is for picture review only; using these codes does not mean a video or a sound was reviewed.
 
@@ -522,6 +528,27 @@ Limits: the request file and the output are 256 KiB each, up to 400 files per ru
 - On Windows the tool holds the checked folder open so it cannot be moved or replaced meanwhile. On other systems it checks only the identity of the folder and cannot stop a move; this part was not run and checked (unverified).
 
 Values from a real run on test pictures (the same in every edition): a 640×360 picture made 800×450 is exactly 1.25× and is not marked, 806×453 is `enlarged`, a 652×360 result is accepted as the same shape, 653×360 is `aspect_changed`, and a 16-pixel tile pattern scores 1000 and gets `grid_repeat`. How it decides and the test results are in the [CHANGELOG 0.6.0](CHANGELOG.en.md).
+
+#### Check before a video (video-check)
+
+Before making a video, this answers "have these pictures been checked?". Put two files in the work folder.
+
+```text
+cuts.json    {"version":1,"cuts":[{"image":"out/01.png","space":"interior","representative":true},
+                                  {"image":"out/02.png","space":"interior"}]}
+reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model":null,"verdict":"pass",
+                                      "sha256":"<sha256 of 01.png>"},
+                                     {"item":2,"state":"review_recorded","model":"claude","verdict":"pass",
+                                      "sha256":"<sha256 of 02.png>"}]}
+```
+
+- **Cut list.** 1 to 50 cuts. The cut number is the position in the list (from 1), and `item` in a review record is that number. `image` and `space` (`interior`, `exterior`) are required. List **every** picture that will really go into the video, in order.
+- **Passing record.** `verdict` is `pass` and `sha256` equals the current file. If the picture changes, check it again. Copy `sha256` from the output of `check` or `video-check`. A record whose `unseen` has a code such as "not opened" does not count.
+- **Representative cut.** For each kind (interior, exterior) set `representative: true` on exactly one cut. It needs an accepted pass record of a person (`human_confirmed`) for that file. Other cuts may pass with an AI record; those with no accepted pass record of a person for the file are listed in `ai_only`.
+- **Result.** Exit code **0** all ready, **1** some cut not ready (see `reason` on screen), **2** could not be judged (missing file or wrong shape). **Go on only when it is 0.**
+- **An AI must write `human_confirmed` only for pictures the user says they looked at.**
+
+**What this check cannot do:** a record is a text file, so an AI that writes a made-up human confirmation is not stopped. A cut left out of the list, or a wrongly named kind, is not noticed. Files can change after the check. If the video tool does not run this check, nothing is blocked.
 
 ### 8.7 av_check.py (narration pace check)
 
@@ -776,7 +803,9 @@ Please read these.
 - **Very large photos:** finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on the development PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected (the command's usage lines, then one error line), and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings). Pictures above about 89 million pixels (89,478,485) may show a `DecompressionBombWarning` but still go through (confirmed by making a preview of 13,000×13,000).
 - **Test environment** We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.
 - **The retouch check tool (`retouch_check.py`) only marks suspicion.** On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".
-- **The render check tool (`render_gate.py`) is only a reference mark.** A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (`unknown`), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty `unseen` list of `review` is not proof that everything was seen. Even when it passes, check by eye.
+- **The check before a video (`video-check`) only compares records.** It does not know who really looked, and does not notice a made-up record, a cut left out or a wrongly named kind. If the video tool does not run it, nothing is blocked.
+- **A real generation with the interior instruction (`--space interior`) is unverified.**
+- **`check` and `review` of the render check tool are only reference marks.** A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (`unknown`), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty `unseen` list of `review` is not proof that everything was seen. Even when it passes, check by eye.
 - **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. `duration` (since v0.8.0) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. `sheet` (since v0.9.0) picks only some frames, its picture and numbers are not a verdict, and it cannot fully prevent a change of the file while it is read. `compare` (since v0.9.0) gives difference numbers for a few pictures only, does not check mirroring or cropping, and has not been measured with ffmpeg builds other than 7.1 or on macOS and Linux. The values in this document come from a synthetic tone sound and a synthetic solid-colour video and are unverified with a real human voice or a real architectural video.
 - **The numbers of the drawing/model table comparison tool (`plan_compare.py`) are hints.** A pair is the nearest neighbour and can be a wrong element, and a small largest value does not mean that the gaps are small. 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check, and an alignment error that both tables share is not caught either. It does not compare rooms or wall thickness, the independent source is always unconfirmed, and exit 0 must not be read as a pass ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)).
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
@@ -853,7 +882,15 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.13.1.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.0.
+
+<details>
+<summary><strong>Claude Code 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0</strong> (2026-12-25, Release v0.14.0) Check before a video, interior instruction</summary>
+
+- Added `video-check`, which checks before a video that every picture has a review record.
+- Added an instruction for indoor photos (`--prepare --space interior`). A real generation with it is unverified.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0</strong> (2026-12-25, Release v0.13.1) Smaller Claude install</summary>

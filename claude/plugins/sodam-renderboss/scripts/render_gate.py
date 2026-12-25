@@ -11,6 +11,11 @@ review   Print a frame for the "other eyes" review records (--template), or chec
           reviewer could not see (unseen, closed reason codes); the answer counts them in unseen_report, never
           as a pass. Nothing is stored by this program.
 
+video-check  Before pictures go into a video: for every cut of a cut list (--cuts) say whether the record list
+          (--record) lets exactly THOSE file bytes through. Records are matched by the sha256 of the file, a
+          representative cut of each kind (interior, exterior) needs an accepted pass record of a person for that
+          file, and the exit code is 0 only when every cut is ready.
+
 The empty-area hint counts 8x8 cells without any edge detail, and the edge filter also sees the picture border, so
 even a completely blank picture shows about 886 per mille, never 1000; the level 700 is a hint level for that.
 
@@ -21,8 +26,8 @@ above (a score of exactly 500 per mille for a grid, 700 for empty area); an enla
 The items are named in the answer by their NUMBER (their place in the request list, from 1); a typed id is checked
 but never printed back, and the review records use the same numbers.
 
-Everything is a HINT for a person, never a verdict and never a block. "run": "ok" and exit code 0 only say that the
-program ran and could read every file (a declared picture that is missing counts as one that could not be read); they are not a quality judgement. The quality hints are the "findings" of
+What check and review say is a HINT for a person, never a verdict and never a block. There "run": "ok" and exit code
+0 only say that the program ran and could read every file (a declared picture that is missing counts as one that could not be read); they are not a quality judgement. The quality hints are the "findings" of
 each item. The person field is always "unknown": this program has no person detector.
 
 Everything is judged below one work folder (--root: any folder, a network folder included, but not a link; a network
@@ -36,7 +41,8 @@ pictures are only read. Reading a shared (UNC) or remote folder is done by the o
 and has not been tried on this PC.
 The whole command shares one size budget (the request file and every picture together).
 Exit code: 0 ran and every file could be read, 1 ran but some file could not be checked (see "problems"),
-2 refused or failed (one fixed sentence, nothing typed is repeated).
+2 refused or failed (one fixed sentence, nothing typed is repeated). video-check: 0 every cut is ready, 1 some cut
+is not, 2 it could not be judged.
 """
 
 from __future__ import annotations
@@ -102,6 +108,38 @@ HOW_OF = {"not_opened": "not_checked", "reference_not_opened": "not_checked", "t
           "unknown_value": "not_checked", "mask_inside_unchecked": "viewed", "region_not_viewed": "viewed",
           "detail_too_small": "viewed", "text_unreadable": "viewed", "measured_only": "measured_only"}
 
+SPACES = ("interior", "exterior")  # the two kinds of a cut; the caller names them, nothing is guessed
+HEX64 = re.compile(r"[0-9a-f]{64}")  # a sha256 as this program writes it (used with fullmatch)
+# Why a cut, or a kind, is not ready. Fixed sentences: nothing typed is in them.
+VIDEO_REASONS = {
+    "space_conflict": "the same picture is listed as interior and as exterior",
+    "fail_recorded": "a record says fail for this picture",
+    "user_needs_eyes": "a record of a person says that this picture still needs another look",
+    "needs_eyes": "an AI asked for other eyes and there is no accepted pass record of a person for this file",
+    "pass_not_seen": "every pass for this picture says that the picture was not looked at (or only measured)",
+    "only_requested": "a check was only asked for; there is no result yet",
+    "other_file": "the records for this cut number are about another file (the picture changed, or the order did)",
+    "record_without_sha": "the records for this cut number do not say which file they are about (no sha256)",
+    "no_record": "there is no record for this picture",
+    "no_user_check": "this is a representative cut and there is no accepted pass record of a person for this file",
+    "image_not_file": "the picture is not there, or is not a plain single file",
+    "image_too_large": "the picture file is larger than the size limit",
+    "image_changed": "the picture changed while it was being read",
+    "image_format": "the picture is not PNG, JPEG or WEBP",
+    "image_unreadable": "the picture cannot be read completely",
+    "image_image_size": "the picture is smaller or larger than the allowed size",
+    "image_frames": "the picture has more than one frame",
+    "image_depth": "the picture has more than 8 bits per colour or is not a colour or grey picture",
+    "image_color": "the picture uses a colour model that is not checked",
+    "representative_missing": "no cut of this kind is named as its representative",
+    "representative_many": "more than one cut of this kind is named as its representative",
+}
+VIDEO_NOTICE = ("for cuts listed in ai_only there is no accepted pass record of a person for this file (that does not "
+                "say that nobody looked); user_confirmation_claimed only means that the record file says a person "
+                "confirmed that picture: who wrote the record and whether anyone looked are not "
+                "verified; a cut left out of the list or a wrongly named kind cannot be noticed; files can change "
+                "after this run, so compare sha256 again right before they are used; nothing is stored")
+
 ANALYSIS_EDGE = 512  # the longest side of the picture the two hints are computed on (a box-filtered reduction)
 EMPTY_CELL = 8  # side of a cell, in analysed pixels
 EMPTY_EDGE = 4  # a pixel has detail when its edge strength is above this (0..255)
@@ -113,6 +151,11 @@ EMPTY_LIMIT = 700  # per mille of empty cells: at or above this the empty-area h
 DEFAULT_ENLARGE_LIMIT = 1250  # x1000: a result more than 1.25 times the original is flagged as enlarged
 ASPECT_TOLERANCE_PERCENT = 2
 
+# The shape of a record list, the same for review and video-check.
+RECORD_RULES = ("version 1 with a list of records is required; every record has exactly the four keys item, state, "
+                "model and verdict, also review_requested, where model and verdict must be null, and may add the keys "
+                "unseen, a list of at most 8 reason codes, and sha256, 64 lowercase hex characters; one state and model "
+                "appear once for one sha256 (without sha256: once for one item)")
 USAGE_SENTENCE = "the command line is not valid (the values typed are not repeated here); run with --help to see the options"
 SENTENCES = {
     "root": "the work folder cannot be used (it, or a folder above it, is missing, is not a folder or is a link)",
@@ -134,19 +177,22 @@ SENTENCES = {
     "depth": "a picture has more than 8 bits per colour or is not a colour or grey picture; it is not checked",
     "color": "a picture uses a colour model that is not checked (CMYK and similar)",
     "requests": "the request list is not valid (version 1 with named items is required)",
-    "review_records": "the review record list is not valid (version 1 with a list of records is required; every record "
-                      "has exactly the four keys item, state, model and verdict, also review_requested, where model "
-                      "and verdict must be null, and may add the key unseen, a list of at most 8 reason codes; "
-                      "one item has at most 8 different reasons in all its records; the same reason for one item in two "
-                      "records is refused (only unknown_value is counted once), and so is a code written twice in one "
-                      "record; --template and --of take a number 1..50)",
+    "review_records": "the review record list is not valid (" + RECORD_RULES + "; one item has at most 8 different "
+                      "reasons in all its records; the same reason for one item in two records is refused (only "
+                      "unknown_value is counted once), and so is a code written twice in one record; --template and "
+                      "--of take a number 1..50)",
+    # video-check reads the same list but has none of the rules that only review adds up over several records
+    "video_records": "the review record list is not valid (" + RECORD_RULES + "; a code is written once in one "
+                     "record)",
+    "cuts": "the cut list is not valid (version 1 with 1..50 cuts, each with image, space (interior or exterior) "
+            "and, only when wanted, representative (true or false))",
     "files_limit": "the request list names more files than the limit",
     "output_too_large": "the answer would be larger than the output limit",
     "interrupted": "the run was interrupted",
     "internal": "the run failed for a reason that is not shown here",
 }
 FATAL = frozenset({"limits", "platform", "batch_too_large", "files_limit", "output_too_large", "root", "requests",
-                   "review_records"})
+                   "review_records", "video_records", "cuts"})
 
 
 # ---- Copied from retouch_check.py (R-056); tests/test_render_gate.py keeps them identical ----
@@ -915,7 +961,7 @@ def parse_reviews(data: bytes) -> list[dict]:
         raise Refusal("review_records")
     seen = set()
     for record in reviews:
-        if not isinstance(record, dict) or not REQUIRED_KEYS <= set(record) <= REQUIRED_KEYS | {"unseen"}:
+        if not isinstance(record, dict) or not REQUIRED_KEYS <= set(record) <= REQUIRED_KEYS | {"unseen", "sha256"}:
             raise Refusal("review_records")
         item, state, model, verdict = record["item"], record["state"], record["model"], record["verdict"]
         if type(item) is not int or not 1 <= item <= MAX_ITEMS or state not in STATES:
@@ -930,7 +976,11 @@ def parse_reviews(data: bytes) -> list[dict]:
             raise Refusal("review_records")
         if state == "human_confirmed" and (model is not None or verdict is None):
             raise Refusal("review_records")
-        key = (item, state, model)
+        sha = record.get("sha256")
+        if "sha256" in record and (type(sha) is not str or not HEX64.fullmatch(sha)):
+            raise Refusal("review_records")
+        # with a sha256 the record is about a file, so a second number for the same bytes is the same record
+        key = (item, state, model) if sha is None else (state, model, sha)
         if key in seen:
             raise Refusal("review_records")
         seen.add(key)
@@ -941,7 +991,9 @@ def parse_reviews(data: bytes) -> list[dict]:
 def numbered(records: list[dict]) -> list[dict]:
     """The numbers (review_id) are given HERE, in order, from 1: a number typed in the input is not accepted."""
     return [{"review_id": number, "item": record["item"], "state": record["state"], "model": record["model"],
-             "verdict": record["verdict"], "unseen": list(record["unseen"])} for number, record in enumerate(records, 1)]
+             "verdict": record["verdict"], "unseen": list(record["unseen"]),
+             **({"sha256": record["sha256"]} if "sha256" in record else {})}
+            for number, record in enumerate(records, 1)]
 
 
 REVIEW_NOTICE = ("a record is only what was typed: the tool cannot know who looked or whether they did; "
@@ -1018,6 +1070,133 @@ def template_records(text: str) -> list[dict]:
             for number in range(1, count_argument(text) + 1)]
 
 
+# --------------------------------------------------------------------------------------------- the video check
+
+def parse_cuts(data: bytes) -> list[dict]:
+    """The cut list: one fixed schema, the same strict JSON as the other lists. The place of a cut is its number."""
+    def pairs(items):
+        keys = [key for key, _ in items]
+        if len(set(keys)) != len(keys):
+            raise Refusal("cuts")
+        return dict(items)
+
+    def refuse_value(_text):
+        raise Refusal("cuts")
+
+    def small_int(text):
+        if len(text) > 6:
+            raise Refusal("cuts")
+        return int(text)
+
+    try:
+        document = json.loads(data.decode("utf-8"), object_pairs_hook=pairs, parse_constant=refuse_value,
+                              parse_float=refuse_value, parse_int=small_int)
+    except Refusal:
+        raise
+    except (ValueError, RecursionError):
+        raise Refusal("cuts") from None
+    if not isinstance(document, dict) or set(document) != {"version", "cuts"}:
+        raise Refusal("cuts")
+    if type(document["version"]) is not int or document["version"] != SCHEMA:
+        raise Refusal("cuts")
+    cuts = document["cuts"]
+    if not isinstance(cuts, list) or not 1 <= len(cuts) <= MAX_ITEMS:
+        raise Refusal("cuts")
+    for cut in cuts:
+        if not isinstance(cut, dict) or not {"image", "space"} <= set(cut) <= {"image", "space", "representative"}:
+            raise Refusal("cuts")
+        if (not isinstance(cut["image"], str) or len(cut["image"]) > MAX_PATH_CHARS
+                or not isinstance(cut["space"], str) or cut["space"] not in SPACES
+                or type(cut.get("representative", False)) is not bool):
+            raise Refusal("cuts")
+    return cuts
+
+
+def looked_and_passed(record: dict) -> bool:
+    """A pass that counts: it says which file it is about, and nothing in it says that the picture was not looked at."""
+    return (record["verdict"] == "pass" and "sha256" in record
+            and all(HOW_OF[code] == "viewed" for code in record["unseen"]))
+
+
+def judge_cut(number: int, digest: str, records: list[dict], representative: bool) -> tuple[str | None, str | None,
+                                                                                           list[str]]:
+    """(why the cut is not ready or None, who passed it, the partial reasons of the passes that count). Records of
+    the same bytes decide. A record without sha256 is only ever used against the cut of its number, never for it."""
+    bound = [record for record in records if record.get("sha256") == digest]
+    loose = [record for record in records if "sha256" not in record and record["item"] == number]
+    against = bound + loose
+    passes = [record for record in bound if looked_and_passed(record)]
+    by_person = any(record["state"] == "human_confirmed" for record in passes)
+    checked_by = "user_confirmation_claimed" if by_person else "ai_only" if passes else None
+    unseen = [code for code in UNSEEN_CODES if any(code in record["unseen"] for record in passes)]
+    if any(record["verdict"] == "fail" for record in against):
+        reason = "fail_recorded"
+    elif any(record["state"] == "human_confirmed" and record["verdict"] == "needs_eyes" for record in against):
+        reason = "user_needs_eyes"
+    elif not by_person and any(record["verdict"] == "needs_eyes" for record in against):
+        reason = "needs_eyes"
+    elif not passes:
+        if bound:
+            reason = "pass_not_seen" if any(record["verdict"] == "pass" for record in bound) else "only_requested"
+        elif any(record["item"] == number and "sha256" in record for record in records):
+            reason = "other_file"
+        else:
+            reason = "record_without_sha" if loose else "no_record"
+    elif representative and not by_person:
+        reason = "no_user_check"
+    else:
+        reason = None
+    return reason, checked_by, unseen
+
+
+def video_check(guard: Guard, cuts: list[dict], records: list[dict]) -> dict:
+    """Every picture is read once, through the same held folders and the same budget as the two lists; the bytes that
+    are decoded are the bytes that are hashed. A path that may not be followed ends the whole command."""
+    digests, problems = [], {}
+    for number, cut in enumerate(cuts, 1):
+        try:
+            picture, _ = load_picture(guard, cut["image"])
+        except Refusal as refusal:
+            if refusal.code in FATAL or refusal.code in ("path", "link", "outside"):
+                raise
+            problems[number] = f"image_{refusal.code}"
+            digests.append(None)
+            continue
+        digests.append(picture.digest)
+        del picture
+    kinds = {}
+    for cut, digest in zip(cuts, digests):
+        if digest is not None:
+            kinds.setdefault(digest, set()).add(cut["space"])
+    entries = []
+    for number, (cut, digest) in enumerate(zip(cuts, digests), 1):
+        representative = cut.get("representative", False)
+        if digest is None:
+            reason, checked_by, unseen = problems[number], None, []
+        else:
+            reason, checked_by, unseen = judge_cut(number, digest, records, representative)
+            if len(kinds[digest]) > 1:
+                reason = "space_conflict"
+        entries.append({"cut": number, "space": cut["space"], "representative": representative, "sha256": digest,
+                        "ready": reason is None, "reason": reason,
+                        "message": None if reason is None else VIDEO_REASONS[reason],
+                        "checked_by": checked_by, "unseen": unseen})
+    spaces = []
+    for space in SPACES:
+        of_kind = [entry for entry in entries if entry["space"] == space]
+        if not of_kind:
+            continue
+        named = [entry["cut"] for entry in of_kind if entry["representative"]]
+        problem = None if len(named) == 1 else "representative_many" if named else "representative_missing"
+        spaces.append({"space": space, "representative_cut": named[0] if problem is None else None,
+                       "problem": problem, "message": None if problem is None else VIDEO_REASONS[problem]})
+    ready = all(entry["ready"] for entry in entries) and all(space["problem"] is None for space in spaces)
+    return {"tool": "render_gate", "schema": SCHEMA, "command": "video-check", "run": "ok", "ready": ready,
+            "cuts": entries, "spaces": spaces,
+            "ai_only": [entry["cut"] for entry in entries if entry["ready"] and entry["checked_by"] == "ai_only"],
+            "notice": VIDEO_NOTICE}
+
+
 # ----------------------------------------------------------------------------------------------- command line
 
 def limit_argument(value: str) -> int:
@@ -1048,6 +1227,16 @@ tool_unavailable, unknown_value. A code of video, sound or drawings is refused; 
 one unknown_value. --of N (the number of items asked for, 1..50) lets the answer count the items no record covers
 (unreviewed_total); without it that number is null, which means not known. No value of the answer says that
 everything was seen: an empty unseen list only means that nothing was written down.
+video-check --root work --cuts cuts.json --record reviews.json (reads only)
+cuts.json (version 1; 1..50 cuts in the order of the video; the number of a cut is its place, from 1):
+  {"version": 1, "cuts": [{"image": "out/01.png", "space": "interior", "representative": true}]}
+space: interior or exterior. Each kind in the list needs exactly one representative cut.
+reviews.json is the record list above; a record passes a picture only with "sha256" of that file (the check
+command and video-check print it); a fail or needs_eyes without sha256 still counts against the cut of its number.
+A fail of the same bytes refuses whatever else is recorded. A representative needs a human_confirmed pass; for the
+others a pass of an AI that looked is enough. ai_only lists the ready cuts for which there is no accepted pass record
+of a person for this file. A pass with not_opened, reference_not_opened, tool_unavailable, unknown_value or measured_only counts for
+nothing. Exit code 0: every cut is ready; 1: some cut is not (reason in the answer); 2: it could not be judged.
 The empty-area hint: cells without edge detail; the picture border counts as detail, so a blank picture shows about
 886 per mille (not 1000) and 700 is only a hint level.
 """
@@ -1064,8 +1253,8 @@ class ChosenCommand(argparse._SubParsersAction):
 
 
 class LabelledParser(SafeParser):
-    """Not a copied class: the same fixed argument error for every parser of the program, with "review: " in front
-    when the chosen command is review (whichever parser, the top one or the review one, reports the error)."""
+    """Not a copied class: the same fixed argument error for every parser of the program, with "review: " or
+    "video-check: " in front when that command is chosen (whichever parser, the top one or its own, reports it)."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1073,7 +1262,8 @@ class LabelledParser(SafeParser):
         self.register("action", "parsers", ChosenCommand)
 
     def error(self, message: str):
-        label = "review: " if self.chosen["command"] == "review" else ""
+        chosen = self.chosen["command"]
+        label = f"{chosen}: " if chosen in ("review", "video-check") else ""
         names = " ".join(sorted(self._option_string_actions))
         print(f"{PROGRAM_NAME}: error: {label}{USAGE_SENTENCE}\n{PROGRAM_NAME}: options: {names}", file=sys.stderr)
         raise SystemExit(2)
@@ -1104,6 +1294,11 @@ def build_parser() -> argparse.ArgumentParser:
                        "printed back with a number per record; nothing is stored")
     which.add_argument("--template", help="how many items (1..50): prints an empty frame for items 1..N, state "
                        "review_requested, to fill in")
+    video = commands.add_parser("video-check", help="may these cuts go into a video? (read only)", allow_abbrev=False)
+    video.chosen = parser.chosen
+    video.add_argument("--root", default=".", help="the work folder (default: the current folder)")
+    video.add_argument("--cuts", required=True, help="the cut list (relative path to a .json file)")
+    video.add_argument("--record", required=True, help="the record list (relative path to a .json file)")
     return parser
 
 
@@ -1117,6 +1312,21 @@ def emit(report: dict) -> int:
 
 
 def execute(args: argparse.Namespace) -> int:
+    if args.command == "video-check":
+        with Guard() as guard:
+            guard.open_root(args.root)
+            cut_data, _ = read_inside(guard, args.cuts, MAX_REQUEST_BYTES)
+            record_data, _ = read_inside(guard, args.record, MAX_REQUEST_BYTES)
+            cuts = parse_cuts(cut_data)
+            try:
+                records = parse_reviews(record_data)
+            except Refusal:  # the shared reader refuses with the sentence of review; video-check has its own
+                raise Refusal("video_records") from None
+            report = video_check(guard, cuts, records)
+        report["input_sha256"] = {"cuts": hashlib.sha256(cut_data).hexdigest(),
+                                  "record": hashlib.sha256(record_data).hexdigest()}
+        emit(report)
+        return 0 if report["ready"] else 1
     if args.command == "review":
         if args.template is not None:
             if args.of is not None:
@@ -1144,7 +1354,7 @@ def main(argv: list[str] | None = None) -> int:
         label = ""
         try:
             args = build_parser().parse_args(argv)
-            label = "review: " if args.command == "review" else ""
+            label = f"{args.command}: " if args.command in ("review", "video-check") else ""
             return execute(args)
         except Refusal as refusal:
             return refuse_labelled(refusal.code, label)

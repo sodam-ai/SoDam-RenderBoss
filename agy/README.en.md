@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.13.1** (Antigravity **0.12.0**, 2026-12-25).
+> Status: Current Release **v0.14.0** (Antigravity **0.13.0**, 2026-12-25).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-25) |
-| Previous Release | `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-24) |
-| AGY manifest version | `0.12.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.14.0 — 영상 전 검수 확인과 실내 지시문 추가 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (2026-12-25) |
+| Previous Release | `v0.13.1 — Claude Code판 설치를 가볍게 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-25) |
+| AGY manifest version | `0.13.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -61,6 +61,10 @@ Open a new `agy` conversation in the installed project folder and describe the i
 
 - **Edit an existing building photo**:
   > Change the lighting of `photos/facade.jpg` to warm sunset. Keep the floor count, window placement, entrance, and sign text unchanged.
+- **Indoor photo**:
+  > Change the finishes of the living room in `photos/living.jpg` to light wood. It is an indoor photo, so keep walls, windows, doors and the position of large furniture.
+
+  Indoors, `--prepare --space interior` is used. The kind is not detected automatically, and a real generation with the interior value is **unverified**.
 - **Masked edit**:
   > Replace only the sky in `photos/facade.jpg` with a clear sunset sky, using `photos/facade_mask.png` as the mask.
 - **New image**:
@@ -99,12 +103,13 @@ python "<plugin folder>/scripts/retouch_check.py" run --requests requests.json
 
 ## Render check tool
 
-A **reference tool that tells you where to look by eye** once a picture is made. It records the size of the original and the result and marks whether the picture was enlarged a lot, whether its shape changed, whether the same pattern repeats and whether much of it is empty. It only marks; it never judges and it blocks nothing. It does not create or edit pictures, no command writes any file (not even `__pycache__`), nothing is sent to an image-generation service or the internet (the code uses no network module), and it only reads pictures. Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on this PC (unverified).
+A **reference tool that tells you where to look by eye** once a picture is made. It records the size of the original and the result and marks whether the picture was enlarged a lot, whether its shape changed, whether the same pattern repeats and whether much of it is empty. `check` and `review` only mark; they never judge and block nothing. Only `video-check` returns exit code 1 or 2 when something is not ready. It does not create or edit pictures, no command writes any file (not even `__pycache__`), nothing is sent to an image-generation service or the internet (the code uses no network module), and it only reads pictures. Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on this PC (unverified).
 
 ```powershell
 python "<plugin folder>/scripts/render_gate.py" check --requests requests.json
 python "<plugin folder>/scripts/render_gate.py" review --template 3
 python "<plugin folder>/scripts/render_gate.py" review --record records.json
+python "<plugin folder>/scripts/render_gate.py" video-check --root work --cuts cuts.json --record reviews.json
 ```
 
 - For each item of the request file (`{"version": 1, "items": [{"id", "original", "result" (optional), "derived" (optional)}]}`, 1 to 50 items; the `id` is only checked and never printed back, and an item is called by its number in the request list from 1), `check` prints the size of the original and the result, the scale, the repeat-pattern and empty-area scores, and the real size of the derived pictures (`thumbnail`, `before_after`, `vertical_crop`, up to 8 per item) as JSON. The marks are `enlarged` (after turning each picture the way its photo orientation EXIF says, when it is **above** 1.25× by default; exactly 1.25× is not marked; `--enlarge-limit` takes digits only, 1000 to 10000), `aspect_changed` (shapes differ by more than 2%; the scale is then not calculated), `result_is_original` (the result has the same content as the original), `…_grid_repeat` (repeat score 500 or more; only repeats 8 to 64 pixels apart are seen), `…_mostly_empty` (empty-area score 700 or more; a hint is raised AT its level or above, only the enlargement mark needs the limit to be exceeded), and `derived_mismatch` / `derived_missing` (a derived picture differs from its declared size, or is missing; a missing declared picture also counts as one that could not be read, exit 1). Whether a person appears is not judged; `person` is always `unknown`.
@@ -112,6 +117,8 @@ python "<plugin folder>/scripts/render_gate.py" review --record records.json
 - `review` also takes the optional key `unseen` (what was seen and what was not) and the option `--of N`. It accepts 9 unseen reason codes, refuses the 4 reserved codes (`video_not_played`, `audio_not_heard`, `frames_not_sampled`, `drawing_unread`; exit 2), and counts any other unknown string only as one `unknown_value` without showing the text. The output gains `unseen_report` and a separate key `contradictions` (not authoritative); `coverage` has no "complete" value, and `unreviewed_total` is a number only with `--of N`, otherwise `null` (not 0). If even one item is unseen, wording such as "all passed" is not used and the answer starts with "N unseen left, check before use"; an empty `unseen` is not proof that everything was seen. It is for picture review only and does not make a video or sound review.
 - Exit codes: 0 all pictures were read (marks alone give 0), 1 some picture could not be read (missing, not a picture, 16-bit grey without alpha (`depth`) or CMYK (`color`) refused, a declared derived picture missing, etc.; only that item is marked as a problem; the others are still checked), 2 the request was refused or failed (one fixed sentence). The only common option is `--root` (the work folder, default `.`; paths below it must be short relative paths). Reading a shared (UNC) or remote folder is done by the operating system and has not been tried on this PC.
 - Limits: the request file and the output 256 KiB each, 400 files (the request file included), 32 MiB per picture, 512 MiB per command, 12 million pixels, each side 8 to 8192 pixels, single-frame 8-bit PNG, JPEG or WEBP (Of 16-bit PNG files, only gray without alpha (PNG type 0) is rejected; RGB, gray with alpha and RGBA (types 2, 4 and 6) are reduced to 8-bit and accepted. Integer and float pictures and the 16-bit grey PNG without alpha are refused as `depth`; CMYK, YCbCr, LAB and HSV as `color`).
+- `video-check` is the check before a video. It reads a cut list `cuts.json` (`{"version":1,"cuts":[{"image":"out/01.png","space":"interior","representative":true}]}`, 1 to 50 cuts, every picture that will go into the video, in order) and the review records. Each cut needs a record whose `verdict` is `pass` and whose `sha256` (the fingerprint of the picture file, copied from the `check` output) equals the current file. For each kind (`interior`, `exterior`) one representative cut needs an accepted pass record of a person (`human_confirmed`) for that file; the others may have an AI record (cuts with no accepted pass record of a person for the file are listed in `ai_only`). Exit code 0 all ready, 1 some cut not ready, 2 could not be judged. **Go on only when it is 0.** An AI must write `human_confirmed` only for pictures the user says they looked at.
+- Limits of `video-check`: a record is a text file, so a made-up human confirmation by an AI is not stopped. A cut left out or a wrongly named kind is not noticed. If the video tool does not run this check, nothing is blocked. It stores nothing.
 - The scores are **for reference only**, and passing does not mean safe. The empty-area level 700 is a "please look" hint (even a completely white picture scores about 886). How folders are held on systems other than Windows (identity only, a move is not prevented) was not run and checked (unverified). Check by eye.
 
 ## Pace check tool
@@ -241,7 +248,7 @@ The input shape, the `refs` rules and the values from a real run are in `docs/pl
 
 Picture generation in Antigravity needs the user to **approve once** on the agy screen. This plugin never clicks the approval for them, never uses an option that skips approval, and never starts agy itself.
 
-1. Make the job file with `--prepare`.
+1. Make the job file with `--prepare`. Confirm indoor or outdoor and add `--space interior` or `--space exterior`.
 2. Run `python "<render_guard.py>" --print-agy-handoff --job "<job file>"`. It prints the work folder, the command to open (`agy`), the sentence to paste and the commands to run in order (it only prints; it runs and saves nothing). The commands are for **Windows PowerShell**: paths are wrapped in single quotes (a `'` inside is doubled to `''`) so `$` and backticks pass through literally, and the same commands are also given as argument lists (`argv`). Paths containing a double quote or a line break are refused.
 3. For an **edit of an existing picture**, first run the printed `agy_ratio.py pad` command to make `<name>_agy_input.png` (the original with gray borders) and check `ratio_name`. A new-picture job is not padded; only the ratio is stated.
 4. The user opens a terminal (Windows PowerShell), goes to the work folder, opens `agy`, pastes the sentence and approves on the screen when agy asks. For an edit, the sentence names the **padded file** as image 1 together with the ratio name and "same framing, no zoom, no crop, no shift, keep the gray borders".
@@ -308,6 +315,8 @@ The code check is `python -m ruff check --no-cache scripts tests agy` from the r
 - **7 fixed aspect ratios only**: Antigravity's built-in image generator supports only `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`. New images must choose one of those 7; edits pad onto gray borders and crop back. `render_guard.py --list-formats` also shows only those 7 and lists the unsupported `21:9`, `4:5` and `5:4` separately with the closest supported ratio (`16:9`, `3:4`, `4:3`).
 - **Whole-image redraw**: The built-in tool redraws the entire image. In one measured `pad → AGY edit → unpad` test run, post-crop shift was `0 px` and total runtime was `204 s` (including one HTTP 503 retry); typical runs take about 3–6 minutes depending on tool version and account state.
 - **Resolution not guaranteed**: Output pixel resolution is not guaranteed.
+- **The check before a video (`video-check`) only compares records**: a made-up record, a cut left out or a wrongly named kind is not noticed, and nothing is blocked if the video tool does not run it.
+- **A real generation with the interior instruction is unverified.**
 - **C2PA provenance is lost**: the C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). Keep the original JPG separately if you need it.
 - **Internal storage**: Input images and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
 - **Local paths** can appear in the command output. The `*.pad.json` file records the dimensions and crop area.

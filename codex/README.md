@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-25 · 현재 Release: `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (플러그인 버전 `0.13.0+codex.20261224040647`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-25 · 현재 Release: `v0.14.0 — 영상 전 검수 확인과 실내 지시문 추가 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (플러그인 버전 `0.14.0+codex.20261225165729`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.13.0+codex.20261224040647`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.14.0+codex.20261225165729`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -188,6 +188,8 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 
 첫 번째 `--image`가 편집 대상입니다. 참고 이미지를 더 주려면 같은 옵션 뒤에 경로를 이어 적습니다: `--image 'images/building.png' 'images/material.jpg'`. Codex에 **첫 번째 이미지만 건물 원본, 나머지는 스타일 참고**라고 알려 주세요. 첨부파일에 로컬 경로가 없다면 Codex 스킬이 대화의 이미지를 직접 참조할 수 있지만, `--prepare --image`는 실제 로컬 경로가 필요합니다.
 
+실내 사진이면 `--space interior` 를 붙입니다. 마감재·가구 세부·소품·사람의 자세와 표정은 바뀔 수 있습니다. 실내 값으로 실제 그림을 만든 결과는 **미확인**입니다. 결과는 눈으로 확인하세요.
+
 ### 부분 편집과 여러 번 시도하기
 
 `--mask 'images/mask.png'`를 추가할 수 있습니다. 마스크는 **원본과 같은 가로·세로 크기의 RGBA PNG**여야 하며, 투명 영역은 편집 가능, 불투명 영역은 원본 픽셀을 유지합니다. 반투명 영역의 결과와 경계 이음새는 직접 확인하세요. 기존 시도를 덮어쓰지 않고 다시 만들려면 `--attempt 2`, 다음은 `--attempt 3`을 지정합니다. 생성된 결과를 마무리할 때는 해당 시도의 `*_job.json`을 사용합니다.
@@ -198,6 +200,7 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 | --- | --- |
 | `--prepare` / `--finalize` | 작업 준비 / Codex가 저장한 이미지의 마무리. 둘 중 한 동작을 선택합니다. |
 | `--image PATH [PATH ...]` | 원본 1장과 선택적 참고 이미지. 편집에는 `--locked-subject`와 `--style` 또는 `--prompt`가 필요합니다. |
+| `--space interior\|exterior` | `--prepare` 와 함께만 씁니다. 실내 사진은 `interior`: 벽·창·문·기둥·천장, 시점, 큰 가구 위치를 지키라고 적습니다. `exterior` 이거나 생략하면 전과 같은 지시문입니다. 자동으로 알아내지 않습니다. |
 | `--prompt`, `--style`, `--locked-subject` | 만들 내용·바꿀 스타일·반드시 유지할 건물 요소를 설명합니다. |
 | `--edit-area`, `--keep-text`, `--extra`, `--avoid` | 편집 영역, 그대로 남길 글자, 추가 요구, 피할 결과를 적습니다. |
 | `--ref-role`, `--ref-take`, `--ref-avoid`, `--ref-source`, `--ref-license` | 참고 이미지마다 한 번씩 반복합니다. 용도는 `lighting`·`mood`·`material`(`color`는 `material`), 나머지는 가져올 점·피할 점·출처·사용 조건입니다. 용도 개수는 참고 이미지 수와 같아야 합니다. |
@@ -229,12 +232,13 @@ python scripts/retouch_check.py run --requests requests.json
 
 ### 렌더 확인 도구 (`scripts/render_gate.py`)
 
-만든 그림을 본 뒤 **눈으로 어디를 봐야 할지 알려 주는 참고 도구**입니다. 원본과 결과 그림의 크기를 기록하고, 크게 늘어났는지·가로세로 모양이 달라졌는지·같은 무늬가 반복되는지·빈 면이 많은지를 표시합니다. 표시일 뿐 판정이 아니고 어떤 것도 막지 않습니다. 그림을 만들거나 고치지 않고, 어떤 명령도 파일을 쓰지 않으며(`__pycache__` 도 만들지 않음), 외부 생성 서비스나 인터넷으로 아무것도 보내지 않고(코드가 네트워크 모듈을 쓰지 않음) 그림은 읽기만 합니다. 공유 폴더(UNC)나 원격 폴더 읽기는 운영체제가 처리하며, 이 PC에서 확인하지 못했습니다(미확인).
+만든 그림을 본 뒤 **눈으로 어디를 봐야 할지 알려 주는 참고 도구**입니다. 원본과 결과 그림의 크기를 기록하고, 크게 늘어났는지·가로세로 모양이 달라졌는지·같은 무늬가 반복되는지·빈 면이 많은지를 표시합니다. `check`·`review` 는 표시일 뿐 판정이 아니고 어떤 것도 막지 않습니다. `video-check` 만 준비가 안 되면 종료 코드 1 이나 2 를 냅니다. 그림을 만들거나 고치지 않고, 어떤 명령도 파일을 쓰지 않으며(`__pycache__` 도 만들지 않음), 외부 생성 서비스나 인터넷으로 아무것도 보내지 않고(코드가 네트워크 모듈을 쓰지 않음) 그림은 읽기만 합니다. 공유 폴더(UNC)나 원격 폴더 읽기는 운영체제가 처리하며, 이 PC에서 확인하지 못했습니다(미확인).
 
 ```powershell
 python scripts/render_gate.py check --requests requests.json
 python scripts/render_gate.py review --template 3
 python scripts/render_gate.py review --record records.json
+python scripts/render_gate.py video-check --root work --cuts cuts.json --record reviews.json
 ```
 
 - `check` 는 요청 파일(`{"version": 1, "items": [{"id", "original", "result"(선택), "derived"(선택)}]}`, 항목 1~50개, `id` 는 검사에만 쓰고 결과에 다시 찍지 않으며 결과의 항목은 요청 목록 순번 1부터)의 항목마다 원본·결과 크기, 배율, 반복무늬·빈 면 점수, 만든 그림(`thumbnail`·`before_after`·`vertical_crop`, 항목당 최대 8개)의 실제 크기를 JSON 으로 냅니다. 표시는 `enlarged`(사진 방향 EXIF 대로 돌린 뒤 기본 1.25배를 **넘으면**, 정확히 1.25배는 표시 안 함, `--enlarge-limit` 1000~10000 숫자만), `aspect_changed`(모양 차이 2% 초과, 이때 배율은 계산 안 함), `result_is_original`(결과가 원본과 같은 내용), `…_grid_repeat`(반복무늬 500 이상, 8~64 픽셀 간격만 봄), `…_mostly_empty`(빈 면 700 이상; 힌트는 기준값 이상에서, 확대 표시만 한도를 넘을 때 뜸), `derived_mismatch`·`derived_missing`(만든 그림이 적은 크기와 다름·없음)입니다. 선언한 만든 그림이 없으면 읽지 못한 그림으로도 세어 종료 1 입니다. 사람이 찍혔는지는 판단하지 않고 `person` 은 언제나 `unknown` 입니다.
@@ -242,6 +246,8 @@ python scripts/render_gate.py review --record records.json
 - `review` 는 선택 칸 `unseen`(직접 본 것/못 본 것)과 옵션 `--of N` 도 받습니다. 미확인 이유 코드 9개를 받고, 예약 코드 4개(`video_not_played`·`audio_not_heard`·`frames_not_sampled`·`drawing_unread`)는 거부(종료 2)하며, 그 밖의 모르는 문자열은 `unknown_value` 한 건으로만 세고 원문은 보여 주지 않습니다. 출력에 `unseen_report` 와 별도 칸 `contradictions`(정본 아님)가 늘고, `coverage` 에 "완료" 값은 없으며, `unreviewed_total` 은 `--of N` 일 때만 숫자이고 아니면 `null`(0 과 다름)입니다. 미확인이 하나라도 있으면 "전부 통과" 류 문구를 쓰지 않고 "미확인 N건 남음, 사용 전 확인 필요"로 시작하며, 빈 `unseen` 은 모두 봤다는 증거가 아닙니다. 그림 검토 전용이며 영상·소리 검수가 되지는 않습니다.
 - 종료 코드: 0 모든 그림을 읽고 끝남(소견만 있으면 0), 1 어떤 그림을 못 읽음(없음·그림 아님·알파 없는 16비트 회색(`depth`)·CMYK(`color`) 거부·선언한 만든 그림이 없음 등, 그 항목만 문제로 적고 나머지는 계속 확인), 2 요청 거부나 실패(고정 문장 한 줄). 공통 옵션은 `--root`(작업 폴더, 기본 `.`, 그 아래 경로는 짧은 상대 경로)입니다. 공유(UNC)·원격 폴더 읽기는 운영체제가 처리하며 이 PC에서 미확인.
 - 한도: 요청 파일·출력 각 256 KiB, 파일 400개(요청 파일 포함), 그림 한 장 32 MiB, 한 명령 합계 512 MiB, 1200만 화소, 한 변 8~8192 픽셀, PNG·JPEG·WEBP 8비트 한 장짜리(16비트 PNG 중 알파 없는 회색(PNG 유형 0)만 거부하고, RGB·회색+알파·RGBA(유형 2·4·6)는 8비트로 낮춰 받는다. 알파 없는 16비트 회색과 정수·실수 그림은 `depth`, CMYK·YCbCr·LAB·HSV 는 `color` 로 거부).
+- `video-check` 는 영상에 넣기 전에 확인하는 명령입니다. 컷 목록 `cuts.json`(`{"version":1,"cuts":[{"image":"out/01.png","space":"interior","representative":true}]}`, 1~50개, 영상에 들어갈 그림을 빠짐없이 순서대로)과 검토 기록을 읽습니다. 컷마다 `verdict` 가 `pass` 이고 `sha256`(그림 파일의 지문, `check` 출력에서 옮겨 적음)이 지금 파일과 같은 기록이 있어야 합니다. 종류(`interior`·`exterior`)마다 대표컷 1장은 이 파일에 대해 인정된 사람 합격 기록(`human_confirmed`)이 필요하고, 나머지는 AI 기록도 됩니다(이 파일에 대해 인정된 사람 합격 기록이 없는 컷은 `ai_only` 에 표시). 종료 코드 0 전부 준비됨, 1 준비 안 된 컷 있음, 2 판단 못 함. **0 일 때만 진행하세요.** AI 는 `human_confirmed` 를 사용자가 직접 봤다고 말한 그림에만 적어야 합니다.
+- `video-check` 의 한계: 기록은 글 파일이라 AI 가 사람 확인을 꾸며도 못 막습니다. 목록에서 컷을 빼거나 종류를 거짓으로 적으면 못 잡습니다. 영상 도구가 이 확인을 부르지 않으면 막지 못합니다. 아무것도 저장하지 않습니다.
 - 점수는 **참고용**이고 통과해도 안전하다는 뜻이 아닙니다. 빈 면 700 은 "눈으로 보세요" 힌트입니다(하얀 빈 그림도 약 886 이 나옵니다). Windows 밖에서 폴더를 지키는 방식(신원만 확인, 이동은 못 막음)은 실행해 확인하지 못했습니다(미확인). 눈으로 확인하세요.
 
 ### 소리 속도 확인 도구 (`scripts/av_check.py`)
@@ -470,6 +476,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.14.0 (2026-12-25, Release v0.14.0)</strong> 영상에 넣기 전 검수 확인(<code>render_gate.py video-check</code>)과 실내 지시문(<code>--prepare --space interior</code>, 실제 생성 결과 미확인)을 더했습니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅을 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>Release v0.13.1 (2026-12-25)</strong> Claude Code판의 설치 크기만 줄였습니다. Codex판은 바뀐 것이 없습니다.</p>
 <p><strong>0.13.0 (2026-12-24, Release v0.13.0)</strong> <code>scripts/plan_compare.py</code> 가 벽 끝점 거리를 참고값으로 냅니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요.</p>
 <p><strong>0.12.2 (2026-12-24, Release v0.12.2)</strong> <code>scripts/plan_compare.py</code> 가 비스듬한 벽을 서로 바꿔 짝짓던 경우 일부를 고쳤습니다.</p>

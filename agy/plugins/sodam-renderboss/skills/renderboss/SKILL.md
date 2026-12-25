@@ -10,13 +10,15 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
 ## 시작 전 확인 (모르면 사용자에게 물을 것)
 - **편집**이면: 원본 이미지 경로, **건드리면 안 되는 대상**(`--locked-subject`: 층수·창·입구·간판 등), **바꿀 것**(`--style`). 일부만 바꾸려면 RGBA **마스크**(투명=편집 가능, 불투명=원본 보존, 원본과 같은 크기).
 - **새 이미지**면: 무엇을(`--prompt`), 비율(`--aspect-ratio`, 지원 비율 7종: `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`, 기본 `16:9`).
-- 영상·CAD·BIM·3D 요청이면 이 스킬을 쓰지 말고 사용자에게 알립니다.
+- **실내 그림인지 외관인지** 확인합니다. 애매하면 사용자에게 묻습니다.
+- 영상·CAD·BIM·3D를 만드는 요청이면 이 스킬을 쓰지 말고 사용자에게 알립니다. 영상에 넣을 그림의 검수 기록을 보는 일만 아래 "영상에 넣기 전"을 따릅니다.
 
 ## 절차 (순서 지키기)
 1. **준비**:
    `python "<render_guard.py>" --prepare --image "원본" [참조…] [--ref-role 용도 …] [--mask "마스크"] --locked-subject "…" --style "…" --out-dir outputs/renderboss --prefix 이름`
    (새 이미지는 `python "<render_guard.py>" --prepare --prompt "…" --aspect-ratio 16:9 --out-dir outputs/renderboss --prefix 이름`, 경로는 항상 큰따옴표로 감쌉니다) → `outputs/renderboss/<prefix>_attempt1_job.json` 이 생깁니다. 같은 `--prefix` 와 `--attempt` 는 다시 쓸 수 없습니다(덮어쓰기 방지). 재시도는 `--attempt 2` 를 씁니다.
    참조 이미지를 쓰면 `--ref-role`(조명 `lighting`·분위기 `mood`·재질 `material`)을 참조 수만큼 순서대로 함께 줍니다(기본 권장; 필요하면 `--ref-take`·`--ref-avoid`·`--ref-source`·`--ref-license` 도 같은 수로. 이 메모들은 기록(job·manifest)용이라 생성 지시문에는 들어가지 않습니다). 옵션을 빼면 옛 문구(외벽 디테일·구도까지 허용)로 돌아가므로 형태·카메라가 참조를 따라갈 수 있습니다. 건물·창·랜드마크 위치를 고정하고 싶으면 `--landmarks 파일`(한 줄에 `이름: x=12.5%, y=40%`, 원본 1번 화면 기준 %, 패딩 여백은 세지 않음)을 줍니다. 2단계에서 패딩이 붙는 원본에는 쓰지 마세요. 원본을 고치는 지시문에는 기본으로 "중립광(원본 광원 방향 유지), 배경·스카이라인·물가·가짜 반사 추가 금지, 형태·비율·카메라 고정" 문구가 들어갑니다(참조 이미지가 조명·분위기를 정하면 중립광 줄만 바뀝니다).
+   **실내면 `--space interior`** 를 붙입니다. 벽·창·문·기둥·천장, 카메라, 큰 가구 위치만 고정하며, 사람의 자세·얼굴, 재질, 작은 소품은 자연스럽게 바뀔 수 있다고 사용자에게 알립니다. 외관은 `--space exterior` 를 쓰거나 생략합니다(지시문이 예전과 같음). `--space` 는 `--prepare` 에서만 씁니다.
 2. **비율 맞추기**:
    - **편집일 때**: `python "<agy_ratio.py>" pad --image "원본" --out "outputs/renderboss/<prefix>_agy_input.png"` 를 실행해 지원 비율 캔버스와 `outputs/renderboss/<prefix>_agy_input.pad.json` 을 만들고, 출력 JSON의 `ratio_name` 을 기록합니다.
    - **새 이미지일 때**: 7개 지원 비율(`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`)만 사용합니다. 사용자가 다른 비율(예: `21:9`, `4:5`)을 요청하면 지원하지 않음을 알리고 가장 가까운 지원 비율을 사용자가 고르게 합니다.
@@ -49,6 +51,13 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    - 점검 항목: **층수**, **창 개수·위치**, **출입구**, **지붕 형태**, **건물 외곽선**, **간판 글자**, **보호 영역**
    - `agy_ratio.py check` 의 수치(`shift_px`, `protected_mean_abs_diff`, `protected_edge_iou`)를 함께 보고합니다.
    - 사용자가 결과를 수락하기 전까지는 `semantic_review: pending_visual_inspection` 상태를 유지하며 "건물 형태 보존"을 단정하지 않습니다.
+
+## 영상에 넣기 전 (`video-check`)
+이 스킬은 영상을 만들지 않습니다. 영상 도구에 그림을 넘기기 **전에**, 그 영상에 실제로 넣을 그림을 **빠짐없이** 순서대로 확인합니다. `<render_gate.py>` 는 `render_guard.py` 와 같은 폴더에 있습니다.
+1. 작업 폴더에 `cuts.json` 을 적습니다: `{"version": 1, "cuts": [{"image": "out/01.png", "space": "interior", "representative": true}]}`. `space` 는 사용자가 확인한 종류(`interior`·`exterior`)이고, 종류마다 대표 컷은 사용자가 고른 1개입니다.
+2. 검수 기록(`render_gate.py review` 와 같은 형식)의 각 줄에 그 파일의 `sha256` 을 넣습니다(`check` 와 `video-check` 결과에 나옵니다). `human_confirmed` 는 **사용자가 그 그림을 직접 보고 확인했다고 말한 것만** 옮겨 적습니다. 스스로 만들지 않습니다.
+3. `python "<render_gate.py>" video-check --root "작업 폴더" --cuts cuts.json --record reviews.json` 을 실행합니다. **종료코드 0일 때만** 영상 단계로 넘어갑니다. 1이면 컷 번호와 이유, 그리고 `spaces[].problem`(대표 컷이 없거나 2개 이상)을 함께 읽어 알리고 멈춥니다. 컷이 모두 `ready` 여도 대표 지정만으로 1이 됩니다. 2는 판정하지 못한 것이므로 통과가 아닙니다.
+4. 결과를 알릴 때: `ai_only` 에 있는 컷은 **이 파일에 대해 인정된 사람 합격 기록이 없다**고 말합니다(아무도 안 봤다는 뜻으로 넓혀 말하지 않습니다). `user_confirmation_claimed` 는 "기록에 사용자 확인이라고 적혀 있음(작성자와 실제로 봤는지는 확인 못 함)"입니다. 목록에서 빠뜨린 컷과 잘못 적은 종류는 도구가 알아내지 못합니다. 영상 실행 직전에 순서·종류·대표·`sha256` 을 다시 맞춰 봅니다.
 
 ## 반드시 지킬 것
 - 원본 파일은 읽기만 합니다. 결과는 새 파일로만 저장하고 기존 파일을 덮어쓰지 않습니다.
