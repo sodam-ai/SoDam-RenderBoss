@@ -4,13 +4,13 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: 현재 Release **v0.13.0** (Claude 0.13.0 · Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0, 2026-12-24). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.13.1** (Claude 0.13.1 · Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0, 2026-12-25). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
 | 판 | 위치 | 설치 | 그림을 그리는 쪽 |
 |---|---|---|---|
-| Claude Code판 | 저장소 루트(이 문서) | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([4장](#4-다운로드와-설치)) | 사용자가 고른 도구(Codex, Antigravity, ComfyUI) |
+| Claude Code판 | 저장소 루트(이 문서). 설치되는 것은 `claude/plugins/sodam-renderboss/` 폴더뿐 | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([4장](#4-다운로드와-설치)) | 사용자가 고른 도구(Codex, Antigravity, ComfyUI) |
 | Codex판 | [`codex/`](codex/README.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main` 다음 `codex plugin add architectural-render-guard@architectural-render-guard` | Codex 내장 이미지 생성 |
 | Antigravity판 | [`agy/`](agy/README.md) | 저장소를 받은 뒤 `python agy/install.py --project "<내 프로젝트 폴더>"` (그 폴더에서 시작한 Antigravity 대화에만 적용) | Antigravity 내장 이미지 생성 |
 
@@ -83,9 +83,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-24, Codex `0.13.0+codex.20261224040647`) |
+| 버전 | 현재 Release `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-25, Codex `0.13.0+codex.20261224040647`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개를 문서 담당이 v0.13.0 가지(코드 커밋 `9883541`, 2026-12-24)에서 Python 3.14와 실제 ffmpeg 로 실행했습니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | v0.13.1 의 시험 수는 저장소 루트 968개 · `codex/` 847개 · `agy/` 739개입니다(2026-12-25 확인). 아래 실행 결과는 그 앞 버전의 것입니다. 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개를 문서 담당이 v0.13.0 가지(코드 커밋 `9883541`, 2026-12-24)에서 Python 3.14와 실제 ffmpeg 로 실행했습니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -191,6 +191,8 @@ claude plugin marketplace add "<저장소 폴더>"
 claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
+**설치되는 범위(v0.13.1 부터).** 위 방법들은 저장소 안의 `claude/plugins/sodam-renderboss/` 폴더(실행에 필요한 파일 21개, 약 451KB)만 플러그인으로 설치합니다. v0.13.0 까지는 저장소 전체(시험·문서·다른 두 판 포함, 약 4.7MB)가 복사됐습니다. 마켓 목록용 저장소 사본은 지금도 전체를 받습니다. README 와 `docs/` 는 설치본에 없으니 GitHub 화면이나 내려받은 폴더에서 읽으세요.
+
 설치 뒤에는 열려 있던 Claude Code를 모두 닫고 **새로 엽니다**(= 새 세션, 여는 법은 [5장 6단계](#5-빠른-시작)). 이미 열려 있던 창에는 적용되지 않습니다.
 
 ### 4.3 설치가 됐는지 확인
@@ -210,7 +212,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 | 하려는 일 | 명령 | 비고 |
 |---|---|---|
-| 업데이트 | `claude plugin update sodam-renderboss` | 적용하려면 Claude Code를 다시 시작하고 새 세션(Claude 데스크톱은 새 대화)을 시작합니다. 새 버전이 나와야(버전 번호가 올라가야) 업데이트가 적용됩니다. 이미 최신이면 "already at the latest version"이라고 나옵니다. |
+| 업데이트 | `claude plugin marketplace update sodam-renderboss-marketplace` 다음 `claude plugin update sodam-renderboss@sodam-renderboss-marketplace` | 첫 명령이 마켓 목록을 새로 받고, 둘째 명령이 설치본을 바꿉니다. 적용하려면 Claude Code를 다시 시작하고 새 세션(Claude 데스크톱은 새 대화)을 시작합니다. 새 버전이 나와야(버전 번호가 올라가야) 업데이트가 적용됩니다. 이미 최신이면 "already at the latest version"이라고 나옵니다. |
 | 잠시 끄기 | `claude plugin disable sodam-renderboss` | 안내 훅도 함께 꺼집니다. |
 | 다시 켜기 | `claude plugin enable sodam-renderboss` | |
 | 제거 | `claude plugin uninstall sodam-renderboss` | 플러그인만 지웁니다. 등록한 마켓(출처)은 남습니다. 마켓 등록까지 지우려면 `claude plugin marketplace remove sodam-renderboss-marketplace` 를 따로 실행하세요. |
@@ -221,7 +223,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 새 버전에 문제가 있을 때 바로 앞 릴리스로 되돌리는 방법입니다. 2026-12-17 Claude Code 2.1.348에서 **격리된 임시 설정 폴더**(`CLAUDE_CONFIG_DIR`)를 써서 최신 버전 설치 → v0.2.7로 되돌리기까지 실제로 실행해 확인했고, 실제로 쓰는 설정은 건드리지 않았습니다.
 
 1. 지금 버전을 적어 둡니다. `claude plugin list` 의 `Version:` 값입니다.
-2. [Releases 페이지](https://github.com/sodam-ai/SoDam-RenderBoss/releases)에서 돌아갈 버전(예: `v0.2.7`)의 소스 ZIP을 받아 풀거나, 저장소를 받아 둔 폴더에서 `git checkout v0.2.7` 로 그 버전을 꺼냅니다. `.claude-plugin` 폴더가 바로 들어 있는 폴더를 아래에서 `<이전 버전 폴더>` 라고 부릅니다.
+2. [Releases 페이지](https://github.com/sodam-ai/SoDam-RenderBoss/releases)에서 돌아갈 버전(예: `v0.2.7`)의 소스 ZIP을 받아 풀거나, 저장소를 받아 둔 폴더에서 `git checkout v0.2.7` 로 그 버전을 꺼냅니다. 저장소 맨 위 폴더(`.claude-plugin/marketplace.json` 이 바로 들어 있는 곳)를 아래에서 `<이전 버전 폴더>` 라고 부릅니다.
 3. 지금 설치와 마켓 등록을 지웁니다.
 
    ```powershell
@@ -713,6 +715,7 @@ SoDam-RenderBoss/
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 이상 13 미만
   README.md, README.en.md
+  claude/plugins/sodam-renderboss/   Claude Code에 설치되는 폴더 (루트 파일 21개의 똑같은 사본)
   codex/             Codex판 (안내: codex/README.md)
   agy/               Antigravity판 (설치 프로그램 install.py, 플러그인 plugins/sodam-renderboss/)
   .agents/plugins/   marketplace.json   Codex판 마켓플레이스 (codex/ 안의 플러그인을 가리킴)
@@ -720,7 +723,7 @@ SoDam-RenderBoss/
   .gitignore, .gitattributes            git 설정 파일
 ```
 
-Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `hooks/`)만 읽으므로, `codex/`·`agy/` 안의 파일은 Claude Code판에 섞여 들어가지 않습니다.
+Claude Code에 설치되는 것은 `claude/plugins/sodam-renderboss/` 폴더뿐입니다. 루트 시험·문서와 `codex/`·`agy/` 는 설치본에 들어가지 않습니다. 이 폴더의 파일은 루트 원본과 똑같아야 하며 시험(`tests/test_claude_install.py`)이 확인합니다. 원본을 고치면 사본도 함께 고치세요.
 
 | 문서 | 위치 | 내용 |
 |---|---|---|
@@ -731,7 +734,7 @@ Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `ho
 | 외부 자료 고지 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | 외부 프로그램·모델·계보 |
 | 인계 문서 | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | 다른 플러그인의 안내표 정정 요청(2026-11-20). 저장소 공개 상태 표기는 2026-12-09에 현재 상태(공개)로 고쳤습니다. |
 
-※ 0.2.0부터는 문서와 함께 버전 번호도 올리므로, `claude plugin update sodam-renderboss` 로 설치한 사본에도 새 파일이 들어갑니다. 문서는 GitHub 첫 화면에서도 읽을 수 있습니다.
+※ README 와 `docs/` 는 설치본에 들어가지 않습니다(v0.13.1 부터). 문서는 GitHub 첫 화면이나 내려받은 폴더에서 읽으세요. 설치본 갱신은 [4.4](#44-업데이트-끄기-제거)의 업데이트 명령 두 줄을 씁니다.
 
 ## 11. 보안과 데이터 흐름
 
@@ -825,32 +828,39 @@ Claude Code는 저장소 루트의 플러그인 부품(`skills/`, `agents/`, `ho
 ```
 python -m pip install -r requirements.txt -r requirements-test.txt
 python -B -X utf8 -m unittest discover -s tests -t .
-python -m ruff check --no-cache scripts tests agy
+python -m ruff check --no-cache scripts tests claude agy
 claude plugin validate .
 ```
 
-다른 두 판은 시험이 따로 있습니다. 아래 명령은 자동 시험(CI, `.github/workflows/tests.yml`)이 쓰는 것과 같습니다. 각 폴더 안에서 실행하세요: `codex/` 에서는 `python -B -X utf8 -m unittest discover -s tests` 와 `python -m ruff check --no-cache scripts tests`, `agy/` 에서는 `python -B -X utf8 -m unittest discover -s tests`. 루트의 ruff 명령은 `agy/` 폴더도 함께 검사합니다. 운영체제별로 다른 부분과 macOS에서 확인할 항목은 [`docs/platform-notes.md`](docs/platform-notes.md)에 모아 두었습니다.
+다른 두 판은 시험이 따로 있습니다. 아래 명령은 자동 시험(CI, `.github/workflows/tests.yml`)이 쓰는 것과 같습니다. 각 폴더 안에서 실행하세요: `codex/` 에서는 `python -B -X utf8 -m unittest discover -s tests` 와 `python -m ruff check --no-cache scripts tests`, `agy/` 에서는 `python -B -X utf8 -m unittest discover -s tests`. 루트의 ruff 명령은 `claude/`·`agy/` 폴더도 함께 검사합니다. 운영체제별로 다른 부분과 macOS에서 확인할 항목은 [`docs/platform-notes.md`](docs/platform-notes.md)에 모아 두었습니다.
 
 | 항목 | 내용 |
 |---|---|
 | 단위 시험 | 위 자동 시험 줄의 개수와 건너뜀 수는 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
 | 시험 개수의 두 가지 기준 | 위 표의 개수는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
-| 코드 검사 | `ruff check scripts tests agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
+| 코드 검사 | `ruff check scripts tests claude agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
-| 빌드 | 없음(해당 없음). 설치 가능한 꾸러미는 저장소 그대로입니다. |
+| 빌드 | 없음(해당 없음). Claude Code판 설치본은 저장소 안의 `claude/plugins/sodam-renderboss/` 폴더 그대로입니다. |
 | 실서버 시험 | ComfyUI는 2026-11-20·21(0.1.0 이전 코드)에 실제 그림 생성을 통과했습니다. 0.1.1 이후는 모델 없는 서버로 연결 구간만 확인했고 **실제 생성은 미확인**입니다. Codex·Antigravity는 2026-12-02에 1회씩 실제로 돌려 측정했습니다. 이번 문서 작성 중에는 모델을 호출하지 않았습니다(미실행). 아직 확인되지 않은 항목은 [`generators.md`](skills/renderboss/generators.md)의 "무엇이 확인되지 않았나"에 있습니다. |
 | 시험이 문서를 지킴 | 일부 시험이 README의 핵심 문구(설치 명령, 오류문, 기본값 등)를 검사합니다. README를 고치면 시험이 실패할 수 있으니 고친 뒤 시험을 다시 돌리세요. |
 
 **배포 방법**
 
-작업 브랜치의 변경을 Pull Request로 `main`에 병합하면 사용자는 `main`에서 설치할 수 있습니다. `.claude-plugin/plugin.json`과 `.claude-plugin/marketplace.json`의 Claude Code판 버전은 같은 번호로 맞춥니다. 두 번호가 일치하는지 자동 시험으로 확인합니다. 병합 후 같은 번호로 Git 태그와 [GitHub 릴리스](https://github.com/sodam-ai/SoDam-RenderBoss/releases)를 만듭니다. 설치한 플러그인은 `claude plugin update sodam-renderboss`로 갱신하세요.
+작업 브랜치의 변경을 Pull Request로 `main`에 병합하면 사용자는 `main`에서 설치할 수 있습니다. `.claude-plugin/plugin.json`과 `.claude-plugin/marketplace.json`의 Claude Code판 버전은 같은 번호로 맞춥니다. 두 번호가 일치하는지 자동 시험으로 확인합니다. 병합 후 같은 번호로 Git 태그와 [GitHub 릴리스](https://github.com/sodam-ai/SoDam-RenderBoss/releases)를 만듭니다. 설치한 플러그인은 `claude plugin marketplace update sodam-renderboss-marketplace` 다음 `claude plugin update sodam-renderboss@sodam-renderboss-marketplace` 로 갱신하고 Claude Code를 다시 시작하세요.
 
 ## 15. 업데이트 내용 요약
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.13.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.13.1까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.13.1 · Codex판 0.13.0 · Antigravity판 0.12.0</strong> (2026-12-25, Release v0.13.1) Claude 설치 크기 줄임</summary>
+
+- Claude Code판은 이제 `claude/plugins/sodam-renderboss/` 폴더(약 451KB)만 설치합니다. 기능은 그대로입니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.13.0 · Codex판 0.13.0 · Antigravity판 0.12.0</strong> (2026-12-24, Release v0.13.0) 벽 끝점 거리 참고 수치</summary>

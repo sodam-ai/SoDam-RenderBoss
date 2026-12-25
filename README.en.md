@@ -4,13 +4,13 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.13.0** (Claude 0.13.0 · Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0, 2026-12-24). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.13.1** (Claude 0.13.1 · Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0, 2026-12-25). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
 | Edition | Location | Install | Who draws the picture |
 |---|---|---|---|
-| Claude Code edition | repository root (this document) | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([chapter 4](#4-download-and-install)) | the tool you choose (Codex, Antigravity, ComfyUI) |
+| Claude Code edition | repository root (this document). Only the `claude/plugins/sodam-renderboss/` folder is installed | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([chapter 4](#4-download-and-install)) | the tool you choose (Codex, Antigravity, ComfyUI) |
 | Codex edition | [`codex/`](codex/README.en.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main`, then `codex plugin add architectural-render-guard@architectural-render-guard` | Codex built-in image generation |
 | Antigravity edition | [`agy/`](agy/README.en.md) | after downloading the repository, `python agy/install.py --project "<your project folder>"` (applies only to Antigravity conversations started in that folder) | Antigravity built-in image generation |
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-24, Codex `0.13.0+codex.20261224040647`) |
+| Version | Current Release `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-25, Codex `0.13.0+codex.20261224040647`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.13.1 has 968 tests at the repository root, 847 in `codex/` and 739 in `agy/` (counted 2026-12-25). The run results below are from the release before it. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -191,6 +191,8 @@ claude plugin marketplace add "<repository folder>"
 claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
+**What gets installed (since v0.13.1).** The methods above install only the `claude/plugins/sodam-renderboss/` folder of the repository as the plugin (the 21 files it needs to run, about 451KB). Up to v0.13.0 the whole repository was copied (tests, documents and the other two editions, about 4.7MB). The copy of the repository that holds the marketplace list is still downloaded in full. README and `docs/` are not in the installed folder; read them on GitHub or in a downloaded folder.
+
 Then close any Claude Code that is open and **open it again** (a new session; see [step 6 of chapter 5](#5-quick-start) for how). Windows that were already open are not affected.
 
 ### 4.3 Check that it is installed
@@ -210,7 +212,7 @@ Type these commands in the terminal (PowerShell) and press Enter.
 
 | To do | Command | Note |
 |---|---|---|
-| Update | `claude plugin update sodam-renderboss` | Restart Claude Code and start a new session (a new conversation in Claude Desktop) to apply it. An update is applied only when a new version exists (the version number goes up). If you already have the latest it says "already at the latest version". |
+| Update | `claude plugin marketplace update sodam-renderboss-marketplace`, then `claude plugin update sodam-renderboss@sodam-renderboss-marketplace` | The first command refreshes the marketplace list, the second changes the installed copy. Restart Claude Code and start a new session (a new conversation in Claude Desktop) to apply it. An update is applied only when a new version exists (the version number goes up). If you already have the latest it says "already at the latest version". |
 | Turn off for now | `claude plugin disable sodam-renderboss` | The hint hook is turned off too. |
 | Turn on again | `claude plugin enable sodam-renderboss` | |
 | Remove | `claude plugin uninstall sodam-renderboss` | Removes the plugin only. The marketplace you registered stays. To remove the marketplace entry too, run `claude plugin marketplace remove sodam-renderboss-marketplace` separately. |
@@ -221,7 +223,7 @@ Type these commands in the terminal (PowerShell) and press Enter.
 Use this when a new version causes trouble and you want the release just before it. On 2026-12-17 with Claude Code 2.1.348 this was run for real in an **isolated temporary config folder** (`CLAUDE_CONFIG_DIR`): install the latest version, then go back to v0.2.7. The settings actually in use were not touched.
 
 1. Write down the current version: the `Version:` value of `claude plugin list`.
-2. On the [Releases page](https://github.com/sodam-ai/SoDam-RenderBoss/releases), download and unpack the source ZIP of the version you want (for example `v0.2.7`), or run `git checkout v0.2.7` in a folder where you cloned the repository. The folder that directly contains `.claude-plugin` is called `<earlier-version-folder>` below.
+2. On the [Releases page](https://github.com/sodam-ai/SoDam-RenderBoss/releases), download and unpack the source ZIP of the version you want (for example `v0.2.7`), or run `git checkout v0.2.7` in a folder where you cloned the repository. The repository's top folder (the one that directly contains `.claude-plugin/marketplace.json`) is called `<earlier-version-folder>` below.
 3. Remove the current install and the marketplace entry.
 
    ```powershell
@@ -713,6 +715,7 @@ SoDam-RenderBoss/
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 or newer, below 13
   README.md, README.en.md
+  claude/plugins/sodam-renderboss/   the folder Claude Code installs (exact copies of 21 root files)
   codex/             the Codex edition (guide: codex/README.md)
   agy/               the Antigravity edition (installer install.py, plugin plugins/sodam-renderboss/)
   .agents/plugins/   marketplace.json   the Codex edition's marketplace (points at the plugin inside codex/)
@@ -720,7 +723,7 @@ SoDam-RenderBoss/
   .gitignore, .gitattributes            git settings files
 ```
 
-Claude Code reads plugin parts only from the repository root (`skills/`, `agents/`, `hooks/`), so the files inside `codex/` and `agy/` do not become part of the Claude Code edition.
+Claude Code installs only the `claude/plugins/sodam-renderboss/` folder. The root tests and documents, `codex/` and `agy/` are not in the installed copy. The files in that folder must equal the root originals, which a test (`tests/test_claude_install.py`) checks. When you change an original, change its copy too.
 
 | Document | Location | Content |
 |---|---|---|
@@ -731,7 +734,7 @@ Claude Code reads plugin parts only from the repository root (`skills/`, `agents
 | Third-party notices | [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md) | External programs, models and lineage |
 | Handover note | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | A request to correct another plugin's guide table (2026-11-20). Its note on the repository's visibility was corrected to the current state (public) on 2026-12-09. |
 
-Note: from 0.2.0 the version number goes up together with the documents, so `claude plugin update sodam-renderboss` brings the new files to an installed copy. Read the documents on the GitHub front page as well.
+Note: README and `docs/` are not part of the installed copy (since v0.13.1). Read the documents on the GitHub front page or in a downloaded folder. To update the installed copy, use the two update commands in [4.4](#44-update-turn-off-remove).
 
 ## 11. Security and data flow
 
@@ -825,32 +828,39 @@ Activate a test virtual environment at the repository root, then run the command
 ```
 python -m pip install -r requirements.txt -r requirements-test.txt
 python -B -X utf8 -m unittest discover -s tests -t .
-python -m ruff check --no-cache scripts tests agy
+python -m ruff check --no-cache scripts tests claude agy
 claude plugin validate .
 ```
 
-The other two editions have their own tests. The commands below are the same ones the automated checks (CI, `.github/workflows/tests.yml`) use. Run them inside each folder: in `codex/`, `python -B -X utf8 -m unittest discover -s tests` and `python -m ruff check --no-cache scripts tests`; in `agy/`, `python -B -X utf8 -m unittest discover -s tests`. The ruff command at the root also checks the `agy/` folder. What differs by operating system, and what to check on macOS, is collected in [`docs/platform-notes.en.md`](docs/platform-notes.en.md).
+The other two editions have their own tests. The commands below are the same ones the automated checks (CI, `.github/workflows/tests.yml`) use. Run them inside each folder: in `codex/`, `python -B -X utf8 -m unittest discover -s tests` and `python -m ruff check --no-cache scripts tests`; in `agy/`, `python -B -X utf8 -m unittest discover -s tests`. The ruff command at the root also checks the `claude/` and `agy/` folders. What differs by operating system, and what to check on macOS, is collected in [`docs/platform-notes.en.md`](docs/platform-notes.en.md).
 
 | Item | Details |
 |---|---|
 | Unit tests | The counts and skips in the automated tests row above depend on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
 | Two kinds of test counts | The counts above are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
-| Code check | `ruff check scripts tests agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
+| Code check | `ruff check scripts tests claude agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
-| Build | None (not applicable). The installable bundle is the repository as it is. |
+| Build | None (not applicable). The Claude Code install is the `claude/plugins/sodam-renderboss/` folder of the repository as it is. |
 | Live-server tests | ComfyUI passed real picture generation on 2026-11-20 and 21 (code before 0.1.0 was released). Since 0.1.1 only the connection part was checked with a server that has no models, and **real generation is unconfirmed**. Codex and Antigravity were run once each and measured on 2026-12-02. No model was called while writing this document (not run). Items still unconfirmed are listed under "What has not been confirmed" in [`generators.md`](skills/renderboss/generators.md). |
 | Tests guard the docs | Some tests check key README wording (install command, error messages, defaults). If you edit a README, the tests may fail, so run them again after editing. |
 
 **Release process**
 
-Users install from `main` after a pull request is merged. Keep the Claude Code version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` identical. A test checks that they match. After the merge, use the same version for the Git tag and [GitHub release](https://github.com/sodam-ai/SoDam-RenderBoss/releases). To update, run `claude plugin update sodam-renderboss`.
+Users install from `main` after a pull request is merged. Keep the Claude Code version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` identical. A test checks that they match. After the merge, use the same version for the Git tag and [GitHub release](https://github.com/sodam-ai/SoDam-RenderBoss/releases). To update, run `claude plugin marketplace update sodam-renderboss-marketplace`, then `claude plugin update sodam-renderboss@sodam-renderboss-marketplace`, and restart Claude Code.
 
 ## 15. Update summary
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.13.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.13.1.
+
+<details>
+<summary><strong>Claude Code 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0</strong> (2026-12-25, Release v0.13.1) Smaller Claude install</summary>
+
+- The Claude Code edition now installs only the `claude/plugins/sodam-renderboss/` folder (about 451KB). Features are unchanged.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0</strong> (2026-12-24, Release v0.13.0) Wall end distance</summary>
