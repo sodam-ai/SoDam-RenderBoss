@@ -13,7 +13,7 @@ Codex `0.14.0+codex.20261225165729` · Antigravity 0.13.0 · Current Release: `v
 - **Interior instruction (`--prepare --space interior`).** Writes the instruction for an indoor photo: keep walls, windows, doors, columns, ceiling, the camera view and the position of large furniture. With `exterior`, or when left out, the instruction is the same as before. The kind is not detected automatically. The result of a real generation with the interior value is **unverified**.
 - **Limits.** A review record is a text file, so an AI that writes a made-up human confirmation is not stopped. A cut left out of the list, or a wrongly named kind, is not noticed. If the video tool does not run this check, nothing is blocked.
 - **How to update.** The plugin scripts of the Codex edition changed: after updating, check the reminder hook (the note shown before work) in `/hooks` in a new Codex session, and approve only this plugin's hook again if it shows 'modified'.
-- **Tests.** Root · `codex/` · `agy/` test counts 996 · 875 · 767.
+- **Tests.** Root · `codex/` · `agy/` test counts 998 · 877 · 769.
 
 ## Claude Code 0.13.1 (2026-12-25, Release v0.13.1)
 
