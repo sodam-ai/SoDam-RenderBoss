@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex edition
 
-> Documentation date: 2026-12-25 · Current Release: `v0.13.1 — Claude 설치 크기 줄임 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (plugin version `0.13.0+codex.20261224040647`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-25 · Current Release: `v0.14.0 — 영상 전 검수 확인과 실내 지시문 추가 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (plugin version `0.14.0+codex.20261225165729`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -111,7 +111,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.13.0+codex.20261224040647`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.14.0+codex.20261225165729`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -188,6 +188,8 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 
 The first `--image` is the edit target. Add reference files after it: `--image 'images/building.png' 'images/material.jpg'`. Tell Codex that **only the first is the original building** and the others are style references. Codex may directly use conversation attachments without local paths, but `--prepare --image` needs real local paths.
 
+For an indoor photo add `--space interior`. Materials, furniture details, small objects and people's poses and faces may change. A real generation with the interior value is **unverified**. Check the result by eye.
+
 ### Partial edits and retries
 
 Add `--mask 'images/mask.png'` if needed. It must be a **same-width, same-height RGBA PNG**: transparent areas may change and opaque areas keep original pixels. Inspect translucent areas and seams yourself. Use `--attempt 2`, then `--attempt 3`, for a new try without overwriting the first. Finalize with that attempt's own `*_job.json`.
@@ -198,6 +200,7 @@ Add `--mask 'images/mask.png'` if needed. It must be a **same-width, same-height
 | --- | --- |
 | `--prepare` / `--finalize` | Prepare a job / finish the image saved by Codex. Select one action. |
 | `--image PATH [PATH ...]` | One original plus optional references. Edits require `--locked-subject` and `--style` or `--prompt`. |
+| `--space interior\|exterior` | Only with `--prepare`. For an indoor photo use `interior`: it asks to keep walls, windows, doors, columns, ceiling, the camera view and the position of large furniture. With `exterior`, or when left out, the instruction is the same as before. Not detected automatically. |
 | `--prompt`, `--style`, `--locked-subject` | Describe what to create, allowed style changes, and building parts to keep. |
 | `--edit-area`, `--keep-text`, `--extra`, `--avoid` | Edit area, exact text, other requirements, and unwanted changes. |
 | `--ref-role`, `--ref-take`, `--ref-avoid`, `--ref-source`, `--ref-license` | Repeat once per reference image. Purposes are `lighting`, `mood`, `material` (`color` is read as `material`); the rest are what to take, what to avoid, the source and the usage terms. The number of purposes must equal the number of references. |
@@ -229,12 +232,13 @@ python scripts/retouch_check.py run --requests requests.json
 
 ### Render check tool (`scripts/render_gate.py`)
 
-A **reference tool that tells you where to look by eye** once a picture is made. It records the size of the original and the result and marks whether the picture was enlarged a lot, whether its shape changed, whether the same pattern repeats and whether much of it is empty. It only marks; it never judges and it blocks nothing. It does not create or edit pictures, no command writes any file (not even `__pycache__`), nothing is sent to an image-generation service or the internet (the code uses no network module), and it only reads pictures. Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on this PC (unverified).
+A **reference tool that tells you where to look by eye** once a picture is made. It records the size of the original and the result and marks whether the picture was enlarged a lot, whether its shape changed, whether the same pattern repeats and whether much of it is empty. `check` and `review` only mark; they never judge and block nothing. Only `video-check` returns exit code 1 or 2 when something is not ready. It does not create or edit pictures, no command writes any file (not even `__pycache__`), nothing is sent to an image-generation service or the internet (the code uses no network module), and it only reads pictures. Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on this PC (unverified).
 
 ```powershell
 python scripts/render_gate.py check --requests requests.json
 python scripts/render_gate.py review --template 3
 python scripts/render_gate.py review --record records.json
+python scripts/render_gate.py video-check --root work --cuts cuts.json --record reviews.json
 ```
 
 - For each item of the request file (`{"version": 1, "items": [{"id", "original", "result" (optional), "derived" (optional)}]}`, 1 to 50 items; the `id` is only checked and never printed back, and an item is called by its number in the request list from 1), `check` prints the size of the original and the result, the scale, the repeat-pattern and empty-area scores, and the real size of the derived pictures (`thumbnail`, `before_after`, `vertical_crop`, up to 8 per item) as JSON. The marks are `enlarged` (after turning each picture the way its photo orientation EXIF says, when it is **above** 1.25× by default; exactly 1.25× is not marked; `--enlarge-limit` takes digits only, 1000 to 10000), `aspect_changed` (shapes differ by more than 2%; the scale is then not calculated), `result_is_original` (the result has the same content as the original), `…_grid_repeat` (repeat score 500 or more; only repeats 8 to 64 pixels apart are seen), `…_mostly_empty` (empty-area score 700 or more; a hint is raised AT its level or above, only the enlargement mark needs the limit to be exceeded), and `derived_mismatch` / `derived_missing` (a derived picture differs from its declared size, or is missing; a missing declared picture also counts as one that could not be read, exit 1). Whether a person appears is not judged; `person` is always `unknown`.
@@ -242,6 +246,8 @@ python scripts/render_gate.py review --record records.json
 - `review` also takes the optional key `unseen` (what was seen and what was not) and the option `--of N`. It accepts 9 unseen reason codes, refuses the 4 reserved codes (`video_not_played`, `audio_not_heard`, `frames_not_sampled`, `drawing_unread`; exit 2), and counts any other unknown string only as one `unknown_value` without showing the text. The output gains `unseen_report` and a separate key `contradictions` (not authoritative); `coverage` has no "complete" value, and `unreviewed_total` is a number only with `--of N`, otherwise `null` (not 0). If even one item is unseen, wording such as "all passed" is not used and the answer starts with "N unseen left, check before use"; an empty `unseen` is not proof that everything was seen. It is for picture review only and does not make a video or sound review.
 - Exit codes: 0 all pictures were read (marks alone give 0), 1 some picture could not be read (missing, not a picture, 16-bit grey without alpha (`depth`) or CMYK (`color`) refused, a declared derived picture missing, etc.; only that item is marked as a problem; the others are still checked), 2 the request was refused or failed (one fixed sentence). The only common option is `--root` (the work folder, default `.`; paths below it must be short relative paths). Reading a shared (UNC) or remote folder is done by the operating system and has not been tried on this PC.
 - Limits: the request file and the output 256 KiB each, 400 files (the request file included), 32 MiB per picture, 512 MiB per command, 12 million pixels, each side 8 to 8192 pixels, single-frame 8-bit PNG, JPEG or WEBP (Of 16-bit PNG files, only gray without alpha (PNG type 0) is rejected; RGB, gray with alpha and RGBA (types 2, 4 and 6) are reduced to 8-bit and accepted. Integer and float pictures and the 16-bit grey PNG without alpha are refused as `depth`; CMYK, YCbCr, LAB and HSV as `color`).
+- `video-check` is the check before a video. It reads a cut list `cuts.json` (`{"version":1,"cuts":[{"image":"out/01.png","space":"interior","representative":true}]}`, 1 to 50 cuts, every picture that will go into the video, in order) and the review records. Each cut needs a record whose `verdict` is `pass` and whose `sha256` (the fingerprint of the picture file, copied from the `check` output) equals the current file. For each kind (`interior`, `exterior`) one representative cut needs a record from a person (`human_confirmed`); the others may have an AI record (listed in `ai_only`). Exit code 0 all ready, 1 some cut not ready, 2 could not be judged. **Go on only when it is 0.** An AI must write `human_confirmed` only for pictures the user says they looked at.
+- Limits of `video-check`: a record is a text file, so a made-up human confirmation by an AI is not stopped. A cut left out or a wrongly named kind is not noticed. If the video tool does not run this check, nothing is blocked. It stores nothing.
 - The scores are **for reference only**, and passing does not mean safe. The empty-area level 700 is a "please look" hint (even a completely white picture scores about 886). How folders are held on systems other than Windows (identity only, a move is not prevented) was not run and checked (unverified). Check by eye.
 
 ### Pace check tool (`scripts/av_check.py`)
@@ -470,6 +476,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.14.0 (2026-12-25, Release v0.14.0)</strong> Added the check before a video (<code>render_gate.py video-check</code>) and the interior instruction (<code>--prepare --space interior</code>; a real generation is unverified). The plugin scripts changed, so check the reminder hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified'.</p>
 <p><strong>Release v0.13.1 (2026-12-25)</strong> Only the Claude Code edition's install got smaller. Nothing changed in the Codex edition.</p>
 <p><strong>0.13.0 (2026-12-24, Release v0.13.0)</strong> <code>scripts/plan_compare.py</code> adds the wall end distance as a hint. The plugin script changed, so check the reminder hook in <code>/hooks</code> in a new Codex session.</p>
 <p><strong>0.12.2 (2026-12-24, Release v0.12.2)</strong> <code>scripts/plan_compare.py</code> swaps the partners of slanted walls in fewer cases.</p>
