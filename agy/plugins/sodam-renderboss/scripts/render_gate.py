@@ -13,8 +13,8 @@ review   Print a frame for the "other eyes" review records (--template), or chec
 
 video-check  Before pictures go into a video: for every cut of a cut list (--cuts) say whether the record list
           (--record) lets exactly THOSE file bytes through. Records are matched by the sha256 of the file, a
-          representative cut of each kind (interior, exterior) must be one a person confirmed, and the exit code
-          is 0 only when every cut is ready.
+          representative cut of each kind (interior, exterior) needs an accepted pass record of a person for that
+          file, and the exit code is 0 only when every cut is ready.
 
 The empty-area hint counts 8x8 cells without any edge detail, and the edge filter also sees the picture border, so
 even a completely blank picture shows about 886 per mille, never 1000; the level 700 is a hint level for that.
@@ -115,13 +115,13 @@ VIDEO_REASONS = {
     "space_conflict": "the same picture is listed as interior and as exterior",
     "fail_recorded": "a record says fail for this picture",
     "user_needs_eyes": "a record of a person says that this picture still needs another look",
-    "needs_eyes": "an AI asked for other eyes and no record of a person passes this picture",
+    "needs_eyes": "an AI asked for other eyes and there is no accepted pass record of a person for this file",
     "pass_not_seen": "every pass for this picture says that the picture was not looked at (or only measured)",
     "only_requested": "a check was only asked for; there is no result yet",
     "other_file": "the records for this cut number are about another file (the picture changed, or the order did)",
     "record_without_sha": "the records for this cut number do not say which file they are about (no sha256)",
     "no_record": "there is no record for this picture",
-    "no_user_check": "this is a representative cut and no record of a person passes it",
+    "no_user_check": "this is a representative cut and there is no accepted pass record of a person for this file",
     "image_not_file": "the picture is not there, or is not a plain single file",
     "image_too_large": "the picture file is larger than the size limit",
     "image_changed": "the picture changed while it was being read",
@@ -134,8 +134,9 @@ VIDEO_REASONS = {
     "representative_missing": "no cut of this kind is named as its representative",
     "representative_many": "more than one cut of this kind is named as its representative",
 }
-VIDEO_NOTICE = ("cuts listed in ai_only have NO human check; user_confirmation_claimed only means that the record file "
-                "says a person confirmed that picture: who wrote the record and whether anyone looked are not "
+VIDEO_NOTICE = ("for cuts listed in ai_only there is no accepted pass record of a person for this file (that does not "
+                "say that nobody looked); user_confirmation_claimed only means that the record file says a person "
+                "confirmed that picture: who wrote the record and whether anyone looked are not "
                 "verified; a cut left out of the list or a wrongly named kind cannot be noticed; files can change "
                 "after this run, so compare sha256 again right before they are used; nothing is stored")
 
@@ -150,6 +151,11 @@ EMPTY_LIMIT = 700  # per mille of empty cells: at or above this the empty-area h
 DEFAULT_ENLARGE_LIMIT = 1250  # x1000: a result more than 1.25 times the original is flagged as enlarged
 ASPECT_TOLERANCE_PERCENT = 2
 
+# The shape of a record list, the same for review and video-check.
+RECORD_RULES = ("version 1 with a list of records is required; every record has exactly the four keys item, state, "
+                "model and verdict, also review_requested, where model and verdict must be null, and may add the keys "
+                "unseen, a list of at most 8 reason codes, and sha256, 64 lowercase hex characters; one state and model "
+                "appear once for one sha256 (without sha256: once for one item)")
 USAGE_SENTENCE = "the command line is not valid (the values typed are not repeated here); run with --help to see the options"
 SENTENCES = {
     "root": "the work folder cannot be used (it, or a folder above it, is missing, is not a folder or is a link)",
@@ -171,14 +177,13 @@ SENTENCES = {
     "depth": "a picture has more than 8 bits per colour or is not a colour or grey picture; it is not checked",
     "color": "a picture uses a colour model that is not checked (CMYK and similar)",
     "requests": "the request list is not valid (version 1 with named items is required)",
-    "review_records": "the review record list is not valid (version 1 with a list of records is required; every record "
-                      "has exactly the four keys item, state, model and verdict, also review_requested, where model "
-                      "and verdict must be null, and may add the keys unseen, a list of at most 8 reason codes, and "
-                      "sha256, 64 lowercase hex characters; one state and model appear once for one sha256 (without "
-                      "sha256: once for one item); "
-                      "one item has at most 8 different reasons in all its records; the same reason for one item in two "
-                      "records is refused (only unknown_value is counted once), and so is a code written twice in one "
-                      "record; --template and --of take a number 1..50)",
+    "review_records": "the review record list is not valid (" + RECORD_RULES + "; one item has at most 8 different "
+                      "reasons in all its records; the same reason for one item in two records is refused (only "
+                      "unknown_value is counted once), and so is a code written twice in one record; --template and "
+                      "--of take a number 1..50)",
+    # video-check reads the same list but has none of the rules that only review adds up over several records
+    "video_records": "the review record list is not valid (" + RECORD_RULES + "; a code is written once in one "
+                     "record)",
     "cuts": "the cut list is not valid (version 1 with 1..50 cuts, each with image, space (interior or exterior) "
             "and, only when wanted, representative (true or false))",
     "files_limit": "the request list names more files than the limit",
@@ -187,7 +192,7 @@ SENTENCES = {
     "internal": "the run failed for a reason that is not shown here",
 }
 FATAL = frozenset({"limits", "platform", "batch_too_large", "files_limit", "output_too_large", "root", "requests",
-                   "review_records", "cuts"})
+                   "review_records", "video_records", "cuts"})
 
 
 # ---- Copied from retouch_check.py (R-056); tests/test_render_gate.py keeps them identical ----
@@ -1228,8 +1233,9 @@ cuts.json (version 1; 1..50 cuts in the order of the video; the number of a cut 
 space: interior or exterior. Each kind in the list needs exactly one representative cut.
 reviews.json is the record list above; a record passes a picture only with "sha256" of that file (the check
 command and video-check print it); a fail or needs_eyes without sha256 still counts against the cut of its number.
-A fail of the same bytes refuses whatever else is recorded. A representative needs a human_confirmed pass; for the others a pass of an AI that looked is enough, and the answer lists those in
-ai_only. A pass with not_opened, reference_not_opened, tool_unavailable, unknown_value or measured_only counts for
+A fail of the same bytes refuses whatever else is recorded. A representative needs a human_confirmed pass; for the
+others a pass of an AI that looked is enough. ai_only lists the ready cuts for which there is no accepted pass record
+of a person for this file. A pass with not_opened, reference_not_opened, tool_unavailable, unknown_value or measured_only counts for
 nothing. Exit code 0: every cut is ready; 1: some cut is not (reason in the answer); 2: it could not be judged.
 The empty-area hint: cells without edge detail; the picture border counts as detail, so a blank picture shows about
 886 per mille (not 1000) and 700 is only a hint level.
@@ -1311,7 +1317,12 @@ def execute(args: argparse.Namespace) -> int:
             guard.open_root(args.root)
             cut_data, _ = read_inside(guard, args.cuts, MAX_REQUEST_BYTES)
             record_data, _ = read_inside(guard, args.record, MAX_REQUEST_BYTES)
-            report = video_check(guard, parse_cuts(cut_data), parse_reviews(record_data))
+            cuts = parse_cuts(cut_data)
+            try:
+                records = parse_reviews(record_data)
+            except Refusal:  # the shared reader refuses with the sentence of review; video-check has its own
+                raise Refusal("video_records") from None
+            report = video_check(guard, cuts, records)
         report["input_sha256"] = {"cuts": hashlib.sha256(cut_data).hexdigest(),
                                   "record": hashlib.sha256(record_data).hexdigest()}
         emit(report)

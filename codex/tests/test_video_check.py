@@ -153,7 +153,7 @@ class Ready(Base):
         self.assertEqual(answer["ai_only"], [2])
         self.assertEqual([(s["space"], s["representative_cut"], s["problem"]) for s in answer["spaces"]],
                          [("interior", 1, None), ("exterior", 3, None)])
-        for words in ("NO human check", "not verified"):
+        for words in ("no accepted pass record of a person for this file", "not verified"):
             self.assertIn(words, answer["notice"])
         self.assertEqual(answer["input_sha256"]["record"],
                          hashlib.sha256((self.root / "reviews.json").read_bytes()).hexdigest())
@@ -304,7 +304,36 @@ class Records(Base):
         for records in ([ai(1, sha=sha), ai(2, "fail", sha)], [person(1, sha=sha), person(9, sha=sha)],
                         [ai(1), ai(1)]):
             with self.subTest(records=records):
-                self.assertIn(mod.SENTENCES["review_records"], self.refused(cuts, records))
+                self.assertIn(mod.SENTENCES["video_records"], self.refused(cuts, records))
+
+    def test_a_refused_record_list_states_no_rule_that_only_review_has(self) -> None:
+        sha, cuts = self.one()
+        same_reason = [ai(1, sha=sha, unseen=["region_not_viewed"]),
+                       ai(1, sha=sha, model="claude", unseen=["region_not_viewed"]), person(1, sha=sha)]
+        self.assertEqual(self.reasons(cuts, same_reason), [None])
+        done = self.run_cli("review", "--root", str(self.root), "--record", "reviews.json")
+        self.assertEqual((done.returncode, done.stderr),
+                         (2, "render_gate.py: error: review: " + mod.SENTENCES["review_records"] + "\n"))
+        message = self.refused(cuts, [ai(1, sha=sha), ai(1, sha=sha)])
+        self.assertIn("video-check: the review record list is not valid", message)
+        for words in ("different reasons", "two records", "--template", "--of"):
+            with self.subTest(words=words):
+                self.assertIn(words, mod.SENTENCES["review_records"])
+                self.assertNotIn(words, message)
+
+    def test_a_person_record_without_sha256_is_not_called_no_human_check(self) -> None:
+        a, b = self.picture("a.png"), self.picture("b.png")
+        records = [person(1, sha=a), ai(2, sha=b), person(2)]  # the last one does not say which file
+        code, answer = self.judge([cut("a.png", representative=True), cut("b.png")], records)
+        self.assertEqual((code, answer["ai_only"]), (0, [2]))
+        sentence = "no accepted pass record of a person for this file"
+        self.assertIn(sentence, answer["notice"])
+        self.assertNotIn("NO human check", answer["notice"])
+        for reason, extra in (("no_user_check", []), ("needs_eyes", [ai(2, "needs_eyes", b, model="claude")])):
+            with self.subTest(reason=reason):
+                entry = self.judge([cut("a.png"), cut("b.png", representative=True)], records + extra)[1]["cuts"][1]
+                self.assertEqual(entry["reason"], reason)
+                self.assertIn(sentence, entry["message"])
 
     def test_the_sha256_of_a_record_has_one_shape(self) -> None:
         sha, cuts = self.one()
