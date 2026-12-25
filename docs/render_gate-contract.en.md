@@ -525,13 +525,13 @@ The caller treats **only 0 as a pass**.
 | `space_conflict` | the same file is listed as interior and as exterior |
 | `fail_recorded` | a `fail` with the same `sha256`, or a `fail` without `sha256` for the same cut number |
 | `user_needs_eyes` | a person wrote `needs_eyes` |
-| `needs_eyes` | an AI wrote `needs_eyes` and no person's pass counts |
+| `needs_eyes` | an AI wrote `needs_eyes` and there is no accepted pass record of a person for this file |
 | `pass_not_seen`, `only_requested`, `other_file`, `record_without_sha`, `no_record` | no pass counts (written as not seen, only requested, record of another file, no `sha256`, no record) |
-| `no_user_check` | representative cut without a person's pass |
+| `no_user_check` | representative cut with no accepted pass record of a person for this file |
 
 `spaces[].problem` is `representative_missing` (none) or `representative_many` (two or more).
 
-**Output keys.** `tool`, `schema` (1), `command` ("video-check"), `run` ("ok"), `ready`, `cuts[]` (`cut`, `space`, `representative`, `sha256`, `ready`, `reason`, `message`, `checked_by`, `unseen`), `spaces[]` (`space`, `representative_cut`, `problem`, `message`), `ai_only[]`, `input_sha256` (`cuts`, `record`), `notice` (a fixed sentence about the limits). `checked_by` is `user_confirmation_claimed` (it is **written** that a person checked), `ai_only` or `null`. It is not a verified fact, so the caller should show it as it is.
+**Output keys.** `tool`, `schema` (1), `command` ("video-check"), `run` ("ok"), `ready`, `cuts[]` (`cut`, `space`, `representative`, `sha256`, `ready`, `reason`, `message`, `checked_by`, `unseen`), `spaces[]` (`space`, `representative_cut`, `problem`, `message`), `ai_only[]`, `input_sha256` (`cuts`, `record`), `notice` (a fixed sentence about the limits). `checked_by` is `user_confirmation_claimed` (it is **written** that a person checked), `ai_only` or `null`. `ai_only` means that an AI pass counts and there is no accepted pass record of a person for this file; it does not mean that nobody looked (a person's record without `sha256` may exist). It is not a verified fact, so the caller should show it as it is.
 
 **Limits.** A record is a text file: who wrote it, and whether anyone looked, cannot be checked (an AI can make up a human confirmation). A cut left out of the list, or a wrongly named kind, is not noticed. Files can change after the check, so compare order, kind, representative and `sha256` again right before running. If the video tool does not run this check, nothing is blocked. A `fail` without `sha256` keeps applying to that cut number until it is removed or given a `sha256`.
 

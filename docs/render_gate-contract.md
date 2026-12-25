@@ -525,13 +525,13 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 | `space_conflict` | 같은 파일이 실내와 실외 둘 다로 적힘 |
 | `fail_recorded` | 같은 `sha256` 의 `fail`, 또는 `sha256` 없는 같은 컷 번호의 `fail` 이 있음 |
 | `user_needs_eyes` | 사람이 `needs_eyes` 로 적음 |
-| `needs_eyes` | AI 가 `needs_eyes` 로 적었고 인정되는 사람 통과가 없음 |
+| `needs_eyes` | AI 가 `needs_eyes` 로 적었고 이 파일에 대해 인정된 사람 합격 기록이 없음 |
 | `pass_not_seen`·`only_requested`·`other_file`·`record_without_sha`·`no_record` | 인정되는 통과가 없음(못 봤다고 적음·요청만 있음·다른 파일의 기록·`sha256` 없음·기록 없음) |
-| `no_user_check` | 대표컷인데 사람 통과가 없음 |
+| `no_user_check` | 대표컷인데 이 파일에 대해 인정된 사람 합격 기록이 없음 |
 
 `spaces[].problem` 은 `representative_missing`(대표컷 없음) 또는 `representative_many`(2장 이상)입니다.
 
-**출력 칸.** `tool`, `schema`(1), `command`("video-check"), `run`("ok"), `ready`, `cuts[]`(`cut`, `space`, `representative`, `sha256`, `ready`, `reason`, `message`, `checked_by`, `unseen`), `spaces[]`(`space`, `representative_cut`, `problem`, `message`), `ai_only[]`, `input_sha256`(`cuts`, `record`), `notice`(고정 한계 문장). `checked_by` 는 `user_confirmation_claimed`(사람이 확인했다고 **적힌** 것)·`ai_only`·`null` 입니다. 확인된 사실이 아니니 부르는 쪽도 그대로 보여 주세요.
+**출력 칸.** `tool`, `schema`(1), `command`("video-check"), `run`("ok"), `ready`, `cuts[]`(`cut`, `space`, `representative`, `sha256`, `ready`, `reason`, `message`, `checked_by`, `unseen`), `spaces[]`(`space`, `representative_cut`, `problem`, `message`), `ai_only[]`, `input_sha256`(`cuts`, `record`), `notice`(고정 한계 문장). `checked_by` 는 `user_confirmation_claimed`(사람이 확인했다고 **적힌** 것)·`ai_only`·`null` 입니다. `ai_only` 는 AI 통과는 있고 이 파일에 대해 인정된 사람 합격 기록은 없다는 뜻이며, 아무도 안 봤다는 뜻이 아닙니다(`sha256` 없는 사람 기록이 있을 수 있음). 확인된 사실이 아니니 부르는 쪽도 그대로 보여 주세요.
 
 **한계.** 기록은 글 파일이라 누가 적었는지, 실제로 봤는지 확인하지 못합니다(AI 가 사람 확인을 꾸밀 수 있음). 목록에서 컷을 빼거나 종류를 거짓으로 적으면 잡지 못합니다. 확인 뒤에 파일이 바뀔 수 있으니 실행 직전에 순서·종류·대표컷·`sha256` 을 다시 비교하세요. 영상 도구가 이 확인을 부르지 않으면 아무것도 막지 못합니다. `sha256` 없는 `fail` 은 지우거나 `sha256` 을 적을 때까지 그 컷 번호에 계속 적용됩니다.
 

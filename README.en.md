@@ -544,7 +544,7 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 
 - **Cut list.** 1 to 50 cuts. The cut number is the position in the list (from 1), and `item` in a review record is that number. `image` and `space` (`interior`, `exterior`) are required. List **every** picture that will really go into the video, in order.
 - **Passing record.** `verdict` is `pass` and `sha256` equals the current file. If the picture changes, check it again. Copy `sha256` from the output of `check` or `video-check`. A record whose `unseen` has a code such as "not opened" does not count.
-- **Representative cut.** For each kind (interior, exterior) set `representative: true` on exactly one cut. It needs a pass from a person (`human_confirmed`). Other cuts may pass with an AI record; those are listed in `ai_only`.
+- **Representative cut.** For each kind (interior, exterior) set `representative: true` on exactly one cut. It needs an accepted pass record of a person (`human_confirmed`) for that file. Other cuts may pass with an AI record; those with no accepted pass record of a person for the file are listed in `ai_only`.
 - **Result.** Exit code **0** all ready, **1** some cut not ready (see `reason` on screen), **2** could not be judged (missing file or wrong shape). **Go on only when it is 0.**
 - **An AI must write `human_confirmed` only for pictures the user says they looked at.**
 
