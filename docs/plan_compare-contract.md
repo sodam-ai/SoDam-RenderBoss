@@ -47,6 +47,18 @@ PowerShell 의 `|` 로 넘기면 글자 인코딩이 바뀔 수 있어, 파일�
 - 도구는 **이동량만** 구합니다(점마다 이동량의 평균, `align.numbers.shift_mm`). 배율·회전은 고치지 않고 아무것도 보정하지 않습니다.
 - 거부 이유 8가지(`align.reason`): `align_shape`(모양 오류) · `align_mismatch`(층·지문이 안 맞거나 `refs` 가 틀림) · `align_too_few`(3점 미만) · `align_duplicate`(같은 점 반복) · `align_points_too_close`(점 사이가 2000 mm 미만) · `align_collinear`(점이 한 줄 위) · `align_scale_anomaly`(같은 두 점 사이 거리가 도면과 모델에서 20 mm 넘게 다름) · `align_residual_too_large`(평균 이동 뒤에도 20 mm 넘게 어긋나는 점이 있음).
 
+## 단위 표시(`tables` 의 `units_*`)
+
+보고의 `tables.drawing`·`tables.model` 은 표의 `units_source` 를 그대로 싣고 `units_trust` 를 함께 냅니다.
+
+| `units_source` | `units_trust` | 뜻 |
+|---|---|---|
+| `confirmed` | `confirmed` | 사용자가 정했거나 확인해 준 단위입니다. **도면 자체 표시는 아닐 수 있습니다**(단위 표시가 없는 도면을 사용자가 mm 로 읽게 한 경우도 여기). `units_note` 칸(영문)이 함께 나옵니다 |
+| `header` | `low` | 파일 머리말(header)에서 읽은 값입니다 |
+| `unknown` | `none` | 단위를 모릅니다. 비교하지 않고 멈춥니다(`units_unknown`) |
+
+`confirmed` 를 "도면에서 확인됨"으로 옮기지 마세요. 벽 두께나 치수 한 곳을 도면과 대조하세요. `units_note` 는 `confirmed` 일 때만 있으며, 판정과 종료 코드는 달라지지 않습니다.
+
 ## 상태와 종료 코드
 
 | `state` | 뜻 | 종료 |

@@ -84,3 +84,5 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
 - 파일로 남길 때는 `>` 로 바로 적지 않고 `docs/plan_compare-contract.md` 의 저장 순서(이 설치본에 없으면 `plan_compare.py --help` 의 "To keep a picture")를 따릅니다.
 
 보고에 `rounded` 가 있으면 그 벽 id 를 알려 주고, 좌표나 두께를 1 mm 에 맞춘 값이니 사람이 확인해야 한다고 말합니다.
+
+보고의 `tables` 에 `units_trust: confirmed` 가 있어도 "도면에서 확인됨"이라고 말하지 않습니다. 사용자가 정했거나 확인해 준 단위이고 도면 자체에는 표시가 없을 수 있으니(`units_note`), 벽 두께나 치수 한 곳을 도면과 대조하라고 알립니다.
