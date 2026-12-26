@@ -689,7 +689,7 @@ The input shape, the `refs` rules, the 8 alignment rejection reasons, the 11 uns
 
 #### Diagram 1. Order of use
 
-The order from your request to the result. A drawing tool is called only after you agree.
+The order from your request to the result. A drawing tool is called only after you agree. Whether photos may be sent for review is a separate thing to confirm.
 
 > If you see a block of text starting with `mermaid` (code) instead of a picture, your viewer does not support Mermaid (a way to draw pictures from text). Each of the three diagrams in this document has the same content in the table or list right below it, so read that. The GitHub web page was checked and shows them as pictures (2026-12-26). Other editors and viewers were not checked.
 
@@ -699,10 +699,14 @@ flowchart TD
     B --> C{"One confirmation: go ahead?"}
     C -->|"Not agreed"| S["No drawing tool is called"]
     C -->|"Agreed"| D["The tool you chose draws the picture"]
-    D --> E["Verify: render_guard.py --finalize"]
-    E --> F{"Masked edit and proportions differ by more than 3 %?"}
-    F -->|"Yes"| R["Rejected: no result or record file"]
-    F -->|"No"| G["Read-only reviewer compares by eye"]
+    D --> P{"Picture file received?"}
+    P -->|"No"| X["Failure report: the reason as it is"]
+    P -->|"Yes"| E["Verify: render_guard.py --finalize"]
+    E --> F{"Exit code 0?"}
+    F -->|"No"| X
+    F -->|"Yes"| V{"May the original and result be sent for review?"}
+    V -->|"No"| M["Not sent to the reviewer: check by eye yourself"]
+    V -->|"Yes"| G["Read-only reviewer compares by eye"]
     G --> H["Report to you"]
 ```
 
@@ -712,8 +716,10 @@ flowchart TD
 | 2 | Claude writes the job sheet (`_job.json`, `_prompt.txt`) with `render_guard.py --prepare`. |
 | 3 | Claude asks "Which tool, how many minutes, one run. Go ahead?" No drawing tool is called before you agree. If you already approved it clearly, e.g. "run it now", it does not ask again. |
 | 4 | The tool you chose draws. Codex and Antigravity are started as a new process and the picture file is received; ComfyUI makes `_raw.png` through `comfy_connector.py --run`. |
-| 5 | With `render_guard.py --finalize` Claude restores the area outside the mask from the original (when there is a mask), checks the real size and proportions (within 3 %) and makes `_gpt.png` and `_manifest.json`. A masked edit that differs by more than 3 % is rejected. |
-| 6 | `renderboss-reviewer` (read-only) compares original and result by eye and reports to you. |
+| 5 | With `render_guard.py --finalize` Claude restores the area outside the mask from the original (when there is a mask), checks the real size and proportions (within 3 %) and makes `_gpt.png` and `_manifest.json`. If no picture file arrived, the failure is reported without this step. |
+| 6 | If the exit code (the number a command leaves when it ends) is not 0, there is no review step and the failure is reported as it is. An edit without a mask that fails the proportion or requested-size check is saved with its record but still counts as failed. A masked edit that differs by more than 3 % gets no final picture or record; only the picture the tool made remains. |
+| 7 | If the exit code is 0, confirm that the original and result may be sent for review. **Take care of this yourself:** the plugin code does not ask it automatically. If it matters, say "ask me before the review" with your first request. |
+| 8 | If you allow it, `renderboss-reviewer` (read-only) compares by eye and reports to you. If not, say not to send them and check by eye yourself. |
 
 **What mask compositing does (plain explanation):** even if the drawing tool redraws the building too, the places the mask marks as "keep" are **painted back with the pixels of the original photo.** So outside the mask the code guarantees sameness, while inside the mask a person has to check by eye.
 
@@ -761,17 +767,17 @@ flowchart LR
     HK --> CL
     CL --> SK
     CL --> SC
-    CL --> CX
-    SC --> CF
-    CL --> RV
+    CL -->|"Started anew after you agree"| CX
+    SC -->|"After you agree, this PC by default"| CF
+    CL -->|"After sending is allowed"| RV
     IN --> SC
     SC --> OUT
 ```
 
 1. You talk to Claude Code. The hint-line hook adds a hint to messages about architectural images.
 2. Claude Code follows the procedure and runs the scripts. The scripts read the original photo and leave results and records in `outputs/renderboss`.
-3. Claude Code starts Codex or Antigravity as a new process; the plugin's connector script connects to ComfyUI.
-4. A read-only reviewer compares the results.
+3. Claude Code starts Codex or Antigravity as a new process; the plugin's connector script connects to ComfyUI. Both happen only after you agree. ComfyUI is this PC by default; a remote server needs separate consent and `--allow-remote`.
+4. A read-only reviewer compares the results. Confirm first that the original and result may be sent.
 
 ```
 SoDam-RenderBoss/
@@ -825,26 +831,42 @@ sequenceDiagram
     SC-->>CL: Job sheet and instructions
     CL->>U: State tool, time, one run, and ask
     U-->>CL: Agree
+    Note over SC,TL: ComfyUI is this PC by default. A remote server needs separate consent and --allow-remote
     alt Codex / Antigravity
-        CL->>TL: Start the tool anew with photo and instructions
+        CL->>TL: Start the tool anew with instructions and photos (edit: original, references)
         TL-->>CL: Picture file
     else ComfyUI
         CL->>SC: Run the ComfyUI connector (--run)
-        SC->>TL: Upload photo and job template
+        SC->>TL: Upload job template and photos (edit: original, references)
         TL-->>SC: Picture file
     end
-    CL->>SC: Verify the result (--finalize)
-    SC-->>CL: Result picture and record file
-    CL->>RV: Ask to compare original and result
-    RV-->>CL: Review report
-    CL-->>U: Result and what to check
+    alt No picture file
+        CL-->>U: The reason for the failure as it is
+    else Picture file received
+        CL->>SC: Verify the result (--finalize)
+        SC-->>CL: Exit code and check results
+        alt Exit code is not 0
+            CL-->>U: Failure report: errors or reason for refusal
+        else Exit code 0
+            Note over U,CL: Before review, confirm that the original and result may be sent
+            alt Sending allowed
+                CL->>RV: Ask to compare original and result
+                RV-->>CL: Review report
+                CL-->>U: Result and what to check
+            else Not allowed
+                CL-->>U: Not sent for review, please check it yourself
+            end
+        end
+    end
 ```
 
 1. You name the photo and the change; Claude Code prepares the job sheet with a script.
-2. Claude Code asks for confirmation and you agree.
-3. Claude Code starts Codex or Antigravity anew, hands over the photo and instructions and receives a picture file. For ComfyUI the connector script uploads and receives the picture file.
-4. A script verifies the result and makes the result picture and record file.
-5. The reviewer compares original and result, and Claude Code tells you the result and what to check.
+2. Claude Code asks you to confirm the generation and you agree.
+3. Claude Code starts Codex or Antigravity anew, hands over the instructions and photos and receives a picture file. For ComfyUI the connector script uploads and receives the picture file. In an edit the original and the reference photos both go. ComfyUI is this PC by default; a remote server needs separate consent and `--allow-remote`.
+4. If no picture file arrives, the reason is reported and it ends there.
+5. If it arrives, a script checks it. If the exit code is not 0, there is no review and the failure is reported.
+6. If it is 0, confirm that the original and result may be sent for review. Agreeing to the generation does not cover this, and the plugin code does not ask it automatically, so take care of it yourself.
+7. If allowed, the reviewer compares them and Claude Code tells you the result and what to check. If not, check by eye yourself.
 
 What stays where is in the table below.
 
