@@ -36,8 +36,8 @@ point (one side of it is an element of a point, or shares its place) is not a sa
 every point does not name its elements in both tables, or a named
 element has no known place, the differences are not given and the reason is printed. The pairs are nearest neighbours, not
 known counterparts. Every number is a HINT for a person, never a verdict or a block. A table whose units_source is "confirmed" also
-carries "units_note": the user may have set that unit for a file that states none, so do not report it as read off the
-drawing.
+carries "units_note": that value may be only a declaration by the user, and the table alone does not show what it rests
+on, so do not report who or what confirmed the unit.
 
 With the one argument --picture the same input is checked in the same way and, instead of the numbers, an SVG picture of
 the two tables is printed on the standard output: the drawing red and thick, the model blue and thin on top of it, moved
@@ -157,8 +157,8 @@ DOOR_TYPE_BASES = ("drawing", "user")
 ROUNDED_MAX_UM = 500  # "rounded": the largest shift a table may declare (less than half a millimetre, rounded up)
 FLOOR_NAMES = ("B3", "B2", "B1", *(f"{n}F" for n in range(1, 31)), "M", "RF", "PH", "\uc625\ud0d1")
 UNITS_SOURCES = ("confirmed", "header", "unknown")
-# "confirmed" is what the table says about itself: a user may have set the unit of a file that states none
-UNITS_NOTE = ("the unit was set or confirmed by the user and may not be written in the file itself; "
+# "confirmed" is what the table says about itself: it may be a declaration by the user, and the table does not say
+UNITS_NOTE = ("confirmed may be a declaration by the user, and the table alone does not show what it rests on; "
               "check one wall thickness or dimension against the drawing")
 ID_PATTERN = re.compile(r"[a-z0-9_-]{1,64}")
 HEX64 = re.compile(r"[0-9a-f]{64}")

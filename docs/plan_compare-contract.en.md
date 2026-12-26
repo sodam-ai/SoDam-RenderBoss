@@ -53,11 +53,11 @@ Give three or more points (up to 64) that mark the **same place** in both tables
 
 | `units_source` | `units_trust` | Meaning |
 |---|---|---|
-| `confirmed` | `confirmed` | The user set or confirmed the unit. **The drawing itself may not state it** (a drawing without a unit that the user had read as mm is here too). The `units_note` key comes with it |
+| `confirmed` | `confirmed` | The table says `confirmed`. **It may be a declaration by the user, and the table alone does not show what it rests on** (a drawing without a unit that the user declared as mm is here too). The `units_note` key comes with it |
 | `header` | `low` | Read from the header of the file |
 | `unknown` | `none` | The unit is not known. Nothing is compared (`units_unknown`) |
 
-Do not turn `confirmed` into "confirmed from the drawing". Check one wall thickness or dimension against the drawing. `units_note` is there only for `confirmed`; verdicts and exit codes do not change.
+Do not turn `confirmed` into "confirmed from the drawing" or "confirmed by the user". It does not mean that a dimension was checked either. Check one wall thickness or dimension against the drawing. `units_note` is there only for `confirmed`; verdicts and exit codes do not change.
 
 ## States and exit codes
 
