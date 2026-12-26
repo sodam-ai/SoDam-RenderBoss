@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.14.1** (Claude 0.14.1 · Codex `0.14.1+codex.20261226083043` · Antigravity 0.13.1, 2026-12-26). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.14.2** (Claude 0.14.2 · Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2, 2026-12-26). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26, Codex `0.14.1+codex.20261226083043`) |
+| Version | Current Release `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26, Codex `0.14.2+codex.20261226114945`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.14.1 has 999 tests at the repository root, 878 in `codex/` and 770 in `agy/` (counted 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.14.2 has 1006 tests at the repository root, 884 in `codex/` and 776 in `agy/` (counted 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -883,7 +883,16 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.1.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.2.
+
+<details>
+<summary><strong>Claude Code 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2</strong> (2026-12-26, Release v0.14.2) Odd-angle video turns and cut-off answers</summary>
+
+- On FFmpeg 8 too, a video turned at an odd angle (not 0, 90 or 180 degrees) is reported as `video_rotation_unsupported`.
+- If an `av_check.py` answer is cut off while it is sent, nothing is added and the exit code is 2.
+- In the Claude Code edition, when something is unseen the review report gives the count and the list instead of calling the result ready to use.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1</strong> (2026-12-26, Release v0.14.1) What a ‘confirmed’ unit means</summary>

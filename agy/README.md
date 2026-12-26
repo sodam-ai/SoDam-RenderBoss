@@ -2,13 +2,13 @@
 
 [English](README.en.md) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
-> 상태: 현재 Release **v0.14.1** (Antigravity **0.13.1**, 2026-12-26).
+> 상태: 현재 Release **v0.14.2** (Antigravity **0.13.2**, 2026-12-26).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26) |
-| 이전 Release | `v0.14.0 — 영상에 넣기 전 검수 확인과 실내 지시문 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (2026-12-25) |
-| AGY 매니페스트 버전 | `0.13.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26) |
+| 이전 Release | `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26) |
+| AGY 매니페스트 버전 | `0.13.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 작업공간 플러그인**입니다.
 
@@ -225,6 +225,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - **겹친 그림(v0.11.0 부터).** `--picture` 를 붙이면 숫자 대신 도면과 3D 표를 겹친 그림(SVG, 웹 브라우저로 여는 그림 파일 형식)이 **화면 출력으로** 나옵니다. 파일로 남길 때는 `>` 로 바로 적지 마세요(같은 이름의 파일이 지워지고, 실패해도 빈 파일이나 반쪽 파일이 남을 수 있습니다). [계약 문서의 저장 순서](../docs/plan_compare-contract.md#겹친-그림---picture)를 따르세요. 한쪽에 그릴 것이 없으면 그림 대신 `no_picture` 한 줄과 종료 1 입니다.
 - **반올림 표시 칸(v0.12.0 부터).** 표를 만들기 전에 일부 벽의 좌표나 두께를 1 mm 정수에 맞췄다면, 표 맨 위에 `rounded`(벽 id 목록과 가장 많이 옮긴 거리 1~500 µm, µm 는 1000분의 1 mm)를 적을 수 있습니다. 비교 방식과 숫자는 그대로이고 보고에 양쪽 값을 그대로 싣습니다. **적힌 벽은 사람이 확인하세요.** 모양이 틀리거나 없는 벽 id 면 표 전체를 거부합니다([계약 문서](../docs/plan_compare-contract.md#반올림-표시-칸rounded)).
 - **단위 ‘확인됨’의 뜻(v0.14.1 부터).** 보고의 `tables` 에 `units_trust: confirmed` 가 있으면 설명 칸 `units_note`(영문)가 함께 나옵니다. `confirmed` 는 사용자 선언일 수 있고, 표만으로는 확인 근거를 알 수 없습니다. 벽 두께나 치수 한 곳을 도면과 대조하세요.
+- **영상 비교와 끊긴 답(v0.14.2 부터).** `av_check.py compare` 는 FFmpeg 8 에서도 비스듬한 회전을 `video_rotation_unsupported` 로 알리고, `av_check.py` 의 답이 보내는 중에 끊기면 아무것도 덧붙이지 않고 종료 코드 2로 끝납니다. 참고로 Claude Code판 검수 보고는 미확인이 있으면 "사용 가능" 대신 건수와 목록을 적습니다.
 - 한계: 20 mm 는 맞춤 검사의 기준이라 20 mm 이하의 어긋남은 그 검사로 잡히지 않습니다. 두 표가 같이 틀린 맞춤 오류도 잡지 못하고, 방과 벽 두께는 견주지 않으며, 독립 출처는 언제나 "독립 출처 미확인"입니다. 숫자는 힌트입니다.
 
 입력 모양·`refs` 규칙과 실제 실행한 값은 저장소 루트의 `docs/plan_compare-contract.md` 에 있습니다.

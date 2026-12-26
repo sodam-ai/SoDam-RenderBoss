@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.14.1** (Antigravity **0.13.1**, 2026-12-26).
+> Status: Current Release **v0.14.2** (Antigravity **0.13.2**, 2026-12-26).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26) |
-| Previous Release | `v0.14.0 — 영상에 넣기 전 검수 확인과 실내 지시문 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (2026-12-25) |
-| AGY manifest version | `0.13.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26) |
+| Previous Release | `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26) |
+| AGY manifest version | `0.13.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -225,6 +225,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - **Overlay picture (since v0.11.0).** With `--picture`, instead of the numbers a picture of the drawing table and the 3D table laid over each other (SVG, a picture format a web browser opens) is printed **on the standard output**. Do not write it straight to a file with `>` (a file of the same name is wiped, and a failed run can leave an empty or half file). Follow [the keeping steps in the contract](../docs/plan_compare-contract.en.md#the-overlay-picture---picture). If one side has nothing to draw, you get one `no_picture` line and exit 1 instead.
 - **Rounded cell (since v0.12.0).** If some wall coordinates or thicknesses were rounded to whole millimetres before the table was made, the table may say so at its top with `rounded` (the wall ids and the largest shift, 1 to 500 µm, a thousandth of a millimetre). The comparison and its numbers stay the same and the report copies both sides. **A person should check the listed walls.** A wrong form or a missing wall id rejects the whole table ([contract](../docs/plan_compare-contract.en.md#the-rounded-cell-rounded)).
 - **What a ‘confirmed’ unit means (since v0.14.1).** When `tables` in the report has `units_trust: confirmed`, the note `units_note` comes with it. `confirmed` may be a declaration by the user, and the table alone does not show what it rests on. Check one wall thickness or dimension against the drawing.
+- **Video comparison and cut-off answers (since v0.14.2).** On FFmpeg 8 too, `av_check.py compare` reports an odd-angle turn as `video_rotation_unsupported`, and an `av_check.py` answer cut off while it is sent gets nothing added and exit code 2. Note: in the Claude Code edition, when something is unseen the review report gives the count and the list instead of calling the result ready to use.
 - Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms and wall thickness are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.
 
 The input shape, the `refs` rules and the values from a real run are in `docs/plan_compare-contract.en.md` at the repository root.
