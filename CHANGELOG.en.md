@@ -8,11 +8,13 @@ Each entry lists the versions of all three editions on the date of the change.
 
 Codex `0.15.0+codex.20261226203457` · Antigravity 0.14.0 · Current Release: `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26)
 
-- **New keys for the check before a video (`video-check`).** `cuts.json` accepts four optional keys: `representative_people` in a cut (a representative picture that shows people large), `lens_mm` (a number, 35 mm equivalent), `lens_reason` (text) and `people_none_reason` (text) at the top. A `representative_people` cut needs a record that a person confirmed it, like a representative cut, and it is not counted in "one representative per kind". The lens and the reason texts are only received. A file without these keys is handled as before; output keys, reason codes and the shape of `video-approval.json` are unchanged.
-- **Light description notices.** `--prepare` reports clearly contradicting light descriptions (for example late afternoon against neutral light) as `light_conflict` and uncertain ones as `light_check_needed`. Missing reference roles are listed in `reference_roles_missing`.
-- **Smaller result notice.** The manifest of an edit has `result_smaller_than_source` (`true`, `false`, `"unknown"`).
-- **Nothing is blocked.** These notices stop neither generation nor finalization and open no new confirmation. How to tell the user is a wording rule in the skills; the code does not check it.
-- **Limits.** The light check reads only fixed Korean and English words, so a phrase outside the list is not noticed, and it does not look at pictures. `video-check` of 0.14.3 or older refuses a file with the new keys (exit code 2), so the new keys need Claude or Codex 0.15.0, or Antigravity 0.14.0, or newer.
+- **Representative picture with people.** In `cuts.json`, the cut list of the check before a video (`video-check`), a cut marked `representative_people: true` passes only with a record that a person confirmed it. It is counted apart from "one representative per kind".
+- **New optional keys.** Besides `representative_people`: `lens_mm` (a number, 35 mm equivalent), `lens_reason` (text) and `people_none_reason` (text) at the top. The last three are only received. A file without the new keys is handled as before; output keys, reason codes and the shape of `video-approval.json` are unchanged.
+- **Reference and light notices.** While preparing a picture (`--prepare`), a missing material or light reference is listed in `reference_roles_missing`. Clearly contradicting light descriptions (for example late afternoon against neutral light) set `light_conflict`; doubtful ones set `light_check_needed`.
+- **Smaller result notice.** The result record (manifest) of an edit has `result_smaller_than_source` (`true`, `false`, `"unknown"`).
+- **Nothing is blocked.** These notices stop neither generation nor finalization and open no new confirmation. How to tell the user, and asking for the representative pictures at once, are wording rules in the skills; the code does not check them.
+- **Limits.** The light check reads only fixed Korean and English words. It misses words outside the list and does not look at pictures, so `false` does not mean there is no contradiction.
+- **Versions.** `video-check` of 0.14.3 or older refuses a file with the new keys (exit code 2). The new keys need Claude or Codex 0.15.0, or Antigravity 0.14.0, or newer.
 - **Updating.** No hook file changed.
 - **Tests.** 1027, 904 and 805 tests at the root, `codex/` and `agy/`.
 

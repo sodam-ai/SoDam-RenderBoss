@@ -546,10 +546,21 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 
 - **Cut list.** 1 to 50 cuts. The cut number is the position in the list (from 1), and `item` in a review record is that number. `image` and `space` (`interior`, `exterior`) are required. List **every** picture that will really go into the video, in order.
 - **Passing record.** `verdict` is `pass` and `sha256` equals the current file. If the picture changes, check it again. Copy `sha256` from the output of `check` or `video-check`. A record whose `unseen` has a code such as "not opened" does not count.
-- **Representative picture with people.** A cut with `representative_people: true` needs a person's pass too and is not counted in the "exactly one" below (from 0.15.0).
+- **Representative picture with people (0.15.0).** If there is such a scene, write `representative_people: true` on that cut. It passes only with a record that a person looked at it and confirmed it. It is counted apart from the "exactly one" per kind below. Ask for the confirmations of all representative pictures at once (a wording rule; the code does not check it).
+- **Other optional keys (0.15.0).** In a cut: `lens_mm` (how wide the lens is, a 35 mm equivalent number; smaller is wider) and `lens_reason` (why that lens). At the top: `people_none_reason` (why there is no people scene). They are only notes: the tool does not judge or report them.
+- **Versions.** Older editions (below Claude or Codex 0.15.0, or Antigravity 0.14.0) refuse a file with these new keys (exit code 2).
 - **Representative cut.** For each kind (interior, exterior) set `representative: true` on exactly one cut. It needs an accepted pass record of a person (`human_confirmed`) for that file. Other cuts may pass with an AI record; those with no accepted pass record of a person for the file are listed in `ai_only`.
 - **Result.** Exit code **0** all ready, **1** some cut not ready (see `reason` on screen), **2** could not be judged (missing file or wrong shape). **Go on only when it is 0.**
 - **An AI must write `human_confirmed` only for pictures the user says they looked at.**
+
+#### Notices that block nothing (0.15.0)
+
+While preparing and finishing a picture (`render_guard.py`) you are told the following. **These are notices only; nothing is blocked.**
+
+- **A reference picture is missing.** `reference_roles_missing` in the job file lists which of material (`material`) and light (`lighting`) has no reference picture. A picture given without `--ref-role` still counts as missing.
+- **Light descriptions contradict each other.** A clear contradiction (for example late afternoon against neutral light) sets `light_conflict`; a doubtful one that needs a check sets `light_check_needed`. When you edit an original with no reference picture, or only with material references, a built-in neutral-light sentence is added. Then writing just "sunset" can raise the notice.
+- **The result is smaller than the original.** The result record (manifest) of an edit has `result_smaller_than_source` set to `true`. `"unknown"` means it could not be told.
+- **Limits.** The light check reads only fixed Korean and English words and does not look at pictures. `false` does not mean there is no contradiction.
 
 **What this check cannot do:** a record is a text file, so an AI that writes a made-up human confirmation is not stopped. A cut left out of the list, or a wrongly named kind, is not noticed. Files can change after the check. If the video tool does not run this check, nothing is blocked.
 
@@ -993,8 +1004,8 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.15.
 <details>
 <summary><strong>Claude Code 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0</strong> (2026-12-26, Release v0.15.0) New keys for the check before a video, light description notices</summary>
 
-- `cuts.json` accepts the optional keys `representative_people`, `lens_mm`, `lens_reason` and `people_none_reason`. A `representative_people` cut needs a record that a person confirmed it.
-- Preparation reports contradicting light descriptions, finalization reports a result smaller than the original. These are notices; nothing is blocked.
+- The cut list for the check before a video (`cuts.json`) has four new optional keys. A representative picture with people shown large (`representative_people`) passes only with a record that a person confirmed it.
+- You are told about missing reference pictures, contradicting light descriptions and results smaller than the original. These are notices; nothing is blocked.
 
 </details>
 
