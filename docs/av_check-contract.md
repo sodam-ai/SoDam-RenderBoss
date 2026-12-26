@@ -29,6 +29,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 | 2 | 입력을 거절했다(아무것도 재지 않았고 아무것도 쓰지 않았다) | `{"cause": …, "command": "pace", "error": "input_rejected", "schema": 1, "tool": "av_check"}` 한 줄이 **화면(stdout)** 에 나온다. 입력한 경로·내용은 되풀이하지 않는다 |
 | 3 | 입력은 받았지만 **아무것도 재지 못했다** | JSON 한 줄(`measured` 가 빈 목록) |
 
+- **끊긴 답 뒤에는 아무것도 덧붙지 않습니다.** 보내는 중에 끊기면(받는 쪽이 닫힘, Ctrl+C) 종료 2 이고, 이미 나간 글 뒤에 거절 줄이나 오류 설명이 붙지 않습니다. 받은 글이 온전하다고 여기지 말고 종료 코드를 먼저 보세요.
 - **3 은 `av_check` 에만 있는 코드**입니다. `render_gate` 는 0·1·2 를 씁니다.
 - `render_gate` 의 exit 2 는 화면이 비어 있지만 `av_check` 의 exit 2 는 위 JSON 한 줄이 나옵니다. 다릅니다.
 

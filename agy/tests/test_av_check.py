@@ -618,6 +618,68 @@ class RefusalTests(Base):
         self.assertEqual(json.loads(out.getvalue())["cause"], "internal")
 
 
+class Stopped(io.StringIO):
+    """Takes the text and is stopped when it is flushed, the first `times` flushes."""
+
+    def __init__(self, error: type[BaseException], times: int) -> None:
+        super().__init__()
+        self.error, self.times = error, times
+
+    def flush(self) -> None:
+        if self.times > 0:
+            self.times -= 1
+            raise self.error()
+
+
+class StoppedOutputTests(Base):
+    """Nothing follows an answer that was stopped while it went out (Ctrl+C, a reader that is gone)."""
+
+    def words(self) -> list[str]:
+        return ["pace", "--audio", str(self.wav(slow_plan())), "--script", str(self.script("가" * 343))]
+
+    def go(self, words: list[str], error: type[BaseException], times: int) -> tuple[int, str, str]:
+        out, err = Stopped(error, times), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = mod.main(words)
+            except KeyboardInterrupt:  # it must not reach the test runner: that would end the whole run
+                self.fail("Ctrl+C escaped from the program")
+        return code, out.getvalue(), err.getvalue()
+
+    def test_no_refusal_is_added_after_a_report_that_was_stopped(self) -> None:
+        words = self.words()
+        for error in (KeyboardInterrupt, BrokenPipeError):
+            for times in (1, 99):
+                with self.subTest(error=error.__name__, times=times):
+                    code, out, err = self.go(words, error, times)
+                    self.assertEqual((code, err, out.count("\n")), (2, "", 1))
+                    self.assertNotIn("input_rejected", out)
+
+    def test_a_refusal_line_that_is_stopped_is_not_sent_again_and_nothing_escapes(self) -> None:
+        for error in (KeyboardInterrupt, BrokenPipeError):
+            with self.subTest(error=error.__name__):
+                code, out, err = self.go(["pace", "--audio", "relative.wav", "--script", "relative.txt"], error, 99)
+                self.assertEqual((code, err, out.count("\n")), (2, "", 1))
+
+    def test_a_stop_before_the_answer_is_still_named_also_after_a_stopped_run(self) -> None:
+        words = self.words()
+        self.go(words, KeyboardInterrupt, 1)
+        with mock.patch.object(mod, "read_levels", side_effect=KeyboardInterrupt):
+            code, out, err = self.go(words, KeyboardInterrupt, 0)
+        self.assertEqual((code, err, json.loads(out)["cause"]), (2, "", "interrupted"))
+
+    def test_a_reader_that_is_gone_gets_exit_2_and_no_other_text(self) -> None:
+        words = self.words()
+        read_end, write_end = os.pipe()
+        os.close(read_end)  # closed before the program starts: its first flush fails
+        try:
+            done = subprocess.run([sys.executable, "-X", "utf8", str(SCRIPT), *words], stdin=subprocess.DEVNULL,
+                                  stdout=write_end, stderr=subprocess.PIPE, check=False, timeout=60, cwd=self.dir)
+        finally:
+            os.close(write_end)
+        self.assertEqual((done.returncode, done.stderr), (2, b""))
+
+
 class WritesNothingTests(Base):
 
     def listing(self) -> list[str]:

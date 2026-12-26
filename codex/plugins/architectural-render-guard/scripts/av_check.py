@@ -184,7 +184,8 @@ TIME_BASE_LINE = re.compile(SHOWINFO + r"config in time_base: ([0-9]{1,10})/([0-
 FRAME_START = re.compile(SHOWINFO + r"n: *0 ")
 FRAME_LINE = re.compile(SHOWINFO + r"n: *0 pts: *(-?[0-9]{1,18}) pts_time:.*? sar:([0-9]{1,9})/([0-9]{1,9}) "
                         r"s:([0-9]{1,5})x([0-9]{1,5}) .*")
-MATRIX_LINE = re.compile(r" +displaymatrix: (.*)")
+# ffmpeg 7 writes "displaymatrix:" and ffmpeg 8 writes "Display Matrix:" for the same note of a turn
+MATRIX_LINE = re.compile(r" +(?:displaymatrix|Display Matrix): (.*)")
 RIGHT_ANGLE = re.compile(r"rotation of -?(?:0|90|180)(?:\.0+)? degrees")
 MAPPING_LINE = re.compile(r"  Stream #0:([0-9]{1,6}) -> #0:0(?: .*)?")  # which input stream became the sample
 INPUT_STREAM_LINE = re.compile(r" +Stream #0:([0-9]{1,6})(?![0-9]).*")
@@ -1611,16 +1612,29 @@ def run_compare(args: argparse.Namespace) -> int:
     return code
 
 
+_started = False  # an answer has begun to go out: nothing more may follow it
+_broken = False  # ... and it was cut off: nothing more may be flushed either
+
+
 def emit(report: dict, limit: int = MAX_OUTPUT_BYTES) -> None:
+    global _started, _broken
     text = json.dumps(report, sort_keys=True)  # ASCII only: a file name in Korean is escaped
     if len(text) > limit:
         raise Refusal("internal")
-    sys.stdout.write(text + "\n")
-    sys.stdout.flush()
+    _started = True
+    try:
+        sys.stdout.write(text + "\n")
+        sys.stdout.flush()
+    except BaseException:  # Ctrl+C too
+        _broken = True
+        raise
 
 
 def refuse(command: str, cause: str) -> int:
-    emit({"schema": SCHEMA, "tool": "av_check", "command": command, "error": "input_rejected", "cause": cause})
+    try:
+        emit({"schema": SCHEMA, "tool": "av_check", "command": command, "error": "input_rejected", "cause": cause})
+    except (OSError, KeyboardInterrupt):
+        pass  # the refusal could not be sent whole: the exit code still says it
     return 2
 
 
@@ -1762,6 +1776,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    global _started, _broken
+    _started = _broken = False
     words = list(sys.argv[1:] if argv is None else argv)
     command = words[0] if words and words[0] in COMMANDS else "unknown"
     with warnings.catch_warnings():
@@ -1772,10 +1788,13 @@ def main(argv: list[str] | None = None) -> int:
         except Refusal as refusal:
             return refuse(command, refusal.cause)
         except KeyboardInterrupt:
-            return refuse(command, "interrupted")
+            return 2 if _started else refuse(command, "interrupted")
         except Exception:  # noqa: BLE001 - one fixed answer: no text of the failure can reach the screen
-            return refuse(command, "internal")
+            return 2 if _started else refuse(command, "internal")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    result = main()
+    if _broken:
+        os._exit(result)  # never flush after a cut answer (the last flush of Python would print the failure)
+    raise SystemExit(result)

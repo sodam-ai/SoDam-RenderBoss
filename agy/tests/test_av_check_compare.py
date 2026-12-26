@@ -17,6 +17,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
+import types
 import unittest
 import zlib
 from pathlib import Path
@@ -103,7 +105,10 @@ def raw_png(width: int = 16, height: int = 9, bits: int = 8, colour: int = 2, ex
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + extra + chunk(b"IDAT", data) + chunk(b"IEND", b"")
 
 
-def two_streams(first: str = "", second: str = "", mapped: int = 0) -> str:
+MATRIX_LABELS = ("displaymatrix", "Display Matrix")  # the same side data as ffmpeg 7 and ffmpeg 8 name it
+
+
+def two_streams(first: str = "", second: str = "", mapped: int = 0, label: str = "displaymatrix") -> str:
     """What ffmpeg prints before the showinfo lines for a file with two video streams (shaped like ffmpeg 7.1): the list
     of the input streams, each with its own side data, then which of them went into the output."""
     text = "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'clip.mp4':\n  Duration: 00:00:10.00, start: 0.000000, bitrate: 1 kb/s\n"
@@ -111,7 +116,7 @@ def two_streams(first: str = "", second: str = "", mapped: int = 0) -> str:
         text += f"  Stream #0:{number}[0x{number + 1}](und): Video: mpeg4, yuv420p, 1920x1080, 10 fps (default)\n"
         text += "      Metadata:\n        handler_name    : VideoHandler\n"
         if angle:
-            text += f"      Side data:\n        displaymatrix: rotation of {angle} degrees\n"
+            text += f"      Side data:\n        {label}: rotation of {angle} degrees\n"
     return text + f"Stream mapping:\n  Stream #0:{mapped} -> #0:0 (mpeg4 (native) -> rawvideo (native))\n"
 
 
@@ -335,26 +340,34 @@ class SampleReadingTests(CompareCase):
         self.assertEqual((code, self.sides(answer)[0]["samples"][0]["display_aspect"]), (0, [16, 9]))
 
     def test_only_right_angle_turns_are_used(self) -> None:
-        for angle in ("90.00", "-90.00", "180.00", "-180.00", "0.00", "-0.00"):
-            with self.subTest(angle=angle):
-                code, _, _ = self.compare(self.cfg(err=showinfo(before=f"        displaymatrix: rotation of {angle} degrees\n")))
-                self.assertEqual(code, 0)
-        for angle in ("45.00", "-45.00", "89.00", "90.50", "nan", "900.00"):
-            with self.subTest(angle=angle):
-                self.unmeasured_samples(self.cfg(err=showinfo(before=f"        displaymatrix: rotation of {angle} degrees\n")),
-                                        "video_rotation_unsupported")
+        for label in MATRIX_LABELS:
+            for angle in ("90.00", "-90.00", "180.00", "-180.00", "0.00", "-0.00"):
+                with self.subTest(label=label, angle=angle):
+                    code, _, _ = self.compare(self.cfg(err=showinfo(before=f"        {label}: rotation of {angle} degrees\n")))
+                    self.assertEqual(code, 0)
+            for angle in ("45.00", "-45.00", "89.00", "90.50", "nan", "900.00"):
+                with self.subTest(label=label, angle=angle):
+                    self.unmeasured_samples(self.cfg(err=showinfo(before=f"        {label}: rotation of {angle} degrees\n")),
+                                            "video_rotation_unsupported")
 
+    def test_the_turn_is_named_although_ffmpeg_8_glues_its_warning_to_the_next_line(self) -> None:
+        # shaped like ffmpeg 8.1: its warning has no line end, so the first showinfo line is not at a line start
+        warning = ("Odd rotation angle.\nIf you want to help, upload a sample of this file to the ffmpeg project. "
+                   "(address)")
+        err = two_streams(first="45.00", label="Display Matrix") + warning
+        self.unmeasured_samples(self.cfg(err=showinfo(before=err)), "video_rotation_unsupported")
 
     def test_only_the_turn_of_the_stream_that_is_compared_counts(self) -> None:
-        for name, err in (("second is turned", two_streams(second="45.00")),
-                          ("second is compared, first is turned", two_streams(first="45.00", mapped=1))):
-            with self.subTest(case=name):
-                code, _, answer = self.compare(self.cfg(err=showinfo(before=err)))
-                self.assertEqual((code, answer["numbers"]["causes"]), (0, []))
-        for name, err in (("first is turned", two_streams(first="45.00")),
-                          ("second is compared and turned", two_streams(second="45.00", mapped=1))):
-            with self.subTest(case=name):
-                self.unmeasured_samples(self.cfg(err=showinfo(before=err)), "video_rotation_unsupported")
+        for label in MATRIX_LABELS:
+            for name, err in (("second is turned", two_streams(second="45.00", label=label)),
+                              ("second is compared, first is turned", two_streams(first="45.00", mapped=1, label=label))):
+                with self.subTest(label=label, case=name):
+                    code, _, answer = self.compare(self.cfg(err=showinfo(before=err)))
+                    self.assertEqual((code, answer["numbers"]["causes"]), (0, []))
+            for name, err in (("first is turned", two_streams(first="45.00", label=label)),
+                              ("second is compared and turned", two_streams(second="45.00", mapped=1, label=label))):
+                with self.subTest(label=label, case=name):
+                    self.unmeasured_samples(self.cfg(err=showinfo(before=err)), "video_rotation_unsupported")
 
     def test_a_turn_whose_stream_cannot_be_told_is_not_ignored(self) -> None:
         good = two_streams(second="45.00")
@@ -654,17 +667,58 @@ class SameInputAndTimeTests(CompareCase):
                     self.refused(answer, "changed_while_reading")
 
     def test_when_the_time_runs_out_the_answer_is_partial(self) -> None:
-        with mock.patch.object(mod, "SHEET_DEADLINE_SECONDS", 3):
+        # No real seconds are given to the calls that answer: each call starts a new Python program, and on a busy computer
+        # a limit of 3 seconds for all of them decided the result. The test moves the clock of the command itself.
+        original, given, passed = mod.run_limited, [], [0]
+
+        def slow_call(command, timeout, *rest):  # as if every call that reads the video took 100 of the 240 seconds
+            done = original(command, timeout, *rest)
+            if command[-1] != "-version":
+                given.append(timeout)
+                passed[0] += 100
+            return done
+
+        clock = types.SimpleNamespace(monotonic=lambda: time.monotonic() + passed[0])
+        with mock.patch.object(mod, "time", clock), mock.patch.object(mod, "run_limited", slow_call):
+            code, _, answer = self.compare()
+        self.partial_after_two_samples(code, answer)
+        self.assertEqual((len(given), given[:2]), (3, [60, 60]))  # the length and two samples; no fourth call is started
+        self.assertTrue(0 < given[2] <= 40, given)  # the last call got only what was left of the one limit
+
+    def test_a_call_that_hangs_is_ended_and_the_answer_is_partial(self) -> None:
+        original, ended = mod.run_limited, []
+
+        def cut(hangs):  # only the call that hangs gets a short limit; it is really started and really ended
+            def run(command, timeout, *rest):
+                if not hangs(command):
+                    return original(command, timeout, *rest)
+                done = original(command, 0.5, *rest)
+                ended.append(done["state"])
+                return done
+            return run
+
+        samples = []
+
+        def third_sample(command) -> bool:
+            samples.extend([1] if "-ss" in command else [])
+            return "-ss" in command and len(samples) == 3
+
+        with mock.patch.object(mod, "run_limited", cut(third_sample)):
             code, _, answer = self.compare(self.cfg(hang_from=2))
+        self.partial_after_two_samples(code, answer)
+        with mock.patch.object(mod, "run_limited", cut(lambda command: command[-1].startswith("file:"))):
+            code, _, answer = self.compare(self.cfg(header_hang=True))
+        self.assertEqual((code, answer["numbers"]["compare"]["partial"], answer["measured"]), (3, True, []))
+        self.assertEqual(ended, ["timeout", "timeout"])
+        self.assert_no_child_left()
+
+    def partial_after_two_samples(self, code: int, answer: dict) -> None:
         self.assertEqual(code, 0)
         first, last = self.sides(answer)
         self.assertIs(answer["numbers"]["compare"]["partial"], True)
         self.assertEqual((first["compared_count"], last["samples"]), (2, []))
         self.assertEqual(answer["numbers"]["causes"], ["ffmpeg_timeout"])
         self.assertEqual(answer["measured"], ["compare.duration", "compare.first"])
-        with mock.patch.object(mod, "SHEET_DEADLINE_SECONDS", 1):
-            code, _, answer = self.compare(self.cfg(header_hang=True))
-        self.assertEqual((code, answer["numbers"]["compare"]["partial"], answer["measured"]), (3, True, []))
 
 
 class NoWriteAndTextTests(CompareCase):
