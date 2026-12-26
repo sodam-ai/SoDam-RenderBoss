@@ -89,7 +89,7 @@ SAME = (
 # 2026-12-23: R-065: hooks/renderboss-hint.mjs only (the entry check also compares real paths, so the hook runs through a junction or a symlink); the Codex and Antigravity hook entries call main() directly and have no such check.
 # 2026-12-25: R-072: builtin_guard.py and render_guard.py of all editions, the same change applied by hand (--space interior|exterior on --prepare; leaving it out writes the same instruction as before, checked by tests/test_space.py).
 # 2026-12-26: AGY-GLOBAL: the hint judgment of all editions, the same change (IT "architecture" and "건설적" no longer count as building words, because a
-# global install sees every folder). The Antigravity core stays byte-identical to the Codex one; only its hook entry also steps aside for a workspace copy.
+# global install sees every folder). The Antigravity core stays byte-identical to the Codex one.
 # 2026-12-26: AGY-GLOBAL review (RB-AGY-GLOBAL-1): the same change in all editions (an IT word followed by a building word stays a building name; "security architecture" is IT).
 PINNED = {
     "scripts/render_guard.py": "5685e87e95a8673b16ba6b69551cce0214627fd36fe42030b03022b842cd68f9",

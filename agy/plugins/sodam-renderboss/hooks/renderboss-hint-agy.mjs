@@ -1,8 +1,7 @@
 // SoDam RenderBoss (Antigravity edition) - PreInvocation hint hook.
 // Adds ONE short hint line on invocationNum === 0 when the prompt looks like architectural image work.
 // Never blocks, never writes files, never starts programs, never uses the network, and always exits 0.
-import { readFileSync, statSync } from "node:fs";
-import { basename, dirname, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isInsidePluginFolder, looksLikeArchitecturalImageWork } from "./renderboss-hint-core.mjs";
 
@@ -36,33 +35,6 @@ function resolveWorkspace(event) {
   return null;
 }
 
-// With a global and a workspace install both present, Antigravity may run both hooks and print two hints.
-// Only the global copy steps aside, and only when the workspace copy is this very hook: the same manifest, the same
-// registration and the same code, as files of its own. Workspace customizations rank above global ones, so that copy
-// runs whether the two are merged or one replaces the other. Anything else (missing, damaged, switched off, another
-// version, a link back to this copy) cannot be confirmed to speak, so this copy speaks: two hints are better than none.
-const HOOK_FILES = ["plugin.json", "hooks.json", "hooks/renderboss-hint-agy.mjs", "hooks/renderboss-hint-core.mjs"];
-
-function leavesHintToWorkspaceCopy(workspace, pluginRoot) {
-  const config = dirname(dirname(pluginRoot));
-  const isGlobalCopy =
-    basename(dirname(pluginRoot)) === "plugins" && basename(config) === "config" && basename(dirname(config)) === ".gemini";
-  if (!isGlobalCopy) return false;
-  const copy = resolve(workspace, ".agents", "plugins", "sodam-renderboss");
-  try {
-    return HOOK_FILES.every((file) => {
-      const theirs = resolve(copy, file);
-      const ours = readFileSync(resolve(pluginRoot, file));
-      const found = statSync(theirs);
-      // Only a regular file of the same size is opened: anything else cannot be the same file.
-      if (!found.isFile() || found.size !== ours.length) return false;
-      return !isInsidePluginFolder(theirs, pluginRoot) && readFileSync(theirs).equals(ours);
-    });
-  } catch {
-    return false;
-  }
-}
-
 function buildAgyHint(pluginRoot) {
   const skill = resolve(pluginRoot, "skills", "renderboss", "SKILL.md");
   const renderGuard = resolve(pluginRoot, "scripts", "render_guard.py");
@@ -87,7 +59,6 @@ function computeOutput(event, pluginRoot) {
   if (!looksLikeArchitecturalImageWork(event.lastUserInput)) return EMPTY_OUTPUT;
   const workspace = resolveWorkspace(event);
   if (workspace !== null && isInsidePluginFolder(workspace, pluginRoot)) return EMPTY_OUTPUT;
-  if (workspace !== null && leavesHintToWorkspaceCopy(workspace, pluginRoot)) return EMPTY_OUTPUT;
   const hint = buildAgyHint(pluginRoot);
   return JSON.stringify({
     injectSteps: [{ systemMessage: { systemMessage: hint } }],

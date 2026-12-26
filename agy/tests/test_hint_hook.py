@@ -172,7 +172,11 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
 
 
 class GlobalAndProjectInstallTests(unittest.TestCase):
-    """AGY-GLOBAL: with a global and a workspace install, the two hooks together give one hint."""
+    """AGY-GLOBAL: the global hook speaks by its own judgment, whatever the workspace holds.
+
+    Files cannot show whether the host really runs a workspace hook, so the global copy never steps aside for one.
+    With both installs two hints are a known limit.
+    """
 
     PROMPT = "이 건물 외관 사진 노을 조명으로 바꿔줘"
 
@@ -208,9 +212,9 @@ class GlobalAndProjectInstallTests(unittest.TestCase):
             self.assertIn(f'"{path}"', hint)
             self.assertTrue(path.is_file(), relative)
 
-    def test_with_both_installs_only_the_project_copy_speaks(self) -> None:
+    def test_with_both_installs_each_copy_speaks(self) -> None:
         self.install_project()
-        self.assertIsNone(self.hint(self.global_root, self.project))
+        self.assertIn(str(self.global_root), self.hint(self.global_root, self.project))
         self.assertIn(str(self.project_root), self.hint(self.project_root, self.project))
 
     def test_workspace_paths_are_used_when_cwd_is_missing(self) -> None:
@@ -220,7 +224,7 @@ class GlobalAndProjectInstallTests(unittest.TestCase):
             json.dumps(event), cwd=self.global_root, script=self.global_root / "hooks" / HOOK_SCRIPT.name
         )
         self.assertEqual(code, 0, stderr)
-        self.assertEqual(json.loads(stdout), {})
+        self.assertIn("injectSteps", json.loads(stdout))
 
     def test_global_still_speaks_in_other_folders(self) -> None:
         self.install_project()
@@ -232,37 +236,26 @@ class GlobalAndProjectInstallTests(unittest.TestCase):
             with self.subTest(folder=folder.name):
                 self.assertIsNotNone(self.hint(self.global_root, folder))
 
-    def test_global_still_speaks_when_the_project_copy_cannot_run_a_hook(self) -> None:
-        for missing in ("hooks.json", "hooks/renderboss-hint-agy.mjs", "hooks/renderboss-hint-core.mjs"):
-            with self.subTest(missing=missing):
-                shutil.rmtree(self.project_root, ignore_errors=True)
-                self.install_project()
-                (self.project_root / missing).unlink()
-                self.assertIsNotNone(self.hint(self.global_root, self.project))
-
-    def test_global_speaks_unless_the_project_copy_is_the_same_working_hook(self) -> None:
-        # RB-AGY-GLOBAL-1: files that merely exist do not prove that the project hook runs. No hint at all is worse
-        # than two hints.
+    def test_global_speaks_whatever_state_the_project_copy_is_in(self) -> None:
         ours = json.loads((PLUGIN_ROOT / "hooks.json").read_text(encoding="utf-8"))
         manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
         switched_off = {"sodam-renderboss": {"enabled": False, **ours["sodam-renderboss"]}}
-        other_event = {"sodam-renderboss": {"Stop": ours["sodam-renderboss"]["PreInvocation"]}}
-        core = "hooks/renderboss-hint-core.mjs"
-        shipped_core = (PLUGIN_ROOT / core).read_text(encoding="utf-8")
-        older_core = shipped_core + "// another version\n"
-        same_size_core = shipped_core.replace("MAX_SCAN = 3000", "MAX_SCAN = 3001")
-        self.assertNotEqual(same_size_core, shipped_core)
+        script, core = "hooks/renderboss-hint-agy.mjs", "hooks/renderboss-hint-core.mjs"
+        other_code = (PLUGIN_ROOT / core).read_text(encoding="utf-8") + "// another version\n"
+        unchanged = object()
         cases = {
+            "as installed": ("hooks.json", unchanged),
             "hook switched off": ("hooks.json", json.dumps(switched_off)),
             "empty hooks.json": ("hooks.json", ""),
             "broken hooks.json": ("hooks.json", '{"sodam-renderboss": '),
             "nothing registered": ("hooks.json", "{}"),
-            "registered for another event": ("hooks.json", json.dumps(other_event)),
+            "no hooks.json": ("hooks.json", None),
             "plugin switched off": ("plugin.json", json.dumps({**manifest, "disabled": True})),
             "no plugin manifest": ("plugin.json", None),
-            "empty hook script": ("hooks/renderboss-hint-agy.mjs", ""),
-            "different judgment code": (core, older_core),
-            "same size, different code": (core, same_size_core),
+            "no hook script": (script, None),
+            "empty hook script": (script, ""),
+            "no judgment code": (core, None),
+            "different judgment code": (core, other_code),
         }
         for label, (relative, content) in cases.items():
             with self.subTest(label):
@@ -271,7 +264,7 @@ class GlobalAndProjectInstallTests(unittest.TestCase):
                 target = self.project_root / relative
                 if content is None:
                     target.unlink()
-                else:
+                elif content is not unchanged:
                     target.write_text(content, encoding="utf-8", newline="\n")
                 self.assertIsNotNone(self.hint(self.global_root, self.project))
 
