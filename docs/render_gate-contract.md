@@ -503,7 +503,7 @@ cuts.json    {"version":1,"cuts":[{"image":"out/01.png","space":"interior","repr
 reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model":null,"verdict":"pass","sha256":"<64자>"}]}
 ```
 
-**입력.** 컷은 1~50개이고 컷 번호는 목록 순서(1부터)입니다. `item` 이 이 번호입니다. `image`·`space`(`interior`·`exterior`)는 필수, `representative` 는 선택이며 `true`·`false` 만 받습니다(1·0 거부). 더 쓸 수 있는 선택 칸은 컷의 `representative_people`(`true`·`false`, 사람이 크게 나오는 대표 그림), `lens_mm`(숫자, 35mm 환산), `lens_reason`(글)과 `version`·`cuts` 옆의 `people_none_reason`(글)입니다. 렌즈 칸과 두 이유 글은 받기만 하고 판정하지 않으며 값의 범위도 보지 않고 출력에 싣지 않습니다. 네 칸이 없는 옛 파일은 전과 똑같이 처리합니다. 모르는 칸, 겹친 칸, NaN·무한대는 거부하고, 소수는 `lens_mm` 에만 받습니다. 검수 기록은 `review --record` 와 같은 형식에 선택 칸 `sha256` 을 더한 것이고 1~150줄입니다. 두 파일 모두 256 KiB 까지입니다. 그림은 PNG·JPEG·WEBP 한 장짜리, 32 MiB·1200만 화소 이하, 한 변 8~8192, 한 명령 합계 512 MiB 입니다.
+**입력.** 컷은 1~50개이고 컷 번호는 목록 순서(1부터)입니다. `item` 이 이 번호입니다. `image`·`space`(`interior`·`exterior`)는 필수, `representative` 는 선택이며 `true`·`false` 만 받습니다(1·0 거부). 더 쓸 수 있는 선택 칸은 컷의 `representative_people`(`true`·`false`, 사람이 크게 나오는 대표 그림), `lens_mm`(숫자, 35mm 환산), `lens_reason`(글)과 `version`·`cuts` 옆의 `people_none_reason`(글)입니다. 렌즈 칸과 두 이유 글은 받기만 하고 판정하지 않으며 값의 범위도 보지 않고 출력에 싣지 않습니다. 네 칸이 없는 옛 파일은 판정과 종료 코드가 전과 같습니다. 모르는 칸, 겹친 칸, NaN·무한대는 거부하고, 소수는 `lens_mm` 에만 받습니다. 검수 기록은 `review --record` 와 같은 형식에 선택 칸 `sha256` 을 더한 것이고 1~150줄입니다. 두 파일 모두 256 KiB 까지입니다. 그림은 PNG·JPEG·WEBP 한 장짜리, 32 MiB·1200만 화소 이하, 한 변 8~8192, 한 명령 합계 512 MiB 입니다.
 
 **종료 코드.**
 
@@ -515,7 +515,7 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 
 부르는 쪽은 **0 만 통과**로 봅니다.
 
-**컷이 통과하는 조건.** `verdict` 가 `pass`, `sha256` 이 지금 파일과 같음, `unseen` 에 `not_opened`·`reference_not_opened`·`tool_unavailable`·`unknown_value`·`measured_only` 가 없음. 일부만 못 본 코드(`region_not_viewed`·`text_unreadable`·`detail_too_small`·`mask_inside_unchecked`)는 허용하고 결과 `unseen` 에 그대로 보여 줍니다. AI 와 사람에게 같은 기준입니다. 종류마다 대표컷은 정확히 1장이고 `human_confirmed` 통과가 필요합니다. `representative_people` 가 `true` 인 컷도 `human_confirmed` 통과가 필요하지만 이 "종류마다 1장" 셈에는 넣지 않습니다. 사람의 확인은 대표 그림을 한 번에 모아 받으세요(문구 규칙이며 코드가 확인하지 않습니다).
+**컷이 통과하는 조건.** `verdict` 가 `pass`, `sha256` 이 지금 파일과 같음, `unseen` 에 `not_opened`·`reference_not_opened`·`tool_unavailable`·`unknown_value`·`measured_only` 가 없음. 일부만 못 본 코드(`region_not_viewed`·`text_unreadable`·`detail_too_small`·`mask_inside_unchecked`)는 허용하고 결과 `unseen` 에 그대로 보여 줍니다. AI 와 사람에게 같은 기준입니다. 종류마다 대표컷은 정확히 1장이고 `human_confirmed` 통과가 필요합니다. `representative_people` 가 `true` 인 컷도 `human_confirmed` 통과가 필요하지만 이 "종류마다 1장" 셈에는 넣지 않습니다. 한 컷에 `representative` 와 `representative_people` 를 둘 다 `true` 로 적어도 됩니다. 그 컷은 `representative` 로 그 종류의 대표 1장이 되고(`representative_people` 은 대표 수를 늘리지 않습니다) 사람의 확인은 그대로 필요합니다. 사람의 확인은 대표 그림을 한 번에 모아 받으세요(문구 규칙이며 코드가 확인하지 않습니다).
 
 **이유 코드(`cuts[].reason`, 위에서부터 먼저 걸리는 것).**
 
@@ -546,7 +546,7 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 | `--prepare` 의 job | `light_check_needed` | `true`·`false` | 어긋날 수 있어 확인이 필요함(`light_conflict` 가 `true` 면 `false`) |
 | `--finalize` 의 manifest | `result_smaller_than_source` | `true`·`false`·`"unknown"` | 생성기가 낸 그림이나 저장한 그림이 원본보다 좁거나 낮음. `"unknown"` 은 생성 크기를 몰라 판단하지 못함. 원본 없이 새로 만든 작업에는 이 칸이 없습니다 |
 
-빛 판정은 `--style`(또는 `--prompt`)·`--extra`·`--edit-area` 의 정해진 한국어·영어 낱말만 봅니다. 여기에 원본을 고칠 때 붙는 기본 중립광 문구를 더해 견줍니다. 목록에 없는 말은 잡지 못하므로 `false` 가 "어긋남 없음"을 뜻하지 않습니다. 참고 사진을 더 받을지 묻는 일은 부르는 쪽의 몫이며 이 도구는 묻지 않습니다.
+빛 판정은 `--style`(또는 `--prompt`)·`--extra`·`--edit-area` 의 정해진 한국어·영어 낱말만 봅니다. 여기에 원본을 고칠 때 붙는 기본 중립광 문구를 더해 견줍니다. 목록에 없는 말은 잡지 못하므로 `false` 가 "어긋남 없음"을 뜻하지 않습니다. 창밖 풍경(`창밖`, `through the window` 같은 정해진 말)을 함께 적었거나 실내와 실외를 함께 적었으면 어느 빛인지 낱말만으로 알 수 없어, 뚜렷한 어긋남으로 보지 않고 `light_check_needed` 로 알립니다. 참고 사진을 더 받을지 묻는 일은 부르는 쪽의 몫이며 이 도구는 묻지 않습니다.
 
 ## 버전 규칙
 

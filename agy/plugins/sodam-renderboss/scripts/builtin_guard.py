@@ -186,6 +186,12 @@ LIGHT_DOUBTFUL = (("neutral", "warm"), ("neutral", "evening"), ("neutral", "nigh
                   ("night", "hard sun"), ("noon", "evening"), ("overcast", "low sun"), ("overcast", "hard sun"))
 NEGATED_BEFORE = re.compile(r"\b(?:no|not|without|avoid|never)\b(?:\s+[\w']+){0,2}\s*$")
 NEGATED_AFTER = re.compile(r"\s*(?:빛|느낌|분위기|색감)?[은는이가을를]?\s*(?:없|말고|아닌|아니|금지|제외|빼|않)")
+# A view out of the room, or indoors and outdoors named together, can give each light its own place. A word list cannot
+# tell which light is where, so such a text never makes a clear conflict.
+VIEW_OUTSIDE = re.compile(r"\b(?:through (?:the |a )?(?:\w+ )?windows?|beyond the (?:windows?|glass)|window view|outside"
+                          r"|outdoors)\b|창(?:문)? ?(?:밖|너머)|창(?:문)?으로 보|바깥")
+INDOORS = re.compile(r"\b(?:indoors?|interior|inside)\b|실내")
+OUTDOORS = re.compile(r"\boutdoor\b|\bexterior\b|실외")
 # Purposes of the shared reference-box format that a render cannot take from a reference: image 1 decides these.
 IGNORED_PURPOSES = ("camera", "form", "drawing", "regulation", "video-sound")
 UNCONFIRMED = "[미확인]"  # default for a reference's source and license: nobody has checked them yet
@@ -496,12 +502,15 @@ def reference_sets_light(args: argparse.Namespace) -> bool:
 
 def light_findings(texts: list[str], default_neutral: bool) -> tuple[list[str], list[str]]:
     """(clear conflicts, doubtful pairs) between light descriptions, each as the matched words of the two sides.
-    A negated mention ("no sunset", "노을 없이") is never a clear conflict."""
+    A negated mention ("no sunset", "노을 없이") is never a clear conflict, and neither is any pair when the texts
+    speak of a view outside or of both indoors and outdoors."""
     found: dict[str, tuple[bool, str]] = {}  # kind -> (said outright, the words)
     if default_neutral:
         found["neutral"] = (True, "the built-in neutral-light sentence")
+    texts = [_text(text.lower().replace("-", " ")) for text in texts]
+    whole = " / ".join(texts)
+    two_places = bool(VIEW_OUTSIDE.search(whole) or (INDOORS.search(whole) and OUTDOORS.search(whole)))
     for text in texts:
-        text = _text(text.lower().replace("-", " "))
         for kind, pattern in LIGHT_WORDS.items():
             for match in re.finditer(pattern, text):
                 outright = not (NEGATED_BEFORE.search(text[:match.start()]) or NEGATED_AFTER.match(text[match.end():]))
@@ -512,7 +521,7 @@ def light_findings(texts: list[str], default_neutral: bool) -> tuple[list[str], 
         for first, second in pairs:
             if first in found and second in found:
                 label = f"'{found[first][1]}' against '{found[second][1]}'"
-                (clear if sure and found[first][0] and found[second][0] else doubtful).append(label)
+                (clear if sure and found[first][0] and found[second][0] and not two_places else doubtful).append(label)
     return clear, doubtful
 
 

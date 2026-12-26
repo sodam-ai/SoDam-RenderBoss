@@ -409,6 +409,15 @@ class PeopleAndLens(Base):
         code, answer = self.judge([dict(cut("a.png"), representative_people=True)], [person(1, sha=sha)])
         self.assertEqual((code, answer["spaces"][0]["problem"]), (1, "representative_missing"))
 
+    def test_a_cut_marked_with_both_keys_is_the_representative_of_its_kind_and_needs_a_person(self) -> None:
+        sha = self.picture("a.png")
+        both = [dict(cut("a.png", representative=True), representative_people=True)]
+        code, answer = self.judge(both, [person(1, sha=sha)])
+        self.assertEqual((code, answer["cuts"][0]["representative"]), (0, True))
+        self.assertEqual([(s["representative_cut"], s["problem"]) for s in answer["spaces"]], [(1, None)])
+        code, answer = self.judge(both, [ai(1, sha=sha)])
+        self.assertEqual((code, answer["cuts"][0]["reason"]), (1, "no_user_check"))
+
     def test_representative_people_false_is_an_ordinary_cut(self) -> None:
         a, b = self.picture("a.png"), self.picture("b.png")
         cuts = [cut("a.png", representative=True), dict(cut("b.png"), representative_people=False)]

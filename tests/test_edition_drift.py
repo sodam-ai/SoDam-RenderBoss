@@ -96,14 +96,16 @@ SAME = (
 # 2026-12-26: REVIEW6-1226: same reviewed change in all three builtin_guard.py and render_guard.py (--prepare says which
 # reference roles are missing and whether the light descriptions disagree; --finalize says whether the result is smaller
 # than the source); edition labels and defaults still differ, so only the pins moved.
+# 2026-12-26: REVIEW6-1226 follow-up: same reviewed change in all three builtin_guard.py (a view outside, or indoors and
+# outdoors named together, is never a clear light conflict); only the pins moved.
 PINNED = {
     "scripts/render_guard.py": "93eda62c9e82a21d00e71a013fe40b25c3a481d1cea00d10c4ee8567fe29bd5b",
     "codex/scripts/render_guard.py": "198ae4bc26015bed3f827084f7221504ec1a7d6c2e39fdb8badc614f3c7c01a3",
-    "scripts/builtin_guard.py": "9470edbe5635bf5a8fad7a6e84265db3b881e7e4a8f71146eb424aeffaa3ca91",
-    "codex/scripts/builtin_guard.py": "377f4a29d2934ac74efca6abdfd2ec418d486b80fab8cc25837441c5c665ace0",
+    "scripts/builtin_guard.py": "87ce5cf91d37121ac1dcd43967ad8cda0f50e2660408b9474dfb2d69dde7c9da",
+    "codex/scripts/builtin_guard.py": "d71a0ad63b1df5135394a7a6ffba32127c366fdb2f67124a0eff333d58fc524c",
     "hooks/renderboss-hint.mjs": "83a3bb2b3744b241d12dd372efcfcc385f220d3468fdf42b5660e402e099856f",
     "codex/hooks/renderboss-hint-core.mjs": "7a59e98e2b2af3f0c0b89b74a4060b64935decc0f7bef3736b80f6f22588236c",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "e770836f63b7e80457a9d78a0d41555059c9361524074b1e659e0e7d6cae6d7d",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "11d8cbe5f1e1057ec52e29cd05d56178cb92dda888c4f07cb40025f48bdca0e7",
     "agy/plugins/sodam-renderboss/scripts/render_guard.py": "280b266ce389aff63d46cf7cbdd47081eab6a95290b318c62a9e9ca37af50da1",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {

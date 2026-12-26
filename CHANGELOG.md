@@ -9,14 +9,14 @@
 Codex `0.15.0+codex.20261226203457` · Antigravity 0.14.0 · 현재 Release: `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26)
 
 - **사람이 크게 나오는 대표 그림.** 영상 전 확인(`video-check`)의 목록 `cuts.json` 에서 그 컷에 `representative_people: true` 를 적으면, 사람의 확인 기록이 있어야 통과합니다. "종류마다 대표 1장"과는 따로 셉니다.
-- **새 선택 칸.** `representative_people` 외에 `lens_mm`(35mm 환산 숫자), `lens_reason`(글), 맨 위 `people_none_reason`(글)을 적을 수 있습니다. 뒤의 세 칸은 받기만 합니다. 새 칸을 안 쓴 파일은 전과 같고, 출력 칸·이유 코드·`video-approval.json` 모양도 그대로입니다.
-- **참고 사진·빛 알림.** 그림 준비(`--prepare`) 때 재질·빛 참고 사진 중 빠진 것은 `reference_roles_missing` 에 적습니다. 빛 설명이 뚜렷이 어긋나면(예: 늦은 오후와 중립광) `light_conflict`, 확인이 필요하면 `light_check_needed` 로 알립니다.
+- **새 선택 칸.** `representative_people` 외에 `lens_mm`(35mm 환산 숫자), `lens_reason`(글), 맨 위 `people_none_reason`(글)을 적을 수 있습니다. 뒤의 세 칸은 받기만 합니다. 새 칸을 안 쓴 파일은 판정과 종료 코드가 전과 같고, 출력 칸·이유 코드·`video-approval.json` 모양도 그대로입니다.
+- **참고 사진·빛 알림.** 그림 준비(`--prepare`) 때 재질·빛 참고 사진 중 빠진 것은 `reference_roles_missing` 에 적습니다. 빛 설명이 뚜렷이 어긋나면(예: 늦은 오후와 중립광) `light_conflict`, 확인이 필요하면 `light_check_needed` 로 알립니다. 창밖 풍경이나 실내·실외를 나눠 적었으면 `light_check_needed` 로만 알립니다.
 - **작은 결과 알림.** 원본을 고친 작업의 결과 기록(manifest)에 `result_smaller_than_source`(`true`·`false`·`"unknown"`)가 생깁니다.
 - **막지 않습니다.** 위 알림은 생성도 마무리도 막지 않고 새 확인창을 띄우지 않습니다. 사용자에게 알리는 방식과 대표 그림을 한 번에 확인받는 것은 스킬의 안내 문구이며 코드가 확인하지 않습니다.
 - **한계.** 빛 판정은 정해 둔 한국어·영어 낱말만 봅니다. 목록에 없는 말은 놓치고 그림은 보지 않으므로, `false` 가 "어긋남 없음"을 뜻하지 않습니다.
 - **버전 주의.** 0.14.3 이하의 `video-check` 는 새 칸이 든 파일을 거절합니다(종료 코드 2). 새 칸을 쓰려면 Claude·Codex 0.15.0, Antigravity 0.14.0 이상이 필요합니다.
 - **갱신 방법.** 훅 파일은 바뀌지 않았습니다.
-- **시험.** 루트 · `codex/` · `agy/` 시험 수 1027·904·805개.
+- **시험.** 루트 · `codex/` · `agy/` 시험 수 1030·907·808개.
 
 ## Claude Code 0.14.3 (2026-12-26, Release v0.14.3)
 
