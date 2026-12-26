@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-25 · 현재 Release: `v0.14.0 — 영상 전 검수 확인과 실내 지시문 추가 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (플러그인 버전 `0.14.0+codex.20261225165729`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-26 · 현재 Release: `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (플러그인 버전 `0.14.1+codex.20261226083043`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.14.0+codex.20261225165729`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.14.1+codex.20261226083043`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -355,6 +355,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - **문 종류 칸(v0.10.1 부터).** 표의 문에 `door_type`(여닫이 `hinged`·미닫이 `sliding`·모름)이 있어도 받습니다. **문 종류는 대조하지 않으며** 보고에 그렇게 적습니다.
 - **겹친 그림(v0.11.0 부터).** `--picture` 를 붙이면 숫자 대신 도면과 3D 표를 겹친 그림(SVG, 웹 브라우저로 여는 그림 파일 형식)이 **화면 출력으로** 나옵니다. 파일로 남길 때는 `>` 로 바로 적지 마세요(같은 이름의 파일이 지워지고, 실패해도 빈 파일이나 반쪽 파일이 남을 수 있습니다). [계약 문서의 저장 순서](../docs/plan_compare-contract.md#겹친-그림---picture)를 따르세요. 한쪽에 그릴 것이 없으면 그림 대신 `no_picture` 한 줄과 종료 1 입니다.
 - **반올림 표시 칸(v0.12.0 부터).** 표를 만들기 전에 일부 벽의 좌표나 두께를 1 mm 정수에 맞췄다면, 표 맨 위에 `rounded`(벽 id 목록과 가장 많이 옮긴 거리 1~500 µm, µm 는 1000분의 1 mm)를 적을 수 있습니다. 비교 방식과 숫자는 그대로이고 보고에 양쪽 값을 그대로 싣습니다. **적힌 벽은 사람이 확인하세요.** 모양이 틀리거나 없는 벽 id 면 표 전체를 거부합니다([계약 문서](../docs/plan_compare-contract.md#반올림-표시-칸rounded)).
+- **단위 ‘확인됨’의 뜻(v0.14.1 부터).** 보고의 `tables` 에 `units_trust: confirmed` 가 있으면 설명 칸 `units_note`(영문)가 함께 나옵니다. `confirmed` 는 사용자 선언일 수 있고, 표만으로는 확인 근거를 알 수 없습니다. 벽 두께나 치수 한 곳을 도면과 대조하세요.
 - 한계: 20 mm 는 맞춤 검사의 기준이라 20 mm 이하의 어긋남은 그 검사로 잡히지 않습니다. 두 표가 같이 틀린 맞춤 오류도 잡지 못하고, 방과 벽 두께는 견주지 않으며, 독립 출처는 언제나 "독립 출처 미확인"입니다. 숫자는 힌트입니다.
 
 입력 모양·`refs` 규칙과 실제 실행한 값은 저장소 루트의 `docs/plan_compare-contract.md` 에 있습니다.
@@ -476,6 +477,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.14.1 (2026-12-26, Release v0.14.1)</strong> 대조 보고의 <code>confirmed</code> 단위에 설명 칸 <code>units_note</code> 를 더했습니다. 치수를 도면과 대조했다는 뜻은 아닙니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅을 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.14.0 (2026-12-25, Release v0.14.0)</strong> 영상에 넣기 전 검수 확인(<code>render_gate.py video-check</code>)과 실내 지시문(<code>--prepare --space interior</code>, 실제 생성 결과 미확인)을 더했습니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅을 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>Release v0.13.1 (2026-12-25)</strong> Claude Code판의 설치 크기만 줄였습니다. Codex판은 바뀐 것이 없습니다.</p>
 <p><strong>0.13.0 (2026-12-24, Release v0.13.0)</strong> <code>scripts/plan_compare.py</code> 가 벽 끝점 거리를 참고값으로 냅니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅 상태를 확인하세요.</p>

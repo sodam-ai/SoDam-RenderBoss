@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.14.0** (Claude 0.14.0 · Codex `0.14.0+codex.20261225165729` · Antigravity 0.13.0, 2026-12-25). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.14.1** (Claude 0.14.1 · Codex `0.14.1+codex.20261226083043` · Antigravity 0.13.1, 2026-12-26). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.14.0 — 영상 전 검수 확인과 실내 지시문 추가 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (2026-12-25, Codex `0.14.0+codex.20261225165729`) |
+| Version | Current Release `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26, Codex `0.14.1+codex.20261226083043`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.14.0 has 998 tests at the repository root, 877 in `codex/` and 769 in `agy/` (counted 2026-12-25). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.14.1 has 999 tests at the repository root, 878 in `codex/` and 770 in `agy/` (counted 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -193,7 +193,7 @@ claude plugin marketplace add "<repository folder>"
 claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
-**What gets installed (since v0.13.1).** The methods above install only the `claude/plugins/sodam-renderboss/` folder of the repository as the plugin (the 21 files it needs to run, about 468KB). Up to v0.13.0 the whole repository was copied (tests, documents and the other two editions, about 4.7MB). The copy of the repository that holds the marketplace list is still downloaded in full. README and `docs/` are not in the installed folder; read them on GitHub or in a downloaded folder.
+**What gets installed (since v0.13.1).** The methods above install only the `claude/plugins/sodam-renderboss/` folder of the repository as the plugin (the 21 files it needs to run, about 470KB). Up to v0.13.0 the whole repository was copied (tests, documents and the other two editions, about 4.7MB). The copy of the repository that holds the marketplace list is still downloaded in full. README and `docs/` are not in the installed folder; read them on GitHub or in a downloaded folder.
 
 Then close any Claude Code that is open and **open it again** (a new session; see [step 6 of chapter 5](#5-quick-start) for how). Windows that were already open are not affected.
 
@@ -654,6 +654,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - **Door type cell (since v0.10.1).** A door may carry `door_type` (`hinged`, `sliding` or unknown). It is accepted, **door types are not compared**, and the report says so.
 - **Overlay picture (since v0.11.0).** With `--picture`, instead of the numbers a picture of the drawing table and the 3D table laid over each other (SVG, a picture format a web browser opens) is printed **on the standard output**. Do not write it straight to a file with `>` (a file of the same name is wiped, and a failed run can leave an empty or half file). Follow [the keeping steps in the contract](docs/plan_compare-contract.en.md#the-overlay-picture---picture). If one side has nothing to draw, you get one `no_picture` line and exit 1 instead.
 - **Rounded cell (since v0.12.0).** If some wall coordinates or thicknesses were rounded to whole millimetres before the table was made, the table may say so at its top with `rounded` (the wall ids and the largest shift, 1 to 500 µm, a thousandth of a millimetre). The comparison and its numbers stay the same and the report copies both sides. **A person should check the listed walls.** A wrong form or a missing wall id rejects the whole table ([contract](docs/plan_compare-contract.en.md#the-rounded-cell-rounded)).
+- **What a ‘confirmed’ unit means (since v0.14.1).** When `tables` in the report has `units_trust: confirmed`, the note `units_note` comes with it. `confirmed` may be a declaration by the user, and the table alone does not show what it rests on. Check one wall thickness or dimension against the drawing.
 - **States.** `compared` and `compared_empty`, `compared_partial` (a partly read table) (exit 0), `stopped_unknown`, `shape_invalid` and `align_rejected` (exit 1: nothing was compared, everything is unconfirmed). If the input cannot be read or the computation cannot be finished (`compute_timeout` included), it gives exit 2 and only one JSON line (`input_rejected`). The digests and `thresholds` are only in a finished report (exit 0 and 1), not in the help or the exit 2 output. **Exit 0 only says that the report was written to the end. It is not a pass.**
 - **Limits.** 256 KiB per table, 24 KiB for the alignment input, 549,888 bytes in total, 10 seconds each for reading and computing, up to 1024 items per list. If the whole input goes over the byte limit it is refused at once while it is read (`stdin_too_big`); the limit for one table (`table_too_big`) is judged after everything was read. Reading that ends later than 10 seconds (exactly 10.000 seconds is accepted) gives `stdin_timeout`.
 - **Limitations.**
@@ -882,7 +883,15 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.1.
+
+<details>
+<summary><strong>Claude Code 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1</strong> (2026-12-26, Release v0.14.1) What a ‘confirmed’ unit means</summary>
+
+- In the comparison report, a `confirmed` unit now comes with the note `units_note`. It does not mean that a dimension was checked against the drawing.
+- Verdicts, exit codes and the table format did not change.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0</strong> (2026-12-25, Release v0.14.0) Check before a video, interior instruction</summary>

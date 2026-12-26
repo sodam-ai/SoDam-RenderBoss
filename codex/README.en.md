@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex edition
 
-> Documentation date: 2026-12-25 · Current Release: `v0.14.0 — 영상 전 검수 확인과 실내 지시문 추가 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (plugin version `0.14.0+codex.20261225165729`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-26 · Current Release: `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (plugin version `0.14.1+codex.20261226083043`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -111,7 +111,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.14.0+codex.20261225165729`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.14.1+codex.20261226083043`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -355,6 +355,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - **Door type cell (since v0.10.1).** A door may carry `door_type` (`hinged`, `sliding` or unknown). It is accepted, **door types are not compared**, and the report says so.
 - **Overlay picture (since v0.11.0).** With `--picture`, instead of the numbers a picture of the drawing table and the 3D table laid over each other (SVG, a picture format a web browser opens) is printed **on the standard output**. Do not write it straight to a file with `>` (a file of the same name is wiped, and a failed run can leave an empty or half file). Follow [the keeping steps in the contract](../docs/plan_compare-contract.en.md#the-overlay-picture---picture). If one side has nothing to draw, you get one `no_picture` line and exit 1 instead.
 - **Rounded cell (since v0.12.0).** If some wall coordinates or thicknesses were rounded to whole millimetres before the table was made, the table may say so at its top with `rounded` (the wall ids and the largest shift, 1 to 500 µm, a thousandth of a millimetre). The comparison and its numbers stay the same and the report copies both sides. **A person should check the listed walls.** A wrong form or a missing wall id rejects the whole table ([contract](../docs/plan_compare-contract.en.md#the-rounded-cell-rounded)).
+- **What a ‘confirmed’ unit means (since v0.14.1).** When `tables` in the report has `units_trust: confirmed`, the note `units_note` comes with it. `confirmed` may be a declaration by the user, and the table alone does not show what it rests on. Check one wall thickness or dimension against the drawing.
 - Limitations: 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check. An alignment error that both tables share is not caught either, rooms and wall thickness are not compared, and the independent source is always "independent source not confirmed". The numbers are hints.
 
 The input shape, the `refs` rules and the values from a real run are in `docs/plan_compare-contract.en.md` at the repository root.
@@ -476,6 +477,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.14.1 (2026-12-26, Release v0.14.1)</strong> A <code>confirmed</code> unit in the comparison report now comes with the note <code>units_note</code>. It does not mean that a dimension was checked against the drawing. The plugin scripts changed, so check the reminder hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified'.</p>
 <p><strong>0.14.0 (2026-12-25, Release v0.14.0)</strong> Added the check before a video (<code>render_gate.py video-check</code>) and the interior instruction (<code>--prepare --space interior</code>; a real generation is unverified). The plugin scripts changed, so check the reminder hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified'.</p>
 <p><strong>Release v0.13.1 (2026-12-25)</strong> Only the Claude Code edition's install got smaller. Nothing changed in the Codex edition.</p>
 <p><strong>0.13.0 (2026-12-24, Release v0.13.0)</strong> <code>scripts/plan_compare.py</code> adds the wall end distance as a hint. The plugin script changed, so check the reminder hook in <code>/hooks</code> in a new Codex session.</p>

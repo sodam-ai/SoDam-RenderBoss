@@ -48,3 +48,5 @@ When you show the picture of `scripts/plan_compare.py --picture` to the user, ex
 - To keep it as a file, do not write straight with `>`; follow "To keep a picture" in `plan_compare.py --help`.
 
 If a report has `rounded`, name those wall ids and say that their coordinates or thickness were rounded to 1 mm, so a person should check them.
+
+Even when `tables` in a report has `units_trust: confirmed`, do not say who or what confirmed the unit (neither "confirmed from the drawing" nor "confirmed by the user"). `confirmed` may be a declaration by the user, and the table alone does not show what it rests on (`units_note`). Ask them to check one wall thickness or dimension against the drawing.

@@ -35,7 +35,9 @@ ends: with the same middle and length, a different direction can show. A pair th
 point (one side of it is an element of a point, or shares its place) is not a sample: it is counted and listed. When
 every point does not name its elements in both tables, or a named
 element has no known place, the differences are not given and the reason is printed. The pairs are nearest neighbours, not
-known counterparts. Every number is a HINT for a person, never a verdict or a block.
+known counterparts. Every number is a HINT for a person, never a verdict or a block. A table whose units_source is "confirmed" also
+carries "units_note": that value may be only a declaration by the user, and the table alone does not show what it rests
+on, so do not report who or what confirmed the unit.
 
 With the one argument --picture the same input is checked in the same way and, instead of the numbers, an SVG picture of
 the two tables is printed on the standard output: the drawing red and thick, the model blue and thin on top of it, moved
@@ -155,6 +157,9 @@ DOOR_TYPE_BASES = ("drawing", "user")
 ROUNDED_MAX_UM = 500  # "rounded": the largest shift a table may declare (less than half a millimetre, rounded up)
 FLOOR_NAMES = ("B3", "B2", "B1", *(f"{n}F" for n in range(1, 31)), "M", "RF", "PH", "\uc625\ud0d1")
 UNITS_SOURCES = ("confirmed", "header", "unknown")
+# "confirmed" is what the table says about itself: it may be a declaration by the user, and the table does not say
+UNITS_NOTE = ("confirmed may be a declaration by the user, and the table alone does not show what it rests on; "
+              "check one wall thickness or dimension against the drawing")
 ID_PATTERN = re.compile(r"[a-z0-9_-]{1,64}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 STOP_CODES = ("floor_unknown", "units_unknown", "scale_unknown")
@@ -1158,6 +1163,8 @@ def table_facts(table: dict, incomplete: bool) -> dict:
     facts = {"units_source": table["units_source"], "units_trust": "low" if table["units_source"] == "header" else
              ("none" if table["units_source"] == "unknown" else "confirmed"), "scale": table["scale"],
              "scale_use": "display_only"}
+    if table["units_source"] == "confirmed":  # units_trust alone reads as "checked against the drawing"
+        facts["units_note"] = UNITS_NOTE
     if not incomplete:
         facts["items"] = {c: len(table[c]) for c in CATEGORIES}
     else:  # read counts are not drawing counts

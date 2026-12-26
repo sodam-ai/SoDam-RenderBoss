@@ -4,9 +4,19 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.14.1 (2026-12-26, Release v0.14.1)
+
+Codex `0.14.1+codex.20261226083043` · Antigravity 0.13.1 · Current Release: `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26)
+
+- **What a ‘confirmed’ unit means.** In the drawing and 3D model comparison report, when the unit source (`units_source`) is `confirmed`, a note `units_note` comes with it. `confirmed` may be a declaration by the user, and the table alone does not show what it rests on. Check one wall thickness or dimension against the drawing.
+- **Instructions for the AI.** The usage guide (`SKILL.md`) of all three editions tells the AI not to call this "confirmed from the drawing" or "confirmed by the user".
+- **Unchanged.** The `units_trust` value, comparison verdicts, exit codes and the table format did not change.
+- **How to update.** The plugin scripts of the Codex edition changed: after updating, check the reminder hook (the note shown before work) in `/hooks` in a new Codex session, and approve only this plugin's hook again if it shows 'modified'.
+- **Tests.** Root · `codex/` · `agy/` test counts 999 · 878 · 770. The time limit of the automated tests on GitHub went from 20 to 35 minutes.
+
 ## Claude Code 0.14.0 (2026-12-25, Release v0.14.0)
 
-Codex `0.14.0+codex.20261225165729` · Antigravity 0.13.0 · Current Release: `v0.14.0 — 영상 전 검수 확인과 실내 지시문 추가 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (2026-12-25)
+Codex `0.14.0+codex.20261225165729` · Antigravity 0.13.0 · Current Release: `v0.14.0 — 영상에 넣기 전 검수 확인과 실내 지시문 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (2026-12-25)
 
 - **Check before a video (`video-check`).** `render_gate.py video-check --cuts cuts.json --record reviews.json` checks, for every picture that will go into a video, that a review record passes the file as it is now. One representative cut of each kind (interior, exterior) needs an accepted pass record of a person for that file. Exit code 0 all ready · 1 some cut not ready · 2 could not be judged. It only reads and stores nothing.
 - **`sha256` key in review records.** A record can carry the fingerprint of the picture file (sha256, a 64-character value that changes when the content changes). With it, the record counts for that file only. Without it, `review` behaves as before.

@@ -585,6 +585,28 @@ class Stops(unittest.TestCase):
     def test_a_stop_beats_a_bad_alignment(self) -> None:
         self.assertEqual(self.stop_of(table(scale="unknown"), table())["reason"], "scale_unknown")
 
+    def test_a_confirmed_unit_is_not_called_read_from_the_drawing(self) -> None:
+        # "confirmed" can be a person saying "read this as mm" and the table does not tell: the note claims neither
+        # who confirmed it nor what it rests on; the verdicts and exit codes stay
+        for source, trust, state, exit_code in (("confirmed", "confirmed", "compared_empty", 0), ("header", "low", "compared_empty", 0),
+                                                ("unknown", "none", "stopped_unknown", 1)):
+            with self.subTest(units_source=source):
+                drawing = table(units_source=source)
+                model = table()
+                code, report = run(drawing, model, align(drawing, model, moved([A, B, C], 0, 0)))
+                self.assertEqual((code, report["state"]), (exit_code, state))
+                facts = report["tables"]["drawing"]
+                self.assertEqual((facts["units_source"], facts["units_trust"]), (source, trust))
+                if source != "confirmed":
+                    self.assertNotIn("units_note", facts)
+                    continue
+                for words in ("may be a declaration by the user", "the table alone does not show what it rests on",
+                              "check one wall thickness or dimension against the drawing"):
+                    self.assertIn(words, facts["units_note"])
+                for claim in ("set or confirmed", "confirmed by", "from the drawing", "verified"):
+                    self.assertNotIn(claim, facts["units_note"])
+                self.assertTrue(facts["units_note"].isascii())
+
     def test_units_from_the_header_are_shown_as_low_trust_and_scale_as_display_only(self) -> None:
         drawing = table(units_source="header", scale=50)
         model = table()
@@ -1708,8 +1730,14 @@ NOTE_CLAUSE_R069 = b"; the angle between the two walls of a pair is not reported
 END_DISTANCE_R070 = b'"endpoint": {"max": 40, "median": 40, "n": 1}, '
 
 
+# UNITS-LABEL: a table with units_source "confirmed" gained one key. Only these exact bytes are taken out.
+UNITS_NOTE_CLAUSE = (b'"units_note": "confirmed may be a declaration by the user, and the table alone does not show '
+                     b'what it rests on; check one wall thickness or dimension against the drawing", ')
+
+
 def hash_without_the_new_clause(text: str) -> str:
     old = text.encode("ascii").replace(NOTE_CLAUSE_R069, b"").replace(END_DISTANCE_R070, b"", 1)
+    old = old.replace(UNITS_NOTE_CLAUSE, b"")
     return hashlib.sha256(old).hexdigest()
 
 

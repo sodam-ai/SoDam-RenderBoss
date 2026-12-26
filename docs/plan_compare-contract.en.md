@@ -47,6 +47,18 @@ Give three or more points (up to 64) that mark the **same place** in both tables
 - The tool computes **the shift only** (the mean shift of the points, `align.numbers.shift_mm`). It does not correct scale or rotation and corrects nothing.
 - 8 rejection reasons (`align.reason`): `align_shape` (shape error) · `align_mismatch` (floor or digest does not fit, or `refs` is wrong) · `align_too_few` (fewer than 3 points) · `align_duplicate` (a repeated point) · `align_points_too_close` (points less than 2000 mm apart) · `align_collinear` (points on one line) · `align_scale_anomaly` (the distance between the same two points differs by more than 20 mm between drawing and model) · `align_residual_too_large` (a point is still more than 20 mm off after the mean shift).
 
+## Unit labels (`units_*` in `tables`)
+
+`tables.drawing` and `tables.model` of a report carry the table's `units_source` as it is, with `units_trust` next to it.
+
+| `units_source` | `units_trust` | Meaning |
+|---|---|---|
+| `confirmed` | `confirmed` | The table says `confirmed`. **It may be a declaration by the user, and the table alone does not show what it rests on** (a drawing without a unit that the user declared as mm is here too). The `units_note` key comes with it |
+| `header` | `low` | Read from the header of the file |
+| `unknown` | `none` | The unit is not known. Nothing is compared (`units_unknown`) |
+
+Do not turn `confirmed` into "confirmed from the drawing" or "confirmed by the user". It does not mean that a dimension was checked either. Check one wall thickness or dimension against the drawing. `units_note` is there only for `confirmed`; verdicts and exit codes do not change.
+
 ## States and exit codes
 
 | `state` | Meaning | Exit |
