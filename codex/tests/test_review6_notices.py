@@ -79,6 +79,17 @@ class ReferenceRoles(Base):
                 self.assertEqual(answer["reference_roles_missing"], expected)
                 self.assertEqual(job["reference_roles_missing"], expected)
 
+    def test_a_missing_reference_is_also_said_on_stderr(self) -> None:
+        """RB-LIVE-0150: a field in the job file alone was not passed on to the user."""
+        done, _, _ = self.prepare()
+        self.assertIn("warning: no reference picture is marked (--ref-role) for material, lighting", done.stderr)
+        self.assertIn("tell the user", done.stderr)
+        refs = ("source.png", "ref_a.png", "ref_b.png")
+        done, _, _ = self.prepare("--ref-role", "material", "--ref-role", "mood", images=refs)
+        self.assertIn("warning: no reference picture is marked (--ref-role) for lighting:", done.stderr)
+        done, _, _ = self.prepare("--ref-role", "material", "--ref-role", "lighting", images=refs)
+        self.assertNotIn("no reference picture is marked", done.stderr)
+
     def test_a_text_only_job_lists_both(self) -> None:
         _, answer, _ = self.prepare("--prompt", "a small house", images=())
         self.assertEqual(answer["reference_roles_missing"], ["material", "lighting"])

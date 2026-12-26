@@ -653,6 +653,10 @@ def prepare(args: argparse.Namespace) -> dict:
         print(f"warning: light descriptions conflict: {label}", file=sys.stderr)
     for label in [] if clear else doubtful:
         print(f"warning: light descriptions may conflict, check before generating: {label}", file=sys.stderr)
+    missing = [role for role in NOTICE_ROLES if role not in used_roles]
+    if missing:  # said here too: a field in the job file alone was not passed on to the user
+        print(f"warning: no reference picture is marked (--ref-role) for {', '.join(missing)}: tell the user",
+              file=sys.stderr)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     job_path = args.out_dir / f"{args.prefix}_job.json"
     prompt_path = args.out_dir / f"{args.prefix}_prompt.txt"
@@ -666,7 +670,7 @@ def prepare(args: argparse.Namespace) -> dict:
         "planned_external_sends": len(args.image) + (1 if args.mask else 0),
         **({"references": references} if references else {}),
         **({"landmarks": landmarks} if landmarks else {}),
-        "reference_roles_missing": [role for role in NOTICE_ROLES if role not in used_roles],
+        "reference_roles_missing": missing,
         "light_conflict": bool(clear),
         "light_check_needed": bool(doubtful) and not clear,
         "target_aspect_ratio": ratio,

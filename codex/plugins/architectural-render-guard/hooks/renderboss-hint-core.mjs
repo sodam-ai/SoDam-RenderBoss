@@ -69,6 +69,59 @@ const PICTURE = new RegExp(
   "i",
 );
 
+// A picture that goes into a video LATER is still picture work: these words are taken out before EXCLUDED is tested.
+// Words that make or edit a video stay, so those requests stay quiet.
+const VIDEO_LATER = new RegExp(
+  [
+    "(?:동영상|영상|비디오)\\s*(?:에(?:다가?)?|용(?:으로)?)?\\s*(?:넣을|쓸|쓰려|사용할|활용할|들어갈|(?:넣기|쓰기|사용하기)\\s*전)",
+    "나중에\\s*(?:동영상|영상|비디오)\\s*(?:에(?:다가?)?|용(?:으로)?)\\s*(?:넣|쓰|써|사용|활용)",
+    "나중에\\s*(?:동영상|영상|비디오)\\s*(?:으로|로)\\s*만들\\s*(?:거|건|것|예정|생각|계획)",
+    "(?:동영상|영상|비디오)(?:은|는)\\s*나중에\\s*(?:할|하자|생각|따로)",
+    "(?:동영상|영상|비디오)용\\s*(?=이미지|사진|그림|렌더|스틸)",
+    "\\b(?:in|into|for)\\s+(?:a|the|my|our)\\s+video\\s+later\\b",
+    "\\blater\\s+(?:[a-z']+\\s+){0,3}?(?:in|into|for)\\s+(?:a|the|my|our)\\s+video\\b",
+  ].join("|"),
+  "gi",
+);
+
+// "Make it look like a real photo" next to a room or a building is picture work even without a building-domain word.
+// "실사" alone can also mean an on-site inspection, so it counts only in the picture forms.
+const REALISM = new RegExp(
+  [
+    "실사\\s*(?:화|처럼|같이|같은|같게|풍|느낌|이미지|사진|렌더)",
+    "실사로\\s*(?:바꿔|바꾸|바꿀|만들|만드|뽑|해|렌더|변환|보이)",
+    "(?:실제|진짜)(?:로)?\\s*(?:(?:찍은\\s*)?사진|찍은\\s*(?:것|거))\\s*(?:처럼|같이|같은|같게|느낌)",
+    "실물\\s*(?:처럼|같이|같은|같게|느낌)",
+    "사진\\s*(?:처럼|같이|같게)",
+    "포토\\s*리얼",
+    LATIN("photo[\\s-]?real(?:istic(?:ally)?|ism)?"),
+    "\\b(?:looks?\\s+)?like\\s+(?:a\\s+)?real\\s+photo",
+    "\\blooks?\\s+like\\s+a\\s+photo",
+    "\\blooks?\\s+(?:more\\s+)?realistic\\b",
+  ].join("|"),
+  "i",
+);
+const ROOM = new RegExp(
+  [
+    "거실", "침실", "안방", "원룸", "아이\\s*방", "공부방", "작은\\s*방", "(?<![가-힣])방(?=\\s*(?:사진|이미지|그림|렌더))",
+    "주방", "부엌", "욕실", "화장실", "서재", "현관", "베란다", "발코니", "로비", "복도", "계단", "회의실", "사무실", "매장",
+    "카페", "식당", "객실", "라운지", "아파트", "주택", "빌딩", "실내",
+    LATIN("(?:living|dining|bed|bath|meeting)[\\s-]?rooms?"), LATIN("kitchen"), LATIN("lobby"), LATIN("hallway"),
+    LATIN("office"), LATIN("apartment"), LATIN("(?<!in-)house"), LATIN("interior"), LATIN("exterior"),
+  ].join("|"),
+  "i",
+);
+// Food, pet and people photos taken in such a place are not building work.
+const OTHER_SUBJECT = new RegExp(
+  [
+    "(?:음식|요리|메뉴|음료|케이크|강아지|고양이|반려\\s*(?:동물|견|묘)|인물|얼굴|셀카|프로필|증명|가족|아기)\\s*(?:의\\s*)?(?:사진|이미지|그림|보정)",
+    "(?:피부|얼굴)\\s*보정",
+    "\\b(?:food|dish|drink|pet|dog|cat|portrait|selfie|profile|face)\\s+(?:photo|picture|image|shot)s?\\b",
+    "\\b(?:photo|picture|image|portrait)s?\\s+of\\s+(?:(?:my|a|an|the|our)\\s+)?(?:food|dish|drink|pet|dog|cat|baby|family|face)\\b",
+  ].join("|"),
+  "i",
+);
+
 // Visual edit targets / verbs, used only with building words that have no picture word.
 const VISUAL_VERB = /바꿔|바꾸|바꿀|수정|편집|고쳐|변경|만들|생성|그려|그리|합성|뽑아|\b(?:change|edit|make|generate|modify)\b/i;
 const VISUAL_TARGET = /조명|석양|노을|야경|재질|마감|질감|색상|하늘|날씨|스타일|분위기|밝기|sunset|lighting|material|texture|sky/i;
@@ -78,13 +131,14 @@ const PROMPT_KEYS = ["prompt", "user_prompt", "userPrompt"];
 
 export function looksLikeArchitecturalImageWork(text) {
   const head = text.slice(0, MAX_SCAN);
-  if (EXCLUDED.test(head)) return false;
+  if (EXCLUDED.test(head.replace(VIDEO_LATER, " "))) return false;
   if (COMPOUND.test(head)) return true;
   const domain = DOMAIN.test(head.replace(IT_ARCHITECTURE, " "));
   const building = BUILDING.test(head);
   if (domain && AI_WORD.test(head)) return true;
   if ((domain || building) && PICTURE.test(head)) return true;
   if (building && VISUAL_VERB.test(head) && VISUAL_TARGET.test(head)) return true;
+  if ((domain || building || ROOM.test(head)) && REALISM.test(head) && !OTHER_SUBJECT.test(head)) return true;
   return false;
 }
 

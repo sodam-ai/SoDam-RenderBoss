@@ -4,6 +4,16 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.15.1 (2026-12-27, Release v0.15.1)
+
+Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1 · Current Release: `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27)
+
+- **Everyday wording gets the hint too.** Words that mean a real-photo look (for example "실제 사진처럼", "진짜 찍은 것처럼", "photorealistic") next to a room or building word now get the one hint line. Saying the picture will go into a video later no longer silences it. Requests to make or edit a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing.
+- **Missing reference pictures.** When a material or light reference is missing, preparing (`--prepare`) now also warns on the screen, and the skill text says to put it in the answer. Saying it in the answer is a wording rule; code cannot force it.
+- **Limits.** The hint looks only at listed words. It can miss other wording and can show up on an unrelated sentence. How it behaves in installed Claude Code, Codex and Antigravity conversations is **not verified** for this version.
+- **Updating.** The hint hook files changed, so after updating check `/hooks` in a new Codex session; if it shows as modified, approve only this plugin's hook again.
+- **Tests.** 1031, 908 and 809 tests in the root, `codex/` and `agy/` (counted only).
+
 ## Claude Code 0.15.0 (2026-12-26, Release v0.15.0)
 
 Codex `0.15.0+codex.20261226203457` · Antigravity 0.14.0 · Current Release: `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26)
