@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-26 · 현재 Release: `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (플러그인 버전 `0.14.1+codex.20261226083043`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-26 · 현재 Release: `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (플러그인 버전 `0.14.2+codex.20261226114945`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.14.1+codex.20261226083043`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.14.2+codex.20261226114945`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -317,7 +317,7 @@ python scripts/av_check.py compare --input "C:\work\clip.mp4" --first "C:\work\s
 - **넣는 것.** `--input`(영상), `--first`(처음 참고그림), `--last`(끝 참고그림) 세 개는 모두 필수이고 절대 경로입니다. 참고그림은 `.png`·`.jpg`·`.jpeg`, 50 MB(50×1024×1024 바이트) 이하, 4천만 화소 이하입니다. Pillow(그림 읽는 부품)가 필요합니다. `--ffmpeg` 가 없으면 환경변수 `RENDERBOSS_FFMPEG` 를 씁니다. ffmpeg 는 영상 폴더·참고그림 폴더·현재 작업 폴더 안에 있으면 거부합니다.
 - **뽑는 곳.** 처음은 0·0.5·1·1.5·2초, 끝은 `길이 − 0.2초` 에서 0.5초씩 거슬러 올라간 5장입니다. 영상 밖 시각은 뺍니다(`sample_time_out_of_range`, 짧은 영상은 처음과 끝이 겹칠 수 있습니다). 끝 시각은 파일에 적힌 길이를 기준으로 합니다. 위 시각은 **요청한 시각**이라 실제로 뽑힌 장면의 시각은 다를 수 있습니다(`actual_seconds`).
 - **나오는 숫자.** 장마다 평균 색 차이 `mean_abs_diff_rgb`(0~255, 클수록 다름), 달라진 화소 비율 `changed_area_ratio`(0~1, 채널 평균 차이가 40 넘는 화소), 가장 많이 다른 3칸 `worst_blocks`(16×9 칸), 밝기 숫자. 처음·끝마다 최소·평균·최대도 나옵니다. 그림은 256×144 로 맞춘 뒤 128×72 로 줄여 견주며, 기준값은 모두 시작값(추정)입니다.
-- **비교하지 않는 경우.** 화면 비율(회전·화소 모양 반영)이 참고그림과 2% 넘게 다르면 그 장은 차이값을 주지 않습니다(`reference_aspect_mismatch`, 정확히 2%는 비교). 투명한 화소가 있거나 16비트·팔레트·CMYK 인 그림(`reference_color_unsupported`), 회전 표시가 있는 그림, 가로·세로 밀도가 다른 그림, 0·90·180도가 아닌 회전의 영상도 비교하지 않고 원인을 적습니다.
+- **비교하지 않는 경우.** 화면 비율(회전·화소 모양 반영)이 참고그림과 2% 넘게 다르면 그 장은 차이값을 주지 않습니다(`reference_aspect_mismatch`, 정확히 2%는 비교). 투명한 화소가 있거나 16비트·팔레트·CMYK 인 그림(`reference_color_unsupported`), 회전 표시가 있는 그림, 가로·세로 밀도가 다른 그림, 비교 대상으로 고른 영상 줄기에 0·90·180도가 아닌 회전이 적힌 영상도 비교하지 않고 원인을 적습니다.
 - **종료 코드.** 0: 비교한 장이 1장 이상(**전부 잰 것은 아닙니다**: `measured`·`unmeasured`·`cause` 를 보세요). 3: 비교한 장이 0(ffmpeg 없음 포함). 2: 입력 거부(`image_unreadable`·`image_too_many_pixels`·`image_multi_frame`·`image_library_missing` 등).
 - **시간 한도.** 240초는 ffmpeg 에 주는 시간(`-version` 확인에 걸린 시간 포함)이고, 입력을 읽는 ffmpeg 한 번은 60초까지입니다. 넘으면 `partial: true` 이고 읽은 것만 답합니다. 입력 영상은 **입력을 읽는 ffmpeg 호출**의 전후마다 다시 확인하고(`-version` 확인은 제외) 바뀌었으면 전체를 거부합니다.
 - **한계(꼭 알아 두세요).** 뽑은 몇 장만 견주므로 그 사이에서 일어난 일은 모릅니다. 거울처럼 뒤집힌 영상인지, 파일의 잘라내기 정보가 있는지는 검사하지 않습니다. 압축 잡음·검은 띠(레터박스)·줄이는 방식 차이·색 정보(프로파일) 미적용 때문에 같은 장면이어도 0 이 아닐 수 있습니다. 색은 ffmpeg 빌드에 따라 달라질 수 있고, **다른 ffmpeg 빌드(7.1 외)와 macOS·Linux 에서는 미실측**입니다. 실제 건축 영상에서의 정확도도 미확인이며 사람이 직접 봐야 합니다.
@@ -477,6 +477,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.14.2 (2026-12-26, Release v0.14.2)</strong> 영상 비교(<code>av_check.py compare</code>)가 FFmpeg 8 에서도 비교 대상으로 고른 영상 줄기의 비스듬한 회전을 <code>video_rotation_unsupported</code> 로 알리고, 답이 보내는 중에 끊기면 아무것도 덧붙이지 않고 종료 코드 2로 끝납니다. Claude Code판 검수 보고는 미확인이 있으면 "사용 가능" 대신 건수와 목록을 적습니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅을 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.14.1 (2026-12-26, Release v0.14.1)</strong> 대조 보고의 <code>confirmed</code> 단위에 설명 칸 <code>units_note</code> 를 더했습니다. 치수를 도면과 대조했다는 뜻은 아닙니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅을 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.14.0 (2026-12-25, Release v0.14.0)</strong> 영상에 넣기 전 검수 확인(<code>render_gate.py video-check</code>)과 실내 지시문(<code>--prepare --space interior</code>, 실제 생성 결과 미확인)을 더했습니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅을 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>Release v0.13.1 (2026-12-25)</strong> Claude Code판의 설치 크기만 줄였습니다. Codex판은 바뀐 것이 없습니다.</p>

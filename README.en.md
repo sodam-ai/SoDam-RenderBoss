@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.14.1** (Claude 0.14.1 · Codex `0.14.1+codex.20261226083043` · Antigravity 0.13.1, 2026-12-26). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.14.2** (Claude 0.14.2 · Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2, 2026-12-26). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26, Codex `0.14.1+codex.20261226083043`) |
+| Version | Current Release `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26, Codex `0.14.2+codex.20261226114945`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.14.1 has 999 tests at the repository root, 878 in `codex/` and 770 in `agy/` (counted 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.14.2 has 1006 tests at the repository root, 884 in `codex/` and 776 in `agy/` (counted 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -617,7 +617,7 @@ python scripts/av_check.py compare --input "C:\work\clip.mp4" --first "C:\work\s
 - **What you give.** `--input` (the video), `--first` (reference for the start) and `--last` (reference for the end) are all required absolute paths. A reference picture is `.png`, `.jpg` or `.jpeg`, at most 50 MB (50×1024×1024 bytes) and 40 million pixels. Pillow (the part that reads pictures) is needed. Without `--ffmpeg` the `RENDERBOSS_FFMPEG` variable is used. An ffmpeg that lies inside the video's folder, a reference picture's folder or the current working folder is refused.
 - **Where samples are taken.** Start: 0, 0.5, 1, 1.5 and 2 seconds. End: 5 pictures going back in 0.5 second steps from `length − 0.2 s`. Times outside the video are left out (`sample_time_out_of_range`; in a short video the two sides may overlap). End times follow the length written in the file. These are the **asked** times; the time of the picture actually taken may differ (`actual_seconds`).
 - **The numbers.** Per picture: the mean colour difference `mean_abs_diff_rgb` (0 to 255, larger means further apart), the share of changed pixels `changed_area_ratio` (0 to 1, pixels whose mean channel difference is above 40), the 3 blocks that differ most `worst_blocks` (a 16×9 grid) and brightness numbers. Each side also gets minimum, mean and maximum. Pictures are brought to 256×144 and then halved to 128×72; all limit values are start values (estimates).
-- **When a picture is not compared.** If the screen shape (with rotation and pixel shape) differs from the reference by more than 2 percent, no difference is given (`reference_aspect_mismatch`; exactly 2 percent is compared). A reference with see-through pixels or in 16 bit, palette or CMYK form (`reference_color_unsupported`), with a rotation note or with unequal horizontal and vertical density, and a video rotated by other than 0, 90 or 180 degrees, is not compared either; the cause is written down.
+- **When a picture is not compared.** If the screen shape (with rotation and pixel shape) differs from the reference by more than 2 percent, no difference is given (`reference_aspect_mismatch`; exactly 2 percent is compared). A reference with see-through pixels or in 16 bit, palette or CMYK form (`reference_color_unsupported`), with a rotation note or with unequal horizontal and vertical density, and a video whose stream selected for comparison records a turn other than 0, 90 or 180 degrees, is not compared either; the cause is written down.
 - **Exit codes.** 0: at least one picture was compared (**not everything was measured**: look at `measured`, `unmeasured` and `cause`). 3: no picture was compared (also when ffmpeg is missing). 2: the input was refused (`image_unreadable`, `image_too_many_pixels`, `image_multi_frame`, `image_library_missing` and others).
 - **Time limits.** 240 seconds is the time given to ffmpeg (the elapsed time of the `-version` check included), and one ffmpeg call that reads the input gets at most 60 seconds. When time runs out, `partial: true` and only what was read is answered. The input video is checked again before and after every **ffmpeg call that reads it** (not the `-version` check); if it changed, the whole run is refused.
 - **Limits (please read).** Only a few pictures are compared, so what happens between them is unknown. It does not check whether the video is mirrored or whether the file carries cropping information. Compression noise, black bars (letterbox), different shrinking methods and colour profiles that are not applied can keep the number above 0 even for one and the same scene. Colours can depend on the ffmpeg build, and **other ffmpeg builds (than 7.1), macOS and Linux have not been measured**. Accuracy on real architectural video is unverified too, so a person has to look.
@@ -883,7 +883,16 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.1.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.2.
+
+<details>
+<summary><strong>Claude Code 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2</strong> (2026-12-26, Release v0.14.2) Odd-angle video turns and cut-off answers</summary>
+
+- On FFmpeg 8 too, an odd-angle turn (not 0, 90 or 180 degrees) of the video stream selected for comparison is reported as `video_rotation_unsupported`.
+- If an `av_check.py` answer is cut off while it is sent, nothing is added and the exit code is 2.
+- In the Claude Code edition, when something is unseen the review report gives the count and the list instead of calling the result ready to use.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1</strong> (2026-12-26, Release v0.14.1) What a ‘confirmed’ unit means</summary>

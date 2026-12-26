@@ -29,6 +29,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 | 2 | 입력을 거절했다(아무것도 재지 않았고 아무것도 쓰지 않았다) | `{"cause": …, "command": "pace", "error": "input_rejected", "schema": 1, "tool": "av_check"}` 한 줄이 **화면(stdout)** 에 나온다. 입력한 경로·내용은 되풀이하지 않는다 |
 | 3 | 입력은 받았지만 **아무것도 재지 못했다** | JSON 한 줄(`measured` 가 빈 목록) |
 
+- **끊긴 답 뒤에는 아무것도 덧붙지 않습니다.** 보내는 중에 끊기면(받는 쪽이 닫힘, Ctrl+C) 종료 2 이고, 이미 나간 글 뒤에 거절 줄이나 오류 설명이 붙지 않습니다. 받은 글이 온전하다고 여기지 말고 종료 코드를 먼저 보세요.
 - **3 은 `av_check` 에만 있는 코드**입니다. `render_gate` 는 0·1·2 를 씁니다.
 - `render_gate` 의 exit 2 는 화면이 비어 있지만 `av_check` 의 exit 2 는 위 JSON 한 줄이 나옵니다. 다릅니다.
 
@@ -365,7 +366,7 @@ python scripts/av_check.py compare --input "C:\work\clip.mp4" --first "C:\work\s
 | `ffmpeg_not_given` `ffmpeg_not_runnable` `ffmpeg_timeout` `ffmpeg_output_too_large` | ffmpeg 없음·실행 실패·시간 초과·출력 초과 |
 | `video_no_stream` `duration_unknown` | 영상 줄기 없음·길이를 모름 |
 | `no_frame_decoded` `sample_unreadable` | 그 시각의 그림이 없음·믿을 수 없는 응답 |
-| `video_rotation_unsupported` | 0·90·180도가 아닌 회전 |
+| `video_rotation_unsupported` | 견주는 영상 줄기의 회전이 0·90·180도가 아님(어느 줄기 것인지 확실하지 않을 때 포함) |
 | `reference_aspect_mismatch` | 화면 비율이 2% 넘게 다름 |
 | `reference_color_unsupported` | 16비트·1~4비트·팔레트·CMYK·tRNS·투명한 화소가 있는 그림 |
 | `reference_orientation_unsupported` | 그림에 회전 표시(EXIF)가 있음 |

@@ -4,6 +4,17 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.14.2 (2026-12-26, Release v0.14.2)
+
+Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2 · Current Release: `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26)
+
+- **Videos turned at an odd angle (FFmpeg 8).** `av_check.py compare` does not compare when the read metadata of the video stream selected for comparison records a turn other than 0, 90 or 180 degrees, and says `video_rotation_unsupported`. A 45 degree turn on a stream that is not selected does not stop the comparison, as before; if it cannot be told which stream the turn belongs to, it is not compared. FFmpeg 8 names the note of the turn differently, so this cause was not recognized and the answer was `sample_unreadable`. Checked with a 45 degree video on FFmpeg 8.1; the exit code (3) is the same as before.
+- **A cut-off answer.** If Ctrl+C was pressed or the reader closed while `av_check.py` was sending its answer, a refusal line could be added after the result, or an internal error text with file paths could appear on screen. Now nothing is added and the exit code is 2.
+- **What differs and what does not.** An answer that arrives whole also differs in the FFmpeg 8 turn case above: the cause value is now `video_rotation_unsupported` instead of `sample_unreadable`. How values are measured and the list of cause names did not change.
+- **How to update.** The plugin scripts of the Codex edition changed: after updating, check the reminder hook (the note shown before work) in `/hooks` in a new Codex session, and approve only this plugin's hook again if it shows 'modified'.
+- **Review report format.** When something is unseen, the reviewer (`renderboss-reviewer`) does not call the result ready to use; it gives the count and the list (with a clear defect, the first line gives the defect verdict too), and the verdict table has a "how it was checked" column (viewed, only measured, not checked). Only the guidance text changed; the tool code did not.
+- **Tests.** Root · `codex/` · `agy/` test counts 1006 · 884 · 776. Time limit tests that failed on a busy computer were fixed: among those changed here, the time budget tests move the elapsed time on a clock the test controls, and the tests that really end a hung child program use a 0.5 second real limit for that call only.
+
 ## Claude Code 0.14.1 (2026-12-26, Release v0.14.1)
 
 Codex `0.14.1+codex.20261226083043` · Antigravity 0.13.1 · Current Release: `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26)

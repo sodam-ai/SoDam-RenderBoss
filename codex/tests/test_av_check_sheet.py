@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 import unittest
 import zlib
 from pathlib import Path
@@ -71,7 +72,6 @@ if "gray" in ARGS:
     out.flush(); sys.exit(0)
 second = float(ARGS[ARGS.index("-ss") + 1])
 tile_number = calls - 3
-time.sleep(CFG.get("tile_delay", 0))
 if CFG.get("hang_from") is not None and tile_number >= CFG["hang_from"]:
     time.sleep(60)
 colour = CFG["early"] if second < CFG["cut_seconds"] else CFG["late"]
@@ -440,34 +440,70 @@ class FramesAndTimingTests(SheetCase):
         self.assertEqual(code, 3)
 
     def test_every_call_gets_what_is_left_of_one_deadline(self) -> None:
-        started = time.monotonic()
-        with mock.patch.object(mod, "SHEET_DEADLINE_SECONDS", 3.5):
-            code, _, answer = self.sheet(self.cfg(tile_delay=1.0), extra=("--max-tiles", "8"), header=FOUR_SECONDS.replace("00:00:04.00", "00:00:20.00"))
-        self.assertLess(time.monotonic() - started, 30)
+        # The test moves the clock of the command itself: with real seconds (3.5 for all calls, one second of sleep in each
+        # tile) a busy computer decided how many tiles were read, or whether any was (RB-LEFT-1226).
+        original, given, passed = mod.run_limited, [], [0]
+
+        def slow_call(command, timeout, *rest):  # as if every call that reads the video took 50 of the 240 seconds
+            done = original(command, timeout, *rest)
+            if command[-1] != "-version":
+                given.append(timeout)
+                passed[0] += 50
+            return done
+
+        clock = types.SimpleNamespace(monotonic=lambda: time.monotonic() + passed[0])
+        with mock.patch.object(mod, "time", clock), mock.patch.object(mod, "run_limited", slow_call):
+            code, _, answer = self.sheet(extra=("--max-tiles", "8"), header=FOUR_SECONDS.replace("00:00:04.00", "00:00:20.00"))
         sheet = answer["numbers"]["sheet"]
         self.assertEqual(code, 0)
         self.assertTrue(sheet["partial"])
-        self.assertTrue(0 < sheet["tiles_total"] < sheet["tiles_wanted"] and sheet["tiles_total"] < 8)
+        self.assertTrue(sheet["tiles_total"] == 3 < sheet["tiles_wanted"], sheet["tiles_total"])
+        self.assertEqual((len(given), given[:4]), (5, [60, 60, 60, 60]))  # length, scenes, three tiles; no sixth call
+        self.assertTrue(0 < given[4] <= 40, given)  # the last call got only what was left of the one limit
         self.assertEqual(answer["numbers"]["causes"], ["ffmpeg_timeout"])
         self.assertEqual(answer["unseen_report"]["unseen_items"][-1]["reason"], "frames_not_sampled")
         self.assert_no_child_left()
 
     def test_a_call_that_hangs_ends_with_what_was_read_and_no_child_is_left(self) -> None:
-        with mock.patch.object(mod, "SHEET_DEADLINE_SECONDS", 4):
+        original, tiles, ended = mod.run_limited, [], []
+
+        def cut(command, timeout, *rest):  # only the third tile hangs, and only that call gets a short limit
+            if "-ss" in command:
+                tiles.append(1)
+                if len(tiles) == 3:
+                    done = original(command, 0.5, *rest)
+                    ended.append(done["state"])
+                    return done
+            return original(command, timeout, *rest)
+
+        with mock.patch.object(mod, "run_limited", cut):
             code, _, answer = self.sheet(self.cfg(hang_from=2))
         sheet = answer["numbers"]["sheet"]
         self.assertEqual((code, sheet["partial"], sheet["tiles_total"]), (0, True, 2))
         self.assertEqual(answer["numbers"]["causes"], ["ffmpeg_timeout"])
         self.assertEqual([tile["has_picture"] for tile in sheet["tiles"]], [True, True])
+        self.assertEqual(ended, ["timeout"])
         self.assert_no_child_left()
 
     def test_when_the_picture_changes_cannot_be_read_in_time_nothing_is_claimed_and_no_tile_is_exit_3(self) -> None:
-        with mock.patch.object(mod, "SHEET_DEADLINE_SECONDS", 3):
+        original, ended, passed = mod.run_limited, [], [0]
+
+        def cut(command, timeout, *rest):  # the scene analysis hangs: cut short, then the 240 seconds count as used up
+            if "gray" not in command:
+                return original(command, timeout, *rest)
+            done = original(command, 0.5, *rest)
+            ended.append(done["state"])
+            passed[0] += 240
+            return done
+
+        clock = types.SimpleNamespace(monotonic=lambda: time.monotonic() + passed[0])
+        with mock.patch.object(mod, "time", clock), mock.patch.object(mod, "run_limited", cut):
             code, _, answer = self.sheet(self.cfg(scene_hang=True))
         sheet = answer["numbers"]["sheet"]
         self.assertEqual((code, sheet["partial"], sheet["tiles_total"], sheet["frames_analyzed"]), (3, True, 0, None))
         self.assertEqual(answer["numbers"]["causes"], ["ffmpeg_timeout"])
         self.assertEqual(answer["measured"], ["sheet.duration"])
+        self.assertEqual(ended, ["timeout"])
         self.assert_no_child_left()
 
     def test_a_length_question_that_runs_out_of_time_is_a_partial_answer(self) -> None:

@@ -29,6 +29,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 | 2 | The input was refused (nothing measured, nothing written) | one line `{"cause": …, "command": "pace", "error": "input_rejected", "schema": 1, "tool": "av_check"}` on **screen (stdout)**. The typed path or content is not repeated |
 | 3 | The input was accepted but **nothing could be measured** | one JSON line (`measured` is an empty list) |
 
+- **Nothing follows a cut-off answer.** If the answer is stopped while it is sent (the reader closed, Ctrl+C), the exit code is 2 and no refusal line or error text is added after what already went out. Do not take what you received as whole: look at the exit code first.
 - **Code 3 exists only in `av_check`.** `render_gate` uses 0, 1 and 2.
 - On exit 2 `render_gate` prints nothing on screen, but `av_check` prints the JSON line above. They differ.
 
@@ -365,7 +366,7 @@ Top-level fields: `schema` `tool` `command` (`compare`) `human_review_required` 
 | `ffmpeg_not_given` `ffmpeg_not_runnable` `ffmpeg_timeout` `ffmpeg_output_too_large` | no ffmpeg, could not run, time ran out, output too large |
 | `video_no_stream` `duration_unknown` | no video stream, length unknown |
 | `no_frame_decoded` `sample_unreadable` | no picture at that time, an answer that cannot be trusted |
-| `video_rotation_unsupported` | rotation other than 0, 90 or 180 degrees |
+| `video_rotation_unsupported` | the compared video stream is turned by other than 0, 90 or 180 degrees (also when the stream of the turn cannot be told) |
 | `reference_aspect_mismatch` | screen shape differs by more than 2 percent |
 | `reference_color_unsupported` | 16 bit, 1 to 4 bit, palette, CMYK, tRNS or see-through pixels |
 | `reference_orientation_unsupported` | the picture carries a rotation note (EXIF) |
