@@ -102,9 +102,13 @@ class Light(Base):
     def test_two_written_descriptions(self) -> None:
         table = [
             ("늦은 오후 분위기, 중립광", (True, False)),
-            ("Golden-hour sun with a neutral color temperature", (True, False)),
-            ("야경인데 정오의 햇빛", (True, False)),
-            ("night view at noon", (True, False)),
+            ("늦은 오후와 중립광", (True, False)),
+            ("late afternoon, neutral lighting", (True, False)),
+            ("Golden-hour and neutral light", (True, False)),
+            ("야경, 정오", (True, False)),
+            ("Golden-hour sun with a neutral color temperature", (False, True)),
+            ("야경인데 정오의 햇빛", (False, True)),
+            ("night view at noon", (False, True)),
             ("overcast sky with golden hour glow", (False, True)),
             ("sunset night view", (False, True)),
             ("sunrise or sunset mood", (False, False)),
@@ -128,26 +132,30 @@ class Light(Base):
         self.assertEqual(self.light("--avoid", "sunset colors", "--keep-text", "Golden Hour Cafe"), (False, False))
 
     def test_extra_requirements_and_the_edit_area_are_read(self) -> None:
-        self.assertEqual(self.light("--extra", "add a sunset sky"), (True, False))
+        self.assertEqual(self.light("--extra", "sunset", style="mood"), (True, False))
+        self.assertEqual(self.light("--extra", "add a sunset sky"), (False, True))
         self.assertEqual(self.light("--edit-area", "the sky, as at dusk"), (False, True))
 
     def test_a_text_only_job_has_no_built_in_neutral_light(self) -> None:
         self.assertEqual(self.light("--prompt", "a house at sunset", images=()), (False, False))
-        self.assertEqual(self.light("--prompt", "a house at sunset in neutral light", images=()), (True, False))
+        self.assertEqual(self.light("--prompt", "a house at sunset in neutral light", images=()), (False, True))
+        self.assertEqual(self.light("--prompt", "sunset, neutral light", images=()), (True, False))
 
-    def test_light_named_for_two_places_only_asks_for_a_check(self) -> None:
-        for text in ("Neutral lighting indoors, sunset visible through the windows.",
-                     "실내는 중립광, 창밖으로 노을이 보이게",
-                     "neutral light inside, golden hour outdoors", "실내는 중립광, 실외는 노을"):
+    def test_any_other_words_only_ask_for_a_check(self) -> None:
+        texts = ("Neutral lighting indoors, sunset seen out the window.", "실내는 중립광, 유리 너머로 노을이 보이게",
+                 "Neutral lighting indoors, sunset visible through the windows.", "실내는 중립광, 창밖으로 노을이 보이게",
+                 "Indoors, neutral light. Outside, sunset.", "실내: 중립광, 실외: 노을",
+                 "늦은 오후 분위기, 중립광, 창문 위치는 그대로", "late afternoon, neutral light, keep the windows")
+        for text in texts:
             with self.subTest(text=text):  # two written descriptions, then with the built-in neutral sentence too
                 self.assertEqual(self.light("--ref-role", "lighting", images=("source.png", "ref_a.png"),
                                             style=text), (False, True))
                 self.assertEqual(self.light(style=text), (False, True))
 
-    def test_a_window_that_is_not_a_view_leaves_the_conflict(self) -> None:
-        for text in ("늦은 오후 분위기, 중립광, 창문 위치는 그대로", "late afternoon, neutral light, keep the windows"):
-            with self.subTest(text=text):
-                self.assertEqual(self.light(style=text), (True, False))
+    def test_other_words_in_another_box_also_only_ask_for_a_check(self) -> None:
+        self.assertEqual(self.light("--extra", "only outside the window", style="sunset"), (False, True))
+        self.assertEqual(self.light("--edit-area", "the sky", style="노을"), (False, True))
+        self.assertEqual(self.light("--extra", "sunset", style="keep every window"), (False, True))
 
     def test_no_warning_without_a_finding(self) -> None:
         done, _, _ = self.prepare()

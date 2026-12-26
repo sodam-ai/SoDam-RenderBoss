@@ -542,11 +542,11 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 | 어디에 | 칸 | 값 | 뜻 |
 |---|---|---|---|
 | `--prepare` 의 job | `reference_roles_missing` | 목록 | `material`·`lighting` 중 `--ref-role` 에 없는 것(참고 사진이 없으면 둘 다) |
-| `--prepare` 의 job | `light_conflict` | `true`·`false` | 빛 설명이 뚜렷이 어긋남(예: 늦은 오후와 중립광). 어긋난 말은 stderr 경고에 나옵니다 |
+| `--prepare` 의 job | `light_conflict` | `true`·`false` | 도구가 알아보는 정해진 형태로 빛 설명이 어긋남(예: `늦은 오후, 중립광`, 아래 참조). 어긋난 말은 stderr 경고에 나옵니다 |
 | `--prepare` 의 job | `light_check_needed` | `true`·`false` | 어긋날 수 있어 확인이 필요함(`light_conflict` 가 `true` 면 `false`) |
 | `--finalize` 의 manifest | `result_smaller_than_source` | `true`·`false`·`"unknown"` | 생성기가 낸 그림이나 저장한 그림이 원본보다 좁거나 낮음. `"unknown"` 은 생성 크기를 몰라 판단하지 못함. 원본 없이 새로 만든 작업에는 이 칸이 없습니다 |
 
-빛 판정은 `--style`(또는 `--prompt`)·`--extra`·`--edit-area` 의 정해진 한국어·영어 낱말만 봅니다. 여기에 원본을 고칠 때 붙는 기본 중립광 문구를 더해 견줍니다. 목록에 없는 말은 잡지 못하므로 `false` 가 "어긋남 없음"을 뜻하지 않습니다. 창밖 풍경(`창밖`, `through the window` 같은 정해진 말)을 함께 적었거나 실내와 실외를 함께 적었으면 어느 빛인지 낱말만으로 알 수 없어, 뚜렷한 어긋남으로 보지 않고 `light_check_needed` 로 알립니다. 참고 사진을 더 받을지 묻는 일은 부르는 쪽의 몫이며 이 도구는 묻지 않습니다.
+빛 판정은 `--style`(또는 `--prompt`)·`--extra`·`--edit-area` 의 정해진 한국어·영어 낱말만 봅니다. 여기에 원본을 고칠 때 붙는 기본 중립광 문구를 더해 견줍니다. 목록에 없는 말은 잡지 못하므로 `false` 가 "어긋남 없음"을 뜻하지 않습니다. `light_conflict` 는 적은 글이 모두 정해 둔 빛 낱말과 몇 가지 군말(`빛`·`조명`·`분위기` 등)뿐인 형태일 때만 냅니다(예: `늦은 오후, 중립광`, 또는 기본 중립광 문구에 `늦은 오후`). 다른 말이 하나라도 섞이면 어느 빛이 어디를 말하는지 낱말만으로 알 수 없으므로, 어긋날 수 있는 짝은 `light_check_needed` 로만 알립니다. 참고 사진을 더 받을지 묻는 일은 부르는 쪽의 몫이며 이 도구는 묻지 않습니다.
 
 ## 버전 규칙
 

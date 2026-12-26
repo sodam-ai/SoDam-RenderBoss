@@ -542,11 +542,11 @@ These keys are written by `render_guard.py`, not by `render_gate.py`. **They are
 | Where | Key | Value | Meaning |
 |---|---|---|---|
 | job of `--prepare` | `reference_roles_missing` | list | which of `material` and `lighting` is not in `--ref-role` (both when there is no reference picture) |
-| job of `--prepare` | `light_conflict` | `true`, `false` | the light descriptions clearly contradict each other (for example late afternoon against neutral light); the two phrases are in the stderr warning |
+| job of `--prepare` | `light_conflict` | `true`, `false` | the light descriptions contradict each other in a form the tool recognizes (for example `late afternoon, neutral lighting`, see below); the two phrases are in the stderr warning |
 | job of `--prepare` | `light_check_needed` | `true`, `false` | they may contradict each other and need checking (`false` when `light_conflict` is `true`) |
 | manifest of `--finalize` | `result_smaller_than_source` | `true`, `false`, `"unknown"` | the generator's picture or the saved one is narrower or lower than the original. `"unknown"` means the generated size is not known, so it could not be judged. A generation without an original has no such key |
 
-The light check reads only fixed Korean and English words in `--style` (or `--prompt`), `--extra` and `--edit-area`, and compares them together with the default neutral-light sentence that edits get. A phrase outside the list is not noticed, so `false` does not mean that there is no conflict. When the texts also speak of a view outside (fixed words such as `through the window` or `창밖`) or of both indoors and outdoors, a word list cannot tell which light is where, so this is not called a clear conflict: it is reported as `light_check_needed`. Asking for more reference pictures is the caller's job; this tool does not ask.
+The light check reads only fixed Korean and English words in `--style` (or `--prompt`), `--extra` and `--edit-area`, and compares them together with the default neutral-light sentence that edits get. A phrase outside the list is not noticed, so `false` does not mean that there is no conflict. `light_conflict` is given only in one recognized form: every written text holds nothing but the listed light words and a few fillers (`light`, `lighting`, `mood` and so on), for example `late afternoon, neutral lighting`, or the default neutral sentence with `late afternoon`. As soon as there is any other wording, a word list cannot tell which light belongs where, so a pair that may contradict is only reported as `light_check_needed`. Asking for more reference pictures is the caller's job; this tool does not ask.
 
 ## Version rules
 
