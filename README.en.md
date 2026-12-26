@@ -288,7 +288,9 @@ If you get stuck, see [chapter 13 Troubleshooting](#13-troubleshooting).
 
 ## 6. How to use
 
-### 6.1 What to say [General user]
+### 6.1 How to run: say it like this [General user]
+
+There is no separate program to start. Open `claude` in your work folder and speak as below; that runs it (steps 6 and 7 in [chapter 5](#5-quick-start)).
 
 - "Change this building exterior photo to sunset lighting. Keep floors, windows, entrance and signage unchanged"
 - "Create an exterior image of a two-storey timber library in 16:9"
@@ -685,28 +687,33 @@ The input shape, the `refs` rules, the 8 alignment rejection reasons, the 11 uns
 
 ## 9. How it works and workflow
 
+#### Diagram 1. Order of use
+
+The order from your request to the result. A drawing tool is called only after you agree.
+
+> If you see a block of text starting with `mermaid` (code) instead of a picture, your viewer does not support Mermaid (a way to draw pictures from text). Each of the three diagrams in this document has the same content in the table or list right below it, so read that.
+
+```mermaid
+flowchart TD
+    A["You: ask in plain words"] --> B["Write the job sheet: render_guard.py --prepare"]
+    B --> C{"One confirmation: go ahead?"}
+    C -->|"Not agreed"| S["No drawing tool is called"]
+    C -->|"Agreed"| D["The tool you chose draws the picture"]
+    D --> E["Verify: render_guard.py --finalize"]
+    E --> F{"Masked edit and proportions differ by more than 3 %?"}
+    F -->|"Yes"| R["Rejected: no result or record file"]
+    F -->|"No"| G["Read-only reviewer compares by eye"]
+    G --> H["Report to you"]
 ```
-User: "Change this building photo to sunset"
-   |
-   v
-[1] Claude  --render_guard.py --prepare-->  job sheet (_job.json, _prompt.txt)
-   |
-   v
-[2] Claude --> user: "Which tool, how many minutes, one run. Go ahead?"   (no drawing tool is called before you agree.
-                                                                 If you already approved it clearly, e.g. "run it now", it does not ask again)
-   |
-   v
-[3] Drawing tool (your choice)
-       Codex / Antigravity : started as a new process, the picture file is received
-       ComfyUI             : comfy_connector.py --run  -->  _raw.png
-   |
-   v
-[4] Claude  --render_guard.py --finalize-->  _gpt.png + _manifest.json
-       area outside the mask restored from the original, real size and proportions (within 3 %) checked
-   |
-   v
-[5] renderboss-reviewer (read-only): compares original and result by eye  -->  reports to the user
-```
+
+| Step | What happens |
+|---|---|
+| 1 | You ask in plain words (for example "change this building photo to sunset"). |
+| 2 | Claude writes the job sheet (`_job.json`, `_prompt.txt`) with `render_guard.py --prepare`. |
+| 3 | Claude asks "Which tool, how many minutes, one run. Go ahead?" No drawing tool is called before you agree. If you already approved it clearly, e.g. "run it now", it does not ask again. |
+| 4 | The tool you chose draws. Codex and Antigravity are started as a new process and the picture file is received; ComfyUI makes `_raw.png` through `comfy_connector.py --run`. |
+| 5 | With `render_guard.py --finalize` Claude restores the area outside the mask from the original (when there is a mask), checks the real size and proportions (within 3 %) and makes `_gpt.png` and `_manifest.json`. A masked edit that differs by more than 3 % is rejected. |
+| 6 | `renderboss-reviewer` (read-only) compares original and result by eye and reports to you. |
 
 **What mask compositing does (plain explanation):** even if the drawing tool redraws the building too, the places the mask marks as "keep" are **painted back with the pixels of the original photo.** So outside the mask the code guarantees sameness, while inside the mask a person has to check by eye.
 
@@ -729,6 +736,42 @@ It is split into three layers.
 | Procedure (skill) | The steps and promises Claude follows | `skills/renderboss/SKILL.md`, `generators.md` |
 | Code | Making job sheets, measuring size, mask compositing, records, ComfyUI connection | `scripts/*.py`, `workflows/*.json` |
 | Review and hint | Independent review by eye, the hint line | `agents/renderboss-reviewer.md`, `hooks/` |
+
+#### Diagram 2. Structure
+
+How the parts inside the plugin connect to the drawing tools outside and to your work folder.
+
+```mermaid
+flowchart LR
+    U["You"] --> CL["Claude Code"]
+    subgraph PLUG["RenderBoss plugin"]
+        HK["Hint-line hook: hooks"]
+        SK["Procedure: skills/renderboss"]
+        SC["Code: scripts and workflows"]
+        RV["Reviewer: renderboss-reviewer"]
+    end
+    subgraph TOOL["Drawing tool (your choice)"]
+        CX["Codex / Antigravity"]
+        CF["ComfyUI"]
+    end
+    subgraph WORK["Work folder on your PC"]
+        IN["Original photo"]
+        OUT["Results and records: outputs/renderboss"]
+    end
+    HK --> CL
+    CL --> SK
+    CL --> SC
+    CL --> CX
+    SC --> CF
+    CL --> RV
+    IN --> SC
+    SC --> OUT
+```
+
+1. You talk to Claude Code. The hint-line hook adds a hint to messages about architectural images.
+2. Claude Code follows the procedure and runs the scripts. The scripts read the original photo and leave results and records in `outputs/renderboss`.
+3. Claude Code starts Codex or Antigravity as a new process; the plugin's connector script connects to ComfyUI.
+4. A read-only reviewer compares the results.
 
 ```
 SoDam-RenderBoss/
@@ -765,6 +808,45 @@ Claude Code installs only the `claude/plugins/sodam-renderboss/` folder. The roo
 Note: README and `docs/` are not part of the installed copy (since v0.13.1). Read the documents on the GitHub front page or in a downloaded folder. To update the installed copy, use the two update commands in [4.4](#44-update-turn-off-remove).
 
 ## 11. Security and data flow
+
+#### Diagram 3. Data flow
+
+Who passes the photo and instructions to whom. The photo can reach the services used for drawing and review.
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant CL as Claude Code
+    participant SC as Plugin scripts
+    participant TL as Drawing tool
+    participant RV as Reviewer
+    U->>CL: Name the photo and what to change
+    CL->>SC: Prepare the job (--prepare)
+    SC-->>CL: Job sheet and instructions
+    CL->>U: State tool, time, one run, and ask
+    U-->>CL: Agree
+    alt Codex / Antigravity
+        CL->>TL: Start the tool anew with photo and instructions
+        TL-->>CL: Picture file
+    else ComfyUI
+        CL->>SC: Run the ComfyUI connector (--run)
+        SC->>TL: Upload photo and job template
+        TL-->>SC: Picture file
+    end
+    CL->>SC: Verify the result (--finalize)
+    SC-->>CL: Result picture and record file
+    CL->>RV: Ask to compare original and result
+    RV-->>CL: Review report
+    CL-->>U: Result and what to check
+```
+
+1. You name the photo and the change; Claude Code prepares the job sheet with a script.
+2. Claude Code asks for confirmation and you agree.
+3. Claude Code starts Codex or Antigravity anew, hands over the photo and instructions and receives a picture file. For ComfyUI the connector script uploads and receives the picture file.
+4. A script verifies the result and makes the result picture and record file.
+5. The reviewer compares original and result, and Claude Code tells you the result and what to check.
+
+What stays where is in the table below.
 
 | Data | Where it goes | Where it stays | Good to know |
 |---|---|---|---|
