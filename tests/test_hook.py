@@ -39,6 +39,40 @@ def hint_for(prompt: object, cwd: str | None = None) -> str | None:
 
 
 @unittest.skipUnless(NODE, "node is required for hook tests")
+class FiveCopiesTests(unittest.TestCase):
+    """RB-AGY-GLOBAL-1: every copy of the judgment answers the two reported requests the same way."""
+
+    COPIES = (
+        "hooks/renderboss-hint.mjs",
+        "claude/plugins/sodam-renderboss/hooks/renderboss-hint.mjs",
+        "codex/hooks/renderboss-hint-core.mjs",
+        "codex/plugins/architectural-render-guard/hooks/renderboss-hint-core.mjs",
+        "agy/plugins/sodam-renderboss/hooks/renderboss-hint-core.mjs",
+    )
+    CASES = (
+        ("Generate a photo of the historic Cloud Architecture Center.", True),
+        ("Render network and security architecture as an image.", False),
+    )
+
+    def test_every_copy_answers_the_reported_requests(self) -> None:
+        script = (
+            "const [urls, prompts] = JSON.parse(process.argv[1]);"
+            "const out = [];"
+            "for (const url of urls) { const m = await import(url);"
+            "out.push(prompts.map((p) => m.looksLikeArchitecturalImageWork(p))); }"
+            "process.stdout.write(JSON.stringify(out));"
+        )
+        payload = json.dumps([[(ROOT / copy).as_uri() for copy in self.COPIES], [prompt for prompt, _ in self.CASES]])
+        done = subprocess.run(
+            [NODE, "--input-type=module", "-e", script, payload], capture_output=True, timeout=30, check=False
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for copy, answers in zip(self.COPIES, json.loads(done.stdout)):
+            with self.subTest(copy=copy):
+                self.assertEqual(answers, [wanted for _, wanted in self.CASES])
+
+
+@unittest.skipUnless(NODE, "node is required for hook tests")
 class MatchingTests(unittest.TestCase):
     POSITIVE = (
         "이 건물 외관 렌더링을 석양 조명으로 바꿔줘",
@@ -62,6 +96,8 @@ class MatchingTests(unittest.TestCase):
         "software company building exterior render",
         "건설 현장 사진을 합성해줘",
         "건설적인 의견을 반영해서 건축 투시도 그려줘",
+        # RB-AGY-GLOBAL-1: an IT word inside a building's name stays building work.
+        "Generate a photo of the historic Cloud Architecture Center.",
     )
     NEGATIVE = (
         "",
@@ -92,6 +128,8 @@ class MatchingTests(unittest.TestCase):
         "portrait photo of a software architect",
         "AI system architecture 그림 설명해줘",
         "건설적으로 그림 평가해줘",
+        "Render network and security architecture as an image.",
+        "application architecture building blocks image",
     )
 
     def test_expected_prompts_get_a_hint(self) -> None:

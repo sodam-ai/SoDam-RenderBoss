@@ -153,6 +153,7 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
                 "Draw a software architecture diagram image",
                 "Design a microservice architecture picture",
                 "마음의 건설적인 피드백 사진첩 정리",
+                "Render network and security architecture as an image.",
             ):
                 with self.subTest(prompt=prompt):
                     self.assertEqual(self.output_for(prompt, tmp), {})
@@ -164,6 +165,7 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
                 "아파트 투시도 그려줘",
                 "건설 현장 사진을 합성해줘",
                 "카페 인테리어 이미지 만들어줘",
+                "Generate a photo of the historic Cloud Architecture Center.",
             ):
                 with self.subTest(prompt=prompt):
                     self.assertIn("injectSteps", self.output_for(prompt, tmp))
@@ -237,6 +239,52 @@ class GlobalAndProjectInstallTests(unittest.TestCase):
                 self.install_project()
                 (self.project_root / missing).unlink()
                 self.assertIsNotNone(self.hint(self.global_root, self.project))
+
+    def test_global_speaks_unless_the_project_copy_is_the_same_working_hook(self) -> None:
+        # RB-AGY-GLOBAL-1: files that merely exist do not prove that the project hook runs. No hint at all is worse
+        # than two hints.
+        ours = json.loads((PLUGIN_ROOT / "hooks.json").read_text(encoding="utf-8"))
+        manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
+        switched_off = {"sodam-renderboss": {"enabled": False, **ours["sodam-renderboss"]}}
+        other_event = {"sodam-renderboss": {"Stop": ours["sodam-renderboss"]["PreInvocation"]}}
+        core = "hooks/renderboss-hint-core.mjs"
+        older_core = (PLUGIN_ROOT / core).read_text(encoding="utf-8") + "// another version\n"
+        cases = {
+            "hook switched off": ("hooks.json", json.dumps(switched_off)),
+            "empty hooks.json": ("hooks.json", ""),
+            "broken hooks.json": ("hooks.json", '{"sodam-renderboss": '),
+            "nothing registered": ("hooks.json", "{}"),
+            "registered for another event": ("hooks.json", json.dumps(other_event)),
+            "plugin switched off": ("plugin.json", json.dumps({**manifest, "disabled": True})),
+            "no plugin manifest": ("plugin.json", None),
+            "empty hook script": ("hooks/renderboss-hint-agy.mjs", ""),
+            "different judgment code": (core, older_core),
+        }
+        for label, (relative, content) in cases.items():
+            with self.subTest(label):
+                shutil.rmtree(self.project_root, ignore_errors=True)
+                self.install_project()
+                target = self.project_root / relative
+                if content is None:
+                    target.unlink()
+                else:
+                    target.write_text(content, encoding="utf-8", newline="\n")
+                self.assertIsNotNone(self.hint(self.global_root, self.project))
+
+    def test_a_project_hooks_folder_that_links_to_the_global_one_does_not_silence_it(self) -> None:
+        # Node runs a linked script from its real place, so the project hook would act as the global copy does.
+        self.install_project()
+        linked = self.project_root / "hooks"
+        shutil.rmtree(linked)
+        if os.name == "nt":
+            import _winapi
+
+            _winapi.CreateJunction(str(self.global_root / "hooks"), str(linked))
+        else:
+            os.symlink(self.global_root / "hooks", linked, target_is_directory=True)
+        self.addCleanup(os.rmdir if os.name == "nt" else os.unlink, linked)
+        self.assertIsNotNone(self.hint(self.global_root, self.project))
+        self.assertIsNotNone(self.hint(self.project_root, self.project))
 
     def test_a_project_folder_that_links_to_the_global_copy_does_not_silence_it(self) -> None:
         self.project_root.parent.mkdir(parents=True)

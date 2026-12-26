@@ -73,6 +73,8 @@ class MatchingTests(unittest.TestCase):
         "software company building exterior render",
         "건설 현장 사진을 합성해줘",
         "건설적인 의견을 반영해서 건축 투시도 그려줘",
+        # RB-AGY-GLOBAL-1: an IT word inside a building's name stays building work.
+        "Generate a photo of the historic Cloud Architecture Center.",
     )
     NEGATIVE = (
         "",
@@ -103,6 +105,8 @@ class MatchingTests(unittest.TestCase):
         "portrait photo of a software architect",
         "AI system architecture 그림 설명해줘",
         "건설적으로 그림 평가해줘",
+        "Render network and security architecture as an image.",
+        "application architecture building blocks image",
     )
 
     def test_expected_prompts_get_a_hint(self) -> None:

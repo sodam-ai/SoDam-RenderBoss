@@ -1,7 +1,7 @@
 // SoDam RenderBoss (Antigravity edition) - PreInvocation hint hook.
 // Adds ONE short hint line on invocationNum === 0 when the prompt looks like architectural image work.
 // Never blocks, never writes files, never starts programs, never uses the network, and always exits 0.
-import { existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isInsidePluginFolder, looksLikeArchitecturalImageWork } from "./renderboss-hint-core.mjs";
@@ -37,17 +37,28 @@ function resolveWorkspace(event) {
 }
 
 // With a global and a workspace install both present, Antigravity may run both hooks and print two hints.
-// Only the global copy steps aside, and only for a workspace copy that has what it needs to speak: workspace
-// customizations rank above global ones, so the workspace hook runs whether the two are merged or one replaces the
-// other. A workspace folder that is a link to the global copy is that same copy, so nobody steps aside for it.
+// Only the global copy steps aside, and only when the workspace copy is this very hook: the same manifest, the same
+// registration and the same code, as files of its own. Workspace customizations rank above global ones, so that copy
+// runs whether the two are merged or one replaces the other. Anything else (missing, damaged, switched off, another
+// version, a link back to this copy) cannot be confirmed to speak, so this copy speaks: two hints are better than none.
+const HOOK_FILES = ["plugin.json", "hooks.json", "hooks/renderboss-hint-agy.mjs", "hooks/renderboss-hint-core.mjs"];
+
 function leavesHintToWorkspaceCopy(workspace, pluginRoot) {
   const config = dirname(dirname(pluginRoot));
   const isGlobalCopy =
     basename(dirname(pluginRoot)) === "plugins" && basename(config) === "config" && basename(dirname(config)) === ".gemini";
   if (!isGlobalCopy) return false;
   const copy = resolve(workspace, ".agents", "plugins", "sodam-renderboss");
-  const needed = ["hooks.json", "hooks/renderboss-hint-agy.mjs", "hooks/renderboss-hint-core.mjs"];
-  return needed.every((file) => existsSync(resolve(copy, file))) && !isInsidePluginFolder(copy, pluginRoot);
+  try {
+    return HOOK_FILES.every((file) => {
+      const theirs = resolve(copy, file);
+      return (
+        !isInsidePluginFolder(theirs, pluginRoot) && readFileSync(theirs).equals(readFileSync(resolve(pluginRoot, file)))
+      );
+    });
+  } catch {
+    return false;
+  }
 }
 
 function buildAgyHint(pluginRoot) {

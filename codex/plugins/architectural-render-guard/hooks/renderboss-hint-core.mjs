@@ -24,11 +24,14 @@ const COMPOUND = new RegExp(
 );
 
 // "software architecture" and the like are IT design, not buildings: they are taken out before DOMAIN is tested.
+// Followed by a word for a building, they are part of its name ("Cloud Architecture Center") and stay.
 const IT_ARCHITECTURE = new RegExp(
   LATIN(
-    "(?:software|micro-?services?|system|application|app|database|data|network|cloud|server(?:less)?|computer|" +
+    "(?:software|micro-?services?|system|application|app|database|data|network|security|cloud|server(?:less)?|computer|" +
       "backend|front-?end|web|api|enterprise|solution)[\\s-]+architect(?:ure|ural)?",
-  ),
+  ) +
+    "(?![\\s-]+(?:cent(?:er|re)|building(?![\\s-]+blocks?)|museum|hall|house|tower|institute|pavilion|gallery|school|" +
+    "campus|headquarters)(?![A-Za-z0-9]))",
   "gi",
 );
 
