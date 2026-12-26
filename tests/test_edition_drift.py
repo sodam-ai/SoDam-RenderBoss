@@ -92,13 +92,14 @@ SAME = (
 # global install sees every folder). The Antigravity core stays byte-identical to the Codex one.
 # 2026-12-26: AGY-GLOBAL review (RB-AGY-GLOBAL-1): the same change in all editions (an IT word followed by a building word stays a building name; "security architecture" is IT).
 # 2026-12-26: AGY-GLOBAL compatibility round 2: the same change in all editions ("architecture of our <IT word>" and "<IT word>'s architecture" are IT design too).
+# 2026-12-26: RB-AGY-GLOBAL-4: the same narrowing in all editions ("of our|my <IT word>" and "our <IT word>'s" only at the end of a clause).
 PINNED = {
     "scripts/render_guard.py": "5685e87e95a8673b16ba6b69551cce0214627fd36fe42030b03022b842cd68f9",
     "codex/scripts/render_guard.py": "a6857112012a96ce6a578baadd25ed2c7a814a34e00ba8f8d925fe3c8ed11bbe",
     "scripts/builtin_guard.py": "28a2fee6f74042de6d89f5412680bc37d066d71e8b62a0c73659eb7cbab12981",
     "codex/scripts/builtin_guard.py": "8416aba28ec862c00fe6f788f1f849f7a895922ecd9e35a45e77204c77624685",
-    "hooks/renderboss-hint.mjs": "41992852f43f3679447334e4307155573263d28655ef59896427f9d83bfaee4a",
-    "codex/hooks/renderboss-hint-core.mjs": "16aad1581dfcd69d92f47535784772cbd70426ecc9dc7077a9ff6ecd815bc8c8",
+    "hooks/renderboss-hint.mjs": "83a3bb2b3744b241d12dd372efcfcc385f220d3468fdf42b5660e402e099856f",
+    "codex/hooks/renderboss-hint-core.mjs": "7a59e98e2b2af3f0c0b89b74a4060b64935decc0f7bef3736b80f6f22588236c",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "625f6a9c5c98e5b243f5d12b020a80e273b21de00cb9154731cdc17c3fca9e47",
     "agy/plugins/sodam-renderboss/scripts/render_guard.py": "85847f94a2f0c8cef580d6f4b84456c1226205e19c48b3eab3f7a5f8c477efdd",
 }

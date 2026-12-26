@@ -158,9 +158,6 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
                 "Create an image of our software's architecture",
                 "Design the architecture of our database, include a picture",
                 "Draw an architecture diagram image of our React app",
-                "Make an architecture picture of my web app for the slides",
-                "우리 앱의 architecture 그림 그려줘",
-                "소프트웨어의 architecture 이미지",
                 "우리 소프트웨어의 아키텍처 그림 그려줘",
             ):
                 with self.subTest(prompt=prompt):
@@ -174,6 +171,17 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
                 "건설 현장 사진을 합성해줘",
                 "카페 인테리어 이미지 만들어줘",
                 "Generate a photo of the historic Cloud Architecture Center.",
+                # RB-AGY-GLOBAL-4: a missed building request is worse than a hint on an IT one.
+                "Create an image of the architecture of the timber system in the new museum.",
+                "Create an image of the architecture of our timber system in the new museum.",
+                "Create an image of the architecture of our timber system.",
+                "Draw a picture of the architecture of our system in the new museum",
+                "Render an image of our timber system's architecture in the new museum",
+                "Draw a picture of the architecture of our system, in the new museum",
+                "새 박물관 목구조 시스템의 architecture 이미지",
+                "Make an architecture picture of my web app for the slides",
+                "우리 앱의 architecture 그림 그려줘",
+                "소프트웨어의 architecture 이미지",
                 "Render a photo of the architecture of the computer and engineering building",
                 "Make an image of the architecture of the security and visitor center",
                 "Render the architecture of the museum as an image",
