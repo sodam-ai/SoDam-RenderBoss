@@ -12,7 +12,7 @@
 |---|---|---|---|
 | Claude Code판 | 저장소 루트(이 문서). 설치되는 것은 `claude/plugins/sodam-renderboss/` 폴더뿐 | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([4장](#4-다운로드와-설치)) | 사용자가 고른 도구(Codex, Antigravity, ComfyUI) |
 | Codex판 | [`codex/`](codex/README.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main` 다음 `codex plugin add architectural-render-guard@architectural-render-guard` | Codex 내장 이미지 생성 |
-| Antigravity판 | [`agy/`](agy/README.md) | 저장소를 받은 뒤 `agy plugin install "<내려받은 저장소>\agy\plugins\sodam-renderboss"` (전역 설치. 실제 대화에 적용되는 범위는 미확인). 선택: `python agy/install.py --project "<내 프로젝트 폴더>"` (그 폴더에서 시작한 대화만) | Antigravity 내장 이미지 생성 |
+| Antigravity판 | [`agy/`](agy/README.md) | 저장소를 받은 뒤 `agy plugin install "<내려받은 저장소>\agy\plugins\sodam-renderboss"` (전역 설치. 실제 대화에 적용되는 범위는 미확인). 전역 대신 한 폴더에만 쓸 때: `python agy/install.py --project "<내 프로젝트 폴더>"` (그 폴더에서 시작한 대화만) | Antigravity 내장 이미지 생성 |
 
 Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 쓰면 Antigravity판을 고르세요. 이 문서의 3~7장은 **Claude Code판** 기준이고, 다른 두 판은 표의 안내 문서를 따라 하세요. Antigravity판에서 저장소를 받는 방법은 [Antigravity판 안내](agy/README.md)의 첫 단계에 있습니다.
 
@@ -83,9 +83,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.14.3 — 관계없는 IT 설계에는 조용히, 전역·프로젝트 중복 안내 줄이기 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26, Codex `0.14.3+codex.20261226144716`) |
+| 버전 | 현재 Release `v0.14.3 — 관계없는 IT 설계에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26, Codex `0.14.3+codex.20261226144716`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | v0.14.3 의 시험 수는 저장소 루트 1007개 · `codex/` 884개 · `agy/` 786개입니다(2026-12-26, 개수만 셌습니다). 아래 실행 결과는 v0.13.0 의 것입니다. 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개를 문서 담당이 v0.13.0 가지(코드 커밋 `9883541`, 2026-12-24)에서 Python 3.14와 실제 ffmpeg 로 실행했습니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | v0.14.3 의 시험 수는 저장소 루트 1007개 · `codex/` 884개 · `agy/` 785개입니다(2026-12-26, 개수만 셌습니다). 아래 실행 결과는 v0.13.0 의 것입니다. 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개를 문서 담당이 v0.13.0 가지(코드 커밋 `9883541`, 2026-12-24)에서 Python 3.14와 실제 ffmpeg 로 실행했습니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -990,10 +990,10 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 0.2.0부터 0.14.3까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
 
 <details>
-<summary><strong>Claude Code판 0.14.3 · Codex판 0.14.3 · Antigravity판 0.13.3</strong> (2026-12-26, Release v0.14.3) 관계없는 일에는 조용히, 중복 안내 줄이기</summary>
+<summary><strong>Claude Code판 0.14.3 · Codex판 0.14.3 · Antigravity판 0.13.3</strong> (2026-12-26, Release v0.14.3) 관계없는 일에는 조용히, Antigravity 전역 설치 안내</summary>
 
 - 건축과 무관한 IT 설계 요청(software architecture, 데이터·네트워크 설계 등)과 "건설적" 같은 말에는 안내 한 줄을 붙이지 않습니다.
-- Antigravity판: 같은 작업 폴더에 프로젝트 설치본이 있어도, 그것이 같은 판이고 고치지 않은 정상 사본으로 확인될 때만 전역 설치본이 안내를 맡기고 조용합니다. 다른 판·꺼진·손상된 사본이거나 하위 폴더를 열면 안내가 2개 나올 수 있습니다.
+- Antigravity판: 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 `python agy/install.py --project "<내 프로젝트 폴더>" --uninstall` 로 지웁니다.
 - 한계: 0.13.2 이하 프로젝트 설치본은 예전 판정 그대로입니다. 건물 이름 목록 밖의 이름(예: "Cloud Architecture Lab")은 IT 설계 말로 보여 안내가 없을 수 있습니다. 로그인한 Antigravity 대화, 데스크톱·IDE, 작업공간 신뢰·제외 설정에서의 동작은 **미확인**입니다.
 
 </details>
