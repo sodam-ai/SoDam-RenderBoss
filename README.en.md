@@ -691,7 +691,7 @@ The input shape, the `refs` rules, the 8 alignment rejection reasons, the 11 uns
 
 The order from your request to the result. A drawing tool is called only after you agree.
 
-> If you see a block of text starting with `mermaid` (code) instead of a picture, your viewer does not support Mermaid (a way to draw pictures from text). Each of the three diagrams in this document has the same content in the table or list right below it, so read that.
+> If you see a block of text starting with `mermaid` (code) instead of a picture, your viewer does not support Mermaid (a way to draw pictures from text). Each of the three diagrams in this document has the same content in the table or list right below it, so read that. The GitHub web page was checked and shows them as pictures (2026-12-26). Other editors and viewers were not checked.
 
 ```mermaid
 flowchart TD
