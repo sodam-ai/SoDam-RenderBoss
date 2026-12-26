@@ -4,7 +4,7 @@
 
 **건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
 
-> 상태: 현재 Release **v0.14.2** (Claude 0.14.2 · Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2, 2026-12-26). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.14.3** (Claude 0.14.3 · Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3, 2026-12-26). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 **세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
 
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | Claude Code판 | 저장소 루트(이 문서). 설치되는 것은 `claude/plugins/sodam-renderboss/` 폴더뿐 | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([4장](#4-다운로드와-설치)) | 사용자가 고른 도구(Codex, Antigravity, ComfyUI) |
 | Codex판 | [`codex/`](codex/README.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main` 다음 `codex plugin add architectural-render-guard@architectural-render-guard` | Codex 내장 이미지 생성 |
-| Antigravity판 | [`agy/`](agy/README.md) | 저장소를 받은 뒤 `python agy/install.py --project "<내 프로젝트 폴더>"` (그 폴더에서 시작한 Antigravity 대화에만 적용) | Antigravity 내장 이미지 생성 |
+| Antigravity판 | [`agy/`](agy/README.md) | 저장소를 받은 뒤 `agy plugin install "<내려받은 저장소>\agy\plugins\sodam-renderboss"` (전역 설치. 실제 대화에 적용되는 범위는 미확인). 전역 대신 한 폴더에만 쓸 때: `python agy/install.py --project "<내 프로젝트 폴더>"` (그 폴더에서 시작한 대화만) | Antigravity 내장 이미지 생성 |
 
 Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 쓰면 Antigravity판을 고르세요. 이 문서의 3~7장은 **Claude Code판** 기준이고, 다른 두 판은 표의 안내 문서를 따라 하세요. Antigravity판에서 저장소를 받는 방법은 [Antigravity판 안내](agy/README.md)의 첫 단계에 있습니다.
 
@@ -83,9 +83,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26, Codex `0.14.2+codex.20261226114945`) |
+| 버전 | 현재 Release `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26, Codex `0.14.3+codex.20261226144716`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | v0.14.2 의 시험 수는 저장소 루트 1006개 · `codex/` 884개 · `agy/` 776개입니다(2026-12-26 확인). 아래 실행 결과는 v0.13.0 의 것입니다. 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개를 문서 담당이 v0.13.0 가지(코드 커밋 `9883541`, 2026-12-24)에서 Python 3.14와 실제 ffmpeg 로 실행했습니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | v0.14.3 의 시험 수는 저장소 루트 1007개 · `codex/` 884개 · `agy/` 785개입니다(2026-12-26, 개수만 셌습니다). 아래 실행 결과는 v0.13.0 의 것입니다. 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개를 문서 담당이 v0.13.0 가지(코드 커밋 `9883541`, 2026-12-24)에서 Python 3.14와 실제 ffmpeg 로 실행했습니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -206,7 +206,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 **[개발자·관리자]** 일반 사용자는 건너뛰어도 됩니다. **다른 두 판은 이렇게 확인합니다**(둘 다 읽기만 하고 아무것도 바꾸지 않습니다).
 
 - **Codex판:** 터미널에서 `codex plugin list` 를 실행해 `architectural-render-guard@architectural-render-guard` 가 `installed, enabled` 인지 봅니다. 안내 훅의 폴더 지문이 승인 기록과 같은지는 저장소를 받아 둔 폴더에서 `python codex/scripts/check_hook_trust.py` (Python 3.11 이상)로 확인합니다. 이 도구는 **폴더 지문만** 비교합니다. `TRUSTED`(종료 코드 0)는 설치본의 폴더 지문이 승인 기록과 같고 훅이 꺼져 있지 않다는 뜻이고, `WITHDRAWN`(종료 코드 1)은 지문이 다르다는 뜻입니다. Codex 의 실제 승인 상태는 화면(`/hooks`)이 훅 정의 해시(`trusted_hash`)로 판단하는데 이 도구는 그 계산법을 알 수 없어 비교하지 않습니다. 그래서 먼저 새 Codex 세션에서 `/hooks` 를 열어 이 플러그인 훅이 Trusted 인지 확인하고, 'modified'(검토 필요)로 보일 때만 이 플러그인 훅 하나만 다시 승인하세요. 이 도구는 폴더 지문만 달라진 경우와 훅 정의가 달라진 경우를 구분하지 못합니다. Codex가 쓰는 설정 폴더가 기본(`CODEX_HOME` 환경변수, 없으면 `~/.codex`)과 다르면 `--codex-home <그 폴더>` 를 붙입니다. 훅을 다시 승인하는 방법은 [Codex판 안내](codex/README.md)의 3-2에 있습니다.
-- **Antigravity판:** `agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict` 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 0.1.3 이전 버전은 검사에 통과해도 로고 없음 안내가 나올 수 있습니다. 0.1.3부터 로고가 포함되므로 같은 안내가 나오면 설치 버전과 `assets/logo.svg`를 확인하세요. 안내 훅이 실제로 붙는지는 그 프로젝트 폴더에서 새 `agy` 대화를 열어 건축 이미지 요청을 해 봐야 알 수 있습니다([Antigravity판 안내](agy/README.md)).
+- **Antigravity판:** 전역 설치는 `agy plugin list` 에 `sodam-renderboss` 가 보이는지 확인하고 `agy plugin validate "%USERPROFILE%\.gemini\config\plugins\sodam-renderboss" --strict` 를 실행합니다(명령 프롬프트 기준, PowerShell은 `%USERPROFILE%` 대신 `$env:USERPROFILE`). 프로젝트 설치는 `agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict` 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 0.1.3 이전 버전은 검사에 통과해도 로고 없음 안내가 나올 수 있습니다. 0.1.3부터 로고가 포함되므로 같은 안내가 나오면 설치 버전과 `assets/logo.svg`를 확인하세요. 안내 훅이 실제로 붙는지는(전역 설치에서는 아직 미확인) 새 `agy` 대화를 열어(프로젝트 설치라면 그 폴더에서) 건축 이미지 요청을 해 봐야 알 수 있습니다([Antigravity판 안내](agy/README.md)).
 
 ### 4.4 업데이트, 끄기, 제거
 
@@ -768,7 +768,7 @@ flowchart LR
     CL --> SK
     CL --> SC
     CL -->|"동의한 뒤 새로 실행"| CX
-    SC -->|"동의한 뒤, 기본은 이 PC"| CF
+    SC -->|"동의 후 작업 제출, 기본은 이 PC"| CF
     CL -->|"전송 허용을 확인한 뒤"| RV
     IN --> SC
     SC --> OUT
@@ -776,7 +776,7 @@ flowchart LR
 
 1. 사용자는 Claude Code에 말합니다. 안내 한 줄 훅이 건축 이미지 말에 안내를 덧붙입니다.
 2. Claude Code는 절차서를 따라 스크립트를 실행합니다. 스크립트는 원본 사진을 읽고 결과와 기록을 `outputs/renderboss` 에 남깁니다.
-3. Codex·Antigravity는 Claude Code가 새로 실행하고, ComfyUI에는 플러그인의 연결 스크립트가 접속합니다. 둘 다 동의한 뒤에만 합니다. ComfyUI는 기본이 이 PC이고, 원격 서버는 별도 동의와 `--allow-remote`가 필요합니다.
+3. Codex·Antigravity는 Claude Code가 새로 실행하고, ComfyUI에는 플러그인의 연결 스크립트가 접속합니다. Codex·Antigravity 실행과 ComfyUI 작업 제출은 동의한 뒤에만 합니다. ComfyUI 연결 확인(`--check`)은 동의 전에도 할 수 있습니다. ComfyUI는 기본이 이 PC이고, 원격 서버는 별도 동의와 `--allow-remote`가 필요합니다.
 4. 결과 비교는 읽기 전용 검수자가 맡습니다. 원본과 결과를 보내도 되는지 먼저 확인하세요.
 
 ```
@@ -987,7 +987,16 @@ claude plugin validate .
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.14.2까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.14.3까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.14.3 · Codex판 0.14.3 · Antigravity판 0.13.3</strong> (2026-12-26, Release v0.14.3) 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내</summary>
+
+- 아주 뻔한 IT 설계 표현 일부와 "건설적" 같은 말만 거릅니다. 그 밖의 IT 요청(예: "of our new React app", "of our platform", "우리 앱의 architecture")에는 안내가 붙을 수 있습니다. 건축 요청인데 안 붙는 문장도 드물게 있습니다(예: "architecture of our system"으로 끝나는 문장, "software architecture … new museum").
+- Antigravity판: 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 `python agy/install.py --project "<내 프로젝트 폴더>" --uninstall` 로 지웁니다.
+- 한계: 0.13.2 이하 프로젝트 설치본은 예전 판정 그대로입니다. 건물 이름 목록 밖의 이름(예: "Cloud Architecture Lab")은 IT 설계 말로 보여 안내가 없을 수 있습니다. 로그인한 Antigravity 대화, 데스크톱·IDE, 작업공간 신뢰·제외 설정에서의 동작은 **미확인**입니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.14.2 · Codex판 0.14.2 · Antigravity판 0.13.2</strong> (2026-12-26, Release v0.14.2) 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리</summary>

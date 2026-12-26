@@ -2,15 +2,15 @@
 
 [English](README.en.md) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
-> 상태: 현재 Release **v0.14.2** (Antigravity **0.13.2**, 2026-12-26).
+> 상태: 현재 Release **v0.14.3** (Antigravity **0.13.3**, 2026-12-26).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26) |
-| 이전 Release | `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26) |
-| AGY 매니페스트 버전 | `0.13.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26) |
+| 이전 Release | `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26) |
+| AGY 매니페스트 버전 | `0.13.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
-건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 작업공간 플러그인**입니다.
+건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 플러그인**입니다.
 
 ## 무엇을 하나요
 
@@ -21,7 +21,7 @@
 
 ## 필요한 것
 
-- **Antigravity CLI (`agy`)**: `1.5.28`과 `1.5.29`에서 시험했습니다.
+- **Antigravity CLI (`agy`)**: `1.5.28`과 `1.5.29`(작업공간 설치), `1.6.4`(전역 설치 명령)에서 시험했습니다.
 - **Node.js**: 자동 안내 훅(`hooks/renderboss-hint-agy.mjs`) 실행에 필요하며 `PATH`에 있어야 합니다.
 - **Python 3.10 이상 및 Pillow (`Pillow>=10,<13`)** (3.10·3.12·3.13·3.14에서 시험, 2026-12-11): `render_guard.py`와 `agy_ratio.py` 실행에 필요합니다. `numpy`는 필요하지 않습니다.
 
@@ -33,13 +33,32 @@ python -m pip install --user "Pillow>=10,<13"
 
 ## 설치
 
-1. 저장소를 내려받습니다(`git clone` 또는 GitHub 페이지의 ZIP 다운로드).
+두 가지 방법 중 **하나만** 고릅니다. **전역 설치(권장)**는 프로젝트 폴더를 고르지 않고 내 사용자 폴더에 한 번 설치하고, **프로젝트 폴더 설치(전역 대신)**는 고른 폴더에서만 씁니다.
 
-   ```bash
-   git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
+먼저 저장소를 내려받습니다(`git clone` 또는 GitHub 페이지의 ZIP 다운로드).
+
+```bash
+git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
+```
+
+### 전역 설치
+
+1. 터미널에 직접 입력합니다(AI 가 대신 실행하지 않습니다).
+
+   ```powershell
+   agy plugin install "<내려받은 저장소>\agy\plugins\sodam-renderboss"
    ```
 
-2. 내려받은 폴더에서 작업공간 설치기를 실행해 원하는 프로젝트 폴더에 설치합니다.
+2. `agy plugin list` 에 `sodam-renderboss` 가 켜짐(enabled)과 버전으로 보이는지 확인합니다.
+3. **새 `agy` 대화**를 시작합니다.
+
+설치 위치는 `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` 입니다(`%USERPROFILE%` 는 내 사용자 폴더). 이 설치본에는 스킬(절차서)과 훅(자동 안내 장치)이 들어 있으며, 건축 이미지 요청이 아닌 말에는 안내를 붙이지 않도록 만들었습니다.
+
+**확인한 범위:** 설치·다시 설치·끄기·제거 명령은 `agy` 1.6.4, 가짜 홈(임시 사용자 폴더), 플러그인 0.13.2 로 실행해 확인했습니다. 로그인한 대화에서 어느 작업 폴더에 스킬과 안내 훅이 적용되는지, 데스크톱·IDE, 작업공간 신뢰·제외 설정의 영향은 **미확인**입니다.
+
+### 프로젝트 폴더 설치 (전역 대신)
+
+1. 작업공간 설치기를 실행해 원하는 프로젝트 폴더에 설치합니다.
 
    ```bash
    python agy/install.py --project "<내 프로젝트 폴더>"
@@ -51,13 +70,15 @@ python -m pip install --user "Pillow>=10,<13"
    python agy/install.py --project "<내 프로젝트 폴더>" --dry-run
    ```
 
-3. 설치한 프로젝트 폴더에서 **새 `agy` 대화**를 시작합니다.
+2. 설치한 프로젝트 폴더에서 **새 `agy` 대화**를 시작합니다.
    - Antigravity가 해당 폴더를 신뢰할지 스스로 물어볼 수 있으며, 신뢰 여부는 사용자가 직접 결정합니다.
    - 설치기는 프로젝트의 `.gitignore`를 수정하지 않습니다. 플러그인을 git에 포함하지 않으려면 `.gitignore`에 `.agents/plugins/sodam-renderboss/`를 직접 추가하세요.
 
+전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 `python agy/install.py --project "<내 프로젝트 폴더>" --uninstall` 로 지웁니다. ([알려진 한계](#알려진-한계))
+
 ## 사용 예
 
-설치한 프로젝트 폴더에서 새 `agy` 대화를 열고 자연어로 이미지 경로와 요구 사항을 말하면 됩니다.
+설치한 뒤 새 `agy` 대화를 열고(프로젝트 설치라면 그 폴더에서) 자연어로 이미지 경로와 요구 사항을 말하면 됩니다.
 
 - **기존 건물 사진 편집**:
   > `photos/facade.jpg` 건물 외관 사진을 노을 지는 석양 조명으로 바꿔줘. 층수, 창 위치, 출입구, 간판 글자는 그대로 유지해 줘.
@@ -260,18 +281,27 @@ Antigravity 의 그림 생성은 사용자가 agy 화면에서 **한 번 승인*
 
 ## 업데이트
 
-1. `https://github.com/sodam-ai/SoDam-RenderBoss`에서 최신 버전을 받습니다(`git pull` 또는 새 ZIP 다운로드).
-2. 같은 프로젝트 폴더에 설치기를 다시 실행합니다.
+먼저 `https://github.com/sodam-ai/SoDam-RenderBoss`에서 최신 버전을 받습니다(`git pull` 또는 새 ZIP 다운로드). 쓰는 설치 방법에 맞춰 갱신한 뒤 새 대화를 시작합니다. 두 사본이 다 있으면 [하나를 지우세요](#제거).
 
-   ```bash
-   python agy/install.py --project "<내 프로젝트 폴더>"
-   ```
+**전역 설치:** `agy plugin update` 라는 명령은 없습니다. 설치 명령을 다시 실행합니다.
+
+```powershell
+agy plugin install "<내려받은 저장소>\agy\plugins\sodam-renderboss"
+```
+
+설치 폴더 전체가 새것으로 바뀌므로, 그 안에서 직접 고치거나 넣은 파일은 사라집니다. 필요하면 먼저 백업하세요.
+
+**프로젝트 폴더 설치:** 같은 프로젝트 폴더에 설치기를 다시 실행합니다.
+
+```bash
+python agy/install.py --project "<내 프로젝트 폴더>"
+```
 
 설치기는 `.renderboss-install.json`의 해시를 확인하므로, 사용자가 플러그인 폴더 안의 파일을 직접 수정했거나 새 파일을 추가한 경우에는 덮어쓰지 않고 거절합니다.
 
-설치기를 다시 실행한 뒤에는 새 대화를 시작해야 새 버전이 적용됩니다.
-
 ## 이전 버전으로 돌아가기
+
+**전역 설치:** 돌아갈 릴리스 폴더의 `agy\plugins\sodam-renderboss` 를 `agy plugin install` 로 다시 설치합니다. 전역 설치를 옛 버전으로 되돌리는 일은 시험하지 않았습니다(**미확인**). 아래 단계는 **프로젝트 폴더 설치** 방법입니다.
 
 새 버전에 문제가 있을 때 바로 앞 릴리스로 되돌리는 방법입니다. 설치기는 이전 릴리스의 `install.py`로도 같은 방식으로 "업데이트"를 하므로, 돌아갈 릴리스의 설치기를 같은 프로젝트 폴더에 실행하면 됩니다. **과거 시험(2026-12-17, 이번 0.2.0 이전):** 임시 프로젝트 폴더에서 0.1.7을 설치한 뒤 v0.2.7(0.1.6)의 설치기로 되돌리고 제거까지 실제로 실행해 확인했습니다. 현재판 0.3.0에서 0.1.7(v0.2.8)로 되돌리는 조합은 **아직 확인하지 않았습니다(미확인)**.
 
@@ -292,6 +322,16 @@ Antigravity 의 그림 생성은 사용자가 agy 화면에서 **한 번 승인*
 
 ## 제거
 
+**전역 설치**
+
+```powershell
+agy plugin uninstall sodam-renderboss
+```
+
+`%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` 폴더가 지워집니다. 잠시 끄기만 하려면 `agy plugin disable sodam-renderboss`, 다시 켜려면 `agy plugin enable sodam-renderboss` 를 씁니다. 제거 뒤에도 `config` 폴더의 빈 목록 파일(`config.json`, `import_manifest.json`)과 빈 `plugins` 폴더는 남습니다. `.gemini\antigravity-cli\plugin_data\sodam-renderboss` 가 남아 있을 수도 있습니다.
+
+**프로젝트 폴더 설치**
+
 ```bash
 python agy/install.py --project "<내 프로젝트 폴더>" --uninstall
 ```
@@ -308,12 +348,11 @@ python -B -X utf8 -m unittest discover -s tests
 
 코드 검사는 저장소 루트에서 `python -m ruff check --no-cache scripts tests agy`입니다. 운영체제별로 다른 부분은 [`docs/platform-notes.md`](../docs/platform-notes.md)에 있습니다.
 
-## 왜 `agy plugin install`을 쓰지 않나요
-
-`agy plugin install`은 **PC 전체(전역)**에 플러그인을 등록하므로, 건축 작업과 무관한 다른 프로젝트의 Antigravity 창에도 훅과 스킬이 함께 로드됩니다. 이 에디션은 `<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss/`에 설치하는 작업공간 방식을 사용해, **설치한 프로젝트 폴더에서 연 대화에만** 적용되도록 격리합니다.
-
 ## 알려진 한계
 
+- **전역 설치의 실제 대화 동작은 미확인**: 로그인한 Antigravity 대화에서 안내 훅이 실행되는지 확인하지 못했습니다. 안내가 안 붙으면 프로젝트 폴더 설치를 쓰거나 "renderboss 절차로 해줘"라고 말하세요.
+- **두 사본을 함께 둘 때**: 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 `python agy/install.py --project "<내 프로젝트 폴더>" --uninstall` 로 지웁니다. 0.13.2 이하의 프로젝트 사본은 예전 판정 그대로라 관계없는 요청에도 안내가 나올 수 있습니다.
+- **건물 이름**: 건물 이름 목록 밖의 이름(예: "Cloud Architecture Lab")은 IT 설계 말로 보여 안내가 없을 수 있습니다.
 - **고정 비율 7종만 지원**: Antigravity 내장 이미지 생성은 `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`만 지원합니다. 새 이미지는 이 7개 중 하나를 골라야 하고, 편집은 회색 여백으로 패딩한 뒤 원래 영역만 잘라 복원합니다. `render_guard.py --list-formats`도 이 7개만 보여 주고, 지원하지 않는 `21:9`·`4:5`·`5:4`는 가장 가까운 지원 비율(`16:9`·`3:4`·`4:3`)과 함께 따로 표시합니다.
 - **그림 전체 재그리기**: 내장 이미지 생성은 항상 그림 전체를 다시 그립니다. `pad → Antigravity 편집 → unpad` 시험 1회에서는 복원 후 이동 `0 px`, 소요 시간 `204초`(HTTP 503 재시도 1회 포함)로 측정되었으며, 일반적인 생성·편집은 약 3~6분 걸립니다(버전·계정 상태에 따라 달라짐).
 - **출력 해상도 미보장**: 최종 해상도는 보장되지 않습니다.
@@ -338,12 +377,16 @@ python -B -X utf8 -m unittest discover -s tests
 
 - Node.js가 없으면 훅 오류(종료 코드 1)가 표시될 수 있습니다. 자동 안내만 빠지고 작업은 계속됩니다.
 - **안내 훅이 동작하지 않을 때**:
-  1. 설치 뒤 그 프로젝트 폴더에서 **새 대화**를 시작했는지 확인하세요(기존 대화에는 반영되지 않습니다).
+  1. 설치 뒤 **새 대화**를 시작했는지(프로젝트 설치라면 그 폴더에서) 확인하세요(기존 대화에는 반영되지 않습니다).
   2. 터미널에서 `node --version`이 정상 출력되는지 확인하세요(Node.js가 `PATH`에 있어야 합니다).
   3. 플러그인 구조를 읽기 전용으로 검사할 수 있습니다.
-     ```bash
+     ```powershell
+     # 전역 설치 (PowerShell)
+     agy plugin validate "$env:USERPROFILE\.gemini\config\plugins\sodam-renderboss" --strict --json
+     # 프로젝트 폴더 설치
      agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict --json
      ```
+  4. 전역 설치라면 `agy plugin list` 에서 켜짐(enabled)인지도 확인하세요.
 - **`Pillow`가 없다는 오류가 날 때**:
   - `python -m pip install --user "Pillow>=10,<13"` 로 설치한 뒤 `python "<플러그인 폴더>/scripts/render_guard.py" --init --no-install` 로 확인하세요.
 - **`unpad`가 종료코드 3으로 거절할 때**:

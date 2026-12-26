@@ -26,9 +26,35 @@ const COMPOUND = new RegExp(
   "i",
 );
 
-// Building / architecture words.
+// "software architecture" and the like are IT design, not buildings: they are taken out before DOMAIN is tested.
+// Followed by a word for a building, they are part of its name ("Cloud Architecture Center") and stay.
+// A missed building request is worse than a hint on an IT one: when unsure, the word stays.
+const IT_WORD =
+  "(?:software|micro-?services?|system|application|app|database|data|network|security|cloud|server(?:less)?|computer|" +
+  "backend|front-?end|web|api|enterprise|solution)";
+const BUILDING_NAME =
+  "(?:cent(?:er|re)|building(?![\\s-]+blocks?)|museum|hall|house|tower|institute|pavilion|gallery|school|campus|" +
+  "headquarters)(?![A-Za-z0-9])";
+// "our database" or "my React app". One extra word only before "app": "our timber system" can be part of a building.
+const OUR_IT = `(?:our|my)\\s+(?:(?!${BUILDING_NAME})[A-Za-z0-9.+#-]+\\s+(?=app(?:lication)?(?![A-Za-z0-9])))?${IT_WORD}`;
+// The clause ends here. A following place or subject ("... in the new museum") is not an end; a comma counts only
+// before a request such as ", include a picture".
+const CLAUSE_END = "(?=\\s*(?:$|[.;!?]|,\\s*(?:please\\s+)?(?:include|add|make|draw|create|show)(?![A-Za-z])))";
+const IT_ARCHITECTURE = new RegExp(
+  [
+    // "software architecture"
+    LATIN(`${IT_WORD}[\\s-]+architect(?:ure|ural)?`) + `(?![\\s-]+${BUILDING_NAME})`,
+    // "our software's architecture"
+    LATIN(`${OUR_IT}['’]s\\s+architect(?:ure|ural)?(?:[\\s-]+(?:diagram|image|picture))*`) + CLAUSE_END,
+    // "the architecture of our software", "an architecture diagram image of our React app"
+    LATIN(`architect(?:ure|ural)?(?:[\\s-]+(?:diagram|image|picture))*\\s+of\\s+${OUR_IT}`) + CLAUSE_END,
+  ].join("|"),
+  "gi",
+);
+
+// Building / architecture words. "건설적" means constructive, not construction.
 const DOMAIN = new RegExp(
-  ["건설", "건축", "인테리어", LATIN("architect(?:ure|ural)?"), LATIN("interior\\s+design"), LATIN("construction")].join("|"),
+  ["건설(?!적)", "건축", "인테리어", LATIN("architect(?:ure|ural)?"), LATIN("interior\\s+design"), LATIN("construction")].join("|"),
   "i",
 );
 const BUILDING = new RegExp(
@@ -55,7 +81,7 @@ export function looksLikeArchitecturalImageWork(text) {
   const head = text.slice(0, MAX_SCAN);
   if (EXCLUDED.test(head)) return false;
   if (COMPOUND.test(head)) return true;
-  const domain = DOMAIN.test(head);
+  const domain = DOMAIN.test(head.replace(IT_ARCHITECTURE, " "));
   const building = BUILDING.test(head);
   if (domain && AI_WORD.test(head)) return true;
   if ((domain || building) && PICTURE.test(head)) return true;

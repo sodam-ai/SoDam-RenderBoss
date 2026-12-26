@@ -2,15 +2,15 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.14.2** (Antigravity **0.13.2**, 2026-12-26).
+> Status: Current Release **v0.14.3** (Antigravity **0.13.3**, 2026-12-26).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26) |
-| Previous Release | `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26) |
-| AGY manifest version | `0.13.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26) |
+| Previous Release | `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26) |
+| AGY manifest version | `0.13.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
-An **Antigravity workspace plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
+An **Antigravity plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
 ## What It Does
 
@@ -33,13 +33,32 @@ python -m pip install --user "Pillow>=10,<13"
 
 ## Installation
 
-1. Download the repository (`git clone` or ZIP download from GitHub):
+Pick **only one** of two ways. The **global install (recommended)** is done once into your user folder, without picking a project folder; the **project-folder install (instead of global)** works only in the folder you pick.
 
-   ```bash
-   git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
+First download the repository (`git clone` or ZIP download from GitHub):
+
+```bash
+git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
+```
+
+### Global install
+
+1. Type this in your terminal yourself (the AI does not run it for you):
+
+   ```powershell
+   agy plugin install "<downloaded repository>\agy\plugins\sodam-renderboss"
    ```
 
-2. Run the workspace installer from the downloaded repository, pointing `--project` at your target project folder:
+2. Check that `agy plugin list` shows `sodam-renderboss` as enabled, with its version.
+3. Start a **new `agy` conversation**.
+
+It is installed in `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` (`%USERPROFILE%` is your user folder). It contains the skill (the written procedure) and the hook (the automatic hint); the hint is designed not to be added to messages that are not building-image requests.
+
+**What was checked:** install, reinstall, disable and uninstall were run with `agy` 1.6.4, a temporary user folder and plugin 0.13.2. In a signed-in conversation, which work folders get the skill and the hint hook, desktop or IDE behavior, and the effect of workspace trust or exclusion settings are **unverified**.
+
+### Project-folder install (instead of global)
+
+1. Run the workspace installer from the downloaded repository, pointing `--project` at your target project folder:
 
    ```bash
    python agy/install.py --project "<your-project-folder>"
@@ -51,13 +70,15 @@ python -m pip install --user "Pillow>=10,<13"
    python agy/install.py --project "<your-project-folder>" --dry-run
    ```
 
-3. Start a **new `agy` conversation** inside that project folder.
-   - Antigravity will ask whether you trust the folder on its own — that decision is yours.
+2. Start a **new `agy` conversation** inside that project folder.
+   - Antigravity may ask on its own whether you trust the folder; that decision is yours.
    - The installer never edits your `.gitignore`. If you do not want the plugin tracked in git, add `.agents/plugins/sodam-renderboss/` to `.gitignore` manually.
+
+With both a global and a project-folder install, the hint may appear twice. We recommend the global install only. Remove an existing project copy with `python agy/install.py --project "<your-project-folder>" --uninstall`. See [Known Limitations](#known-limitations).
 
 ## Usage Examples
 
-Open a new `agy` conversation in the installed project folder and describe the image task in natural language:
+After installing, open a new `agy` conversation (in that folder for a project install) and describe the image task in natural language:
 
 - **Edit an existing building photo**:
   > Change the lighting of `photos/facade.jpg` to warm sunset. Keep the floor count, window placement, entrance, and sign text unchanged.
@@ -260,18 +281,27 @@ Picture generation in Antigravity needs the user to **approve once** on the agy 
 
 ## Updating
 
-1. Fetch the latest version of `https://github.com/sodam-ai/SoDam-RenderBoss` (`git pull` or download a new ZIP).
-2. Run the installer again for the same project folder:
+First fetch the latest version of `https://github.com/sodam-ai/SoDam-RenderBoss` (`git pull` or download a new ZIP). Update the way you installed, then start a new conversation. If you have both copies, [remove one](#uninstalling).
 
-   ```bash
-   python agy/install.py --project "<your-project-folder>"
-   ```
+**Global install:** there is no `agy plugin update` command. Run the install command again:
+
+```powershell
+agy plugin install "<downloaded repository>\agy\plugins\sodam-renderboss"
+```
+
+The whole installed folder is replaced, so files you edited or added inside it are lost. Back them up first if you need them.
+
+**Project-folder install:** run the installer again for the same project folder:
+
+```bash
+python agy/install.py --project "<your-project-folder>"
+```
 
 The installer verifies SHA-256 hashes recorded in `.renderboss-install.json`. If you edited any managed file or added extra files inside the plugin folder, it refuses to overwrite or delete your changes and lists them.
 
-After you run the installer again, start a new conversation for the new version to take effect.
-
 ## Going back to an earlier release
+
+**Global install:** run `agy plugin install` again with the `agy\plugins\sodam-renderboss` folder of the release you want. Going back with a global install was not tested (**unverified**). The steps below are for the **project-folder install**.
 
 Use this when a new version causes trouble and you want the release just before it. The installer "updates" the same way when you run an earlier release's `install.py`, so run the installer of the release you want against the same project folder. **Past test (2026-12-17, before this 0.2.0):** in a temporary project folder, 0.1.7 was installed, then rolled back with the installer of v0.2.7 (0.1.6), then uninstalled. Going from the current 0.3.0 back to 0.1.7 (v0.2.8) has **not been tested yet (unverified)**.
 
@@ -292,6 +322,16 @@ The installer verifies the SHA-256 hashes in `.renderboss-install.json`, so if y
 
 ## Uninstalling
 
+**Global install**
+
+```powershell
+agy plugin uninstall sodam-renderboss
+```
+
+This deletes the `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` folder. To only switch it off use `agy plugin disable sodam-renderboss`, and `agy plugin enable sodam-renderboss` to switch it on again. Empty list files (`config.json`, `import_manifest.json`) and an empty `plugins` folder stay in the `config` folder. `.gemini\antigravity-cli\plugin_data\sodam-renderboss` may also remain.
+
+**Project-folder install**
+
 ```bash
 python agy/install.py --project "<your-project-folder>" --uninstall
 ```
@@ -308,12 +348,11 @@ python -B -X utf8 -m unittest discover -s tests
 
 The code check is `python -m ruff check --no-cache scripts tests agy` from the repository root. What differs by operating system is in [`docs/platform-notes.en.md`](../docs/platform-notes.en.md).
 
-## Why Not `agy plugin install`?
-
-`agy plugin install` registers a plugin **PC-wide (globally)**, so Antigravity windows opened in unrelated projects would also load its hook and skill. Installing into `<your-project-folder>/.agents/plugins/sodam-renderboss/` scopes the plugin strictly to conversations started in that project folder.
-
 ## Known Limitations
 
+- **A global install in a real conversation is unverified**: it was not checked whether the hint hook runs in a signed-in Antigravity conversation. If no hint appears, use the project-folder install or ask it to follow the renderboss procedure.
+- **Keeping both copies**: With both a global and a project-folder install, the hint may appear twice. We recommend the global install only. Remove an existing project copy with `python agy/install.py --project "<your-project-folder>" --uninstall`. A project copy of 0.13.2 or older keeps the old judgement, so it may add a hint to unrelated requests.
+- **Building names**: A building name outside the built-in list (for example "Cloud Architecture Lab") can be read as IT design, so there may be no hint.
 - **7 fixed aspect ratios only**: Antigravity's built-in image generator supports only `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`. New images must choose one of those 7; edits pad onto gray borders and crop back. `render_guard.py --list-formats` also shows only those 7 and lists the unsupported `21:9`, `4:5` and `5:4` separately with the closest supported ratio (`16:9`, `3:4`, `4:3`).
 - **Whole-image redraw**: The built-in tool redraws the entire image. In one measured `pad → AGY edit → unpad` test run, post-crop shift was `0 px` and total runtime was `204 s` (including one HTTP 503 retry); typical runs take about 3–6 minutes depending on tool version and account state.
 - **Resolution not guaranteed**: Output pixel resolution is not guaranteed.
@@ -338,12 +377,16 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 - If Node.js is missing, the hook may report exit code 1. The automatic hint is omitted and your work continues.
 - **Hint does not appear**:
-  1. Make sure you started a **new** `agy` conversation in that project folder after installing.
+  1. Make sure you started a **new** `agy` conversation after installing (in that folder for a project install).
   2. Verify `node --version` works in your terminal (`node` must be on `PATH`).
   3. Validate the plugin folder (read-only):
-     ```bash
+     ```powershell
+     # global install (PowerShell)
+     agy plugin validate "$env:USERPROFILE\.gemini\config\plugins\sodam-renderboss" --strict --json
+     # project-folder install
      agy plugin validate "<your-project-folder>/.agents/plugins/sodam-renderboss" --strict --json
      ```
+  4. For a global install, also check that `agy plugin list` shows it as enabled.
 - **Pillow missing error**:
   - Run `python -m pip install --user "Pillow>=10,<13"` and verify with `python "<plugin-folder>/scripts/render_guard.py" --init --no-install`.
 - **`unpad` exits with code 3**:

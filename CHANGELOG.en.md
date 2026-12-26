@@ -4,6 +4,17 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.14.3 (2026-12-26, Release v0.14.3)
+
+Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3 · Current Release: `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26)
+
+- **Quieter on some IT design requests.** Only some very obvious IT design wording, and the Korean word "건설적" (constructive), is filtered out. Other IT requests (for example "of our new React app", "of our platform", "우리 앱의 architecture") may still get the hint line. Rarely, an architectural request gets none (for example a sentence ending in "architecture of our system", or "software architecture … new museum"). All three editions.
+- **Install only one copy (Antigravity edition).** With both a global and a project-folder install, the hint may appear twice. We recommend the global install only. Remove an existing project copy with `python agy/install.py --project "<your-project-folder>" --uninstall`.
+- **Install guide.** The Antigravity documents now list the global install first and the project-folder install as an alternative to it.
+- **Limits.** A project install of 0.13.2 or older keeps the old judgement, so update that copy too. A building name outside the built-in list (for example "Cloud Architecture Lab") can be read as IT design, so there may be no hint. The global install commands were checked with a temporary user folder. Behavior in a signed-in Antigravity conversation, on desktop or IDE, and with workspace trust or exclusion settings is unverified.
+- **Updating.** The Codex hint hook files changed: after updating, check `/hooks` in a new Codex session and reapprove only this plugin's hook if it shows as modified.
+- **Tests.** 1007, 884 and 785 tests at the root, `codex/` and `agy/` (counted).
+
 ## Claude Code 0.14.2 (2026-12-26, Release v0.14.2)
 
 Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2 · Current Release: `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26)

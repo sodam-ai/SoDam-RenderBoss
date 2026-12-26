@@ -4,6 +4,17 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.14.3 (2026-12-26, Release v0.14.3)
+
+Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3 · 현재 Release: `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26)
+
+- **일부 IT 설계 요청에는 조용히.** 아주 뻔한 IT 설계 표현 일부와 "건설적" 같은 말만 거릅니다. 그 밖의 IT 요청(예: "of our new React app", "of our platform", "우리 앱의 architecture")에는 안내가 붙을 수 있습니다. 건축 요청인데 안 붙는 문장도 드물게 있습니다(예: "architecture of our system"으로 끝나는 문장, "software architecture … new museum"). 세 판 모두 같습니다.
+- **하나만 설치 (Antigravity판).** 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 `python agy/install.py --project "<내 프로젝트 폴더>" --uninstall` 로 지웁니다.
+- **설치 안내.** Antigravity판 문서는 전역 설치를 첫 방법으로, 프로젝트 폴더 설치를 그 대신 쓰는 방법으로 적습니다.
+- **한계.** 0.13.2 이하 프로젝트 설치본은 예전 판정 그대로이니 그 설치본도 갱신하세요. 건물 이름 목록 밖의 이름(예: "Cloud Architecture Lab")은 IT 설계 말로 보여 안내가 없을 수 있습니다. 전역 설치 명령은 가짜 홈(임시 사용자 폴더)에서 확인했습니다. 로그인한 Antigravity 대화, 데스크톱·IDE, 작업공간 신뢰·제외 설정에서의 동작은 미확인입니다.
+- **갱신 방법.** Codex판은 안내 훅 파일이 바뀌었으므로 갱신 뒤 새 Codex 세션의 `/hooks` 에서 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.
+- **시험.** 루트 · `codex/` · `agy/` 시험 수 1007·884·785개(개수 확인).
+
 ## Claude Code 0.14.2 (2026-12-26, Release v0.14.2)
 
 Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2 · 현재 Release: `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26)

@@ -39,6 +39,66 @@ def hint_for(prompt: object, cwd: str | None = None) -> str | None:
 
 
 @unittest.skipUnless(NODE, "node is required for hook tests")
+class FiveCopiesTests(unittest.TestCase):
+    """RB-AGY-GLOBAL-1: every copy of the judgment answers the two reported requests the same way."""
+
+    COPIES = (
+        "hooks/renderboss-hint.mjs",
+        "claude/plugins/sodam-renderboss/hooks/renderboss-hint.mjs",
+        "codex/hooks/renderboss-hint-core.mjs",
+        "codex/plugins/architectural-render-guard/hooks/renderboss-hint-core.mjs",
+        "agy/plugins/sodam-renderboss/hooks/renderboss-hint-core.mjs",
+    )
+    CASES = (
+        ("Generate a photo of the historic Cloud Architecture Center.", True),
+        ("Render network and security architecture as an image.", False),
+        ("Draw a picture of the architecture of our software", False),
+        ("Create an image of our software's architecture", False),
+        ("Design the architecture of our database, include a picture", False),
+        ("Draw an architecture diagram image of our React app", False),
+        ("Make an architecture picture of my web app for the slides", True),
+        ("우리 앱의 architecture 그림 그려줘", True),
+        ("소프트웨어의 architecture 이미지", True),
+        ("우리 소프트웨어의 아키텍처 그림 그려줘", False),
+        # RB-AGY-GLOBAL-4: a missed building request is worse than a hint on an IT one.
+        ("Create an image of the architecture of the timber system in the new museum.", True),
+        ("Create an image of the architecture of our timber system in the new museum.", True),
+        ("Create an image of the architecture of our timber system.", True),
+        ("Draw a picture of the architecture of our system in the new museum", True),
+        ("Render an image of our timber system's architecture in the new museum", True),
+        ("Draw a picture of the architecture of our system, in the new museum", True),
+        ("새 박물관 목구조 시스템의 architecture 이미지", True),
+        ("Render a photo of the architecture of the computer and engineering building", True),
+        ("Make an image of the architecture of the security and visitor center", True),
+        ("Render the architecture of the museum as an image", True),
+        ("Draw a picture of the architecture of our data center", True),
+        ("Render a photo of the architecture of the app store building", True),
+        ("Make an image of the architecture of the system headquarters", True),
+        ("Draw the architecture of the library with a solar system model, as a picture", True),
+        ("Show the architecture of the Cloud Architecture Center in a photo", True),
+        ("Picture the architecture of our app company's new office", True),
+        ("앱 화면에 넣을 건축 투시도 이미지", True),
+    )
+
+    def test_every_copy_answers_the_reported_requests(self) -> None:
+        script = (
+            "const [urls, prompts] = JSON.parse(process.argv[1]);"
+            "const out = [];"
+            "for (const url of urls) { const m = await import(url);"
+            "out.push(prompts.map((p) => m.looksLikeArchitecturalImageWork(p))); }"
+            "process.stdout.write(JSON.stringify(out));"
+        )
+        payload = json.dumps([[(ROOT / copy).as_uri() for copy in self.COPIES], [prompt for prompt, _ in self.CASES]])
+        done = subprocess.run(
+            [NODE, "--input-type=module", "-e", script, payload], capture_output=True, timeout=30, check=False
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for copy, answers in zip(self.COPIES, json.loads(done.stdout)):
+            with self.subTest(copy=copy):
+                self.assertEqual(answers, [wanted for _, wanted in self.CASES])
+
+
+@unittest.skipUnless(NODE, "node is required for hook tests")
 class MatchingTests(unittest.TestCase):
     POSITIVE = (
         "이 건물 외관 렌더링을 석양 조명으로 바꿔줘",
@@ -56,6 +116,36 @@ class MatchingTests(unittest.TestCase):
         "make an architectural render of a small library",
         "edit this facade photo to golden hour sunset lighting",
         "archviz of a house, please generate an image",
+        # AGY-GLOBAL controls: building requests next to the IT and "constructive" wording below still get the hint.
+        "Render an architecture image of a data center",
+        "landscape architecture picture of a park pavilion",
+        "software company building exterior render",
+        "건설 현장 사진을 합성해줘",
+        "건설적인 의견을 반영해서 건축 투시도 그려줘",
+        # RB-AGY-GLOBAL-1: an IT word inside a building's name stays building work.
+        "Generate a photo of the historic Cloud Architecture Center.",
+        # AGY-GLOBAL compatibility round 2: building work worded like the IT shapes below.
+        # RB-AGY-GLOBAL-4: a missed building request is worse than a hint on an IT one.
+        "Create an image of the architecture of the timber system in the new museum.",
+        "Create an image of the architecture of our timber system in the new museum.",
+        "Create an image of the architecture of our timber system.",
+        "Draw a picture of the architecture of our system in the new museum",
+        "Render an image of our timber system's architecture in the new museum",
+        "Draw a picture of the architecture of our system, in the new museum",
+        "새 박물관 목구조 시스템의 architecture 이미지",
+        "Make an architecture picture of my web app for the slides",
+        "우리 앱의 architecture 그림 그려줘",
+        "소프트웨어의 architecture 이미지",
+        "Render a photo of the architecture of the computer and engineering building",
+        "Make an image of the architecture of the security and visitor center",
+        "Render the architecture of the museum as an image",
+        "Draw a picture of the architecture of our data center",
+        "Render a photo of the architecture of the app store building",
+        "Make an image of the architecture of the system headquarters",
+        "Draw the architecture of the library with a solar system model, as a picture",
+        "Show the architecture of the Cloud Architecture Center in a photo",
+        "Picture the architecture of our app company's new office",
+        "앱 화면에 넣을 건축 투시도 이미지",
     )
     NEGATIVE = (
         "",
@@ -75,6 +165,25 @@ class MatchingTests(unittest.TestCase):
         "Revit 모델을 이미지로 렌더",
         "AI 에이전트 오케스트레이션 구조 설명해줘",
         "git push 해줘",
+        # AGY-GLOBAL: a global install sees every folder. IT "architecture" and "건설적" are not building work.
+        "Draw a software architecture diagram image",
+        "Design a microservice architecture picture",
+        "마음의 건설적인 피드백 사진첩 정리",
+        "sketch our micro-services architecture as an image",
+        "cloud architecture picture for the slides",
+        "System Architecture image of the app",
+        "database architecture 그림 그려줘",
+        "portrait photo of a software architect",
+        "AI system architecture 그림 설명해줘",
+        "건설적으로 그림 평가해줘",
+        "Render network and security architecture as an image.",
+        "application architecture building blocks image",
+        # AGY-GLOBAL compatibility round 2: "architecture of our <IT>" and "<IT>'s architecture".
+        "Draw a picture of the architecture of our software",
+        "Create an image of our software's architecture",
+        "Design the architecture of our database, include a picture",
+        "Draw an architecture diagram image of our React app",
+        "우리 소프트웨어의 아키텍처 그림 그려줘",
     )
 
     def test_expected_prompts_get_a_hint(self) -> None:
