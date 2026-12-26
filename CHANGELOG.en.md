@@ -12,7 +12,8 @@ Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2 · Current Release: `v
 - **A cut-off answer.** If Ctrl+C was pressed or the reader closed while `av_check.py` was sending its answer, a refusal line could be added after the result, or an internal error text with file paths could appear on screen. Now nothing is added and the exit code is 2.
 - **Unchanged.** The content of an answer that is not cut off, the measured values and the names of the refusal causes did not change.
 - **How to update.** The plugin scripts of the Codex edition changed: after updating, check the reminder hook (the note shown before work) in `/hooks` in a new Codex session, and approve only this plugin's hook again if it shows 'modified'.
-- **Tests.** Root · `codex/` · `agy/` test counts 1005 · 884 · 776. The time limit tests that failed on a busy computer no longer depend on real seconds.
+- **Review report format.** When something is unseen, the reviewer (`renderboss-reviewer`) does not call the result ready to use; it gives the count and the list, and the verdict table has a "how it was checked" column (viewed, only measured, not checked). Only the guidance text changed; the tool code did not.
+- **Tests.** Root · `codex/` · `agy/` test counts 1006 · 884 · 776. The time limit tests that failed on a busy computer no longer depend on real seconds.
 
 ## Claude Code 0.14.1 (2026-12-26, Release v0.14.1)
 
