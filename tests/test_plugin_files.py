@@ -216,10 +216,16 @@ class AgentTests(unittest.TestCase):
 
     def test_report_format_does_not_call_a_result_with_unseen_items_ready(self) -> None:
         section = AGENT.read_text(encoding="utf-8").split("## 보고 형식", 1)[1]
-        for needed in ('"사용 가능"은 쓰지 않고 "사용 전 확인 필요(미확인 N건)"', "미확인 N건의 목록을 함께 적고",
-                       "미확인은 통과로 세지 않습니다", "어떻게 확인", "`viewed`", "`measured_only`", "`not_checked`"):
+        for needed in ('"사용 가능"은 쓰지 않고 첫 줄을 "미확인 N건 남음, 사용 전 확인 필요"로 시작합니다',
+                       "미확인 N건의 목록을 함께 적고", "미확인은 통과로 세지 않습니다",
+                       "어떻게 확인", "`viewed`", "`measured_only`", "`not_checked`",
+                       # unseen items and a clear defect together: one first line carries both
+                       "명백한 결함도 있으면 같은 줄에 결함 판정을 이어 적습니다",
+                       "예: 미확인 2건 남음, 사용 전 확인 필요 · 수정 후 사용"):
             with self.subTest(needed=needed):
                 self.assertIn(needed, section)
+        # no second wording for the first line
+        self.assertNotIn("사용 전 확인 필요(미확인", section)
 
     def test_hook_and_skill_refer_to_the_real_reviewer(self) -> None:
         self.assertIn("renderboss-reviewer", HOOK.read_text(encoding="utf-8"))

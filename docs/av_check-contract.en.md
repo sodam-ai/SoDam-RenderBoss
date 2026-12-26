@@ -366,7 +366,7 @@ Top-level fields: `schema` `tool` `command` (`compare`) `human_review_required` 
 | `ffmpeg_not_given` `ffmpeg_not_runnable` `ffmpeg_timeout` `ffmpeg_output_too_large` | no ffmpeg, could not run, time ran out, output too large |
 | `video_no_stream` `duration_unknown` | no video stream, length unknown |
 | `no_frame_decoded` `sample_unreadable` | no picture at that time, an answer that cannot be trusted |
-| `video_rotation_unsupported` | rotation other than 0, 90 or 180 degrees |
+| `video_rotation_unsupported` | the compared video stream is turned by other than 0, 90 or 180 degrees (also when the stream of the turn cannot be told) |
 | `reference_aspect_mismatch` | screen shape differs by more than 2 percent |
 | `reference_color_unsupported` | 16 bit, 1 to 4 bit, palette, CMYK, tRNS or see-through pixels |
 | `reference_orientation_unsupported` | the picture carries a rotation note (EXIF) |

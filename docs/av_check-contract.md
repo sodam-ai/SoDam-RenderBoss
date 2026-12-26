@@ -366,7 +366,7 @@ python scripts/av_check.py compare --input "C:\work\clip.mp4" --first "C:\work\s
 | `ffmpeg_not_given` `ffmpeg_not_runnable` `ffmpeg_timeout` `ffmpeg_output_too_large` | ffmpeg 없음·실행 실패·시간 초과·출력 초과 |
 | `video_no_stream` `duration_unknown` | 영상 줄기 없음·길이를 모름 |
 | `no_frame_decoded` `sample_unreadable` | 그 시각의 그림이 없음·믿을 수 없는 응답 |
-| `video_rotation_unsupported` | 0·90·180도가 아닌 회전 |
+| `video_rotation_unsupported` | 견주는 영상 줄기의 회전이 0·90·180도가 아님(어느 줄기 것인지 확실하지 않을 때 포함) |
 | `reference_aspect_mismatch` | 화면 비율이 2% 넘게 다름 |
 | `reference_color_unsupported` | 16비트·1~4비트·팔레트·CMYK·tRNS·투명한 화소가 있는 그림 |
 | `reference_orientation_unsupported` | 그림에 회전 표시(EXIF)가 있음 |
