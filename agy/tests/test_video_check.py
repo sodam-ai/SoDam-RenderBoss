@@ -388,6 +388,79 @@ class CutList(Base):
         self.assertEqual(self.judge([good] * 50, records)[1]["cuts"][49]["cut"], 50)
 
 
+class PeopleAndLens(Base):
+    """The optional cut list fields representative_people, lens_mm, lens_reason and people_none_reason."""
+
+    def test_a_people_picture_needs_a_person_and_is_not_counted_as_a_representative(self) -> None:
+        a, b, c = (self.picture(f"{name}.png") for name in "abc")
+        cuts = [cut("a.png", representative=True), dict(cut("b.png"), representative_people=True),
+                dict(cut("c.png"), representative_people=True)]
+        code, answer = self.judge(cuts, [person(1, sha=a), ai(2, sha=b), person(3, sha=c)])
+        self.assertEqual(code, 1)
+        self.assertEqual([entry["reason"] for entry in answer["cuts"]], [None, "no_user_check", None])
+        self.assertIn("representative_people", answer["cuts"][1]["message"])
+        code, answer = self.judge(cuts, [person(1, sha=a), person(2, sha=b), person(3, sha=c)])
+        self.assertEqual(code, 0)
+        self.assertEqual([entry["representative"] for entry in answer["cuts"]], [True, False, False])
+        self.assertEqual([(s["representative_cut"], s["problem"]) for s in answer["spaces"]], [(1, None)])
+
+    def test_a_people_picture_does_not_stand_in_for_the_representative_of_its_kind(self) -> None:
+        sha = self.picture("a.png")
+        code, answer = self.judge([dict(cut("a.png"), representative_people=True)], [person(1, sha=sha)])
+        self.assertEqual((code, answer["spaces"][0]["problem"]), (1, "representative_missing"))
+
+    def test_representative_people_false_is_an_ordinary_cut(self) -> None:
+        a, b = self.picture("a.png"), self.picture("b.png")
+        cuts = [cut("a.png", representative=True), dict(cut("b.png"), representative_people=False)]
+        self.assertEqual(self.reasons(cuts, [person(1, sha=a), ai(2, sha=b)]), [None, None])
+
+    def test_lens_and_reason_texts_are_taken_and_change_nothing(self) -> None:
+        sha, cuts = self.one()
+        records = [person(1, sha=sha)]
+        plain = self.judge(cuts, records)[1]
+        for lens in (28, 24.5, 35.0):
+            with self.subTest(lens=lens):
+                wide = [dict(cuts[0], lens_mm=lens, lens_reason="a small room")]
+                _, answer = self.judge(wide, records)
+                for name in ("cuts", "spaces", "ai_only", "ready"):
+                    self.assertEqual(answer[name], plain[name])
+        document = json.dumps({"version": 1, "cuts": cuts, "people_none_reason": "no room for a person"})
+        done = self.run_cli(*self.files(document, records))
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+
+    def test_a_wrong_type_in_a_new_field_is_refused(self) -> None:
+        sha, cuts = self.one()
+        records = [person(1, sha=sha)]
+        good = cuts[0]
+        head = '{"version":1,"cuts":[{"image":"a.png","space":"interior","representative":true,"lens_mm":'
+        documents = {
+            **{f"{name} {value!r}": {"version": 1, "cuts": [dict(good, **{name: value})]}
+               for name, values in (("representative_people", (1, 0, "true", None, 1.5)),
+                                    ("lens_mm", ("28", True, None, [28], {})),
+                                    ("lens_reason", (5, None, 1.5, ["wide"])))
+               for value in values},
+            **{f"people_none_reason {value!r}": {"version": 1, "cuts": [good], "people_none_reason": value}
+               for value in (5, None, True, [], 1.5)},
+            "lens too large for a number": head + "1e999}]}",
+            "lens not a number": head + "NaN}]}",
+            "lens infinite": head + "Infinity}]}",
+            "lens long whole number": head + "1234567}]}",
+            "unknown key beside the new ones": {"version": 1, "cuts": [dict(good, lens="wide")]},
+            "cut key at the top": {"version": 1, "cuts": [good], "lens_mm": 28},
+            "top key in a cut": {"version": 1, "cuts": [dict(good, people_none_reason="x")]},
+        }
+        for label, document in documents.items():
+            with self.subTest(label=label):
+                text = document if isinstance(document, str) else json.dumps(document)
+                self.assertIn(mod.SENTENCES["cuts"], self.refused(text, records))
+
+    def test_the_help_names_the_new_fields(self) -> None:
+        shown = self.run_cli("--help")
+        self.assertEqual(shown.returncode, 0)
+        for name in ("representative_people", "lens_mm", "lens_reason", "people_none_reason"):
+            self.assertIn(name, shown.stdout)
+
+
 class Boundary(Base):
     def test_no_path_of_the_three_inputs_may_leave_the_work_folder(self) -> None:
         sha, cuts = self.one()

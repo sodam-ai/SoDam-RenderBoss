@@ -2,13 +2,13 @@
 
 [English](README.en.md) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
-> 상태: 현재 Release **v0.14.3** (Antigravity **0.13.3**, 2026-12-26).
+> 상태: 현재 Release **v0.15.0** (Antigravity **0.14.0**, 2026-12-26).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26) |
-| 이전 Release | `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26) |
-| AGY 매니페스트 버전 | `0.13.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26) |
+| 이전 Release | `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26) |
+| AGY 매니페스트 버전 | `0.14.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 플러그인**입니다.
 

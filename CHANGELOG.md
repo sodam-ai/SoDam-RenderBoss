@@ -4,6 +4,18 @@
 
 각 항목에 변경 당시 세 판의 버전을 함께 적었습니다.
 
+## Claude Code 0.15.0 (2026-12-26, Release v0.15.0)
+
+Codex `0.15.0+codex.20261226203457` · Antigravity 0.14.0 · 현재 Release: `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26)
+
+- **영상 전 확인의 새 칸 (`video-check`).** `cuts.json` 에 선택 칸 4개를 쓸 수 있습니다: 컷의 `representative_people`(사람이 크게 나오는 대표 그림), `lens_mm`(35mm 환산 숫자), `lens_reason`(글), 맨 위 `people_none_reason`(글). `representative_people` 컷은 대표컷처럼 사람의 확인 기록이 있어야 통과하고, "종류마다 대표 1장" 셈에는 넣지 않습니다. 렌즈와 이유 글은 받기만 합니다. 칸을 쓰지 않은 파일은 전과 같고, 출력 칸·이유 코드·`video-approval.json` 모양은 바뀌지 않았습니다.
+- **빛 설명 알림.** `--prepare` 가 뚜렷이 어긋난 빛 설명(예: 늦은 오후와 중립광)은 `light_conflict`, 확신이 없으면 `light_check_needed` 로 알립니다. 참고 사진 용도 중 빠진 것은 `reference_roles_missing` 에 적습니다.
+- **작은 결과 알림.** 원본을 고친 작업의 manifest 에 `result_smaller_than_source`(`true`·`false`·`"unknown"`)가 생깁니다.
+- **막지 않습니다.** 위 알림은 생성도 마무리도 막지 않고 새 확인창을 띄우지 않습니다. 사용자에게 어떻게 알릴지는 스킬 문구 규칙이며 코드가 확인하지 않습니다.
+- **한계.** 빛 판정은 정해 둔 한국어·영어 낱말만 보므로 목록에 없는 말은 잡지 못하고, 그림은 보지 않습니다. 0.14.3 이하의 `video-check` 는 새 칸이 든 파일을 거절(종료 코드 2)하므로, 새 칸을 쓰려면 Claude·Codex 0.15.0, Antigravity 0.14.0 이상이 필요합니다.
+- **갱신 방법.** 훅 파일은 바뀌지 않았습니다.
+- **시험.** 루트 · `codex/` · `agy/` 시험 수 1027·904·805개.
+
 ## Claude Code 0.14.3 (2026-12-26, Release v0.14.3)
 
 Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3 · 현재 Release: `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26)

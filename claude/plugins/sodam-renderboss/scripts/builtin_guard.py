@@ -162,6 +162,24 @@ REFERENCE_ROLES = {
     "material": "surface materials, textures, and color palette",
 }
 MERGED_ROLES = {"color": "material"}  # an older name that now means the same as material
+NOTICE_ROLES = ("material", "lighting")  # --prepare says which of these no reference has; it never refuses
+# Words that clearly name one time of day or one colour temperature. Deliberately short: a word that is not here is not
+# judged, and a doubtful pair only asks for a check.
+LIGHT_WORDS = {
+    "neutral": r"\bneutral (?:light|lighting|daylight|illumination|colou?r temperature)\b|중립 ?광|중립 ?조명|중립적인 조명|중립 ?색온도",
+    "low sun": r"\b(?:late afternoon|golden hour|sunset|sunrise)\b|노을|석양|일몰|일출|해 ?질 ?녘|늦은 오후|골든 ?아워",
+    "noon": r"\b(?:noon|midday)\b|정오|한낮|대낮",
+    "night": r"\b(?:at night|night ?time|night (?:view|scene|shot)|moonlight|moonlit)\b|야경|야간|한밤",
+    "evening": r"\b(?:evening|dusk|twilight|blue hour)\b|저녁",
+    "warm": r"\bwarm (?:light|lighting|colou?r temperature)\b|따뜻한 (?:빛|조명)|웜톤 조명|전구색",
+    "overcast": r"\b(?:overcast|cloudy)\b|흐린 (?:날|하늘)",
+    "hard sun": r"\b(?:harsh|strong|direct) sun(?:light)?\b|강한 햇빛|직사광|쨍한 햇살",
+}
+LIGHT_CLEAR = (("neutral", "low sun"), ("noon", "low sun"), ("noon", "night"))
+LIGHT_DOUBTFUL = (("neutral", "warm"), ("neutral", "evening"), ("neutral", "night"), ("night", "low sun"),
+                  ("night", "hard sun"), ("noon", "evening"), ("overcast", "low sun"), ("overcast", "hard sun"))
+NEGATED_BEFORE = re.compile(r"\b(?:no|not|without|avoid|never)\b(?:\s+[\w']+){0,2}\s*$")
+NEGATED_AFTER = re.compile(r"\s*(?:빛|느낌|분위기|색감)?[은는이가을를]?\s*(?:없|말고|아닌|아니|금지|제외|빼|않)")
 # Purposes of the shared reference-box format that a render cannot take from a reference: image 1 decides these.
 IGNORED_PURPOSES = ("camera", "form", "drawing", "regulation", "video-sound")
 UNCONFIRMED = "[미확인]"  # default for a reference's source and license: nobody has checked them yet
@@ -463,13 +481,47 @@ def parse_landmarks(path: Path) -> list[dict]:
     return items
 
 
-def standard_lines(args: argparse.Namespace, landmarks: list[dict] | None) -> list[str]:
-    """Fixed realism wording for edits: neutral light, nothing added, form and camera kept."""
+def reference_sets_light(args: argparse.Namespace) -> bool:
+    """True when a reference image decides the lighting or mood, so the built-in neutral-light sentence is left out."""
     records = build_references(args)  # roles already lower-cased and merged, the same words the instruction uses
     roles = {role for item in records for role in item["purpose"]}
-    reference_sets_light = len(args.image) > 1 and (not records or bool(roles & {"lighting", "mood"}))
+    return len(args.image) > 1 and (not records or bool(roles & {"lighting", "mood"}))
+
+
+def light_findings(texts: list[str], default_neutral: bool) -> tuple[list[str], list[str]]:
+    """(clear conflicts, doubtful pairs) between light descriptions, each as the matched words of the two sides.
+    A negated mention ("no sunset", "노을 없이") is never a clear conflict."""
+    found: dict[str, tuple[bool, str]] = {}  # kind -> (said outright, the words)
+    if default_neutral:
+        found["neutral"] = (True, "the built-in neutral-light sentence")
+    for text in texts:
+        text = _text(text.lower().replace("-", " "))
+        for kind, pattern in LIGHT_WORDS.items():
+            for match in re.finditer(pattern, text):
+                outright = not (NEGATED_BEFORE.search(text[:match.start()]) or NEGATED_AFTER.match(text[match.end():]))
+                if kind not in found or (outright and not found[kind][0]):
+                    found[kind] = (outright, match.group())
+    clear, doubtful = [], []
+    for pairs, sure in ((LIGHT_CLEAR, True), (LIGHT_DOUBTFUL, False)):
+        for first, second in pairs:
+            if first in found and second in found:
+                label = f"'{found[first][1]}' against '{found[second][1]}'"
+                (clear if sure and found[first][0] and found[second][0] else doubtful).append(label)
+    return clear, doubtful
+
+
+def smaller_than_source(source: list, drawn: tuple[int, int] | None, saved: tuple[int, int]) -> bool | str:
+    """True when the generator's picture or the saved one is narrower or lower than image 1. A restored picture can be
+    as large as image 1 although the generator drew smaller, so without the generator's size the answer is "unknown"."""
+    if any(size[0] < source[0] or size[1] < source[1] for size in (drawn, saved) if size):
+        return True
+    return False if drawn else "unknown"
+
+
+def standard_lines(args: argparse.Namespace, landmarks: list[dict] | None) -> list[str]:
+    """Fixed realism wording for edits: neutral light, nothing added, form and camera kept."""
     lines = [
-        "Keep the light direction of image 1; a reference may guide lighting or mood only where the reference roles below or the requested style above say so." if reference_sets_light
+        "Keep the light direction of image 1; a reference may guide lighting or mood only where the reference roles below or the requested style above say so." if reference_sets_light(args)
         else "Lighting: neutral light with a neutral color temperature; keep the light direction of image 1. No dramatic, colored or added light sources unless requested above.",
     ]
     if not is_interior(args):
@@ -574,6 +626,14 @@ def prepare(args: argparse.Namespace) -> dict:
             raise ValueError("--landmarks requires --image")
         landmarks = parse_landmarks(args.landmarks)
     prompt = make_prompt(args, ratio, source_size_in_job, landmarks)
+    used_roles = {role for item in references for role in item["purpose"]}
+    wanted = (args.style or args.prompt) if args.image else (args.prompt or args.style)  # as make_prompt chooses
+    clear, doubtful = light_findings([wanted, args.extra, args.edit_area],
+                                     bool(args.image) and not reference_sets_light(args))
+    for label in clear:
+        print(f"warning: light descriptions conflict: {label}", file=sys.stderr)
+    for label in [] if clear else doubtful:
+        print(f"warning: light descriptions may conflict, check before generating: {label}", file=sys.stderr)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     job_path = args.out_dir / f"{args.prefix}_job.json"
     prompt_path = args.out_dir / f"{args.prefix}_prompt.txt"
@@ -587,6 +647,9 @@ def prepare(args: argparse.Namespace) -> dict:
         "planned_external_sends": len(args.image) + (1 if args.mask else 0),
         **({"references": references} if references else {}),
         **({"landmarks": landmarks} if landmarks else {}),
+        "reference_roles_missing": [role for role in NOTICE_ROLES if role not in used_roles],
+        "light_conflict": bool(clear),
+        "light_check_needed": bool(doubtful) and not clear,
         "target_aspect_ratio": ratio,
         "requested_resolution": args.resolution,
         "requested_size": list(size) if size else None,
