@@ -6,7 +6,7 @@
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.14.3 — 관계없는 IT 설계에는 조용히, 전역·프로젝트 중복 안내는 한 번 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26) |
+| Current Release | `v0.14.3 — 관계없는 IT 설계에는 조용히, 전역·프로젝트 중복 안내 줄이기 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26) |
 | Previous Release | `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26) |
 | AGY manifest version | `0.13.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
@@ -33,7 +33,7 @@ python -m pip install --user "Pillow>=10,<13"
 
 ## Installation
 
-There are two ways. The **global install (first choice)** is done once and works in every work folder; the **project-folder install (optional)** works only in the folder you pick.
+There are two ways. The **global install (first choice)** is done once into your user folder, without picking a project folder; the **project-folder install (optional)** works only in the folder you pick.
 
 First download the repository (`git clone` or ZIP download from GitHub):
 
@@ -52,9 +52,9 @@ git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
 2. Check that `agy plugin list` shows `sodam-renderboss` as enabled, with its version.
 3. Start a **new `agy` conversation**.
 
-It is installed in `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` (`%USERPROFILE%` is your user folder). The skill (the written procedure) and the hook (the automatic hint) are loaded in conversations of every work folder; the hint is designed not to be added to messages that are not building-image requests.
+It is installed in `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` (`%USERPROFILE%` is your user folder). It contains the skill (the written procedure) and the hook (the automatic hint); the hint is designed not to be added to messages that are not building-image requests.
 
-**What was checked:** install, reinstall, disable and uninstall were run with `agy` 1.6.4, a temporary user folder and plugin 0.13.2. Whether the hint hook of a global install runs in a signed-in conversation, how the skill appears there, and desktop or IDE behavior are **unverified**.
+**What was checked:** install, reinstall, disable and uninstall were run with `agy` 1.6.4, a temporary user folder and plugin 0.13.2. In a signed-in conversation, which work folders get the skill and the hint hook, desktop or IDE behavior, and the effect of workspace trust or exclusion settings are **unverified**.
 
 ### Project-folder install (optional)
 
@@ -74,7 +74,7 @@ It is installed in `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` (`%US
    - Antigravity may ask on its own whether you trust the folder; that decision is yours.
    - The installer never edits your `.gitignore`. If you do not want the plugin tracked in git, add `.agents/plugins/sodam-renderboss/` to `.gitignore` manually.
 
-You may use both. When one work folder has both copies, the global copy's hint stays quiet (see [Known Limitations](#known-limitations)).
+You may use both. When the same work folder also has a project install, the global copy leaves the hint to it and stays quiet only if that copy is confirmed to be the same version, unmodified and working. With another version, a switched-off or damaged copy, or when a subfolder is opened, the hint may appear twice. See [Known Limitations](#known-limitations).
 
 ## Usage Examples
 
@@ -351,7 +351,8 @@ The code check is `python -m ruff check --no-cache scripts tests agy` from the r
 ## Known Limitations
 
 - **A global install in a real conversation is unverified**: it was not checked whether the hint hook runs in a signed-in Antigravity conversation. If no hint appears, use the project-folder install or ask it to follow the renderboss procedure.
-- **Using both copies**: a folder with a project install of 0.13.2 or older keeps the old judgement, so update that copy too. In a subfolder of the project the hint may appear twice (unverified).
+- **Using both copies**: When the same work folder also has a project install, the global copy leaves the hint to it and stays quiet only if that copy is confirmed to be the same version, unmodified and working. With another version, a switched-off or damaged copy, or when a subfolder is opened, the hint may appear twice. A project install of 0.13.2 or older keeps the old judgement, so update that copy too. It is **unverified** what happens when a tool setting (workspace trust or exclusion) keeps the project copy from running; there may then be no hint at all.
+- **Building names**: A building name outside the built-in list (for example "Cloud Architecture Lab") can be read as IT design, so there may be no hint.
 - **7 fixed aspect ratios only**: Antigravity's built-in image generator supports only `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`. New images must choose one of those 7; edits pad onto gray borders and crop back. `render_guard.py --list-formats` also shows only those 7 and lists the unsupported `21:9`, `4:5` and `5:4` separately with the closest supported ratio (`16:9`, `3:4`, `4:3`).
 - **Whole-image redraw**: The built-in tool redraws the entire image. In one measured `pad → AGY edit → unpad` test run, post-crop shift was `0 px` and total runtime was `204 s` (including one HTTP 503 retry); typical runs take about 3–6 minutes depending on tool version and account state.
 - **Resolution not guaranteed**: Output pixel resolution is not guaranteed.

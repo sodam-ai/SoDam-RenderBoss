@@ -12,7 +12,7 @@
 |---|---|---|---|
 | Claude Code edition | repository root (this document). Only the `claude/plugins/sodam-renderboss/` folder is installed | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([chapter 4](#4-download-and-install)) | the tool you choose (Codex, Antigravity, ComfyUI) |
 | Codex edition | [`codex/`](codex/README.en.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main`, then `codex plugin add architectural-render-guard@architectural-render-guard` | Codex built-in image generation |
-| Antigravity edition | [`agy/`](agy/README.en.md) | after downloading the repository, `agy plugin install "<downloaded repository>\agy\plugins\sodam-renderboss"` (global: every Antigravity conversation of your PC account). Optional: `python agy/install.py --project "<your project folder>"` (only conversations started in that folder) | Antigravity built-in image generation |
+| Antigravity edition | [`agy/`](agy/README.en.md) | after downloading the repository, `agy plugin install "<downloaded repository>\agy\plugins\sodam-renderboss"` (global install; which real conversations it applies to is unverified). Optional: `python agy/install.py --project "<your project folder>"` (only conversations started in that folder) | Antigravity built-in image generation |
 
 If you use Claude Code, pick the Claude Code edition; if you only use Codex, the Codex edition; if you only use Antigravity, the Antigravity edition. Chapters 3 to 7 of this document are written for the **Claude Code edition**; for the other two, follow the guide linked in the table. How to download the repository for the Antigravity edition is in the first step of the [Antigravity edition guide](agy/README.en.md).
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.14.3 — 관계없는 IT 설계에는 조용히, 전역·프로젝트 중복 안내는 한 번 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26, Codex `0.14.3+codex.20261226144716`) |
+| Version | Current Release `v0.14.3 — 관계없는 IT 설계에는 조용히, 전역·프로젝트 중복 안내 줄이기 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26, Codex `0.14.3+codex.20261226144716`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.14.3 has 1006 tests at the repository root, 884 in `codex/` and 784 in `agy/` (counted only, 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.14.3 has 1007 tests at the repository root, 884 in `codex/` and 786 in `agy/` (counted only, 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -990,11 +990,11 @@ Taken from the Git history (merge commits and individual commit titles). A chang
 See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.3.
 
 <details>
-<summary><strong>Claude Code 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3</strong> (2026-12-26, Release v0.14.3) Quiet on unrelated work, one hint for two copies</summary>
+<summary><strong>Claude Code 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3</strong> (2026-12-26, Release v0.14.3) Quiet on unrelated work, fewer double hints</summary>
 
 - IT design requests unrelated to buildings (software architecture, data or network design and so on) and the Korean word "건설적" (constructive) no longer get the hint line.
-- Antigravity edition: when one work folder has both the global and the project install, the global copy stays quiet, so the hint is added once.
-- Limits: a project install of 0.13.2 or older keeps the old judgement. In a subfolder the hint may appear twice; this and behavior in a signed-in Antigravity conversation are **unverified**.
+- Antigravity edition: When the same work folder also has a project install, the global copy leaves the hint to it and stays quiet only if that copy is confirmed to be the same version, unmodified and working. With another version, a switched-off or damaged copy, or when a subfolder is opened, the hint may appear twice.
+- Limits: a project install of 0.13.2 or older keeps the old judgement. A building name outside the built-in list (for example "Cloud Architecture Lab") can be read as IT design, so there may be no hint. Behavior in a signed-in Antigravity conversation, on desktop or IDE, and with workspace trust or exclusion settings is **unverified**.
 
 </details>
 
