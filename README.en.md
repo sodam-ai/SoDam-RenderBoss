@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.14.2** (Claude 0.14.2 · Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2, 2026-12-26). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.14.3** (Claude 0.14.3 · Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3, 2026-12-26). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | Claude Code edition | repository root (this document). Only the `claude/plugins/sodam-renderboss/` folder is installed | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([chapter 4](#4-download-and-install)) | the tool you choose (Codex, Antigravity, ComfyUI) |
 | Codex edition | [`codex/`](codex/README.en.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main`, then `codex plugin add architectural-render-guard@architectural-render-guard` | Codex built-in image generation |
-| Antigravity edition | [`agy/`](agy/README.en.md) | after downloading the repository, `python agy/install.py --project "<your project folder>"` (applies only to Antigravity conversations started in that folder) | Antigravity built-in image generation |
+| Antigravity edition | [`agy/`](agy/README.en.md) | after downloading the repository, `agy plugin install "<downloaded repository>\agy\plugins\sodam-renderboss"` (global: every Antigravity conversation of your PC account). Optional: `python agy/install.py --project "<your project folder>"` (only conversations started in that folder) | Antigravity built-in image generation |
 
 If you use Claude Code, pick the Claude Code edition; if you only use Codex, the Codex edition; if you only use Antigravity, the Antigravity edition. Chapters 3 to 7 of this document are written for the **Claude Code edition**; for the other two, follow the guide linked in the table. How to download the repository for the Antigravity edition is in the first step of the [Antigravity edition guide](agy/README.en.md).
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26, Codex `0.14.2+codex.20261226114945`) |
+| Version | Current Release `v0.14.3 — 관계없는 IT 설계에는 조용히, 전역·프로젝트 중복 안내는 한 번 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26, Codex `0.14.3+codex.20261226144716`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.14.2 has 1006 tests at the repository root, 884 in `codex/` and 776 in `agy/` (counted 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.14.3 has 1006 tests at the repository root, 884 in `codex/` and 784 in `agy/` (counted only, 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -206,7 +206,7 @@ Then close any Claude Code that is open and **open it again** (a new session; se
 **[Developer / admin]** Ordinary users can skip this. **How to check the other two editions** (both only read; nothing is changed).
 
 - **Codex edition:** run `codex plugin list` in a terminal and check that `architectural-render-guard@architectural-render-guard` shows `installed, enabled`. To see whether the folder fingerprint of the guidance hook still equals the approval record, run `python codex/scripts/check_hook_trust.py` (Python 3.11 or newer) in the folder where you downloaded the repository. This tool compares **the folder fingerprint only**. `TRUSTED` (exit code 0) means the installed folder fingerprint equals the approval record and the hook is not switched off; `WITHDRAWN` (exit code 1) means the fingerprint differs. The real approval state is judged by the Codex screen (`/hooks`) with the hook definition hash (`trusted_hash`), and this tool cannot know how Codex computes it, so it does not compare it. So first open `/hooks` in a new Codex session and check whether this plugin's hook shows Trusted; approve only this plugin's hook again when it shows 'modified' (needs review). The tool cannot tell "only the folder fingerprint differs" from "the hook definition changed". If the settings folder Codex uses differs from the default (the `CODEX_HOME` environment variable, otherwise `~/.codex`), add `--codex-home <that folder>`. How to approve the hook again is in section 3-2 of the [Codex edition guide](codex/README.md).
-- **Antigravity edition:** run `agy plugin validate "<your project folder>/.agents/plugins/sodam-renderboss" --strict`. If it passes (exit code 0), the bundle structure is fine. Versions before 0.1.3 may report a missing logo even when validation passes. Version 0.1.3 introduced the logo. If the notice appears on 0.1.3 or later, check the installed version and `assets/logo.svg`. Whether the guidance hook is really added can only be seen by opening a new `agy` conversation in that project folder and asking for a building-image job ([Antigravity edition guide](agy/README.en.md)).
+- **Antigravity edition:** for a global install, check that `agy plugin list` shows `sodam-renderboss` and run `agy plugin validate "%USERPROFILE%\.gemini\config\plugins\sodam-renderboss" --strict` (Command Prompt form; in PowerShell write `$env:USERPROFILE` instead of `%USERPROFILE%`). For a project install, run `agy plugin validate "<your project folder>/.agents/plugins/sodam-renderboss" --strict`. If it passes (exit code 0), the bundle structure is fine. Versions before 0.1.3 may report a missing logo even when validation passes. Version 0.1.3 introduced the logo. If the notice appears on 0.1.3 or later, check the installed version and `assets/logo.svg`. Whether the guidance hook is really added (not yet confirmed for a global install) can only be seen by opening a new `agy` conversation (in that folder for a project install) and asking for a building-image job ([Antigravity edition guide](agy/README.en.md)).
 
 ### 4.4 Update, turn off, remove
 
@@ -768,7 +768,7 @@ flowchart LR
     CL --> SK
     CL --> SC
     CL -->|"Started anew after you agree"| CX
-    SC -->|"After you agree, this PC by default"| CF
+    SC -->|"Job submitted after you agree, this PC by default"| CF
     CL -->|"After sending is allowed"| RV
     IN --> SC
     SC --> OUT
@@ -776,7 +776,7 @@ flowchart LR
 
 1. You talk to Claude Code. The hint-line hook adds a hint to messages about architectural images.
 2. Claude Code follows the procedure and runs the scripts. The scripts read the original photo and leave results and records in `outputs/renderboss`.
-3. Claude Code starts Codex or Antigravity as a new process; the plugin's connector script connects to ComfyUI. Both happen only after you agree. ComfyUI is this PC by default; a remote server needs separate consent and `--allow-remote`.
+3. Claude Code starts Codex or Antigravity as a new process; the plugin's connector script connects to ComfyUI. Starting Codex or Antigravity and submitting a ComfyUI job happen only after you agree; the ComfyUI connection check (`--check`) can run before that. ComfyUI is this PC by default; a remote server needs separate consent and `--allow-remote`.
 4. A read-only reviewer compares the results. Confirm first that the original and result may be sent.
 
 ```
@@ -987,7 +987,16 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.2.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.3.
+
+<details>
+<summary><strong>Claude Code 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3</strong> (2026-12-26, Release v0.14.3) Quiet on unrelated work, one hint for two copies</summary>
+
+- IT design requests unrelated to buildings (software architecture, data or network design and so on) and the Korean word "건설적" (constructive) no longer get the hint line.
+- Antigravity edition: when one work folder has both the global and the project install, the global copy stays quiet, so the hint is added once.
+- Limits: a project install of 0.13.2 or older keeps the old judgement. In a subfolder the hint may appear twice; this and behavior in a signed-in Antigravity conversation are **unverified**.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2</strong> (2026-12-26, Release v0.14.2) Odd-angle video turns and cut-off answers</summary>

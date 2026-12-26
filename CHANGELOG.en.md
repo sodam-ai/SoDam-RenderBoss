@@ -4,6 +4,17 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.14.3 (2026-12-26, Release v0.14.3)
+
+Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3 · Current Release: `v0.14.3 — 관계없는 IT 설계에는 조용히, 전역·프로젝트 중복 안내는 한 번 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26)
+
+- **Quiet on unrelated IT design.** IT design phrases such as software architecture or database and network architecture, and the Korean word "건설적" (constructive), are no longer read as building work, so no hint line is added. All three editions. A request that also names a building is judged as before.
+- **One hint for two copies (Antigravity edition).** When one work folder has both the global install (`agy plugin install`) and the project install (`agy/install.py`), the global copy stays quiet.
+- **Install guide.** The Antigravity documents now list the global install first and the project-folder install as an option.
+- **Limits.** A folder with a project install of 0.13.2 or older keeps the old judgement, so update that copy too. In a subfolder the hint may appear twice (unverified). Behavior in a signed-in Antigravity conversation, including whether the hint hook of a global install runs, is unverified.
+- **Updating.** The Codex hint hook files changed: after updating, check `/hooks` in a new Codex session and reapprove only this plugin's hook if it shows as modified.
+- **Tests.** 1006, 884 and 784 tests at the root, `codex/` and `agy/` (counted).
+
 ## Claude Code 0.14.2 (2026-12-26, Release v0.14.2)
 
 Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2 · Current Release: `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26)

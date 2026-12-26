@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex edition
 
-> Documentation date: 2026-12-26 · Current Release: `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (plugin version `0.14.2+codex.20261226114945`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-26 · Current Release: `v0.14.3 — 관계없는 IT 설계에는 조용히, 전역·프로젝트 중복 안내는 한 번 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (plugin version `0.14.3+codex.20261226144716`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -111,7 +111,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.14.2+codex.20261226114945`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.14.3+codex.20261226144716`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -477,6 +477,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.14.3 (2026-12-26, Release v0.14.3)</strong> IT design requests unrelated to buildings (software architecture, data or network design and so on) and the Korean word "건설적" (constructive) no longer get the hint line. In the Antigravity edition, when one work folder has both the global and the project install, the hint is added once (a project install of 0.13.2 or older keeps the old judgement; subfolders and signed-in Antigravity conversations are unverified). The hint hook files changed, so after updating check <code>/hooks</code> in a new Codex session and reapprove only this plugin's hook if it shows as modified.</p>
 <p><strong>0.14.2 (2026-12-26, Release v0.14.2)</strong> On FFmpeg 8 too, the video comparison (<code>av_check.py compare</code>) reports an odd-angle turn of the video stream selected for comparison as <code>video_rotation_unsupported</code>, and an answer cut off while it is sent gets nothing added and exit code 2. In the Claude Code edition, when something is unseen the review report gives the count and the list instead of calling the result ready to use. The plugin scripts changed, so check the reminder hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified'.</p>
 <p><strong>0.14.1 (2026-12-26, Release v0.14.1)</strong> A <code>confirmed</code> unit in the comparison report now comes with the note <code>units_note</code>. It does not mean that a dimension was checked against the drawing. The plugin scripts changed, so check the reminder hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified'.</p>
 <p><strong>0.14.0 (2026-12-25, Release v0.14.0)</strong> Added the check before a video (<code>render_gate.py video-check</code>) and the interior instruction (<code>--prepare --space interior</code>; a real generation is unverified). The plugin scripts changed, so check the reminder hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified'.</p>
