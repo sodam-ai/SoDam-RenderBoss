@@ -6,9 +6,9 @@
 
 ## Claude Code 0.14.3 (2026-12-26, Release v0.14.3)
 
-Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3 · 현재 Release: `v0.14.3 — 관계없는 IT 설계에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26)
+Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3 · 현재 Release: `v0.14.3 — 흔한 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26)
 
-- **관계없는 IT 설계에는 조용히.** software architecture, database·network architecture 같은 IT 설계 말과 "건설적" 같은 말은 건축으로 보지 않아 안내 한 줄을 붙이지 않습니다. 세 판 모두 같습니다. 같은 요청에 건물 말이 따로 있으면 전처럼 판단하고, "Cloud Architecture Center"처럼 목록에 있는 건물 말이 바로 붙으면 건물 이름으로 봅니다.
+- **흔한 IT 설계 요청에는 조용히.** 흔한 모양의 IT 설계 요청(software architecture, database·network architecture 등)과 "건설적" 같은 말에는 안내 한 줄을 붙이지 않습니다. 모두 거르지는 못합니다. "architecture of our new React app", "of our main backend service", "of our platform" 같은 표현에는 여전히 붙을 수 있고, 드물게 건축 문장에 안 붙을 수도 있습니다. 세 판 모두 같습니다. 같은 요청에 건물 말이 따로 있으면 전처럼 판단하고, "Cloud Architecture Center"처럼 목록에 있는 건물 말이 바로 붙으면 건물 이름으로 봅니다.
 - **하나만 설치 (Antigravity판).** 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 `python agy/install.py --project "<내 프로젝트 폴더>" --uninstall` 로 지웁니다.
 - **설치 안내.** Antigravity판 문서는 전역 설치를 첫 방법으로, 프로젝트 폴더 설치를 그 대신 쓰는 방법으로 적습니다.
 - **한계.** 0.13.2 이하 프로젝트 설치본은 예전 판정 그대로이니 그 설치본도 갱신하세요. 건물 이름 목록 밖의 이름(예: "Cloud Architecture Lab")은 IT 설계 말로 보여 안내가 없을 수 있습니다. 전역 설치 명령은 가짜 홈(임시 사용자 폴더)에서 확인했습니다. 로그인한 Antigravity 대화, 데스크톱·IDE, 작업공간 신뢰·제외 설정에서의 동작은 미확인입니다.

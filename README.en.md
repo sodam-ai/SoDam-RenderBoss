@@ -83,7 +83,7 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.14.3 — 관계없는 IT 설계에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26, Codex `0.14.3+codex.20261226144716`) |
+| Version | Current Release `v0.14.3 — 흔한 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26, Codex `0.14.3+codex.20261226144716`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | Automated tests | v0.14.3 has 1007 tests at the repository root, 884 in `codex/` and 785 in `agy/` (counted only, 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
@@ -990,9 +990,9 @@ Taken from the Git history (merge commits and individual commit titles). A chang
 See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.3.
 
 <details>
-<summary><strong>Claude Code 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3</strong> (2026-12-26, Release v0.14.3) Quiet on unrelated work, Antigravity global install guide</summary>
+<summary><strong>Claude Code 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3</strong> (2026-12-26, Release v0.14.3) Quieter on common IT design requests, Antigravity global install guide</summary>
 
-- IT design requests unrelated to buildings (software architecture, data or network design and so on) and the Korean word "건설적" (constructive) no longer get the hint line.
+- Common forms of IT design requests (software architecture, database or network architecture and so on) and the Korean word "건설적" (constructive) no longer get the hint line. Not every form is filtered: wording such as "architecture of our new React app", "of our main backend service" or "of our platform" may still get it, and rarely an architectural sentence may get none.
 - Antigravity edition: With both a global and a project-folder install, the hint may appear twice. We recommend the global install only. Remove an existing project copy with `python agy/install.py --project "<your-project-folder>" --uninstall`.
 - Limits: a project install of 0.13.2 or older keeps the old judgement. A building name outside the built-in list (for example "Cloud Architecture Lab") can be read as IT design, so there may be no hint. Behavior in a signed-in Antigravity conversation, on desktop or IDE, and with workspace trust or exclusion settings is **unverified**.
 
