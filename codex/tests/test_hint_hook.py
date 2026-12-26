@@ -75,6 +75,17 @@ class MatchingTests(unittest.TestCase):
         "건설적인 의견을 반영해서 건축 투시도 그려줘",
         # RB-AGY-GLOBAL-1: an IT word inside a building's name stays building work.
         "Generate a photo of the historic Cloud Architecture Center.",
+        # AGY-GLOBAL compatibility round 2: building work worded like the IT shapes below.
+        "Render a photo of the architecture of the computer and engineering building",
+        "Make an image of the architecture of the security and visitor center",
+        "Render the architecture of the museum as an image",
+        "Draw a picture of the architecture of our data center",
+        "Render a photo of the architecture of the app store building",
+        "Make an image of the architecture of the system headquarters",
+        "Draw the architecture of the library with a solar system model, as a picture",
+        "Show the architecture of the Cloud Architecture Center in a photo",
+        "Picture the architecture of our app company's new office",
+        "앱 화면에 넣을 건축 투시도 이미지",
     )
     NEGATIVE = (
         "",
@@ -107,6 +118,15 @@ class MatchingTests(unittest.TestCase):
         "건설적으로 그림 평가해줘",
         "Render network and security architecture as an image.",
         "application architecture building blocks image",
+        # AGY-GLOBAL compatibility round 2: "architecture of our <IT>" and "<IT>'s architecture".
+        "Draw a picture of the architecture of our software",
+        "Create an image of our software's architecture",
+        "Design the architecture of our database, include a picture",
+        "Draw an architecture diagram image of our React app",
+        "Make an architecture picture of my web app for the slides",
+        "우리 앱의 architecture 그림 그려줘",
+        "소프트웨어의 architecture 이미지",
+        "우리 소프트웨어의 아키텍처 그림 그려줘",
     )
 
     def test_expected_prompts_get_a_hint(self) -> None:

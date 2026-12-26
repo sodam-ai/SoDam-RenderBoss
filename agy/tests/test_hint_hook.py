@@ -154,6 +154,14 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
                 "Design a microservice architecture picture",
                 "마음의 건설적인 피드백 사진첩 정리",
                 "Render network and security architecture as an image.",
+                "Draw a picture of the architecture of our software",
+                "Create an image of our software's architecture",
+                "Design the architecture of our database, include a picture",
+                "Draw an architecture diagram image of our React app",
+                "Make an architecture picture of my web app for the slides",
+                "우리 앱의 architecture 그림 그려줘",
+                "소프트웨어의 architecture 이미지",
+                "우리 소프트웨어의 아키텍처 그림 그려줘",
             ):
                 with self.subTest(prompt=prompt):
                     self.assertEqual(self.output_for(prompt, tmp), {})
@@ -166,6 +174,16 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
                 "건설 현장 사진을 합성해줘",
                 "카페 인테리어 이미지 만들어줘",
                 "Generate a photo of the historic Cloud Architecture Center.",
+                "Render a photo of the architecture of the computer and engineering building",
+                "Make an image of the architecture of the security and visitor center",
+                "Render the architecture of the museum as an image",
+                "Draw a picture of the architecture of our data center",
+                "Render a photo of the architecture of the app store building",
+                "Make an image of the architecture of the system headquarters",
+                "Draw the architecture of the library with a solar system model, as a picture",
+                "Show the architecture of the Cloud Architecture Center in a photo",
+                "Picture the architecture of our app company's new office",
+                "앱 화면에 넣을 건축 투시도 이미지",
             ):
                 with self.subTest(prompt=prompt):
                     self.assertIn("injectSteps", self.output_for(prompt, tmp))

@@ -25,13 +25,23 @@ const COMPOUND = new RegExp(
 
 // "software architecture" and the like are IT design, not buildings: they are taken out before DOMAIN is tested.
 // Followed by a word for a building, they are part of its name ("Cloud Architecture Center") and stay.
+const IT_WORD =
+  "(?:software|micro-?services?|system|application|app|database|data|network|security|cloud|server(?:less)?|computer|" +
+  "backend|front-?end|web|api|enterprise|solution|소프트웨어|애플리케이션|앱|시스템|데이터베이스|데이터|네트워크|클라우드|서버)";
+const BUILDING_NAME =
+  "(?:cent(?:er|re)|building(?![\\s-]+blocks?)|museum|hall|house|tower|institute|pavilion|gallery|school|campus|" +
+  "headquarters)(?![A-Za-z0-9])";
 const IT_ARCHITECTURE = new RegExp(
-  LATIN(
-    "(?:software|micro-?services?|system|application|app|database|data|network|security|cloud|server(?:less)?|computer|" +
-      "backend|front-?end|web|api|enterprise|solution)[\\s-]+architect(?:ure|ural)?",
-  ) +
-    "(?![\\s-]+(?:cent(?:er|re)|building(?![\\s-]+blocks?)|museum|hall|house|tower|institute|pavilion|gallery|school|" +
-    "campus|headquarters)(?![A-Za-z0-9]))",
+  [
+    // "software architecture", "our software's architecture", "앱의 architecture"
+    LATIN(`${IT_WORD}(?:(?:['’]s|의)\\s*|[\\s-]+)architect(?:ure|ural)?`) + `(?![\\s-]+${BUILDING_NAME})`,
+    // "the architecture of our software", "an architecture diagram image of our React app": only when the IT word
+    // ends the phrase ("our data center" and "the app store building" are places).
+    LATIN(
+      "architect(?:ure|ural)?(?:[\\s-]+(?:diagram|image|picture))*\\s+of\\s+(?:our|the|my)\\s+" +
+        `(?:(?!${BUILDING_NAME})[A-Za-z0-9.+#-]+\\s+)?${IT_WORD}`,
+    ) + "(?=[ \\t]*(?:$|[\\r\\n.,;:!?)\"]|[가-힣])|\\s+(?:as|in|for|with|to|using)(?![A-Za-z]))",
+  ].join("|"),
   "gi",
 );
 
