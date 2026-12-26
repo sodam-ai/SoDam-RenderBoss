@@ -26,9 +26,18 @@ const COMPOUND = new RegExp(
   "i",
 );
 
-// Building / architecture words.
+// "software architecture" and the like are IT design, not buildings: they are taken out before DOMAIN is tested.
+const IT_ARCHITECTURE = new RegExp(
+  LATIN(
+    "(?:software|micro-?services?|system|application|app|database|data|network|cloud|server(?:less)?|computer|" +
+      "backend|front-?end|web|api|enterprise|solution)[\\s-]+architect(?:ure|ural)?",
+  ),
+  "gi",
+);
+
+// Building / architecture words. "건설적" means constructive, not construction.
 const DOMAIN = new RegExp(
-  ["건설", "건축", "인테리어", LATIN("architect(?:ure|ural)?"), LATIN("interior\\s+design"), LATIN("construction")].join("|"),
+  ["건설(?!적)", "건축", "인테리어", LATIN("architect(?:ure|ural)?"), LATIN("interior\\s+design"), LATIN("construction")].join("|"),
   "i",
 );
 const BUILDING = new RegExp(
@@ -55,7 +64,7 @@ export function looksLikeArchitecturalImageWork(text) {
   const head = text.slice(0, MAX_SCAN);
   if (EXCLUDED.test(head)) return false;
   if (COMPOUND.test(head)) return true;
-  const domain = DOMAIN.test(head);
+  const domain = DOMAIN.test(head.replace(IT_ARCHITECTURE, " "));
   const building = BUILDING.test(head);
   if (domain && AI_WORD.test(head)) return true;
   if ((domain || building) && PICTURE.test(head)) return true;

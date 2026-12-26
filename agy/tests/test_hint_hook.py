@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,10 +16,10 @@ PLUGIN_ROOT = AGY_ROOT / "plugins" / "sodam-renderboss"
 HOOK_SCRIPT = PLUGIN_ROOT / "hooks" / "renderboss-hint-agy.mjs"
 
 
-def run_hook(payload: str, cwd: Path | None = None) -> tuple[int, str, str]:
+def run_hook(payload: str, cwd: Path | None = None, script: Path = HOOK_SCRIPT) -> tuple[int, str, str]:
     """node로 훅 스크립트를 실행하고 (종료코드, stdout, stderr)를 반환합니다."""
     proc = subprocess.run(
-        ["node", str(HOOK_SCRIPT)],
+        ["node", str(script)],
         input=payload,
         text=True,
         encoding="utf-8",
@@ -133,6 +136,119 @@ class HintHookTests(unittest.TestCase):
             code2, stdout2, _ = run_hook(json.dumps(event_inside))
             self.assertEqual(code2, 0)
             self.assertEqual(json.loads(stdout2), {})
+
+
+class QuietOnUnrelatedWorkTests(unittest.TestCase):
+    """AGY-GLOBAL: a global install runs the hook in every folder, so unrelated requests must stay silent."""
+
+    def output_for(self, prompt: str, folder: str) -> dict:
+        event = {"hookEventName": "PreInvocation", "invocationNum": 0, "lastUserInput": prompt, "cwd": folder}
+        code, stdout, stderr = run_hook(json.dumps(event))
+        self.assertEqual(code, 0, stderr)
+        return json.loads(stdout)
+
+    def test_it_architecture_and_constructive_wording_stay_silent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for prompt in (
+                "Draw a software architecture diagram image",
+                "Design a microservice architecture picture",
+                "마음의 건설적인 피드백 사진첩 정리",
+            ):
+                with self.subTest(prompt=prompt):
+                    self.assertEqual(self.output_for(prompt, tmp), {})
+
+    def test_building_requests_still_get_the_hint(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for prompt in (
+                "Render an exterior image of a modern house, architecture",
+                "아파트 투시도 그려줘",
+                "건설 현장 사진을 합성해줘",
+                "카페 인테리어 이미지 만들어줘",
+            ):
+                with self.subTest(prompt=prompt):
+                    self.assertIn("injectSteps", self.output_for(prompt, tmp))
+
+
+class GlobalAndProjectInstallTests(unittest.TestCase):
+    """AGY-GLOBAL: with a global and a workspace install, the two hooks together give one hint."""
+
+    PROMPT = "이 건물 외관 사진 노을 조명으로 바꿔줘"
+
+    def setUp(self) -> None:
+        base = tempfile.TemporaryDirectory()
+        self.addCleanup(base.cleanup)
+        self.base = Path(os.path.realpath(base.name))
+        self.global_root = self.base / "home" / ".gemini" / "config" / "plugins" / "sodam-renderboss"
+        shutil.copytree(PLUGIN_ROOT, self.global_root, ignore=shutil.ignore_patterns("__pycache__"))
+        self.project = self.base / "project"
+        self.project.mkdir()
+        self.project_root = self.project / ".agents" / "plugins" / "sodam-renderboss"
+
+    def install_project(self) -> None:
+        done = subprocess.run(
+            [sys.executable, "-B", "-X", "utf8", str(AGY_ROOT / "install.py"), "--project", str(self.project)],
+            capture_output=True, check=False,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def hint(self, root: Path, folder: Path, **extra: object) -> str | None:
+        event = {"invocationNum": 0, "lastUserInput": self.PROMPT, "cwd": str(folder), **extra}
+        code, stdout, stderr = run_hook(json.dumps(event), cwd=root, script=root / "hooks" / HOOK_SCRIPT.name)
+        self.assertEqual(code, 0, stderr)
+        parsed = json.loads(stdout)
+        return parsed["injectSteps"][0]["systemMessage"]["systemMessage"] if parsed else None
+
+    def test_global_only_gives_the_hint_from_an_empty_folder_with_files_that_exist(self) -> None:
+        hint = self.hint(self.global_root, self.project)
+        self.assertIsNotNone(hint)
+        for relative in ("skills/renderboss/SKILL.md", "scripts/render_guard.py", "scripts/agy_ratio.py"):
+            path = self.global_root / relative
+            self.assertIn(f'"{path}"', hint)
+            self.assertTrue(path.is_file(), relative)
+
+    def test_with_both_installs_only_the_project_copy_speaks(self) -> None:
+        self.install_project()
+        self.assertIsNone(self.hint(self.global_root, self.project))
+        self.assertIn(str(self.project_root), self.hint(self.project_root, self.project))
+
+    def test_workspace_paths_are_used_when_cwd_is_missing(self) -> None:
+        self.install_project()
+        event = {"invocationNum": 0, "lastUserInput": self.PROMPT, "workspacePaths": [str(self.project)]}
+        code, stdout, stderr = run_hook(
+            json.dumps(event), cwd=self.global_root, script=self.global_root / "hooks" / HOOK_SCRIPT.name
+        )
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(json.loads(stdout), {})
+
+    def test_global_still_speaks_in_other_folders(self) -> None:
+        self.install_project()
+        below = self.project / "sub"
+        below.mkdir()
+        other = self.base / "other"
+        other.mkdir()
+        for folder in (other, below, self.base):
+            with self.subTest(folder=folder.name):
+                self.assertIsNotNone(self.hint(self.global_root, folder))
+
+    def test_global_still_speaks_when_the_project_copy_cannot_run_a_hook(self) -> None:
+        for missing in ("hooks.json", "hooks/renderboss-hint-agy.mjs", "hooks/renderboss-hint-core.mjs"):
+            with self.subTest(missing=missing):
+                shutil.rmtree(self.project_root, ignore_errors=True)
+                self.install_project()
+                (self.project_root / missing).unlink()
+                self.assertIsNotNone(self.hint(self.global_root, self.project))
+
+    def test_a_project_folder_that_links_to_the_global_copy_does_not_silence_it(self) -> None:
+        self.project_root.parent.mkdir(parents=True)
+        if os.name == "nt":
+            import _winapi
+
+            _winapi.CreateJunction(str(self.global_root), str(self.project_root))
+        else:
+            os.symlink(self.global_root, self.project_root, target_is_directory=True)
+        self.addCleanup(os.rmdir if os.name == "nt" else os.unlink, self.project_root)
+        self.assertIsNotNone(self.hint(self.project_root, self.project))
+        self.assertIsNotNone(self.hint(self.global_root, self.project))
 
 
 if __name__ == "__main__":

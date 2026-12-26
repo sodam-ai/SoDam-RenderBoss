@@ -1,7 +1,8 @@
 // SoDam RenderBoss (Antigravity edition) - PreInvocation hint hook.
 // Adds ONE short hint line on invocationNum === 0 when the prompt looks like architectural image work.
 // Never blocks, never writes files, never starts programs, never uses the network, and always exits 0.
-import { dirname, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isInsidePluginFolder, looksLikeArchitecturalImageWork } from "./renderboss-hint-core.mjs";
 
@@ -35,6 +36,20 @@ function resolveWorkspace(event) {
   return null;
 }
 
+// With a global and a workspace install both present, Antigravity may run both hooks and print two hints.
+// Only the global copy steps aside, and only for a workspace copy that has what it needs to speak: workspace
+// customizations rank above global ones, so the workspace hook runs whether the two are merged or one replaces the
+// other. A workspace folder that is a link to the global copy is that same copy, so nobody steps aside for it.
+function leavesHintToWorkspaceCopy(workspace, pluginRoot) {
+  const config = dirname(dirname(pluginRoot));
+  const isGlobalCopy =
+    basename(dirname(pluginRoot)) === "plugins" && basename(config) === "config" && basename(dirname(config)) === ".gemini";
+  if (!isGlobalCopy) return false;
+  const copy = resolve(workspace, ".agents", "plugins", "sodam-renderboss");
+  const needed = ["hooks.json", "hooks/renderboss-hint-agy.mjs", "hooks/renderboss-hint-core.mjs"];
+  return needed.every((file) => existsSync(resolve(copy, file))) && !isInsidePluginFolder(copy, pluginRoot);
+}
+
 function buildAgyHint(pluginRoot) {
   const skill = resolve(pluginRoot, "skills", "renderboss", "SKILL.md");
   const renderGuard = resolve(pluginRoot, "scripts", "render_guard.py");
@@ -59,6 +74,7 @@ function computeOutput(event, pluginRoot) {
   if (!looksLikeArchitecturalImageWork(event.lastUserInput)) return EMPTY_OUTPUT;
   const workspace = resolveWorkspace(event);
   if (workspace !== null && isInsidePluginFolder(workspace, pluginRoot)) return EMPTY_OUTPUT;
+  if (workspace !== null && leavesHintToWorkspaceCopy(workspace, pluginRoot)) return EMPTY_OUTPUT;
   const hint = buildAgyHint(pluginRoot);
   return JSON.stringify({
     injectSteps: [{ systemMessage: { systemMessage: hint } }],

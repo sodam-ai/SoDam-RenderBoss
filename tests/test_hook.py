@@ -56,6 +56,12 @@ class MatchingTests(unittest.TestCase):
         "make an architectural render of a small library",
         "edit this facade photo to golden hour sunset lighting",
         "archviz of a house, please generate an image",
+        # AGY-GLOBAL controls: building requests next to the IT and "constructive" wording below still get the hint.
+        "Render an architecture image of a data center",
+        "landscape architecture picture of a park pavilion",
+        "software company building exterior render",
+        "건설 현장 사진을 합성해줘",
+        "건설적인 의견을 반영해서 건축 투시도 그려줘",
     )
     NEGATIVE = (
         "",
@@ -75,6 +81,17 @@ class MatchingTests(unittest.TestCase):
         "Revit 모델을 이미지로 렌더",
         "AI 에이전트 오케스트레이션 구조 설명해줘",
         "git push 해줘",
+        # AGY-GLOBAL: a global install sees every folder. IT "architecture" and "건설적" are not building work.
+        "Draw a software architecture diagram image",
+        "Design a microservice architecture picture",
+        "마음의 건설적인 피드백 사진첩 정리",
+        "sketch our micro-services architecture as an image",
+        "cloud architecture picture for the slides",
+        "System Architecture image of the app",
+        "database architecture 그림 그려줘",
+        "portrait photo of a software architect",
+        "AI system architecture 그림 설명해줘",
+        "건설적으로 그림 평가해줘",
     )
 
     def test_expected_prompts_get_a_hint(self) -> None:
