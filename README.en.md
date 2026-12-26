@@ -4,7 +4,7 @@
 
 **A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
 
-> Status: Current Release **v0.14.3** (Claude 0.14.3 · Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3, 2026-12-26). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.15.0** (Claude 0.15.0 · Codex `0.15.0+codex.20261226203457` · Antigravity 0.14.0, 2026-12-26). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 **Three editions — pick the one for the AI tool you use.**
 
@@ -83,9 +83,9 @@ Think of a building site:
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26, Codex `0.14.3+codex.20261226144716`) |
+| Version | Current Release `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26, Codex `0.15.0+codex.20261226203457`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.14.3 has 1007 tests at the repository root, 884 in `codex/` and 785 in `agy/` (counted only, 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.15.0 has 1030 tests at the repository root, 907 in `codex/` and 808 in `agy/` (counted only, 2026-12-26). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -546,9 +546,21 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 
 - **Cut list.** 1 to 50 cuts. The cut number is the position in the list (from 1), and `item` in a review record is that number. `image` and `space` (`interior`, `exterior`) are required. List **every** picture that will really go into the video, in order.
 - **Passing record.** `verdict` is `pass` and `sha256` equals the current file. If the picture changes, check it again. Copy `sha256` from the output of `check` or `video-check`. A record whose `unseen` has a code such as "not opened" does not count.
+- **Representative picture with people (0.15.0).** If there is such a scene, write `representative_people: true` on that cut. It passes only with a record that a person looked at it and confirmed it. It is counted apart from the "exactly one" per kind below. You may set it together with `representative`: that cut is then its kind's representative through `representative`, and a person's pass is still needed. Ask for the confirmations of all representative pictures at once (a wording rule; the code does not check it).
+- **Other optional keys (0.15.0).** In a cut: `lens_mm` (how wide the lens is, a 35 mm equivalent number; smaller is wider) and `lens_reason` (why that lens). At the top: `people_none_reason` (why there is no people scene). They are only notes: the tool does not judge or report them.
+- **Versions.** Older editions (below Claude or Codex 0.15.0, or Antigravity 0.14.0) refuse a file with these new keys (exit code 2).
 - **Representative cut.** For each kind (interior, exterior) set `representative: true` on exactly one cut. It needs an accepted pass record of a person (`human_confirmed`) for that file. Other cuts may pass with an AI record; those with no accepted pass record of a person for the file are listed in `ai_only`.
 - **Result.** Exit code **0** all ready, **1** some cut not ready (see `reason` on screen), **2** could not be judged (missing file or wrong shape). **Go on only when it is 0.**
 - **An AI must write `human_confirmed` only for pictures the user says they looked at.**
+
+#### Notices that block nothing (0.15.0)
+
+While preparing and finishing a picture (`render_guard.py`) you are told the following. **These are notices only; nothing is blocked.**
+
+- **A reference picture is missing.** `reference_roles_missing` in the job file lists which of material (`material`) and light (`lighting`) has no reference picture. A picture given without `--ref-role` still counts as missing.
+- **Light descriptions contradict each other.** `light_conflict` is `true` only in a form the tool recognizes: what you wrote is nothing but light words and a few fillers such as "light" (for example `late afternoon, neutral lighting`). A pair that may contradict inside other wording gives `light_check_needed` (needs checking), and words outside the list can be missed. When you edit an original with no reference picture, or only with material references, a built-in neutral-light sentence is added. Then writing just "sunset" can raise the notice.
+- **The result is smaller than the original.** The result record (manifest) of an edit has `result_smaller_than_source` set to `true`. `"unknown"` means it could not be told.
+- **Limits.** The light check reads only fixed Korean and English words and does not look at pictures. `false` does not mean there is no contradiction.
 
 **What this check cannot do:** a record is a text file, so an AI that writes a made-up human confirmation is not stopped. A cut left out of the list, or a wrongly named kind, is not noticed. Files can change after the check. If the video tool does not run this check, nothing is blocked.
 
@@ -987,7 +999,15 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.14.3.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.15.0.
+
+<details>
+<summary><strong>Claude Code 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0</strong> (2026-12-26, Release v0.15.0) New keys for the check before a video, light description notices</summary>
+
+- The cut list for the check before a video (`cuts.json`) has four new optional keys. A representative picture with people shown large (`representative_people`) passes only with a record that a person confirmed it.
+- You are told about missing reference pictures, contradicting light descriptions and results smaller than the original. These are notices; nothing is blocked.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3</strong> (2026-12-26, Release v0.14.3) Quieter on some IT design requests, Antigravity global install guide</summary>

@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.14.3** (Antigravity **0.13.3**, 2026-12-26).
+> Status: Current Release **v0.15.0** (Antigravity **0.14.0**, 2026-12-26).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26) |
-| Previous Release | `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26) |
-| AGY manifest version | `0.13.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26) |
+| Previous Release | `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26) |
+| AGY manifest version | `0.14.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -140,6 +140,14 @@ python "<plugin folder>/scripts/render_gate.py" video-check --root work --cuts c
 - Limits: the request file and the output 256 KiB each, 400 files (the request file included), 32 MiB per picture, 512 MiB per command, 12 million pixels, each side 8 to 8192 pixels, single-frame 8-bit PNG, JPEG or WEBP (Of 16-bit PNG files, only gray without alpha (PNG type 0) is rejected; RGB, gray with alpha and RGBA (types 2, 4 and 6) are reduced to 8-bit and accepted. Integer and float pictures and the 16-bit grey PNG without alpha are refused as `depth`; CMYK, YCbCr, LAB and HSV as `color`).
 - `video-check` is the check before a video. It reads a cut list `cuts.json` (`{"version":1,"cuts":[{"image":"out/01.png","space":"interior","representative":true}]}`, 1 to 50 cuts, every picture that will go into the video, in order) and the review records. Each cut needs a record whose `verdict` is `pass` and whose `sha256` (the fingerprint of the picture file, copied from the `check` output) equals the current file. For each kind (`interior`, `exterior`) one representative cut needs an accepted pass record of a person (`human_confirmed`) for that file; the others may have an AI record (cuts with no accepted pass record of a person for the file are listed in `ai_only`). Exit code 0 all ready, 1 some cut not ready, 2 could not be judged. **Go on only when it is 0.** An AI must write `human_confirmed` only for pictures the user says they looked at.
 - Limits of `video-check`: a record is a text file, so a made-up human confirmation by an AI is not stopped. A cut left out or a wrongly named kind is not noticed. If the video tool does not run this check, nothing is blocked. It stores nothing.
+- **Representative picture with people (0.15.0).** If there is such a scene, write `representative_people: true` on that cut. It passes only with a record that a person looked at it and confirmed it. It is counted apart from the one representative per kind. You may set it together with `representative`: that cut is then its kind's representative through `representative`, and a person's pass is still needed. Ask for the confirmations of all representative pictures at once (a wording rule; the code does not check it).
+- **Other optional keys (0.15.0).** In a cut: `lens_mm` (how wide the lens is, a 35 mm equivalent number; smaller is wider) and `lens_reason` (why that lens). At the top: `people_none_reason` (why there is no people scene). They are only notes: the tool does not judge or report them.
+- **Versions.** Older editions (below Claude or Codex 0.15.0, or Antigravity 0.14.0) refuse a file with these new keys (exit code 2).
+- **A reference picture is missing.** `reference_roles_missing` in the job file lists which of material (`material`) and light (`lighting`) has no reference picture. A picture given without `--ref-role` still counts as missing.
+- **Light descriptions contradict each other.** `light_conflict` is `true` only in a form the tool recognizes: what you wrote is nothing but light words and a few fillers such as "light" (for example `late afternoon, neutral lighting`). A pair that may contradict inside other wording gives `light_check_needed` (needs checking), and words outside the list can be missed. When you edit an original with no reference picture, or only with material references, a built-in neutral-light sentence is added. Then writing just "sunset" can raise the notice.
+- **The result is smaller than the original.** The result record (manifest) of an edit has `result_smaller_than_source` set to `true`. `"unknown"` means it could not be told.
+- **Limits of the notices.** The light check reads only fixed Korean and English words and does not look at pictures. `false` does not mean there is no contradiction.
+- These notices come from preparing and finishing a picture (`render_guard.py`) and block nothing.
 - The scores are **for reference only**, and passing does not mean safe. The empty-area level 700 is a "please look" hint (even a completely white picture scores about 886). How folders are held on systems other than Windows (identity only, a move is not prevented) was not run and checked (unverified). Check by eye.
 
 ## Pace check tool

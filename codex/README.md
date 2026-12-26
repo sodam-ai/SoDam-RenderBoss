@@ -1,6 +1,6 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-26 · 현재 Release: `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (플러그인 버전 `0.14.3+codex.20261226144716`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-26 · 현재 Release: `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (플러그인 버전 `0.15.0+codex.20261226203457`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -111,7 +111,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.14.3+codex.20261226144716`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.15.0+codex.20261226203457`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -248,6 +248,14 @@ python scripts/render_gate.py video-check --root work --cuts cuts.json --record 
 - 한도: 요청 파일·출력 각 256 KiB, 파일 400개(요청 파일 포함), 그림 한 장 32 MiB, 한 명령 합계 512 MiB, 1200만 화소, 한 변 8~8192 픽셀, PNG·JPEG·WEBP 8비트 한 장짜리(16비트 PNG 중 알파 없는 회색(PNG 유형 0)만 거부하고, RGB·회색+알파·RGBA(유형 2·4·6)는 8비트로 낮춰 받는다. 알파 없는 16비트 회색과 정수·실수 그림은 `depth`, CMYK·YCbCr·LAB·HSV 는 `color` 로 거부).
 - `video-check` 는 영상에 넣기 전에 확인하는 명령입니다. 컷 목록 `cuts.json`(`{"version":1,"cuts":[{"image":"out/01.png","space":"interior","representative":true}]}`, 1~50개, 영상에 들어갈 그림을 빠짐없이 순서대로)과 검토 기록을 읽습니다. 컷마다 `verdict` 가 `pass` 이고 `sha256`(그림 파일의 지문, `check` 출력에서 옮겨 적음)이 지금 파일과 같은 기록이 있어야 합니다. 종류(`interior`·`exterior`)마다 대표컷 1장은 이 파일에 대해 인정된 사람 합격 기록(`human_confirmed`)이 필요하고, 나머지는 AI 기록도 됩니다(이 파일에 대해 인정된 사람 합격 기록이 없는 컷은 `ai_only` 에 표시). 종료 코드 0 전부 준비됨, 1 준비 안 된 컷 있음, 2 판단 못 함. **0 일 때만 진행하세요.** AI 는 `human_confirmed` 를 사용자가 직접 봤다고 말한 그림에만 적어야 합니다.
 - `video-check` 의 한계: 기록은 글 파일이라 AI 가 사람 확인을 꾸며도 못 막습니다. 목록에서 컷을 빼거나 종류를 거짓으로 적으면 못 잡습니다. 영상 도구가 이 확인을 부르지 않으면 막지 못합니다. 아무것도 저장하지 않습니다.
+- **사람이 크게 나오는 대표 그림 (0.15.0).** 그런 장면이 있으면 그 컷에 `representative_people: true` 를 적습니다. 이 컷도 사람이 직접 보고 확인한 기록이 있어야 통과합니다. "종류마다 대표 1장"과는 따로 셉니다. `representative` 와 함께 적어도 되며, 그 컷은 `representative` 로 대표 1장이 되고 사람 확인은 그대로 필요합니다. 대표 그림들의 확인은 한 번에 모아 받으세요(안내 문구일 뿐, 코드가 확인하지 않습니다).
+- **그 밖의 선택 칸 (0.15.0).** 컷의 `lens_mm`(렌즈 넓이, 35mm 환산 숫자. 작을수록 넓게 찍힘), `lens_reason`(그 렌즈를 쓴 이유), 맨 위의 `people_none_reason`(사람 장면이 없는 이유). 적어 두는 칸입니다. 도구는 이 값을 판정하거나 알려 주지 않습니다.
+- **버전 주의.** 위 새 칸이 든 파일은 옛 판(Claude·Codex 0.15.0, Antigravity 0.14.0 보다 낮음)이 거절합니다(종료 코드 2).
+- **참고 사진이 빠졌을 때.** 작업 파일(job)의 `reference_roles_missing` 에 재질(`material`)·빛(`lighting`) 참고 사진 중 없는 것이 적힙니다. 사진을 붙여도 `--ref-role` 로 용도를 적지 않으면 없는 것으로 적힙니다.
+- **빛 설명이 서로 어긋날 때.** `light_conflict`(충돌)는 도구가 알아보는 정해진 형태일 때만 `true` 입니다. 적은 글이 빛 낱말과 몇 가지 군말(빛·조명 등)뿐일 때입니다(예: `늦은 오후, 중립광`). 다른 말이 섞인 글에서 어긋날 수 있는 짝이 보이면 `light_check_needed`(확인 필요)이고, 목록에 없는 말은 놓칠 수 있습니다. 원본을 참고 사진 없이 고치거나 참고 사진 용도가 재질뿐이면 기본 중립광 문구가 붙습니다. 이때 "노을"이라고만 적어도 알림이 뜰 수 있습니다.
+- **결과가 원본보다 작을 때.** 원본을 고친 작업의 결과 기록(manifest)에 `result_smaller_than_source` 가 `true` 로 남습니다. `"unknown"` 은 알 수 없다는 뜻입니다.
+- **알림의 한계.** 빛 판정은 정해 둔 한국어·영어 낱말만 보고, 그림은 보지 않습니다. `false` 여도 어긋남이 없다는 뜻은 아닙니다.
+- 위 알림은 그림 준비·마무리(`render_guard.py`)에서 나오며 작업을 막지 않습니다.
 - 점수는 **참고용**이고 통과해도 안전하다는 뜻이 아닙니다. 빈 면 700 은 "눈으로 보세요" 힌트입니다(하얀 빈 그림도 약 886 이 나옵니다). Windows 밖에서 폴더를 지키는 방식(신원만 확인, 이동은 못 막음)은 실행해 확인하지 못했습니다(미확인). 눈으로 확인하세요.
 
 ### 소리 속도 확인 도구 (`scripts/av_check.py`)
@@ -477,6 +485,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.15.0 (2026-12-26, Release v0.15.0)</strong> 영상 전 확인 목록(<code>cuts.json</code>)에 선택 칸 4개(<code>representative_people</code>·<code>lens_mm</code>·<code>lens_reason</code>·<code>people_none_reason</code>)를 더했습니다. 빠진 참고 사진, 어긋난 빛 설명, 원본보다 작은 결과를 알려 줍니다(막지 않음).</p>
 <p><strong>0.14.3 (2026-12-26, Release v0.14.3)</strong> 아주 뻔한 IT 설계 표현 일부와 &quot;건설적&quot; 같은 말만 거릅니다. 그 밖의 IT 요청(예: &quot;of our new React app&quot;, &quot;of our platform&quot;, &quot;우리 앱의 architecture&quot;)에는 안내가 붙을 수 있습니다. 건축 요청인데 안 붙는 문장도 드물게 있습니다(예: &quot;architecture of our system&quot;으로 끝나는 문장, &quot;software architecture … new museum&quot;). Antigravity판: 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 <code>python agy/install.py --project "&lt;내 프로젝트 폴더&gt;" --uninstall</code> 로 지웁니다. 0.13.2 이하 프로젝트 설치본은 예전 판정 그대로입니다. 건물 이름 목록 밖의 이름(예: &quot;Cloud Architecture Lab&quot;)은 IT 설계 말로 보여 안내가 없을 수 있습니다. 로그인한 Antigravity 대화, 데스크톱·IDE, 작업공간 신뢰·제외 설정에서의 동작은 미확인입니다. 안내 훅 파일이 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code>에서 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.14.2 (2026-12-26, Release v0.14.2)</strong> 영상 비교(<code>av_check.py compare</code>)가 FFmpeg 8 에서도 비교 대상으로 고른 영상 줄기의 비스듬한 회전을 <code>video_rotation_unsupported</code> 로 알리고, 답이 보내는 중에 끊기면 아무것도 덧붙이지 않고 종료 코드 2로 끝납니다. Claude Code판 검수 보고는 미확인이 있으면 "사용 가능" 대신 건수와 목록을 적습니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅을 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.14.1 (2026-12-26, Release v0.14.1)</strong> 대조 보고의 <code>confirmed</code> 단위에 설명 칸 <code>units_note</code> 를 더했습니다. 치수를 도면과 대조했다는 뜻은 아닙니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅을 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>

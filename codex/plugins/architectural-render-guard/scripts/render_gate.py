@@ -14,7 +14,8 @@ review   Print a frame for the "other eyes" review records (--template), or chec
 video-check  Before pictures go into a video: for every cut of a cut list (--cuts) say whether the record list
           (--record) lets exactly THOSE file bytes through. Records are matched by the sha256 of the file, a
           representative cut of each kind (interior, exterior) needs an accepted pass record of a person for that
-          file, and the exit code is 0 only when every cut is ready.
+          file, a cut marked representative_people needs one too (it is not counted as the representative of its
+          kind), and the exit code is 0 only when every cut is ready.
 
 The empty-area hint counts 8x8 cells without any edge detail, and the edge filter also sees the picture border, so
 even a completely blank picture shows about 886 per mille, never 1000; the level 700 is a hint level for that.
@@ -121,7 +122,8 @@ VIDEO_REASONS = {
     "other_file": "the records for this cut number are about another file (the picture changed, or the order did)",
     "record_without_sha": "the records for this cut number do not say which file they are about (no sha256)",
     "no_record": "there is no record for this picture",
-    "no_user_check": "this is a representative cut and there is no accepted pass record of a person for this file",
+    "no_user_check": "this cut is marked representative or representative_people and there is no accepted pass "
+                     "record of a person for this file",
     "image_not_file": "the picture is not there, or is not a plain single file",
     "image_too_large": "the picture file is larger than the size limit",
     "image_changed": "the picture changed while it was being read",
@@ -185,7 +187,8 @@ SENTENCES = {
     "video_records": "the review record list is not valid (" + RECORD_RULES + "; a code is written once in one "
                      "record)",
     "cuts": "the cut list is not valid (version 1 with 1..50 cuts, each with image, space (interior or exterior) "
-            "and, only when wanted, representative (true or false))",
+            "and, only when wanted, representative and representative_people (true or false), lens_mm (a number) "
+            "and lens_reason (text); people_none_reason (text) may stand beside cuts)",
     "files_limit": "the request list names more files than the limit",
     "output_too_large": "the answer would be larger than the output limit",
     "interrupted": "the run was interrupted",
@@ -1072,6 +1075,9 @@ def template_records(text: str) -> list[dict]:
 
 # --------------------------------------------------------------------------------------------- the video check
 
+CUT_KEYS = {"image", "space", "representative", "representative_people", "lens_mm", "lens_reason"}
+
+
 def parse_cuts(data: bytes) -> list[dict]:
     """The cut list: one fixed schema, the same strict JSON as the other lists. The place of a cut is its number."""
     def pairs(items):
@@ -1088,14 +1094,22 @@ def parse_cuts(data: bytes) -> list[dict]:
             raise Refusal("cuts")
         return int(text)
 
+    def finite_float(text):  # only lens_mm may be a fraction: every other field is checked for its own type below
+        value = float(text)
+        if value in (float("inf"), float("-inf")):
+            raise Refusal("cuts")
+        return value
+
     try:
         document = json.loads(data.decode("utf-8"), object_pairs_hook=pairs, parse_constant=refuse_value,
-                              parse_float=refuse_value, parse_int=small_int)
+                              parse_float=finite_float, parse_int=small_int)
     except Refusal:
         raise
     except (ValueError, RecursionError):
         raise Refusal("cuts") from None
-    if not isinstance(document, dict) or set(document) != {"version", "cuts"}:
+    if (not isinstance(document, dict) or not {"version", "cuts"} <= set(document) <= {"version", "cuts",
+                                                                                      "people_none_reason"}
+            or type(document.get("people_none_reason", "")) is not str):
         raise Refusal("cuts")
     if type(document["version"]) is not int or document["version"] != SCHEMA:
         raise Refusal("cuts")
@@ -1103,11 +1117,14 @@ def parse_cuts(data: bytes) -> list[dict]:
     if not isinstance(cuts, list) or not 1 <= len(cuts) <= MAX_ITEMS:
         raise Refusal("cuts")
     for cut in cuts:
-        if not isinstance(cut, dict) or not {"image", "space"} <= set(cut) <= {"image", "space", "representative"}:
+        if not isinstance(cut, dict) or not {"image", "space"} <= set(cut) <= CUT_KEYS:
             raise Refusal("cuts")
         if (not isinstance(cut["image"], str) or len(cut["image"]) > MAX_PATH_CHARS
                 or not isinstance(cut["space"], str) or cut["space"] not in SPACES
-                or type(cut.get("representative", False)) is not bool):
+                or type(cut.get("representative", False)) is not bool
+                or type(cut.get("representative_people", False)) is not bool
+                or type(cut.get("lens_mm", 0)) not in (int, float)
+                or type(cut.get("lens_reason", "")) is not str):
             raise Refusal("cuts")
     return cuts
 
@@ -1118,7 +1135,7 @@ def looked_and_passed(record: dict) -> bool:
             and all(HOW_OF[code] == "viewed" for code in record["unseen"]))
 
 
-def judge_cut(number: int, digest: str, records: list[dict], representative: bool) -> tuple[str | None, str | None,
+def judge_cut(number: int, digest: str, records: list[dict], by_person_only: bool) -> tuple[str | None, str | None,
                                                                                            list[str]]:
     """(why the cut is not ready or None, who passed it, the partial reasons of the passes that count). Records of
     the same bytes decide. A record without sha256 is only ever used against the cut of its number, never for it."""
@@ -1142,7 +1159,7 @@ def judge_cut(number: int, digest: str, records: list[dict], representative: boo
             reason = "other_file"
         else:
             reason = "record_without_sha" if loose else "no_record"
-    elif representative and not by_person:
+    elif by_person_only and not by_person:
         reason = "no_user_check"
     else:
         reason = None
@@ -1174,7 +1191,8 @@ def video_check(guard: Guard, cuts: list[dict], records: list[dict]) -> dict:
         if digest is None:
             reason, checked_by, unseen = problems[number], None, []
         else:
-            reason, checked_by, unseen = judge_cut(number, digest, records, representative)
+            reason, checked_by, unseen = judge_cut(number, digest, records,
+                                                   representative or cut.get("representative_people", False))
             if len(kinds[digest]) > 1:
                 reason = "space_conflict"
         entries.append({"cut": number, "space": cut["space"], "representative": representative, "sha256": digest,
@@ -1231,11 +1249,14 @@ video-check --root work --cuts cuts.json --record reviews.json (reads only)
 cuts.json (version 1; 1..50 cuts in the order of the video; the number of a cut is its place, from 1):
   {"version": 1, "cuts": [{"image": "out/01.png", "space": "interior", "representative": true}]}
 space: interior or exterior. Each kind in the list needs exactly one representative cut.
+Optional in a cut: representative_people (true or false; a picture with people shown large, which also needs a
+person's pass and is not counted as the representative of its kind), lens_mm (a number, 35 mm equivalent) and
+lens_reason (text). Optional beside cuts: people_none_reason (text). The lens and the reason texts are only received.
 reviews.json is the record list above; a record passes a picture only with "sha256" of that file (the check
 command and video-check print it); a fail or needs_eyes without sha256 still counts against the cut of its number.
-A fail of the same bytes refuses whatever else is recorded. A representative needs a human_confirmed pass; for the
-others a pass of an AI that looked is enough. ai_only lists the ready cuts for which there is no accepted pass record
-of a person for this file. A pass with not_opened, reference_not_opened, tool_unavailable, unknown_value or measured_only counts for
+A fail of the same bytes refuses whatever else is recorded. A representative or representative_people cut needs a
+human_confirmed pass (ask the person once, for all of them together); for the others a pass of an AI that looked is
+enough. ai_only lists the ready cuts for which there is no accepted pass record of a person for this file. A pass with not_opened, reference_not_opened, tool_unavailable, unknown_value or measured_only counts for
 nothing. Exit code 0: every cut is ready; 1: some cut is not (reason in the answer); 2: it could not be judged.
 The empty-area hint: cells without edge detail; the picture border counts as detail, so a blank picture shows about
 886 per mille (not 1000) and 700 is only a hint level.

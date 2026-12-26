@@ -503,7 +503,7 @@ cuts.json    {"version":1,"cuts":[{"image":"out/01.png","space":"interior","repr
 reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model":null,"verdict":"pass","sha256":"<64 characters>"}]}
 ```
 
-**Input.** 1 to 50 cuts; the cut number is the position in the list (from 1) and `item` is that number. `image` and `space` (`interior`, `exterior`) are required; `representative` is optional and takes only `true` or `false` (1 and 0 are refused). Unknown keys, duplicate keys, decimals and NaN are refused. The review record has the shape of `review --record` plus the optional `sha256`, 1 to 150 records. Both files are at most 256 KiB. Pictures are single-frame PNG, JPEG or WEBP, at most 32 MiB and 12 million pixels, each side 8 to 8192, 512 MiB per command.
+**Input.** 1 to 50 cuts; the cut number is the position in the list (from 1) and `item` is that number. `image` and `space` (`interior`, `exterior`) are required; `representative` is optional and takes only `true` or `false` (1 and 0 are refused). The other optional keys are, in a cut, `representative_people` (`true` or `false`, a representative picture that shows people large), `lens_mm` (a number, 35 mm equivalent) and `lens_reason` (text), and beside `version` and `cuts`, `people_none_reason` (text). The lens key and the two reason texts are only received: they are not judged, the range of the number is not checked and they are not written to the output. An old file without these four keys gets the same verdicts and exit code as before. Unknown keys, duplicate keys, NaN and infinity are refused; decimals are accepted only in `lens_mm`. The review record has the shape of `review --record` plus the optional `sha256`, 1 to 150 records. Both files are at most 256 KiB. Pictures are single-frame PNG, JPEG or WEBP, at most 32 MiB and 12 million pixels, each side 8 to 8192, 512 MiB per command.
 
 **Exit codes.**
 
@@ -515,7 +515,7 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 
 The caller treats **only 0 as a pass**.
 
-**When a cut passes.** `verdict` is `pass`, `sha256` equals the current file, and `unseen` has none of `not_opened`, `reference_not_opened`, `tool_unavailable`, `unknown_value`, `measured_only`. The partial codes (`region_not_viewed`, `text_unreadable`, `detail_too_small`, `mask_inside_unchecked`) are allowed and shown in the result `unseen`. The rule is the same for AI and person. Each kind has exactly one representative cut, and it needs a `human_confirmed` pass.
+**When a cut passes.** `verdict` is `pass`, `sha256` equals the current file, and `unseen` has none of `not_opened`, `reference_not_opened`, `tool_unavailable`, `unknown_value`, `measured_only`. The partial codes (`region_not_viewed`, `text_unreadable`, `detail_too_small`, `mask_inside_unchecked`) are allowed and shown in the result `unseen`. The rule is the same for AI and person. Each kind has exactly one representative cut, and it needs a `human_confirmed` pass. A cut with `representative_people` `true` needs a `human_confirmed` pass too, but it is not counted in this "one per kind". Ask the person to confirm the representative pictures together, once (a wording rule; the code does not check it).
 
 **Reason codes (`cuts[].reason`, the first that applies, from the top).**
 
@@ -527,13 +527,26 @@ The caller treats **only 0 as a pass**.
 | `user_needs_eyes` | a person wrote `needs_eyes` |
 | `needs_eyes` | an AI wrote `needs_eyes` and there is no accepted pass record of a person for this file |
 | `pass_not_seen`, `only_requested`, `other_file`, `record_without_sha`, `no_record` | no pass counts (written as not seen, only requested, record of another file, no `sha256`, no record) |
-| `no_user_check` | representative cut with no accepted pass record of a person for this file |
+| `no_user_check` | `representative` or `representative_people` cut with no accepted pass record of a person for this file |
 
 `spaces[].problem` is `representative_missing` (none) or `representative_many` (two or more).
 
-**Output keys.** `tool`, `schema` (1), `command` ("video-check"), `run` ("ok"), `ready`, `cuts[]` (`cut`, `space`, `representative`, `sha256`, `ready`, `reason`, `message`, `checked_by`, `unseen`), `spaces[]` (`space`, `representative_cut`, `problem`, `message`), `ai_only[]`, `input_sha256` (`cuts`, `record`), `notice` (a fixed sentence about the limits). `checked_by` is `user_confirmation_claimed` (it is **written** that a person checked), `ai_only` or `null`. `ai_only` means that an AI pass counts and there is no accepted pass record of a person for this file; it does not mean that nobody looked (a person's record without `sha256` may exist). It is not a verified fact, so the caller should show it as it is.
+**Output keys.** `tool`, `schema` (1), `command` ("video-check"), `run` ("ok"), `ready`, `cuts[]` (`cut`, `space`, `representative`, `sha256`, `ready`, `reason`, `message`, `checked_by`, `unseen`), `spaces[]` (`space`, `representative_cut`, `problem`, `message`), `ai_only[]`, `input_sha256` (`cuts`, `record`), `notice` (a fixed sentence about the limits). `cuts[].representative` is the input `representative` value as it is; `representative_people` does not change it. `checked_by` is `user_confirmation_claimed` (it is **written** that a person checked), `ai_only` or `null`. `ai_only` means that an AI pass counts and there is no accepted pass record of a person for this file; it does not mean that nobody looked (a person's record without `sha256` may exist). It is not a verified fact, so the caller should show it as it is.
 
 **Limits.** A record is a text file: who wrote it, and whether anyone looked, cannot be checked (an AI can make up a human confirmation). A cut left out of the list, or a wrongly named kind, is not noticed. Files can change after the check, so compare order, kind, representative and `sha256` again right before running. If the video tool does not run this check, nothing is blocked. A `fail` without `sha256` keeps applying to that cut number until it is removed or given a `sha256`.
+
+## Notice keys of preparation and finalization (`render_guard.py`)
+
+These keys are written by `render_guard.py`, not by `render_gate.py`. **They are notices only: nothing is blocked** and no exit code changes.
+
+| Where | Key | Value | Meaning |
+|---|---|---|---|
+| job of `--prepare` | `reference_roles_missing` | list | which of `material` and `lighting` is not in `--ref-role` (both when there is no reference picture) |
+| job of `--prepare` | `light_conflict` | `true`, `false` | the light descriptions contradict each other in a form the tool recognizes (for example `late afternoon, neutral lighting`, see below); the two phrases are in the stderr warning |
+| job of `--prepare` | `light_check_needed` | `true`, `false` | they may contradict each other and need checking (`false` when `light_conflict` is `true`) |
+| manifest of `--finalize` | `result_smaller_than_source` | `true`, `false`, `"unknown"` | the generator's picture or the saved one is narrower or lower than the original. `"unknown"` means the generated size is not known, so it could not be judged. A generation without an original has no such key |
+
+The light check reads only fixed Korean and English words in `--style` (or `--prompt`), `--extra` and `--edit-area`, and compares them together with the default neutral-light sentence that edits get. A phrase outside the list is not noticed, so `false` does not mean that there is no conflict. `light_conflict` is given only in one recognized form: every written text holds nothing but the listed light words and a few fillers (`light`, `lighting`, `mood` and so on), for example `late afternoon, neutral lighting`, or the default neutral sentence with `late afternoon`. As soon as there is any other wording, a word list cannot tell which light belongs where, so a pair that may contradict is only reported as `light_check_needed`. Asking for more reference pictures is the caller's job; this tool does not ask.
 
 ## Version rules
 

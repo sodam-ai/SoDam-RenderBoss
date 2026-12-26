@@ -503,7 +503,7 @@ cuts.json    {"version":1,"cuts":[{"image":"out/01.png","space":"interior","repr
 reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model":null,"verdict":"pass","sha256":"<64자>"}]}
 ```
 
-**입력.** 컷은 1~50개이고 컷 번호는 목록 순서(1부터)입니다. `item` 이 이 번호입니다. `image`·`space`(`interior`·`exterior`)는 필수, `representative` 는 선택이며 `true`·`false` 만 받습니다(1·0 거부). 모르는 칸, 겹친 칸, 소수·NaN 은 거부합니다. 검수 기록은 `review --record` 와 같은 형식에 선택 칸 `sha256` 을 더한 것이고 1~150줄입니다. 두 파일 모두 256 KiB 까지입니다. 그림은 PNG·JPEG·WEBP 한 장짜리, 32 MiB·1200만 화소 이하, 한 변 8~8192, 한 명령 합계 512 MiB 입니다.
+**입력.** 컷은 1~50개이고 컷 번호는 목록 순서(1부터)입니다. `item` 이 이 번호입니다. `image`·`space`(`interior`·`exterior`)는 필수, `representative` 는 선택이며 `true`·`false` 만 받습니다(1·0 거부). 더 쓸 수 있는 선택 칸은 컷의 `representative_people`(`true`·`false`, 사람이 크게 나오는 대표 그림), `lens_mm`(숫자, 35mm 환산), `lens_reason`(글)과 `version`·`cuts` 옆의 `people_none_reason`(글)입니다. 렌즈 칸과 두 이유 글은 받기만 하고 판정하지 않으며 값의 범위도 보지 않고 출력에 싣지 않습니다. 네 칸이 없는 옛 파일은 판정과 종료 코드가 전과 같습니다. 모르는 칸, 겹친 칸, NaN·무한대는 거부하고, 소수는 `lens_mm` 에만 받습니다. 검수 기록은 `review --record` 와 같은 형식에 선택 칸 `sha256` 을 더한 것이고 1~150줄입니다. 두 파일 모두 256 KiB 까지입니다. 그림은 PNG·JPEG·WEBP 한 장짜리, 32 MiB·1200만 화소 이하, 한 변 8~8192, 한 명령 합계 512 MiB 입니다.
 
 **종료 코드.**
 
@@ -515,7 +515,7 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 
 부르는 쪽은 **0 만 통과**로 봅니다.
 
-**컷이 통과하는 조건.** `verdict` 가 `pass`, `sha256` 이 지금 파일과 같음, `unseen` 에 `not_opened`·`reference_not_opened`·`tool_unavailable`·`unknown_value`·`measured_only` 가 없음. 일부만 못 본 코드(`region_not_viewed`·`text_unreadable`·`detail_too_small`·`mask_inside_unchecked`)는 허용하고 결과 `unseen` 에 그대로 보여 줍니다. AI 와 사람에게 같은 기준입니다. 종류마다 대표컷은 정확히 1장이고 `human_confirmed` 통과가 필요합니다.
+**컷이 통과하는 조건.** `verdict` 가 `pass`, `sha256` 이 지금 파일과 같음, `unseen` 에 `not_opened`·`reference_not_opened`·`tool_unavailable`·`unknown_value`·`measured_only` 가 없음. 일부만 못 본 코드(`region_not_viewed`·`text_unreadable`·`detail_too_small`·`mask_inside_unchecked`)는 허용하고 결과 `unseen` 에 그대로 보여 줍니다. AI 와 사람에게 같은 기준입니다. 종류마다 대표컷은 정확히 1장이고 `human_confirmed` 통과가 필요합니다. `representative_people` 가 `true` 인 컷도 `human_confirmed` 통과가 필요하지만 이 "종류마다 1장" 셈에는 넣지 않습니다. 한 컷에 `representative` 와 `representative_people` 를 둘 다 `true` 로 적어도 됩니다. 그 컷은 `representative` 로 그 종류의 대표 1장이 되고(`representative_people` 은 대표 수를 늘리지 않습니다) 사람의 확인은 그대로 필요합니다. 사람의 확인은 대표 그림을 한 번에 모아 받으세요(문구 규칙이며 코드가 확인하지 않습니다).
 
 **이유 코드(`cuts[].reason`, 위에서부터 먼저 걸리는 것).**
 
@@ -527,13 +527,26 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 | `user_needs_eyes` | 사람이 `needs_eyes` 로 적음 |
 | `needs_eyes` | AI 가 `needs_eyes` 로 적었고 이 파일에 대해 인정된 사람 합격 기록이 없음 |
 | `pass_not_seen`·`only_requested`·`other_file`·`record_without_sha`·`no_record` | 인정되는 통과가 없음(못 봤다고 적음·요청만 있음·다른 파일의 기록·`sha256` 없음·기록 없음) |
-| `no_user_check` | 대표컷인데 이 파일에 대해 인정된 사람 합격 기록이 없음 |
+| `no_user_check` | `representative` 또는 `representative_people` 컷인데 이 파일에 대해 인정된 사람 합격 기록이 없음 |
 
 `spaces[].problem` 은 `representative_missing`(대표컷 없음) 또는 `representative_many`(2장 이상)입니다.
 
-**출력 칸.** `tool`, `schema`(1), `command`("video-check"), `run`("ok"), `ready`, `cuts[]`(`cut`, `space`, `representative`, `sha256`, `ready`, `reason`, `message`, `checked_by`, `unseen`), `spaces[]`(`space`, `representative_cut`, `problem`, `message`), `ai_only[]`, `input_sha256`(`cuts`, `record`), `notice`(고정 한계 문장). `checked_by` 는 `user_confirmation_claimed`(사람이 확인했다고 **적힌** 것)·`ai_only`·`null` 입니다. `ai_only` 는 AI 통과는 있고 이 파일에 대해 인정된 사람 합격 기록은 없다는 뜻이며, 아무도 안 봤다는 뜻이 아닙니다(`sha256` 없는 사람 기록이 있을 수 있음). 확인된 사실이 아니니 부르는 쪽도 그대로 보여 주세요.
+**출력 칸.** `tool`, `schema`(1), `command`("video-check"), `run`("ok"), `ready`, `cuts[]`(`cut`, `space`, `representative`, `sha256`, `ready`, `reason`, `message`, `checked_by`, `unseen`), `spaces[]`(`space`, `representative_cut`, `problem`, `message`), `ai_only[]`, `input_sha256`(`cuts`, `record`), `notice`(고정 한계 문장). `cuts[].representative` 는 입력의 `representative` 값 그대로이며 `representative_people` 는 반영하지 않습니다. `checked_by` 는 `user_confirmation_claimed`(사람이 확인했다고 **적힌** 것)·`ai_only`·`null` 입니다. `ai_only` 는 AI 통과는 있고 이 파일에 대해 인정된 사람 합격 기록은 없다는 뜻이며, 아무도 안 봤다는 뜻이 아닙니다(`sha256` 없는 사람 기록이 있을 수 있음). 확인된 사실이 아니니 부르는 쪽도 그대로 보여 주세요.
 
 **한계.** 기록은 글 파일이라 누가 적었는지, 실제로 봤는지 확인하지 못합니다(AI 가 사람 확인을 꾸밀 수 있음). 목록에서 컷을 빼거나 종류를 거짓으로 적으면 잡지 못합니다. 확인 뒤에 파일이 바뀔 수 있으니 실행 직전에 순서·종류·대표컷·`sha256` 을 다시 비교하세요. 영상 도구가 이 확인을 부르지 않으면 아무것도 막지 못합니다. `sha256` 없는 `fail` 은 지우거나 `sha256` 을 적을 때까지 그 컷 번호에 계속 적용됩니다.
+
+## 실사화 준비·마무리의 알림 칸 (`render_guard.py`)
+
+`render_gate.py` 가 아니라 `render_guard.py` 가 남기는 칸입니다. **알림일 뿐 아무것도 막지 않고**, 종료 코드도 바꾸지 않습니다.
+
+| 어디에 | 칸 | 값 | 뜻 |
+|---|---|---|---|
+| `--prepare` 의 job | `reference_roles_missing` | 목록 | `material`·`lighting` 중 `--ref-role` 에 없는 것(참고 사진이 없으면 둘 다) |
+| `--prepare` 의 job | `light_conflict` | `true`·`false` | 도구가 알아보는 정해진 형태로 빛 설명이 어긋남(예: `늦은 오후, 중립광`, 아래 참조). 어긋난 말은 stderr 경고에 나옵니다 |
+| `--prepare` 의 job | `light_check_needed` | `true`·`false` | 어긋날 수 있어 확인이 필요함(`light_conflict` 가 `true` 면 `false`) |
+| `--finalize` 의 manifest | `result_smaller_than_source` | `true`·`false`·`"unknown"` | 생성기가 낸 그림이나 저장한 그림이 원본보다 좁거나 낮음. `"unknown"` 은 생성 크기를 몰라 판단하지 못함. 원본 없이 새로 만든 작업에는 이 칸이 없습니다 |
+
+빛 판정은 `--style`(또는 `--prompt`)·`--extra`·`--edit-area` 의 정해진 한국어·영어 낱말만 봅니다. 여기에 원본을 고칠 때 붙는 기본 중립광 문구를 더해 견줍니다. 목록에 없는 말은 잡지 못하므로 `false` 가 "어긋남 없음"을 뜻하지 않습니다. `light_conflict` 는 적은 글이 모두 정해 둔 빛 낱말과 몇 가지 군말(`빛`·`조명`·`분위기` 등)뿐인 형태일 때만 냅니다(예: `늦은 오후, 중립광`, 또는 기본 중립광 문구에 `늦은 오후`). 다른 말이 하나라도 섞이면 어느 빛이 어디를 말하는지 낱말만으로 알 수 없으므로, 어긋날 수 있는 짝은 `light_check_needed` 로만 알립니다. 참고 사진을 더 받을지 묻는 일은 부르는 쪽의 몫이며 이 도구는 묻지 않습니다.
 
 ## 버전 규칙
 

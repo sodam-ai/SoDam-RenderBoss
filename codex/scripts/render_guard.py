@@ -713,7 +713,9 @@ def finalize(args: argparse.Namespace) -> dict:
             "prompt_file": job["prompt_file"],
             "prompt": builtin_guard.prompt_record(job["prompt_file"], args.job.parent),
             "external_sends": builtin_guard.external_sends_record(job),
-            **({"source_comparison": comparison} if comparison else {}),
+            **({"source_comparison": comparison,
+                "result_smaller_than_source": builtin_guard.smaller_than_source(
+                    comparison["original_size"], generated_size, generated.size)} if comparison else {}),
             "outputs": {"gpt": str(destination.resolve())},
             "previews": {"gpt": str(result_preview)} if result_preview else {},
             "errors": (["Output aspect ratio differs from target"] if not ratio_pass else []) +
