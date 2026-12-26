@@ -288,7 +288,9 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 ## 6. 사용 방법
 
-### 6.1 이렇게 말하세요 [일반 사용자]
+### 6.1 실행 방법: 이렇게 말하세요 [일반 사용자]
+
+따로 켜는 프로그램은 없습니다. 작업 폴더에서 `claude` 를 열고 아래처럼 말하면 실행됩니다([5장](#5-빠른-시작)의 6·7단계).
 
 - "이 건물 외관 사진을 석양 조명으로 바꿔줘. 층수·창·입구·간판은 그대로"
 - "목조 2층 도서관 외관 이미지를 16:9로 새로 만들어줘"
@@ -685,28 +687,39 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 
 ## 9. 작동 방법과 워크플로우
 
+#### 그림 1. 쓰는 순서
+
+말로 시킨 뒤 결과를 받을 때까지의 순서입니다. 그림 도구는 동의한 뒤에만 부릅니다. 검수에 사진을 보내는 것은 그와 별개로 허용 여부를 확인할 일입니다.
+
+> 그림이 아니라 `mermaid` 라는 글자 묶음(코드)으로 보이면, 그 보기 프로그램이 Mermaid(글로 그리는 그림 형식)를 지원하지 않는 것입니다. 이 문서의 세 그림은 바로 아래 표나 목록에 같은 내용이 있으니 그것을 읽으세요. GitHub 웹 화면에서는 그림으로 표시됨을 확인했습니다(2026-12-26). 다른 편집기·보기 프로그램은 확인하지 않았습니다.
+
+```mermaid
+flowchart TD
+    A["사용자: 말로 시키기"] --> B["작업지시서 만들기: render_guard.py --prepare"]
+    B --> C{"한 번 확인: 진행할까요?"}
+    C -->|"동의 안 함"| S["그림 도구를 부르지 않음"]
+    C -->|"동의"| D["고른 그림 도구가 그림 그리기"]
+    D --> P{"그림 파일을 받았나요?"}
+    P -->|"아니오"| X["실패 보고: 이유를 그대로 알림"]
+    P -->|"예"| E["검증: render_guard.py --finalize"]
+    E --> F{"종료 코드가 0인가요?"}
+    F -->|"아니오"| X
+    F -->|"예"| V{"원본과 결과를 검수에 보내도 되나요?"}
+    V -->|"아니오"| M["검수자에게 보내지 않고 직접 눈으로 확인"]
+    V -->|"예"| G["읽기 전용 검수자가 눈으로 비교"]
+    G --> H["사용자에게 보고"]
 ```
-사용자: "이 건물 사진을 석양으로 바꿔줘"
-   |
-   v
-[1] Claude  --render_guard.py --prepare-->  작업지시서(_job.json, _prompt.txt)
-   |
-   v
-[2] Claude --> 사용자: "어떤 도구로, 몇 분, 1회 실행. 진행할까요?"   (동의 전에는 그림 도구를 부르지 않음.
-                                                               "지금 돌려 줘"처럼 이미 분명히 승인했으면 다시 묻지 않음)
-   |
-   v
-[3] 그림 도구(사용자가 고름)
-       Codex / Antigravity : 새로 실행해서 그림 파일을 받음
-       ComfyUI             : comfy_connector.py --run  -->  _raw.png
-   |
-   v
-[4] Claude  --render_guard.py --finalize-->  _gpt.png + _manifest.json
-       마스크 밖은 원본으로 복원, 실제 크기·비율(3% 이내) 검사
-   |
-   v
-[5] renderboss-reviewer(읽기 전용): 원본과 결과를 눈으로 비교  -->  사용자에게 보고
-```
+
+| 순서 | 일어나는 일 |
+|---|---|
+| 1 | 사용자가 말로 시킵니다(예: "이 건물 사진을 석양으로 바꿔줘"). |
+| 2 | Claude가 `render_guard.py --prepare` 로 작업지시서(`_job.json`, `_prompt.txt`)를 만듭니다. |
+| 3 | Claude가 "어떤 도구로, 몇 분, 1회 실행. 진행할까요?" 하고 확인합니다. 동의 전에는 그림 도구를 부르지 않습니다. "지금 돌려 줘"처럼 이미 분명히 승인했으면 다시 묻지 않습니다. |
+| 4 | 고른 도구가 그립니다. Codex·Antigravity는 새로 실행해 그림 파일을 받고, ComfyUI는 `comfy_connector.py --run` 으로 `_raw.png` 를 만듭니다. |
+| 5 | Claude가 `render_guard.py --finalize` 로 (마스크가 있으면) 마스크 밖을 원본으로 되돌리고 실제 크기·비율(3% 이내)을 검사해 `_gpt.png` 와 `_manifest.json` 을 만듭니다. 그림 파일을 받지 못했으면 이 단계 없이 실패를 알립니다. |
+| 6 | 종료 코드(명령이 끝날 때 남기는 번호)가 0이 아니면 검수로 넘어가지 않고 실패를 그대로 알립니다. 비율이나 요청한 크기 검사가 실패한 마스크 없는 편집은 결과와 기록이 저장되지만 실패로 봅니다. 마스크 편집의 비율 차이가 3%를 넘으면 최종 그림과 기록은 만들어지지 않고 도구가 만든 그림만 남습니다. |
+| 7 | 종료 코드가 0이면, 원본과 결과를 검수에 보내도 되는지 확인합니다. **이 확인은 직접 챙기세요.** 플러그인 코드가 자동으로 묻지 않습니다. 걱정되면 처음 시킬 때 "검수 전에 먼저 물어봐 줘"라고 말하세요. |
+| 8 | 허용하면 `renderboss-reviewer`(읽기 전용)가 눈으로 비교하고 사용자에게 보고합니다. 허용하지 않으면 보내지 말라고 말하고 직접 눈으로 확인합니다. |
 
 **마스크 합성이 하는 일(쉬운 설명):** 그림 도구가 건물까지 다시 그려도, 마스크에서 "그대로 둘 곳"으로 표시한 자리는 **원본 사진의 픽셀로 도로 덮어씁니다.** 그래서 마스크 밖은 코드가 같음을 보장하고, 마스크 안쪽은 사람의 눈 검수가 필요합니다.
 
@@ -729,6 +742,42 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 | 절차서(스킬) | Claude가 따를 순서와 약속 | `skills/renderboss/SKILL.md`, `generators.md` |
 | 코드 | 지시서 만들기, 크기 측정, 마스크 합성, 기록, ComfyUI 연결 | `scripts/*.py`, `workflows/*.json` |
 | 검수·안내 | 분리된 눈 검수, 안내 한 줄 | `agents/renderboss-reviewer.md`, `hooks/` |
+
+#### 그림 2. 구조
+
+플러그인 안의 부품과 바깥의 그림 도구, 내 작업 폴더가 어떻게 이어지는지 보여 줍니다.
+
+```mermaid
+flowchart LR
+    U["사용자"] --> CL["Claude Code"]
+    subgraph PLUG["RenderBoss 플러그인"]
+        HK["안내 한 줄 훅: hooks"]
+        SK["절차서: skills/renderboss"]
+        SC["코드: scripts와 workflows"]
+        RV["검수자: renderboss-reviewer"]
+    end
+    subgraph TOOL["그림 도구 (사용자가 고름)"]
+        CX["Codex / Antigravity"]
+        CF["ComfyUI"]
+    end
+    subgraph WORK["내 PC의 작업 폴더"]
+        IN["원본 사진"]
+        OUT["결과와 기록: outputs/renderboss"]
+    end
+    HK --> CL
+    CL --> SK
+    CL --> SC
+    CL -->|"동의한 뒤 새로 실행"| CX
+    SC -->|"동의한 뒤, 기본은 이 PC"| CF
+    CL -->|"전송 허용을 확인한 뒤"| RV
+    IN --> SC
+    SC --> OUT
+```
+
+1. 사용자는 Claude Code에 말합니다. 안내 한 줄 훅이 건축 이미지 말에 안내를 덧붙입니다.
+2. Claude Code는 절차서를 따라 스크립트를 실행합니다. 스크립트는 원본 사진을 읽고 결과와 기록을 `outputs/renderboss` 에 남깁니다.
+3. Codex·Antigravity는 Claude Code가 새로 실행하고, ComfyUI에는 플러그인의 연결 스크립트가 접속합니다. 둘 다 동의한 뒤에만 합니다. ComfyUI는 기본이 이 PC이고, 원격 서버는 별도 동의와 `--allow-remote`가 필요합니다.
+4. 결과 비교는 읽기 전용 검수자가 맡습니다. 원본과 결과를 보내도 되는지 먼저 확인하세요.
 
 ```
 SoDam-RenderBoss/
@@ -765,6 +814,61 @@ Claude Code에 설치되는 것은 `claude/plugins/sodam-renderboss/` 폴더뿐�
 ※ README 와 `docs/` 는 설치본에 들어가지 않습니다(v0.13.1 부터). 문서는 GitHub 첫 화면이나 내려받은 폴더에서 읽으세요. 설치본 갱신은 [4.4](#44-업데이트-끄기-제거)의 업데이트 명령 두 줄을 씁니다.
 
 ## 11. 보안과 데이터 흐름
+
+#### 그림 3. 자료 흐름
+
+사진과 지시문이 누구에게서 누구에게 가는지 보여 줍니다. 그림 도구와 검수에 쓰는 서비스에는 사진이 전달될 수 있습니다.
+
+```mermaid
+sequenceDiagram
+    participant U as 사용자
+    participant CL as Claude Code
+    participant SC as 플러그인 스크립트
+    participant TL as 그림 도구
+    participant RV as 검수자
+    U->>CL: 사진과 바꿀 내용을 말함
+    CL->>SC: 지시서 준비 (--prepare)
+    SC-->>CL: 작업지시서와 지시문
+    CL->>U: 도구, 시간, 1회 실행을 알리고 확인
+    U-->>CL: 동의
+    Note over SC,TL: ComfyUI는 기본이 이 PC. 원격 서버는 별도 동의와 --allow-remote 필요
+    alt Codex / Antigravity
+        CL->>TL: 도구를 새로 실행해 지시문과 사진(편집: 원본, 참조) 전달
+        TL-->>CL: 그림 파일
+    else ComfyUI
+        CL->>SC: ComfyUI 연결 도구 실행 (--run)
+        SC->>TL: 작업 설계도와 사진(편집: 원본, 참조) 업로드
+        TL-->>SC: 그림 파일
+    end
+    alt 그림 파일을 받지 못함
+        CL-->>U: 실패 이유를 그대로 알림
+    else 그림 파일을 받음
+        CL->>SC: 결과 검증 (--finalize)
+        SC-->>CL: 종료 코드와 검증 내용
+        alt 종료 코드가 0이 아님
+            CL-->>U: 실패 보고: errors 또는 거절 이유
+        else 종료 코드 0
+            Note over U,CL: 검수 전에 원본과 결과를 보내도 되는지 확인
+            alt 전송을 허용함
+                CL->>RV: 원본과 결과 비교 요청
+                RV-->>CL: 검수 보고
+                CL-->>U: 결과와 확인할 점
+            else 허용하지 않음
+                CL-->>U: 검수에 보내지 않았으니 직접 확인해 달라고 알림
+            end
+        end
+    end
+```
+
+1. 사용자가 사진과 바꿀 내용을 말하면, Claude Code가 스크립트로 작업지시서를 준비합니다.
+2. Claude Code가 그림 생성 확인을 구하고, 사용자가 동의합니다.
+3. Codex·Antigravity는 Claude Code가 새로 실행해 지시문과 사진을 넘기고 그림 파일을 받습니다. ComfyUI는 연결 스크립트가 업로드하고 그림 파일을 받습니다. 편집에서는 원본과 참조 사진이 함께 갑니다. ComfyUI는 기본이 이 PC이고, 원격 서버는 별도 동의와 `--allow-remote`가 필요합니다.
+4. 그림 파일을 받지 못하면 실패 이유를 알리고 끝냅니다.
+5. 받았으면 스크립트가 검증합니다. 종료 코드가 0이 아니면 검수로 넘어가지 않고 실패를 알립니다.
+6. 0이면 원본과 결과를 검수에 보내도 되는지 확인합니다. 생성에 동의한 것과는 별개이며, 플러그인 코드가 자동으로 묻지 않으니 직접 챙기세요.
+7. 허용하면 검수자가 비교하고 Claude Code가 결과와 확인할 점을 알려 줍니다. 허용하지 않으면 직접 눈으로 확인합니다.
+
+어디에 무엇이 남는지는 아래 표를 보세요.
 
 | 데이터 | 어디로 가나요 | 어디에 남나요 | 알아둘 점 |
 |---|---|---|---|
