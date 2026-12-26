@@ -248,7 +248,10 @@ class GlobalAndProjectInstallTests(unittest.TestCase):
         switched_off = {"sodam-renderboss": {"enabled": False, **ours["sodam-renderboss"]}}
         other_event = {"sodam-renderboss": {"Stop": ours["sodam-renderboss"]["PreInvocation"]}}
         core = "hooks/renderboss-hint-core.mjs"
-        older_core = (PLUGIN_ROOT / core).read_text(encoding="utf-8") + "// another version\n"
+        shipped_core = (PLUGIN_ROOT / core).read_text(encoding="utf-8")
+        older_core = shipped_core + "// another version\n"
+        same_size_core = shipped_core.replace("MAX_SCAN = 3000", "MAX_SCAN = 3001")
+        self.assertNotEqual(same_size_core, shipped_core)
         cases = {
             "hook switched off": ("hooks.json", json.dumps(switched_off)),
             "empty hooks.json": ("hooks.json", ""),
@@ -259,6 +262,7 @@ class GlobalAndProjectInstallTests(unittest.TestCase):
             "no plugin manifest": ("plugin.json", None),
             "empty hook script": ("hooks/renderboss-hint-agy.mjs", ""),
             "different judgment code": (core, older_core),
+            "same size, different code": (core, same_size_core),
         }
         for label, (relative, content) in cases.items():
             with self.subTest(label):

@@ -1,7 +1,7 @@
 // SoDam RenderBoss (Antigravity edition) - PreInvocation hint hook.
 // Adds ONE short hint line on invocationNum === 0 when the prompt looks like architectural image work.
 // Never blocks, never writes files, never starts programs, never uses the network, and always exits 0.
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isInsidePluginFolder, looksLikeArchitecturalImageWork } from "./renderboss-hint-core.mjs";
@@ -52,9 +52,11 @@ function leavesHintToWorkspaceCopy(workspace, pluginRoot) {
   try {
     return HOOK_FILES.every((file) => {
       const theirs = resolve(copy, file);
-      return (
-        !isInsidePluginFolder(theirs, pluginRoot) && readFileSync(theirs).equals(readFileSync(resolve(pluginRoot, file)))
-      );
+      const ours = readFileSync(resolve(pluginRoot, file));
+      const found = statSync(theirs);
+      // Only a regular file of the same size is opened: anything else cannot be the same file.
+      if (!found.isFile() || found.size !== ours.length) return false;
+      return !isInsidePluginFolder(theirs, pluginRoot) && readFileSync(theirs).equals(ours);
     });
   } catch {
     return false;
