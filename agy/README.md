@@ -2,13 +2,13 @@
 
 [English](README.en.md) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
-> 상태: 현재 Release **v0.15.0** (Antigravity **0.14.0**, 2026-12-26).
+> 상태: 현재 Release **v0.15.1** (Antigravity **0.14.1**, 2026-12-27).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26) |
-| 이전 Release | `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26) |
-| AGY 매니페스트 버전 | `0.14.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27) |
+| 이전 Release | `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26) |
+| AGY 매니페스트 버전 | `0.14.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 플러그인**입니다.
 
@@ -143,7 +143,7 @@ python "<플러그인 폴더>/scripts/render_gate.py" video-check --root work --
 - **사람이 크게 나오는 대표 그림 (0.15.0).** 그런 장면이 있으면 그 컷에 `representative_people: true` 를 적습니다. 이 컷도 사람이 직접 보고 확인한 기록이 있어야 통과합니다. "종류마다 대표 1장"과는 따로 셉니다. `representative` 와 함께 적어도 되며, 그 컷은 `representative` 로 대표 1장이 되고 사람 확인은 그대로 필요합니다. 대표 그림들의 확인은 한 번에 모아 받으세요(안내 문구일 뿐, 코드가 확인하지 않습니다).
 - **그 밖의 선택 칸 (0.15.0).** 컷의 `lens_mm`(렌즈 넓이, 35mm 환산 숫자. 작을수록 넓게 찍힘), `lens_reason`(그 렌즈를 쓴 이유), 맨 위의 `people_none_reason`(사람 장면이 없는 이유). 적어 두는 칸입니다. 도구는 이 값을 판정하거나 알려 주지 않습니다.
 - **버전 주의.** 위 새 칸이 든 파일은 옛 판(Claude·Codex 0.15.0, Antigravity 0.14.0 보다 낮음)이 거절합니다(종료 코드 2).
-- **참고 사진이 빠졌을 때.** 작업 파일(job)의 `reference_roles_missing` 에 재질(`material`)·빛(`lighting`) 참고 사진 중 없는 것이 적힙니다. 사진을 붙여도 `--ref-role` 로 용도를 적지 않으면 없는 것으로 적힙니다.
+- **참고 사진이 빠졌을 때.** 작업 파일(job)의 `reference_roles_missing` 에 재질(`material`)·빛(`lighting`) 참고 사진 중 없는 것이 적힙니다. 사진을 붙여도 `--ref-role` 로 용도를 적지 않으면 없는 것으로 적힙니다. 0.15.1·AGY 0.14.1 부터는 준비 때 화면 경고(stderr)로도 나옵니다.
 - **빛 설명이 서로 어긋날 때.** `light_conflict`(충돌)는 도구가 알아보는 정해진 형태일 때만 `true` 입니다. 적은 글이 빛 낱말과 몇 가지 군말(빛·조명 등)뿐일 때입니다(예: `늦은 오후, 중립광`). 다른 말이 섞인 글에서 어긋날 수 있는 짝이 보이면 `light_check_needed`(확인 필요)이고, 목록에 없는 말은 놓칠 수 있습니다. 원본을 참고 사진 없이 고치거나 참고 사진 용도가 재질뿐이면 기본 중립광 문구가 붙습니다. 이때 "노을"이라고만 적어도 알림이 뜰 수 있습니다.
 - **결과가 원본보다 작을 때.** 원본을 고친 작업의 결과 기록(manifest)에 `result_smaller_than_source` 가 `true` 로 남습니다. `"unknown"` 은 알 수 없다는 뜻입니다.
 - **알림의 한계.** 빛 판정은 정해 둔 한국어·영어 낱말만 보고, 그림은 보지 않습니다. `false` 여도 어긋남이 없다는 뜻은 아닙니다.

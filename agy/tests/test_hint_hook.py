@@ -159,6 +159,28 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
                 "Design the architecture of our database, include a picture",
                 "Draw an architecture diagram image of our React app",
                 "우리 소프트웨어의 아키텍처 그림 그려줘",
+                # RB-LIVE-0150: video work, CAD and 3D tools, and photos that are not about buildings.
+                "거실 영상을 실제 사진처럼 만들어줘",
+                "외관은 진짜 찍은 것처럼, 영상도 편집해줘",
+                "로비 사진으로 영상 만들어줘",
+                "나중에 영상에 넣을 건데 건물 사진으로 영상을 만들어줘",
+                "거실 도면을 실사로 바꿔줘",
+                "블렌더에서 거실을 실사처럼 렌더하는 법 알려줘",
+                "make a video of the living room look photorealistic",
+                "카페 음식 사진 진짜 찍은 것처럼 보정해줘",
+                "거실에서 찍은 강아지 사진을 실제 사진처럼 선명하게 해줘",
+                "사무실에서 찍은 인물 사진 피부 보정해서 실사처럼",
+                "a photorealistic portrait photo taken in my office",
+                "거실 책상 정리하는 방법 알려줘",
+                "회의실 재고 실사 결과를 표로 정리해줘",
+                "sales.csv 매출 합계랑 평균 알려 줘.",
+                "강아지를 실사처럼 그려줘",
+                "건물 외관 사진으로 영상에 넣을 자막 문구만 써줘",
+                "나중에 영상에 넣을 건물 외관 이미지로 10초짜리 쇼츠를 편집해줘",
+                "건물 외관 실사 이미지로 나중에 영상에 넣을 자막 문구만 써줘",
+                "거실 실사 사진을 영상에 넣을 릴스로 편집해줘",
+                "make the lobby photorealistic and add captions, we will use it in a video later",
+                "나중에 영상에 쓸 건축 투시도 이미지 만들어줘",
             ):
                 with self.subTest(prompt=prompt):
                     self.assertEqual(self.output_for(prompt, tmp), {})
@@ -192,6 +214,15 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
                 "Show the architecture of the Cloud Architecture Center in a photo",
                 "Picture the architecture of our app company's new office",
                 "앱 화면에 넣을 건축 투시도 이미지",
+                # RB-LIVE-0150: everyday wording, and a picture that goes into a video later.
+                "이 폴더의 거실.png 를 실제 사진처럼 바꾸고 싶어. 늦은 오후 분위기인데 빛은 중립광으로 해 줘. 아직 그림은 만들지 말고 만들기 직전까지만 준비해 줘.",
+                "건물앞.png 는 사람들이 크게 나오는 외관이고 로비.png 는 실내야. 둘 다 진짜 찍은 것처럼 만들어서 나중에 영상에 넣을 건데, 외관은 35mm 렌즈 느낌이고 사람 나오는 그 컷이 제일 중요해. 아직 그림은 만들지 말고 만들기 직전까지, 영상 넣기 전에 챙길 것도 같이 준비해 줘.",
+                "침실.png 실사화 해줘",
+                "주방을 진짜 찍은 것처럼 만들어줘",
+                "make my living room photorealistic",
+                "영상용 실사 이미지로 거실을 만들어줘",
+                "영상에 쓸 건물 외관 실사 사진 만들어줘",
+                "turn lobby.png into a photorealistic shot, we will use it in a video later",
             ):
                 with self.subTest(prompt=prompt):
                     self.assertIn("injectSteps", self.output_for(prompt, tmp))
