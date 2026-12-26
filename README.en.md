@@ -1004,7 +1004,7 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.15.
 <details>
 <summary><strong>Claude Code 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1</strong> (2026-12-27, Release v0.15.1) Hint for everyday wording, missing reference notice</summary>
 
-- **Everyday wording gets the hint too.** Words that mean a real-photo look (for example "실제 사진처럼", "진짜 찍은 것처럼", "photorealistic") next to a room or building word now get the one hint line. Saying the picture will go into a video later no longer silences it. Requests to make or edit a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing.
+- **Everyday wording gets the hint too.** Words that mean a real-photo look (for example "실제 사진처럼", "진짜 찍은 것처럼", "photorealistic") next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing.
 - **Missing reference pictures.** When a material or light reference is missing, preparing (`--prepare`) now also warns on the screen, and the skill text says to put it in the answer. Saying it in the answer is a wording rule; code cannot force it.
 
 </details>

@@ -72,19 +72,27 @@ const PICTURE = new RegExp(
   "i",
 );
 
-// A picture that goes into a video LATER is still picture work: these words are taken out before EXCLUDED is tested.
-// Words that make or edit a video stay, so those requests stay quiet.
+// A real-photo request stays picture work when the picture goes into a video LATER. Only then these words are taken
+// out before EXCLUDED is tested: the request has to say real photo (REALISM) and name no video work (VIDEO_WORK).
 const VIDEO_LATER = new RegExp(
   [
     "(?:동영상|영상|비디오)\\s*(?:에(?:다가?)?|용(?:으로)?)?\\s*(?:넣을|쓸|쓰려|사용할|활용할|들어갈|(?:넣기|쓰기|사용하기)\\s*전)",
     "나중에\\s*(?:동영상|영상|비디오)\\s*(?:에(?:다가?)?|용(?:으로)?)\\s*(?:넣|쓰|써|사용|활용)",
-    "나중에\\s*(?:동영상|영상|비디오)\\s*(?:으로|로)\\s*만들\\s*(?:거|건|것|예정|생각|계획)",
-    "(?:동영상|영상|비디오)(?:은|는)\\s*나중에\\s*(?:할|하자|생각|따로)",
-    "(?:동영상|영상|비디오)용\\s*(?=이미지|사진|그림|렌더|스틸)",
+    "(?:동영상|영상|비디오)용\\s*(?=(?:[가-힣]+\\s+){0,3}?[가-힣]{0,4}(?:이미지|사진|그림|렌더|스틸))",
     "\\b(?:in|into|for)\\s+(?:a|the|my|our)\\s+video\\s+later\\b",
     "\\blater\\s+(?:[a-z']+\\s+){0,3}?(?:in|into|for)\\s+(?:a|the|my|our)\\s+video\\b",
   ].join("|"),
   "gi",
+);
+const VIDEO_WORK = new RegExp(
+  [
+    "자막", "편집", "쇼츠", "숏츠", "숏폼", "릴스", "나레이션", "내레이션", "더빙", "인트로", "아웃트로",
+    "애니메이션", "타임랩스", "클립", "초\\s*짜리",
+    LATIN("subtitles?"), LATIN("captions?"), LATIN("edit(?:s|ed|ing)?"), LATIN("shorts"), LATIN("reels?"),
+    LATIN("narration"), LATIN("voice[\\s-]?over"), LATIN("intro"), LATIN("outro"),
+    LATIN("animat(?:e|ed|es|ion|ions)"), LATIN("time[\\s-]?lapse"), LATIN("clips?"),
+  ].join("|"),
+  "i",
 );
 
 // "Make it look like a real photo" next to a room or a building is picture work even without a building-domain word.
@@ -132,7 +140,8 @@ const AI_WORD = /(?<![A-Za-z])AI(?![A-Za-z])|인공지능/;
 
 export function looksLikeArchitecturalImageWork(text) {
   const head = text.slice(0, MAX_SCAN);
-  if (EXCLUDED.test(head.replace(VIDEO_LATER, " "))) return false;
+  const laterUse = REALISM.test(head) && !VIDEO_WORK.test(head);
+  if (EXCLUDED.test(laterUse ? head.replace(VIDEO_LATER, " ") : head)) return false;
   if (COMPOUND.test(head)) return true;
   const domain = DOMAIN.test(head.replace(IT_ARCHITECTURE, " "));
   const building = BUILDING.test(head);

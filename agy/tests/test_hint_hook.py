@@ -175,6 +175,12 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
                 "회의실 재고 실사 결과를 표로 정리해줘",
                 "sales.csv 매출 합계랑 평균 알려 줘.",
                 "강아지를 실사처럼 그려줘",
+                "건물 외관 사진으로 영상에 넣을 자막 문구만 써줘",
+                "나중에 영상에 넣을 건물 외관 이미지로 10초짜리 쇼츠를 편집해줘",
+                "건물 외관 실사 이미지로 나중에 영상에 넣을 자막 문구만 써줘",
+                "거실 실사 사진을 영상에 넣을 릴스로 편집해줘",
+                "make the lobby photorealistic and add captions, we will use it in a video later",
+                "나중에 영상에 쓸 건축 투시도 이미지 만들어줘",
             ):
                 with self.subTest(prompt=prompt):
                     self.assertEqual(self.output_for(prompt, tmp), {})
@@ -214,8 +220,9 @@ class QuietOnUnrelatedWorkTests(unittest.TestCase):
                 "침실.png 실사화 해줘",
                 "주방을 진짜 찍은 것처럼 만들어줘",
                 "make my living room photorealistic",
+                "영상용 실사 이미지로 거실을 만들어줘",
+                "영상에 쓸 건물 외관 실사 사진 만들어줘",
                 "turn lobby.png into a photorealistic shot, we will use it in a video later",
-                "나중에 영상에 쓸 건축 투시도 이미지 만들어줘",
             ):
                 with self.subTest(prompt=prompt):
                     self.assertIn("injectSteps", self.output_for(prompt, tmp))

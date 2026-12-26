@@ -101,14 +101,15 @@ SAME = (
 # 2026-12-27: REVIEW6-1226 follow-up 2: same reviewed change in all three builtin_guard.py (a light conflict is clear only
 # when the texts are bare lists of light words; the word list for views outside is gone); only the pins moved.
 # 2026-12-27: RB-LIVE-0150: the same change in all editions (hint: real-photo wording next to a room or building word,
-# a picture used in a video later is not video work; builtin_guard.py: missing references are also warned on stderr).
+# a picture used in a video later is not video work when the request says real photo and names no video work;
+# builtin_guard.py: missing references are also warned on stderr).
 PINNED = {
     "scripts/render_guard.py": "93eda62c9e82a21d00e71a013fe40b25c3a481d1cea00d10c4ee8567fe29bd5b",
     "codex/scripts/render_guard.py": "198ae4bc26015bed3f827084f7221504ec1a7d6c2e39fdb8badc614f3c7c01a3",
     "scripts/builtin_guard.py": "127b2b3017467805d99d5b0dd8c119696734e15189b827456bd1f63ca6b88894",
     "codex/scripts/builtin_guard.py": "730fd069d88d82ab7824dd57821950941836f647040f811dcb165e2638677707",
-    "hooks/renderboss-hint.mjs": "6b81a8026a3a097ff4f940765081e6ba2108bdc1e76f7bba3922fcbb9786074d",
-    "codex/hooks/renderboss-hint-core.mjs": "7f9f563ab6f681376f24c2127f52587069661fd61ea9cb2d7b2ad8b2f964fa2f",
+    "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
+    "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "de269b66d4c890d18c55d88c10138658fefe2e35093bfa824eff29042603b605",
     "agy/plugins/sodam-renderboss/scripts/render_guard.py": "280b266ce389aff63d46cf7cbdd47081eab6a95290b318c62a9e9ca37af50da1",
 }
