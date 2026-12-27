@@ -587,6 +587,8 @@ def finalize(args: argparse.Namespace) -> dict:
         raise TypeError("Job file prompt path must be a string")
     builtin_guard.check_job_place(job, args.job)
     builtin_guard.validate_references(job)
+    if "photo_style" in job and job["photo_style"] not in builtin_guard.PHOTO_STYLES:
+        raise ValueError("Job file has an invalid photo style")
     requested_size = job.get("requested_size")
     if requested_size is not None and (
         not isinstance(requested_size, list) or len(requested_size) != 2 or
@@ -698,6 +700,7 @@ def finalize(args: argparse.Namespace) -> dict:
             "primary_image": job["images"][0] if job["images"] else None,
             "mask": job["mask_reference"],
             **({"references": job["references"]} if job.get("references") else {}),
+            **({"photo_style": job["photo_style"]} if "photo_style" in job else {}),
             "attempt": job.get("attempt", 1),
             "engine": engine,
             "api_key_required": False,
@@ -763,6 +766,7 @@ def main() -> int:
     parser.add_argument("--prompt", default="")
     parser.add_argument("--locked-subject", default="")
     parser.add_argument("--space", choices=("interior", "exterior"), default=None, help="With --prepare only. interior: keep the walls, windows, doors, columns, ceiling, camera view and large furniture; materials, small things and people may change. exterior, or leaving it out: the wording for the outside of a building")
+    parser.add_argument("--photo-style", choices=builtin_guard.PHOTO_STYLES, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). keep_objects: no object is moved, added or removed. photo_first: large things, structure and camera stay, small things may change")
     parser.add_argument("--style", default="")
     parser.add_argument("--edit-area", default="")
     parser.add_argument("--keep-text", default="")
@@ -798,6 +802,8 @@ def main() -> int:
         parser.refuse("--limit is only for --summarize-sends")
     if args.space is not None and not args.prepare:
         parser.refuse("--space is only for --prepare")
+    if args.photo_style is not None and not args.prepare:
+        parser.refuse("--photo-style is only for --prepare")
     try:
         if args.summarize_sends is not None:
             result = run_summary(parser, args)

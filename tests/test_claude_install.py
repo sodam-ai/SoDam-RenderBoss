@@ -44,6 +44,7 @@ PAYLOAD = (
     "scripts/av_check.py",
     "scripts/builtin_guard.py",
     "scripts/comfy_connector.py",
+    "scripts/cut_compare.py",
     "scripts/plan_compare.py",
     "scripts/render_gate.py",
     "scripts/render_guard.py",
@@ -265,7 +266,7 @@ class StandAloneTests(unittest.TestCase):
 
     def test_every_script_starts(self) -> None:
         scripts = [name for name in PAYLOAD if name.startswith("scripts/")]
-        self.assertEqual(len(scripts), 7)
+        self.assertEqual(len(scripts), 8)  # STYLE-PICK-1227 added cut_compare.py
         for name in scripts:
             with self.subTest(script=name):
                 done = self.python(str(self.plugin / name), "--help")
