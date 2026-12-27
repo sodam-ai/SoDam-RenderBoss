@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.15.2** (Antigravity **0.14.2**, 2026-12-27).
+> Status: Current Release **v0.16.0** (Antigravity **0.15.0**, 2026-12-27).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27) |
-| Previous Release | `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27) |
-| AGY manifest version | `0.14.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27) |
+| Previous Release | `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27) |
+| AGY manifest version | `0.15.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -118,6 +118,33 @@ Before running image generation, Antigravity asks for confirmation once (stating
 - A file that went through the restore step (`agy_ratio.py unpad`) looks like the original size, so also pass the generator's picture that went into the restore (`…_agy_raw.png`) as `--generated-image`. Its size is recorded as the generated size and the comparison file is drawn from it. Without it the generated size is `unknown` and no comparison file is written (`compare_note`); `--generated-size` alone records the size only and the comparison file is omitted as "generated image not provided".
 - When the size the generator produced differs from the original (for example a 1600x900 input comes back as 1344x756) it also writes a comparison file `<name>_compare.png`, made from the unrestored result and **fitted to the original size with the aspect ratio kept**. It is never stretched; unused areas are gray and the picture gets a red border and a "COMPARE ONLY" label. The original is never overwritten, and nothing is written when the sizes match.
 - Edit instructions carry standard realism wording by default (neutral light that keeps the light direction of the original, no added background, skyline, waterfront or reflections, building form, proportions and camera fixed). The optional `--landmarks file` (one `name: x=12.5%, y=40%` per line, percent of the original) pins landmark positions. Do not use it on an original that gets padded (padding bars are not counted in the percentages).
+
+## Photo style
+
+When a 3D screen or draft picture is turned into a photograph, you are asked **once per project** which way to do it, in the same question as the drawing tool. **There is no default.** You can change it later.
+
+| Way | What the instruction asks to keep | What it costs |
+|---|---|---|
+| Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
+| Photo feel first (`photo_first`) | Large furniture, structure and camera | Small things may change. The instruction does not ask for new objects, but does not forbid them either, so they may appear |
+
+- These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. The general wording now in the code has not been checked on real pictures.
+- Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
+- You are not asked for a partial change such as only the sky or only a material.
+
+## Comparing cuts of one space
+
+Put 2 to 6 result cuts of one space side by side and see, as a table, whether the shape, colour and position of large furniture and small items match.
+
+```
+python scripts\cut_compare.py sheet --root "work folder" --cuts out/01.png out/02.png --out side.png
+python scripts\cut_compare.py table --root "work folder" --record compare.json
+```
+
+- Same, different and not seen are **values the AI writes down after looking**. The tool does not look at or judge objects, and knows nothing about objects left out.
+- Exit code of `table`: 0 = every listed object compared and none different, 1 = a difference recorded, 3 = no difference but something not seen, 2 = not judged.
+- Nothing is made again automatically. You choose which cuts to redo.
+- Not yet checked on real pictures.
 
 ## Retouch check tool
 
