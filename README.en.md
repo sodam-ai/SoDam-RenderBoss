@@ -574,7 +574,16 @@ While preparing and finishing a picture (`render_guard.py`) you are told the fol
 
 ### 8.7 av_check.py (narration pace check)
 
-A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. This tool and its `pace` command are included since v0.7.0. One more command, `duration`, asks for the length of a video or sound file; it has been in a Release since v0.8.0 (see below). One more command, `sheet`, picks sample pictures out of a video and gives numbers about them (since v0.9.0, see below). There is also `compare`, which holds the start and end of a video against two reference pictures (since v0.9.0, see below). Neither means the video was watched.
+A reference tool that tells you **in numbers how fast a narration is**, from the narration sound (a WAV file) and the script to be read (a UTF-8 text file). It does not make videos; it only checks with numbers. It never says "good, bad, passed or failed", and its output always carries `human_review_required: true` (a person has to look). The tool **cannot hear** the sound, so the sound is listed as "measured only, not heard". Please listen yourself. One more command, `duration`, asks for the length of a video or sound file (see below). One more command, `sheet`, picks sample pictures out of a video and gives numbers about them (see below). There is also `compare`, which holds the start and end of a video against two reference pictures (see below). Neither means the video was watched.
+
+<details>
+<summary>Versions that added each command</summary>
+
+- `pace`: v0.7.0
+- `duration`: v0.8.0
+- `sheet`, `compare`: v0.9.0
+
+</details>
 
 ```powershell
 python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
@@ -587,7 +596,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 - **Sound it can read.** Integer (PCM) WAV: 8, 16, 24 and 32 bit, 1 to 8 channels, 8000 to 192000 Hz, at most 1 GiB and 2 hours. Floating point and compressed WAV cannot be read (`audio_format_unsupported`). The script is at most 1 MiB; a path is at most 240 characters. An extensible-format WAV (WAVE_FORMAT_EXTENSIBLE, common for 24 bit) is read only on Python 3.12 or newer; on 3.10 it could not be read (`audio_format_unsupported`; 3.11 not checked). Reading a 1 GiB file may take around 30 seconds (an estimate scaled up from 11.5 MB in 0.36 s; 1 GiB was not measured).
 - **Exit codes.** 0: at least one number was produced (**not everything was measured**: look at `measured` and `unmeasured`). 2: the input was refused (nothing measured, nothing written; one fixed-cause JSON line on screen, `{"cause": …, "command": "pace", "error": "input_rejected", …}`; the typed path or content is not repeated). 3: the input was accepted but nothing could be measured (a JSON line is still printed). Code 3 exists only in `av_check.py`.
 
-**Length check `duration` (since v0.8.0)**
+**Length check `duration`**
 
 It only tells the **length (seconds)** of a video or sound file and **whether it has a video stream and a sound stream**. It asks ffmpeg for the values written in the file header; it does not play, watch or listen to the video. **It does not mean the video was watched.** It writes no file (writes: 0).
 
@@ -602,7 +611,7 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 - **The path checks are not a security control.** The checks that refuse a link, a colon, a network drive or an ffmpeg inside the working folder only reduce mistakes and planted files. They do not stop a harmful ffmpeg, and a short gap remains between checking a path and opening the file, in which the file can be swapped. Asking ffmpeg for `-version` to see that the name fits only prevents typos.
 - The output shows file **names** only. Folder paths, ffmpeg error text and environment variables are never shown.
 
-**Sample sheet `sheet` (since v0.9.0)**
+**Sample sheet `sheet`**
 
 It **picks a few small pictures (tiles)** out of a video and gives numbers about where the scene seems to change and about each picture. By default it is a **numbers report**; with `--picture` one PNG that collects the tiles comes inside the JSON as text (base64). **The picture and the numbers are not a verdict.** The tool cannot play or watch the video, so even with pictures picked the **video stays unconfirmed** and a person has to look. It writes no file (writes: 0). The result comes only on the screen (stdout), as one JSON object.
 
@@ -628,7 +637,7 @@ python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\f
 - The picture and the numbers are **not a verdict** and do not mean the video was watched. Sound is not handled.
 - **Unverified:** accuracy on a real architectural video has not been measured. It was run on this PC only on a synthetic video of three solid-colour parts (ffmpeg 7.1), which showed that numbers and a picture come out. Only this one kind of ffmpeg build was tried, and how other builds behave is unverified. A change of the file while it is read is not fully prevented (see above).
 
-**Start and end comparison `compare` (since v0.9.0)**
+**Start and end comparison `compare`**
 
 It tells **in numbers how different the pictures asked for at the start (0 to 2 s) and at the end (`length − 2.2 s` to `length − 0.2 s`) of a video are from two reference pictures**. Use it, for example, to look over a video that should start at one picture and end at another, before a person checks it. **There is no verdict.** It does not say whether two pictures are alike or whether the scene moved on, and it does not mean the video was watched. It makes no file and gives out no picture; the answer is one line of JSON on the screen (stdout).
 
@@ -660,7 +669,7 @@ Every field and real output examples are explained in [the av_check calling cont
 
 ### 8.8 plan_compare.py (comparing a drawing table and a model table)
 
-A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, works out the offset, the wall length gap, the wall end distance and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen**. It does not say good or bad and blocks nothing. It is included since v0.9.0. The table shape follows only the SoDam-side contract `plan_evidence` v1; no SoDam program code is in this repository.
+A reference tool that compares a flat table read from a drawing with a table read again from the 3D model, **counts which walls, doors and windows form pairs, works out the offset, the wall length gap, the wall end distance and the door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen**. It does not say good or bad and blocks nothing. The table shape follows only the SoDam-side contract `plan_evidence` v1; no SoDam program code is in this repository.
 
 ```powershell
 cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
@@ -669,14 +678,14 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 - **Input.** One JSON object on standard input: `{"drawing": <table>, "model": <table>, "plan_align": <alignment input>}`. The only command-line arguments are `-h`, `--help` (help) and `--picture` (overlay picture). It opens or writes no file and uses no network. `plan_align` is three or more points (up to 64) that mark the same place in both tables, plus the digests of both tables (`digests`). If each point carries `refs` (the category and the two ids of the wall, door or window the point sits on), the elements the alignment stands on are known and the difference numbers can be given. If `refs` is left out or written on only some points, the report and the pair counts are still given and only the difference numbers are withheld (`align_refs_missing`). Even with all of them, the numbers are withheld when the position cell of a named element is unknown (`align_refs_unverifiable`), and a wrong reference rejects the alignment (`align_mismatch`).
 - **Difference numbers.** The offset (`offset`), the wall length gap (`length`) and the door and window width gap (`width`) are worked out from the pairs, but the report holds only `{n, median, max}` per category and kind of measure (sample count, median, largest, whole mm). There is no value per pair. Pairs that stand on the alignment (pairs of elements that have the same place as an alignment point) are left out of the samples and reported in `pairs_on_alignment_points` and `align_used`. There is no tolerance or pass line.
 - **A pair is the nearest neighbour.** The 1000 mm radius only limits which items can be paired. A wrong neighbour can be paired, and a real counterpart that is farther away can stay without a pair (`compare.pairing_note`), so a small largest value does not mean that the gaps are small.
-- **How partners are chosen (since v0.12.1).** Two walls can be paired only when their directions differ by 45 degrees or less (a wall of length 0 has no direction and can be paired with any wall). Among candidates at exactly the same distance, as many pairs as possible are made first, and among those the most alike are chosen (walls: direction and length; doors and windows: width). When more than 64 elements on one side compete, the result may not be the most alike one. Before, two walls with the same middle (a cross shape) could leave one without a partner.
-- **Slanted walls (since v0.12.2).** When all the nearest walls run another way (they part by more than 20 mm sideways over the shorter wall), walls of the same direction that are up to 20 mm farther are looked at too, and the one whose ends fit better can be chosen. Before, slanted walls that overlap with middles a few mm apart could swap partners. What remains: short walls that part by 20 mm or less count as one direction. A turned wall with no candidate of its own direction is still paired, and the angle itself is not reported (see the end distance below). A long wall (6 m: about 0.2 degrees) may take another wall that lies almost on it. In a group with more than 64 competing elements on one side, the choice may not be the best. The report is for reference, not a verdict.
-- **Wall end distance (since v0.13.0).** `compare.stats.walls.endpoint` {n, median, max}: the smaller of the farther end gaps of the two ways to match the ends (whole mm, rounded up). With the same middle and length, a different direction can show. A hint that means something only if the pair is right; no verdict. The angle itself is not given.
-- **Partly read tables (since v0.10.0).** If a table was not read whole, write `schema: 2` and `coverage` (per category: `complete`, `partial` or `unread`). The result is marked as a partial comparison (`compared_partial`), what was not read is not counted as 0, and it is not to be used as a baseline (a saved result to compare against later). Limits: an empty list in the old form (`schema: 1`) cannot be told apart from "not read", and real drawings and 3D models are unverified.
-- **Door type cell (since v0.10.1).** A door may carry `door_type` (`hinged`, `sliding` or unknown). It is accepted, **door types are not compared**, and the report says so.
-- **Overlay picture (since v0.11.0).** With `--picture`, instead of the numbers a picture of the drawing table and the 3D table laid over each other (SVG, a picture format a web browser opens) is printed **on the standard output**. Do not write it straight to a file with `>` (a file of the same name is wiped, and a failed run can leave an empty or half file). Follow [the keeping steps in the contract](docs/plan_compare-contract.en.md#the-overlay-picture---picture). If one side has nothing to draw, you get one `no_picture` line and exit 1 instead.
-- **Rounded cell (since v0.12.0).** If some wall coordinates or thicknesses were rounded to whole millimetres before the table was made, the table may say so at its top with `rounded` (the wall ids and the largest shift, 1 to 500 µm, a thousandth of a millimetre). The comparison and its numbers stay the same and the report copies both sides. **A person should check the listed walls.** A wrong form or a missing wall id rejects the whole table ([contract](docs/plan_compare-contract.en.md#the-rounded-cell-rounded)).
-- **What a ‘confirmed’ unit means (since v0.14.1).** When `tables` in the report has `units_trust: confirmed`, the note `units_note` comes with it. `confirmed` may be a declaration by the user, and the table alone does not show what it rests on. Check one wall thickness or dimension against the drawing.
+- **How partners are chosen.** Two walls can be paired only when their directions differ by 45 degrees or less (a wall of length 0 has no direction and can be paired with any wall). Among candidates at exactly the same distance, as many pairs as possible are made first, and among those the most alike are chosen (walls: direction and length; doors and windows: width). When more than 64 elements on one side compete, the result may not be the most alike one.
+- **Slanted walls.** When all the nearest walls run another way (they part by more than 20 mm sideways over the shorter wall), walls of the same direction that are up to 20 mm farther are looked at too, and the one whose ends fit better can be chosen. What remains: short walls that part by 20 mm or less count as one direction. A turned wall with no candidate of its own direction is still paired, and the angle itself is not reported (see the end distance below). A long wall (6 m: about 0.2 degrees) may take another wall that lies almost on it. In a group with more than 64 competing elements on one side, the choice may not be the best. The report is for reference, not a verdict.
+- **Wall end distance.** `compare.stats.walls.endpoint` {n, median, max}: the smaller of the farther end gaps of the two ways to match the ends (whole mm, rounded up). With the same middle and length, a different direction can show. A hint that means something only if the pair is right; no verdict. The angle itself is not given.
+- **Partly read tables.** If a table was not read whole, write `schema: 2` and `coverage` (per category: `complete`, `partial` or `unread`). The result is marked as a partial comparison (`compared_partial`), what was not read is not counted as 0, and it is not to be used as a baseline (a saved result to compare against later). Limits: an empty list in the old form (`schema: 1`) cannot be told apart from "not read", and real drawings and 3D models are unverified.
+- **Door type cell.** A door may carry `door_type` (`hinged`, `sliding` or unknown). It is accepted, **door types are not compared**, and the report says so.
+- **Overlay picture.** With `--picture`, instead of the numbers a picture of the drawing table and the 3D table laid over each other (SVG, a picture format a web browser opens) is printed **on the standard output**. Do not write it straight to a file with `>` (a file of the same name is wiped, and a failed run can leave an empty or half file). Follow [the keeping steps in the contract](docs/plan_compare-contract.en.md#the-overlay-picture---picture). If one side has nothing to draw, you get one `no_picture` line and exit 1 instead.
+- **Rounded cell.** If some wall coordinates or thicknesses were rounded to whole millimetres before the table was made, the table may say so at its top with `rounded` (the wall ids and the largest shift, 1 to 500 µm, a thousandth of a millimetre). The comparison and its numbers stay the same and the report copies both sides. **A person should check the listed walls.** A wrong form or a missing wall id rejects the whole table ([contract](docs/plan_compare-contract.en.md#the-rounded-cell-rounded)).
+- **What a ‘confirmed’ unit means.** When `tables` in the report has `units_trust: confirmed`, the note `units_note` comes with it. `confirmed` may be a declaration by the user, and the table alone does not show what it rests on. Check one wall thickness or dimension against the drawing.
 - **States.** `compared` and `compared_empty`, `compared_partial` (a partly read table) (exit 0), `stopped_unknown`, `shape_invalid` and `align_rejected` (exit 1: nothing was compared, everything is unconfirmed). If the input cannot be read or the computation cannot be finished (`compute_timeout` included), it gives exit 2 and only one JSON line (`input_rejected`). The digests and `thresholds` are only in a finished report (exit 0 and 1), not in the help or the exit 2 output. **Exit 0 only says that the report was written to the end. It is not a pass.**
 - **Limits.** 256 KiB per table, 24 KiB for the alignment input, 549,888 bytes in total, 10 seconds each for reading and computing, up to 1024 items per list. If the whole input goes over the byte limit it is refused at once while it is read (`stdin_too_big`); the limit for one table (`table_too_big`) is judged after everything was read. Reading that ends later than 10 seconds (exactly 10.000 seconds is accepted) gives `stdin_timeout`.
 - **Limitations.**
@@ -686,6 +695,21 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
   - An alignment error that both tables share is not caught.
   - With no pair at all (`compared_empty`) both tables are written as not checked. The numbers are hints, not a verdict. It was not tried with a real drawing and model (unconfirmed).
   - The overlay picture draws only the places of the two tables, not pairs or pair numbers.
+
+<details>
+<summary>Changes to the table comparison by version</summary>
+
+- v0.14.1: a note (`units_note`) on what a ‘confirmed’ unit means
+- v0.13.0: wall end distance
+- v0.12.2: pairing of slanted walls. Before, slanted walls that overlap with middles a few mm apart could swap partners.
+- v0.12.1: how partners are chosen. Before, two walls with the same middle (a cross shape) could leave one without a partner.
+- v0.12.0: the rounded cell
+- v0.11.0: the overlay picture
+- v0.10.1: the door type cell
+- v0.10.0: partly read tables
+- v0.9.0: `plan_compare.py` added
+
+</details>
 
 The input shape, the `refs` rules, the 8 alignment rejection reasons, the 11 unseen causes, the states and exit codes, and the values from a real run are in [the plan_compare calling contract](docs/plan_compare-contract.en.md).
 
@@ -750,8 +774,15 @@ flowchart TD
 - A phrase that is clear by itself, such as "architectural visualization".
 - Architecture words appear together with "AI" (it can appear even when the work is not about pictures).
 - Building words (building, exterior, elevation and so on), an editing word (change, edit and so on) and a visible target (lighting, sunset, sky and so on) appear together. No picture word is needed (for example "change the exterior to sunset").
+- A real-photo phrase such as "photorealistic" or "look like a real photo" appears together with a room or building word (living room, kitchen, apartment and so on), for example "make the living room look like a real photo". It does not appear for food, pet or people photos.
 
-It does not appear when words such as video, drawing/plan, CAD, BIM, 3D, SketchUp, Blender, Revit, Rhino, DWG or DXF are present. It looks only at the first 3,000 characters of the input, writes no files, uses no network and always ends normally (0). It does not appear when you work inside the plugin's own folder.
+**When it does not appear:**
+- Words such as video, CAD, BIM, 3D, SketchUp, Blender, Revit, Rhino, DWG or DXF are present (also the Korean words for video and drawing).
+- The only architecture meant is IT design, not buildings, as in "software architecture".
+
+**A picture that goes into a video later is the exception.** When there is a real-photo phrase, the work now is a picture, and the video is only a later use ("to use in a video later"), the video word is set aside and the conditions above are checked as usual (for example "a photorealistic lobby image to use in a video later"). It does not appear when the message names video work such as subtitles, editing, shorts, narration or animation. Without a real-photo phrase there is no exception.
+
+It looks only at the first 3,000 characters of the input, writes no files, uses no network and always ends normally (0). It does not appear when you work inside the plugin's own folder.
 
 ## 10. Architecture and file locations
 
