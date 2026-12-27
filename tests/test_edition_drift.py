@@ -123,14 +123,17 @@ PINNED = {
     # change: photo_first keeps the design of furniture and fixtures and adds no object (an asked change comes first),
     # with its own Avoid ending; the question and --help say a generator may not follow. keep_objects is unchanged to
     # the letter (tests/test_photo_style.py). The differences between the editions did not move.
-    "scripts/render_guard.py": "ac88385b05572de7bc1e20bf2d3d7b5d1309ac72718b418e93f860f2dca6be23",
-    "codex/scripts/render_guard.py": "f6967b7c6ea36abcc80292d16b0c06458df169b9c2495ed8690c2b33a36a5b5f",
-    "scripts/builtin_guard.py": "925aadba00204fcb0e313cc84d20bdd30e486d2ce44b08750d5d39cdac49d2d1",
-    "codex/scripts/builtin_guard.py": "61441cda4c78776b18e072f02cc5c490ca8bf16f851a3ff77f4e0a3941e1ef49",
+    # PHOTO-FIRST-FIX-1228 rework 1: the same hand-applied change in all three editions (photo_first prints every direct
+    # request above the standard rules and says once that it wins; its own camera line keeps the framing; --space help
+    # points at the photo style rules). keep_objects is unchanged to the letter.
+    "scripts/render_guard.py": "5852202f9b4dbf0d34cef63c24d5a520d3c133c24054747fbc41da0b99450e0f",
+    "codex/scripts/render_guard.py": "b6c8f4c1d5c215a861e60fd543f1f62503314d8c802a364e7b15b9a7d610c338",
+    "scripts/builtin_guard.py": "ca11de8a5f06f9fb4deb92ca526f263bada3ef1bb6bfd30ecefe6201a563fecf",
+    "codex/scripts/builtin_guard.py": "9d813f4a2d8ab1924bc4df0a19c6f385203084ed0d942db82ddb2a608192a959",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "d0b8380111b336f490ee0ff418aaef3fe4ea966c9ffb40245b596e3ae29e21ae",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "3f45aeb1ba8a39e33803ac27b5c4827731a3410d76b62ac8c370e69f2a080869",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "07b6e431526e8aea72d13682aa6191242bf8782108b8fd47b136afa332272f47",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "32b42966d6ee481618ee500132d872d2d70fdb059e2ef3b2720932227d5d00d8",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

@@ -37,6 +37,15 @@ VIEW_INSIDE = "The view through windows, the sky and reflections in glass may ch
 STREET = ("Outside, add no vehicles, loose leaves, litter, planting or street objects that image 1 does not show, "
           "unless requested above.")
 UNREQUESTED = ", unrequested new objects, unrequested changes to the shape or colour of furniture and fixtures"
+REQUESTS_FIRST = ("The requests above come first: where a change they name differs from a standard rule below (keep, "
+                  "do-not-add including people and text, or the standard Avoid list), make that change, and follow those "
+                  "rules for everything the requests do not name. A style or mood word by itself names no new object, "
+                  "person or change of shape.")
+CAMERA = ("Photographic behaviour: a real full-frame camera that keeps the field of view, perspective and line directions "
+          "of image 1 as they are (do not straighten, widen or recompose), a slightly soft far distance or near "
+          "foreground, natural highlight roll-off, soft real shadows and gentle sensor grain.")
+NO_EXTRAS = "Do not add text, lettering, logos, watermarks or people that image 1 does not show."
+DIRECT = "Add two people and change the chair backs to slats"
 
 # The whole keep_objects instruction as v0.16.0 (main b8ec79d) wrote it for this test's picture and words.
 TOOL = "built-in tool" if HERE.name == "codex" else "image backend"
@@ -269,6 +278,77 @@ class PhotoFirstKeepsThings(Base):
                 for old in ("새로 보일", "newly appear", "small things may change"):
                     self.assertNotIn(old, said[0])
                 self.assertIn("어길 수" if korean else "may not follow", "\n".join(lines))
+                # what may change inside and outside is said per photo style, not as one blanket sentence
+                guide = [line for line in lines if "`--space interior`" in line]
+                self.assertEqual(len(guide), 1)
+                for word in ("`keep_objects`", "`photo_first`", "`--photo-style`"):
+                    self.assertIn(word, guide[0])
+
+
+class PhotoFirstDirectRequests(Base):
+    """What the user asks for by name wins over the standard rules; a mood word alone allows nothing."""
+
+    SPACES = (("--space", "interior"), ())
+
+    def test_every_request_is_printed_above_the_rules_it_wins_over(self) -> None:
+        asked = ("Requested style and allowed changes: warm natural photograph", "Also requested: put a red door on the left",
+                 "Edit area: the back wall", "Visible text or signage, verbatim: OPEN",
+                 "Additional requirements: " + DIRECT)
+        more = ("--prompt", "put a red door on the left", "--edit-area", "the back wall", "--keep-text", "OPEN",
+                "--extra", DIRECT, ASK, "photo_first")
+        for script in self.every():
+            for space in self.SPACES:
+                with self.subTest(script=script, space=space):
+                    lines = self.prepare(script, *self.edit_arguments(*space, *more))[0].splitlines()
+                    for line in (*asked, REQUESTS_FIRST):
+                        self.assertEqual(lines.count(line), 1, line)
+                    said = lines.index(REQUESTS_FIRST)
+                    for line in asked:
+                        self.assertLess(lines.index(line), said)
+                    avoid = next(line for line in lines if line.startswith("Avoid: "))
+                    for rule in (FURNITURE, NOTHING_NEW, SMALL, NO_EXTRAS, avoid):
+                        self.assertLess(said, lines.index(rule))
+
+    def test_without_a_named_change_nothing_is_allowed(self) -> None:
+        for script in self.every():
+            for space in self.SPACES:
+                with self.subTest(script=script, space=space):
+                    text = self.prepare(script, *self.edit_arguments(*space, ASK, "photo_first"))[0]
+                    self.assertIn(REQUESTS_FIRST, text)
+                    for added in ("Also requested:", "Additional requirements:", "Edit area:", "two people"):
+                        self.assertNotIn(added, text)
+                    for rule in (FURNITURE, NOTHING_NEW, SMALL, NO_EXTRAS):
+                        self.assertIn(rule, text.splitlines())
+
+    def test_a_prompt_alone_or_repeated_is_said_once_and_the_users_avoid_stays(self) -> None:
+        for script in self.every():
+            with self.subTest(script=script):
+                image = ("--image", str(self.folder / "primary.png"), "--locked-subject", "the room of image 1")
+                alone = self.prepare(script, *image, "--prompt", DIRECT, ASK, "photo_first")[0]
+                self.assertIn("Requested style and allowed changes: " + DIRECT, alone)
+                self.assertNotIn("Also requested:", alone)
+                both = self.prepare(script, *image, "--prompt", DIRECT, "--style", DIRECT, "--avoid", "neon signs",
+                                    ASK, "photo_first")[0]
+                self.assertNotIn("Also requested:", both)
+                self.assertEqual([line for line in both.splitlines() if line.startswith("Avoid: ")], ["Avoid: neon signs"])
+
+    def test_the_camera_line_gives_no_reason_to_recompose(self) -> None:
+        for script in self.every():
+            for space in self.SPACES:
+                with self.subTest(script=script, space=space):
+                    text = self.prepare(script, *self.edit_arguments(*space, ASK, "photo_first"))[0]
+                    self.assertIn(CAMERA, text.splitlines())
+                    for old in ("24-35 mm", "straight verticals"):
+                        self.assertNotIn(old, text)
+
+    def test_keep_objects_prints_the_same_requests_as_before(self) -> None:
+        for script in self.every():
+            for name, space in (("interior", ("--space", "interior")), ("exterior", ())):
+                with self.subTest(script=script, space=space):
+                    text = self.prepare(script, *self.edit_arguments(
+                        *space, "--prompt", "put a red door on the left", "--extra", DIRECT, ASK, "keep_objects"))[0]
+                    self.assertEqual(text, KEEP_V0160[name].replace(
+                        "\nAvoid: ", f"\nAdditional requirements: {DIRECT}\nAvoid: "))
 
 
 class Choosing(Base):

@@ -84,6 +84,16 @@ PHOTO_FIRST_OUTSIDE = (
     "Outside, add no vehicles, loose leaves, litter, planting or street objects that image 1 does not show, unless requested above.",
 )
 PHOTO_NO_EXTRAS = "Do not add text, lettering, logos, watermarks or people that image 1 does not show."
+# "Photo feel first" only: the camera sentence of PHOTO_COMMON names a lens and straight verticals, which could be read
+# as a reason to take image 1 again from a new viewpoint. This one stands in its place.
+PHOTO_FIRST_CAMERA = ("Photographic behaviour: a real full-frame camera that keeps the field of view, perspective and line "
+                      "directions of image 1 as they are (do not straighten, widen or recompose), a slightly soft far "
+                      "distance or near foreground, natural highlight roll-off, soft real shadows and gentle sensor grain.")
+# "Photo feel first" only: every request of the user is printed above this sentence, and the rules it wins over below.
+PHOTO_FIRST_REQUESTS = ("The requests above come first: where a change they name differs from a standard rule below "
+                        "(keep, do-not-add including people and text, or the standard Avoid list), make that change, "
+                        "and follow those rules for everything the requests do not name. A style or mood word by itself "
+                        "names no new object, person or change of shape.")
 PHOTO_AVOID = {
     "keep_objects": ", added, removed or moved objects",
     "photo_first": ", unrequested new objects, unrequested changes to the shape or colour of furniture and fixtures",
@@ -98,11 +108,12 @@ PHOTO_ASK = ("warning: no --photo-style: if image 1 is a 3D or draft picture to 
 
 def photo_style_lines(style: str, interior: bool) -> tuple[str, ...]:
     words = PHOTO_STYLE_WORDS[style]
+    common = (PHOTO_COMMON[0], PHOTO_FIRST_CAMERA) if style == "photo_first" else PHOTO_COMMON
     if style == "keep_objects" and not interior:
         words = (*words[:-1], PHOTO_KEEP_FEEL_OUTSIDE)
     elif style == "photo_first" and interior:
         words = (*words, PHOTO_FIRST_VIEW)
-    return (*words, *PHOTO_COMMON, PHOTO_WEAR[interior], PHOTO_NO_EXTRAS)
+    return (*words, *common, PHOTO_WEAR[interior], PHOTO_NO_EXTRAS)
 
 
 def is_interior(args: argparse.Namespace) -> bool:
@@ -384,23 +395,38 @@ def reference_lines(args: argparse.Namespace) -> list[str]:
     ]
 
 
+def user_lines(args: argparse.Namespace) -> list[str]:
+    """The user's extra requests, one labelled line each."""
+    return [f"{label}: {value}" for label, value in (
+        ("Edit area", args.edit_area),
+        ("Visible text or signage, verbatim", args.keep_text),
+        ("Additional requirements", args.extra),
+    ) if value]
+
+
 def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None = None,
                 landmarks: list[dict] | None = None) -> str:
     interior = is_interior(args)
     style = getattr(args, "photo_style", None)
     if style and not args.image:
         raise ValueError("--photo-style needs --image: it says how to turn image 1 into a photograph")
+    photo_first = style == "photo_first"
     if args.image:
         if not args.locked_subject or not (args.style or args.prompt):
             raise ValueError("Editing requires --locked-subject and --style or --prompt")
         keep = INTERIOR_KEEP if interior else EXTERIOR_KEEP
         if style:  # the last line of each says what else may change: the chosen style says that instead
             keep = (*keep[:-1], *photo_style_lines(style, interior))
+        requests = [f"Requested style and allowed changes: {args.style or args.prompt}"]
+        if photo_first:  # every request goes above the keep rules, followed by one sentence that says it wins over them
+            if args.style and args.prompt and args.prompt != args.style:
+                requests.append(f"Also requested: {args.prompt}")
+            requests += [*user_lines(args), PHOTO_FIRST_REQUESTS]
         parts = [
             "Use case: sketch-to-render or precise-object-edit.",
             reference_intro(args),
             f"Locked {'interior' if interior else 'building'} subject: {args.locked_subject}",
-            f"Requested style and allowed changes: {args.style or args.prompt}",
+            *requests,
             *keep,
             *standard_lines(args, landmarks),
         ]
@@ -417,14 +443,10 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
         ]
         if args.locked_subject:
             parts.append(f"Subject constraints: {args.locked_subject}")
-    for label, value in (
-        ("Edit area", args.edit_area),
-        ("Visible text or signage, verbatim", args.keep_text),
-        ("Additional requirements", args.extra),
-        ("Avoid", args.avoid),
-    ):
-        if value:
-            parts.append(f"{label}: {value}")
+    if not photo_first:  # "photo feel first" has printed them above its rules
+        parts.extend(user_lines(args))
+    if args.avoid:
+        parts.append(f"Avoid: {args.avoid}")
     if not args.avoid and interior:
         parts.append("Avoid: " + (INTERIOR_AVOID_EDIT if args.image else INTERIOR_AVOID_NEW)
                      + PHOTO_AVOID.get(style, ""))
@@ -768,7 +790,8 @@ def prepare(args: argparse.Namespace) -> dict:
     prompt = make_prompt(args, ratio, source_size_in_job, landmarks)
     used_roles = {role for item in references for role in item["purpose"]}
     wanted = (args.style or args.prompt) if args.image else (args.prompt or args.style)  # as make_prompt chooses
-    clear, doubtful = light_findings([wanted, args.extra, args.edit_area],
+    also = args.prompt if args.style and getattr(args, "photo_style", None) == "photo_first" else ""  # printed too
+    clear, doubtful = light_findings([wanted, "" if also == wanted else also, args.extra, args.edit_area],
                                      bool(args.image) and not reference_sets_light(args))
     for label in clear:
         print(f"warning: light descriptions conflict: {label}", file=sys.stderr)
@@ -868,7 +891,7 @@ def main() -> int:
     parser.add_argument("--mask", type=Path)
     parser.add_argument("--prompt", default="")
     parser.add_argument("--locked-subject", default="")
-    parser.add_argument("--space", choices=("interior", "exterior"), default=None, help="With --prepare only. interior: keep the walls, windows, doors, columns, ceiling, camera view and large furniture; materials, small things and people may change. exterior, or leaving it out: the wording for the outside of a building")
+    parser.add_argument("--space", choices=("interior", "exterior"), default=None, help="With --prepare only. interior: keep the walls, windows, doors, columns, ceiling, camera view and large furniture; materials, small things and people may change (with --photo-style, its rules about furniture and things apply instead). exterior, or leaving it out: the wording for the outside of a building")
     parser.add_argument("--photo-style", choices=PHOTO_STYLES, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). Both are requests the generator may not follow, so check the result. keep_objects: no object is moved, added or removed. photo_first: furniture and fixtures in the same design and no new objects; fine details of small things, the window view, sky and reflections may differ")
     parser.add_argument("--style", default="")
     parser.add_argument("--edit-area", default="")
