@@ -25,6 +25,65 @@ ENTRIES = ("builtin_guard.py", "render_guard.py")
 STYLES = ("keep_objects", "photo_first")
 ASK = "--photo-style"
 
+# photo_first: furniture and fixtures keep their design, nothing is added, only fine details of what is there may differ
+FURNITURE = ("Furniture, built-in pieces and fixtures, down to parts such as seat backs, cushions and ceiling vents, keep "
+             "the shape, construction and base colour shown in image 1: a solid part stays solid and an open part stays "
+             "open, unless requested above.")
+NOTHING_NEW = ("Add nothing to shelves, tables, floors, walls or ceilings that image 1 does not show, such as new "
+               "flowers, plants, containers or decorations, and remove or replace nothing there, unless requested above.")
+SMALL = ("Small things that image 1 already shows may differ a little in grain, wrinkles, leaf shapes and how they have "
+         "settled; their number and kind stay the same, unless requested above.")
+VIEW_INSIDE = "The view through windows, the sky and reflections in glass may change to look real."
+STREET = ("Outside, add no vehicles, loose leaves, litter, planting or street objects that image 1 does not show, "
+          "unless requested above.")
+UNREQUESTED = ", unrequested new objects, unrequested changes to the shape or colour of furniture and fixtures"
+
+# The whole keep_objects instruction as v0.16.0 (main b8ec79d) wrote it for this test's picture and words.
+TOOL = "built-in tool" if HERE.name == "codex" else "image backend"
+KEEP_HEAD = "Use case: sketch-to-render or precise-object-edit.\n"
+KEEP_STYLE = (
+    "Photo style: keep the objects. Image 1 is the authoritative visual reference: do not merely retouch it, and replace each simple shape with the real look of that same object.\n"
+    "Apart from the requested changes, keep the on-screen position, count, silhouette and base colour of every object shown in image 1, large furniture or street elements and small things alike (cups, vases, books, pots and the like). Where image 1 hides an object partly or shows it small, keep it that way. Do not add new objects, and do not remove or move existing ones. If an imagined photographic detail disagrees with image 1, image 1 wins.\n")
+KEEP_PHOTO = (
+    "Make it an unretouched photograph of the real, built place, taken from exactly the same camera position. Redraw every computer-looking surface as its real material.\n"
+    "Photographic behaviour: a real full-frame camera at about 24-35 mm, straight verticals, a slightly soft far distance or near foreground, natural highlight roll-off, soft real shadows and gentle sensor grain.\n")
+KEEP_LIGHT = ("Do not add text, lettering, logos, watermarks or people that image 1 does not show.\n"
+              "Lighting: neutral light with a neutral color temperature; keep the light direction of image 1. No dramatic, colored or added light sources unless requested above.\n")
+KEEP_TAIL = ("Target composition: keep the exact width-to-height proportions of image 1 (1024x768); do not crop, pad or reframe to a preset ratio. Preserve the primary image framing when editing.\n"
+             f"Requested output resolution: 2K when supported by the {TOOL}.\n"
+             "Produce one photorealistic image.\n")
+KEEP_V0160 = {
+    "interior": (
+        KEEP_HEAD
+        + "Edit image 1. Images 2+ are references for style, material, environment, interior details, or requested composition only.\n"
+        "Locked interior subject: the room of image 1\n"
+        "Requested style and allowed changes: warm natural photograph\n"
+        "Preserve the shape and position of the walls, windows, doors, columns and ceiling, the camera view, and the position of the large furniture of image 1.\n"
+        + KEEP_STYLE
+        + "Make the photographic feel with surface texture, reflections, light and small traces of use, not with new objects.\n"
+        + KEEP_PHOTO
+        + "Real places are never spotless or evenly lit: faint scuffs on the floor, smudges on glass and dark surfaces, slight creases in fabric, small irregularities in paint and joints.\n"
+        + KEEP_LIGHT
+        + "Avoid: different room shape, moved, extra or missing walls, windows, doors or columns, changed ceiling shape, changed camera view, moved large furniture, cartoon style, distorted perspective, added, removed or moved objects\n"
+        + KEEP_TAIL),
+    "exterior": (
+        KEEP_HEAD
+        + "Edit image 1. Images 2+ are references for style, material, environment, facade details, or requested composition only.\n"
+        "Locked building subject: the room of image 1\n"
+        "Requested style and allowed changes: warm natural photograph\n"
+        "Preserve the building massing, footprint, floor count, roofline, camera view, facade proportions, door and window count, size, and position.\n"
+        "Preserve stairs, ramps, platforms, railings, columns, canopy, balconies, terraces, entrances, and signage unless explicitly requested otherwise.\n"
+        + KEEP_STYLE
+        + "Make the photographic feel with surface texture, light, small traces of use and only the reflections image 1 already shows, not with new objects.\n"
+        + KEEP_PHOTO
+        + "Real places are never spotless or evenly lit: rain streaks under sills, dirt at the base of walls, slightly uneven joints and weathered surfaces, dust on glass.\n"
+        + KEEP_LIGHT
+        + "Do not add a background, skyline, distant buildings, water or waterfront, forest or tree reflections, or any reflection that image 1 does not already show, unless requested above.\n"
+        "Keep fixed: building form, proportions, floor count, windows and camera view of image 1. Do not change the buildings or windows.\n"
+        "Avoid: different building, extra floors, extra or missing windows, changed entrance, changed sign text, new signboards, cartoon style, distorted perspective, added, removed or moved objects\n"
+        + KEEP_TAIL),
+}
+
 
 class Base(unittest.TestCase):
     def setUp(self) -> None:
@@ -71,7 +130,7 @@ class TwoWordings(Base):
                     self.assertIn("Do not add new objects, and do not remove or move existing ones.", keep)
                     self.assertIn("added, removed or moved objects", keep.split("\nAvoid: ")[1])
                     self.assertIn("Photo style: photo feel first.", photo)
-                    self.assertIn("Everything else may change", photo)
+                    self.assertIn(FURNITURE, photo)
                     self.assertNotIn("Do not add new objects", photo)
                     self.assertNotIn("every object shown", photo)
                     # the old sentences that let small things change, or forbid anything else, would contradict a style
@@ -116,7 +175,7 @@ class OneAllowance(Base):
                 self.assertNotIn("any reflection that image 1 does not already show", text)
                 self.assertNotIn("Do not change the buildings or windows", text)
                 self.assertIn("the number, size and position of the windows", text)
-                self.assertIn("Everything else may change to look like real life unless another line keeps it:", text)
+                self.assertNotIn(VIEW_INSIDE, text)  # outside it is said once, with its limit
 
     def test_outside_keep_objects_keeps_every_ban_and_asks_for_no_other_reflection(self) -> None:
         for script, text in self.outputs("keep_objects"):
@@ -128,13 +187,88 @@ class OneAllowance(Base):
                 self.assertNotIn("may change", text)
 
     def test_inside_has_no_outside_ban(self) -> None:
-        for style, part in (("photo_first", "may change to look like real life unless another line keeps it:"),
-                            ("keep_objects", "surface texture, reflections, light")):
+        for style, part in (("photo_first", VIEW_INSIDE), ("keep_objects", "surface texture, reflections, light")):
             for script, text in self.outputs(style, "--space", "interior"):
                 with self.subTest(script=script, style=style):
                     self.assertIn(part, text)
                     self.assertNotIn("Do not add a background", text)
                     self.assertNotIn("any reflection that image 1", text)
+
+
+class KeepObjectsUnchanged(Base):
+    def test_the_instruction_is_the_one_of_v0160_to_the_letter(self) -> None:
+        for script in self.every():
+            for name, space in (("interior", ("--space", "interior")), ("exterior", ("--space", "exterior")),
+                                ("exterior", ())):
+                with self.subTest(script=script, space=space):
+                    text = self.prepare(script, *self.edit_arguments(*space, ASK, "keep_objects"))[0]
+                    self.assertEqual(text, KEEP_V0160[name])
+
+
+class PhotoFirstKeepsThings(Base):
+    def test_furniture_fixtures_and_the_set_of_objects_are_held(self) -> None:
+        for script in self.every():
+            for space in (("--space", "interior"), ()):
+                with self.subTest(script=script, space=space):
+                    text = self.prepare(script, *self.edit_arguments(*space, ASK, "photo_first"))[0]
+                    for line in (FURNITURE, NOTHING_NEW, SMALL):
+                        self.assertIn(line, text)
+                    self.assertIn(UNREQUESTED, text.split("\nAvoid: ")[1].split("\n")[0])
+                    self.assertIn("not with new or redesigned objects", text)
+                    for old in ("Everything else may change", "detailed shapes", "newly", "layout guide"):
+                        self.assertNotIn(old, text)
+
+    def test_street_things_are_named_only_outside(self) -> None:
+        for script in self.every():
+            with self.subTest(script=script):
+                self.assertIn(STREET, self.prepare(script, *self.edit_arguments(ASK, "photo_first"))[0])
+                inside = self.prepare(script, *self.edit_arguments("--space", "interior", ASK, "photo_first"))[0]
+                self.assertNotIn("Outside,", inside)
+
+    def test_what_the_user_asks_for_comes_first(self) -> None:
+        wanted = "add a vase of flowers on the table and change the chair to a bench"
+        for script in self.every():
+            for space in (("--space", "interior"), ()):
+                with self.subTest(script=script, space=space):
+                    text = self.prepare(script, "--image", str(self.folder / "primary.png"), "--locked-subject",
+                                        "the room of image 1", "--style", wanted, *space, ASK, "photo_first")[0]
+                    for line in (FURNITURE, NOTHING_NEW, SMALL):
+                        self.assertTrue(line.endswith("unless requested above."))
+                        self.assertIn(line, text)
+                        self.assertLess(text.index(wanted), text.index(line))
+                    avoid = text.split("\nAvoid: ")[1].split("\n")[0]
+                    for ban in ("new objects", "changes to the shape or colour of furniture"):
+                        self.assertIn("unrequested " + ban, avoid)
+
+    def test_the_question_and_the_help_promise_no_result(self) -> None:
+        for script in self.every():
+            with self.subTest(script=script):
+                asked = self.prepare(script, *self.edit_arguments())[2]
+                self.assertIn("furniture and fixtures keep their design and nothing is added", asked)
+                self.assertIn("may not follow either", asked)
+                self.assertNotIn("small things may change", asked)
+                done = self.run_script(script, "--help")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                said = " ".join(done.stdout.split())
+                self.assertIn("may not follow", said)
+                self.assertIn("furniture and fixtures in the same design and no new objects", said)
+                self.assertNotIn("small things may change", said)
+
+    def test_every_skill_says_the_same(self) -> None:
+        skills = [path for pattern in ("skills/*/SKILL.md", "claude/plugins/*/skills/*/SKILL.md",
+                                       "plugins/*/skills/*/SKILL.md") for path in HERE.glob(pattern)]
+        self.assertTrue(skills)
+        for path in skills:
+            with self.subTest(skill=path):
+                lines = path.read_text(encoding="utf-8").splitlines()
+                said = [line for line in lines if line.lstrip().startswith("- ") and "(`photo_first`" in line
+                        or line.lstrip().startswith("- `photo_first`")]
+                self.assertEqual(len(said), 1)
+                korean = "물건 그대로" in said[0] or "사진 느낌" in said[0]
+                self.assertIn("가구·붙박이·설비" if korean else "furniture, built-ins and fixtures", said[0])
+                for old in ("새로 보일", "newly appear", "small things may change"):
+                    self.assertNotIn(old, said[0])
+                self.assertIn("어길 수" if korean else "may not follow", "\n".join(lines))
 
 
 class Choosing(Base):

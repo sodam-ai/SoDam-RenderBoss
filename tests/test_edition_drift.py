@@ -119,14 +119,18 @@ PINNED = {
     # FIX1: the agy parser is also built before Pillow is installed, so its --photo-style choices come from `guard`.
     # FIX2: builtin_guard.py of every edition, same hand-applied change: with a photo style the instruction says once
     # what may change outside (no line forbids what another allows). Without a style the bytes are unchanged.
-    "scripts/render_guard.py": "14c335a471ff97c71ac811e38a24d747bd6531c923e3e3b298fd9c22e0833240",
-    "codex/scripts/render_guard.py": "c84e8f3696f2c7c225f67b7f1ff0e2f1a3b73387c322baaaf70076b160468c58",
-    "scripts/builtin_guard.py": "e21eaf5b3abb6bc12202e6a543c0a2451413ca768cb64ea377c570935cc06987",
-    "codex/scripts/builtin_guard.py": "ad6056ebcfcfc5224baa161d4ace6accfc04349bc451b7fe7fac340e278e9310",
+    # 2026-12-28 PHOTO-FIRST-FIX-1228: builtin_guard.py and render_guard.py of every edition, the same hand-applied
+    # change: photo_first keeps the design of furniture and fixtures and adds no object (an asked change comes first),
+    # with its own Avoid ending; the question and --help say a generator may not follow. keep_objects is unchanged to
+    # the letter (tests/test_photo_style.py). The differences between the editions did not move.
+    "scripts/render_guard.py": "ac88385b05572de7bc1e20bf2d3d7b5d1309ac72718b418e93f860f2dca6be23",
+    "codex/scripts/render_guard.py": "f6967b7c6ea36abcc80292d16b0c06458df169b9c2495ed8690c2b33a36a5b5f",
+    "scripts/builtin_guard.py": "925aadba00204fcb0e313cc84d20bdd30e486d2ce44b08750d5d39cdac49d2d1",
+    "codex/scripts/builtin_guard.py": "61441cda4c78776b18e072f02cc5c490ca8bf16f851a3ff77f4e0a3941e1ef49",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "1e41aa3da9ebf6d00deba62571861ac35dd2e9f00125595f2ec1331d43fb477f",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "b10b0943814fe608698c3db8cc04c984b2476badd9bd230b8c0370fa63efb893",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "d0b8380111b336f490ee0ff418aaef3fe4ea966c9ffb40245b596e3ae29e21ae",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "3f45aeb1ba8a39e33803ac27b5c4827731a3410d76b62ac8c370e69f2a080869",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

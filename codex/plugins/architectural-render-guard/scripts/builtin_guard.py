@@ -56,9 +56,12 @@ PHOTO_STYLE_WORDS = {
         "Make the photographic feel with surface texture, reflections, light and small traces of use, not with new objects.",
     ),
     "photo_first": (
-        "Photo style: photo feel first. Use image 1 as a layout guide: do not merely retouch it, and redraw every simple or computer-looking shape as the real thing.",
+        "Photo style: photo feel first. Do not merely retouch image 1: show every simple or computer-looking surface as its real material, as in a photograph, without changing the design of the thing it belongs to.",
         "Keep the shape of the building or room, the position and number of doors and windows, the camera position, height, angle and framing, and the position and type of the large furniture or large street elements as in image 1.",
-        "Everything else may change to look like real life unless another line keeps it: detailed shapes and seams, fabric wrinkles, plants, books, vases and other small objects, the view through windows, sky and glass reflections.",
+        "Furniture, built-in pieces and fixtures, down to parts such as seat backs, cushions and ceiling vents, keep the shape, construction and base colour shown in image 1: a solid part stays solid and an open part stays open, unless requested above.",
+        "Add nothing to shelves, tables, floors, walls or ceilings that image 1 does not show, such as new flowers, plants, containers or decorations, and remove or replace nothing there, unless requested above.",
+        "Make the photographic feel with real materials, light, shadows, the lens and natural traces of use on surfaces, not with new or redesigned objects.",
+        "Small things that image 1 already shows may differ a little in grain, wrinkles, leaf shapes and how they have settled; their number and kind stay the same, unless requested above.",
     ),
 }
 PHOTO_COMMON = (
@@ -71,16 +74,25 @@ PHOTO_WEAR = {
 }
 # Outside, no reflection that image 1 does not show may appear, so "keep the objects" must not ask for reflections.
 PHOTO_KEEP_FEEL_OUTSIDE = "Make the photographic feel with surface texture, light, small traces of use and only the reflections image 1 already shows, not with new objects."
+# "Photo feel first" lets the view through windows, the sky and glass reflections change. Outside that is said with its
+# limit in PHOTO_FIRST_OUTSIDE, so this sentence is for the inside only: each instruction says it once.
+PHOTO_FIRST_VIEW = "The view through windows, the sky and reflections in glass may change to look real."
 # Outside, "photo feel first" lets sky, glass reflections and the view through windows change: said once, with its limit.
 PHOTO_FIRST_OUTSIDE = (
     "The sky, the reflections in glass and the view through windows may change to look real, but do not add a background, skyline, distant buildings, water or waterfront, or forest or tree reflections that image 1 does not already show, unless requested above.",
     "Keep fixed: building form, proportions, floor count, the number, size and position of the windows, and the camera view of image 1.",
+    "Outside, add no vehicles, loose leaves, litter, planting or street objects that image 1 does not show, unless requested above.",
 )
 PHOTO_NO_EXTRAS = "Do not add text, lettering, logos, watermarks or people that image 1 does not show."
-PHOTO_AVOID_KEEP = ", added, removed or moved objects"
+PHOTO_AVOID = {
+    "keep_objects": ", added, removed or moved objects",
+    "photo_first": ", unrequested new objects, unrequested changes to the shape or colour of furniture and fixtures",
+}
 PHOTO_ASK = ("warning: no --photo-style: if image 1 is a 3D or draft picture to be made into a photograph, ask the user "
              "once for this project, together with the choice of drawing tool, which they want: keep_objects (nothing "
-             "moved, added or removed, the photo feel may be a little weaker) or photo_first (small things may change); "
+             "moved, added or removed, the photo feel may be a little weaker) or photo_first (furniture and fixtures "
+             "keep their design and nothing is added; small things, the window view, the sky and reflections may look "
+             "a little different); the generator may not follow either, so open each result and check it; "
              "then run --prepare again with --photo-style and a new --attempt (or --prefix)")
 
 
@@ -88,6 +100,8 @@ def photo_style_lines(style: str, interior: bool) -> tuple[str, ...]:
     words = PHOTO_STYLE_WORDS[style]
     if style == "keep_objects" and not interior:
         words = (*words[:-1], PHOTO_KEEP_FEEL_OUTSIDE)
+    elif style == "photo_first" and interior:
+        words = (*words, PHOTO_FIRST_VIEW)
     return (*words, *PHOTO_COMMON, PHOTO_WEAR[interior], PHOTO_NO_EXTRAS)
 
 
@@ -413,13 +427,13 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
             parts.append(f"{label}: {value}")
     if not args.avoid and interior:
         parts.append("Avoid: " + (INTERIOR_AVOID_EDIT if args.image else INTERIOR_AVOID_NEW)
-                     + (PHOTO_AVOID_KEEP if style == "keep_objects" else ""))
+                     + PHOTO_AVOID.get(style, ""))
     elif not args.avoid:
         parts.append("Avoid: " + (
             "different building, extra floors, extra or missing windows, changed entrance, changed sign text, new signboards, cartoon style, distorted perspective"
             if args.image else
             "cartoon style, distorted perspective, impossible building geometry, illegible sign text, warped doors or windows")
-            + (PHOTO_AVOID_KEEP if style == "keep_objects" else ""))
+            + PHOTO_AVOID.get(style, ""))
     if source_size:
         composition = (f"Target composition: keep the exact width-to-height proportions of image 1 "
                        f"({source_size[0]}x{source_size[1]}); do not crop, pad or reframe to a preset ratio. "
@@ -855,7 +869,7 @@ def main() -> int:
     parser.add_argument("--prompt", default="")
     parser.add_argument("--locked-subject", default="")
     parser.add_argument("--space", choices=("interior", "exterior"), default=None, help="With --prepare only. interior: keep the walls, windows, doors, columns, ceiling, camera view and large furniture; materials, small things and people may change. exterior, or leaving it out: the wording for the outside of a building")
-    parser.add_argument("--photo-style", choices=PHOTO_STYLES, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). keep_objects: no object is moved, added or removed. photo_first: large things, structure and camera stay, small things may change")
+    parser.add_argument("--photo-style", choices=PHOTO_STYLES, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). Both are requests the generator may not follow, so check the result. keep_objects: no object is moved, added or removed. photo_first: furniture and fixtures in the same design and no new objects; fine details of small things, the window view, sky and reflections may differ")
     parser.add_argument("--style", default="")
     parser.add_argument("--edit-area", default="")
     parser.add_argument("--keep-text", default="")
