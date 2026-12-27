@@ -14,7 +14,7 @@ Codex `0.16.0+codex.20261227181125` · Antigravity 0.15.0 · Current Release: `v
 - **Two photo styles.** When a 3D screen or draft picture becomes a photograph, you are asked once per project: keep the objects (`--photo-style keep_objects`) or photo feel first (`photo_first`). No default. Keeping the objects may weaken the photo feel a little; photo feel first may change small things, and new ones may appear (it neither asks for them nor forbids them). In the "keep the objects" test (one scene each): indoors 16 of 21 stayed and 5 changed; outdoors 18 of 19 stayed, 1 changed, fallen leaves newly appeared.
 - **Compare cuts.** `cut_compare.py sheet` puts 2 to 6 cuts side by side; `table` lists the objects recorded as different (exit codes 0, 1, 3, 2). The AI looks and writes the values down; nothing is made again automatically.
 - **Limits.** Asking once is a skill step, not forced by code. The wording now in the code and the cut comparison have not been checked on real pictures. Job files without `photo_style` keep working.
-- **Tests.** 1072, 947 and 850 tests at the root, in `codex/` and in `agy/` (GitHub automated run, Windows, Python 3.14, 0 unit tests failed).
+- **Tests.** 1074, 949 and 852 tests at the root, in `codex/` and in `agy/` (GitHub automated run, Windows, Python 3.14, 0 unit tests failed).
 
 </details>
 
