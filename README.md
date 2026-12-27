@@ -125,7 +125,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 | 분리 검수 | 만든 쪽과 별개인 읽기 전용 검수자(`renderboss-reviewer`)가 원본과 결과를 눈으로 비교합니다. |
 | 보정 확인 | 보정 전후 그림을 견주어 건물 모양(선)이 바뀐 것 같으면 "의심"으로 표시합니다([8.5](#85-retouch_checkpy-보정-확인)). 판정이 아니라 표시이며 놓치는 경우가 있습니다. |
 | 렌더 확인 | 만든 그림의 크기·늘어난 정도·모양 변화·반복무늬·빈 면을 표시하고, 다른 눈이 볼 검토 기록을 정리합니다([8.6](#86-render_gatepy-렌더-확인)). 크기·반복무늬 표시와 검토 기록 정리(`check`·`review`)는 참고용이며 막지도 판정하지도 않습니다. |
-| 영상 전 확인 | 영상에 넣을 그림마다 지금 파일을 통과시킨 검토 기록이 있는지 확인합니다(`video-check`, [8.6](#86-render_gatepy-렌더-확인)). |
+| 영상 전 확인 | 목록에 적은 각 그림의 **지금 파일**과 일치하는 통과 기록이 있는지, 대표 컷은 사람이 확인한 기록까지 있는지 검사합니다(`video-check`, [8.6](#86-render_gatepy-렌더-확인)). |
 | 실내 지시문 | 실내 사진은 `--prepare --space interior` 로 구조와 큰 가구 위치를 지키라는 지시문을 만듭니다. 실제 생성 결과는 미확인. |
 | 영상 견본 시트 | 영상에서 작은 사진 몇 장을 뽑고 장면 바뀜 후보와 밝기 숫자를 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 파일을 쓰지 않고 판정도 없으며, 영상은 미확인이라 사람이 봐야 합니다. |
 | 영상 처음·끝 비교 | 영상의 처음·끝 장면이 참고그림 두 장과 얼마나 다른지 숫자로만 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 판정이 없고 그림을 만들지 않으며 사람이 봐야 합니다. |
@@ -257,7 +257,11 @@ claude plugin marketplace add "<저장소 폴더>"
 claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
-이 방법은 그 폴더를 **그 자리에서 직접 읽습니다**. 폴더를 지우거나 옮기면 플러그인을 찾지 못합니다. 옮겼다면 `claude plugin uninstall sodam-renderboss` → `claude plugin marketplace remove sodam-renderboss-marketplace` 를 실행한 뒤, 새 폴더 경로로 위 두 명령을 다시 실행하세요.
+이 방법은 그 폴더를 **그 자리에서 직접 읽습니다**([Claude Code 공식 문서](https://code.claude.com/docs/en/plugins/loading#in-place-and-copied-plugins), 영어).
+
+폴더를 옮기거나 지우면 `Marketplace directory not found` 오류가 날 수 있습니다(직접 옮겨 시험하지는 않았습니다).
+
+그때는 폴더를 제자리에 돌려놓습니다. 새 위치를 쓰려면 `claude plugin marketplace remove sodam-renderboss-marketplace`(이 마켓에서 설치한 플러그인도 함께 지워집니다)를 실행한 뒤, 새 폴더 경로로 위 두 명령을 다시 실행합니다.
 
 **설치되는 범위(v0.13.1 부터).** 위 방법들은 저장소 안의 `claude/plugins/sodam-renderboss/` 폴더(실행에 필요한 파일 21개, 약 470KB)만 플러그인으로 설치합니다. v0.13.0 까지는 저장소 전체(시험·문서·다른 두 판 포함, 약 4.7MB)가 복사됐습니다. 마켓 목록용 저장소 사본은 지금도 전체를 받습니다. README 와 `docs/` 는 설치본에 없으니 GitHub 화면이나 내려받은 폴더에서 읽으세요.
 
@@ -331,7 +335,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 알아 둘 점:
 
-- 이 방법은 폴더를 **그 자리에서 직접 읽습니다**(`claude plugin list` 에 `Read from:` 으로 표시). 폴더를 지우거나 옮기면 플러그인을 찾지 못합니다. 이 상태에서 `claude plugin update` 를 실행하면 "nothing to update" 라고만 나오고 바뀌는 것이 없습니다.
+- 이 방법은 폴더를 **그 자리에서 직접 읽습니다**(`claude plugin list` 에 `Read from:` 으로 표시). 그래서 이 폴더는 옮기거나 지우지 마세요.
 - 최신 버전으로 다시 올릴 때는 같은 순서로 `uninstall` → `marketplace remove` → `claude plugin marketplace add sodam-ai/SoDam-RenderBoss` → `install` 을 실행합니다.
 - **확인하지 못한 것:** GitHub 화면에서 받은 ZIP 파일 자체(시험은 같은 태그를 `git archive` 로 만든 ZIP으로 했고, GitHub ZIP의 바깥 폴더 한 겹 구조는 확인 못 함), 되돌릴 때 개별 설정값이 유지되는지, Claude판 안내 훅의 승인 동작.
 - 다른 두 판은 각 안내에 있습니다: Codex판은 [Codex판 안내](codex/README.md)의 3-5, Antigravity판은 [Antigravity판 안내](agy/README.md)의 "이전 버전으로 돌아가기"입니다.
@@ -493,7 +497,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 | `--prepare` 에 덧붙이는 `--size 가로x세로` | 정확한 픽셀 크기 요청(예: `2528x1696`). 만든 뒤 확인만 하며 보장하지 않습니다. 한쪽 변은 3840 이하, 가로·세로 모두 16의 배수, 긴 변이 짧은 변의 3배 이하, 전체 화소 655,360~8,294,400 이어야 하고, 만든 그림 크기가 다르면 그림은 저장되지만 `errors` 에 이유가 적히고 종료코드 2가 됩니다. 마스크 편집에서는 원본과 같은 크기여야 하고, `--aspect-ratio` 와 비율이 다르면 거절됩니다. |
 | `--prepare` 에 덧붙이는 `--space interior` 또는 `--space exterior` | `interior`(실내): 벽·창·문·기둥·천장, 시점, 큰 가구 위치를 지키라고 적습니다. 마감재·가구 세부·소품·사람의 자세와 표정은 바뀔 수 있습니다. `exterior` 이거나 생략하면 전과 같은 지시문입니다. 지시는 부탁일 뿐이라 결과는 눈으로 확인하세요 |
 | `--prepare` 에 덧붙이는 `--landmarks 파일` | 위치를 고정할 지점 목록. 글 파일에 한 줄에 하나씩 `이름: x=12.5%, y=40%`(원본 기준 %)로 적으면 지시문에 그대로 두라고 적힙니다 |
-| `--prepare`·`--finalize` 의 `--engine 이름` | 그림을 그린 도구 이름을 작업 파일·기록 파일에 적습니다. 안 주면 unknown 입니다 |
+| `--prepare`·`--finalize` 의 `--engine 이름` | 그림을 그린 도구 이름을 작업 파일·기록 파일에 적습니다. `--prepare` 때 안 주면 작업 파일에 "아직 기록 안 됨"(`generator not yet recorded`) 문구가 들어갑니다. `--finalize` 때 안 주면 작업 파일에 적힌 이름을 이어받습니다(예: `--prepare --engine Codex` 였다면 `Codex`). 이름이 없으면 `unknown` 입니다(Codex판은 `Codex built-in image_gen`). |
 | `--finalize` 의 `--generated-image 그림` | 원본 크기로 되돌리기 전에 그림 도구가 낸 PNG. 크기와 그림을 비교에 씁니다 |
 | `--finalize` 의 `--generated-size 가로x세로` | 그 PNG가 없을 때 그림 도구가 낸 크기만 알려 줍니다. 둘을 서로 다른 값으로 주면 거절됩니다 |
 | `python scripts/render_guard.py --finalize --job "…_job.json" --output "받은_그림"` | 결과 검증·마스크 합성·기록 파일 만들기 |
@@ -1289,7 +1293,7 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 - ffmpeg 는 따로 설치하는 별도 프로그램이며 저장소와 플러그인에 들어 있지 않습니다. 사용자가 절대 경로를 알려 주고, 도구는 그 프로그램을 믿고 실행합니다. GPL 빌드일 수 있어 제3자 고지에 ffmpeg(선택) 한 줄을 더했습니다(라이선스는 설치한 빌드를 확인해야 하며 미확인).
 - 경로 규칙이 바뀌었습니다(`pace` 포함). 콜론은 드라이브 문자 바로 뒤에만 허용하고 네트워크 드라이브는 거부합니다. 거부 원인 코드는 18개에서 22개가 되었습니다. 경로 검사는 보안 통제가 아닙니다.
 - `render_gate.py review`: 같은 항목의 같은 이유가 두 기록에 있으면 거부하고(`unknown_value` 만 한 번으로 셈), 한 항목의 이유는 모든 기록을 합쳐 서로 다른 8개까지입니다. 한 기록 안에 알려진 코드를 두 번 쓰면 거부하는 것은 전과 같습니다(목록에 없는 문자열은 되풀이해도 `unknown_value` 한 건). 거부 문구에 안내 한 문장을 더했습니다([8.6](#86-render_gatepy-렌더-확인)).
-- 안내와 주장에 쓰는 문구를 검사하는 시험을 더했습니다(제품 동작 변화 없음).
+- 승인 문구 5문장·주장 문구 27종을 검사하는 시험을 더했습니다(제품 동작 변화 없음).
 - Codex판 플러그인 스크립트(`av_check.py`·`render_gate.py`)가 바뀌었으므로 갱신 뒤 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.
 - 세 판 모두 버전이 올랐습니다(Claude 0.8.0, Codex `0.8.0+codex.20261220150127`, Antigravity 0.7.0). 자세한 내용은 [CHANGELOG](CHANGELOG.md)에 있습니다.
 
@@ -1602,7 +1606,7 @@ Windows 11의 격리 환경에서 정식 시험을 진행했고, WSL2의 Ubuntu�
 아니요. 이 플러그인의 범위는 건물·건축·인테리어 **이미지**입니다. 영상은 만들지 않고, 점검 도구만 2가지 있습니다. 둘 다 사람 대신 영상을 판정하지 않습니다.
 
 - `av_check.py`([8.7](#87-av_checkpy-소리-속도-확인)): 나레이션 속도(`pace`), 영상·소리 길이(`duration`), 영상 견본 사진(`sheet`), 영상 처음·끝과 참고그림의 차이 숫자(`compare`).
-- `render_gate.py video-check`([8.6](#86-render_gatepy-렌더-확인)): 영상에 넣을 그림마다 검토 기록이 있는지 확인합니다.
+- `render_gate.py video-check`([8.6](#86-render_gatepy-렌더-확인)): 목록에 적은 각 그림의 지금 파일과 일치하는 통과 기록, 그리고 대표 컷의 사람 확인 기록을 검사합니다.
 
 </details>
 

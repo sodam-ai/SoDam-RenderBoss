@@ -125,7 +125,7 @@ It does not make videos, and it does not watch a video in your place. It only he
 | Independent review | A read-only reviewer (`renderboss-reviewer`), separate from the generator, compares original and result by eye. |
 | Retouch check | Compares the picture before and after retouching and marks "suspected" when the building shape (its lines) seems to have changed ([8.5](#85-retouch_checkpy-retouch-check)). It is a mark, not a verdict, and it can miss changes. |
 | Render check | Marks the size, enlargement, shape change, repeat pattern and empty area of a made picture, and tidies the review records another pair of eyes should add ([8.6](#86-render_gatepy-render-check)). The size and repeat marks and the review records (`check`, `review`) are for reference: they neither block nor judge. |
-| Check before a video | Checks that every picture going into a video has a review record that passes the file as it is now (`video-check`, [8.6](#86-render_gatepy-render-check)). |
+| Check before a video | Checks that each picture in the list has a pass record matching its **current file**, and that representative cuts also have a record of a person checking them (`video-check`, [8.6](#86-render_gatepy-render-check)). |
 | Interior instruction | For an indoor photo, `--prepare --space interior` writes an instruction to keep the structure and the position of large furniture. A real generation with it is unverified. |
 | Video sample sheet | Picks a few small pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)). It writes no file and gives no verdict; the video stays unconfirmed, so a person has to look. |
 | Video start and end comparison | Tells only in numbers how far the start and end of a video are from two reference pictures ([8.7](#87-av_checkpy-narration-pace-check)). No verdict, no picture is made, and a person has to look. |
@@ -257,7 +257,11 @@ claude plugin marketplace add "<repository folder>"
 claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
-This method **reads that folder in place**. If you delete or move the folder, the plugin is not found. If you moved it, run `claude plugin uninstall sodam-renderboss` → `claude plugin marketplace remove sodam-renderboss-marketplace`, then run the two commands above again with the new folder path.
+This method **reads that folder in place** ([official Claude Code docs](https://code.claude.com/docs/en/plugins/loading#in-place-and-copied-plugins)).
+
+If you move or delete the folder, you may get a `Marketplace directory not found` error (we did not move it to test this).
+
+In that case, put the folder back. To use the new location instead, run `claude plugin marketplace remove sodam-renderboss-marketplace` (this also uninstalls the plugins installed from it), then run the two commands above again with the new folder path.
 
 **What gets installed (since v0.13.1).** The methods above install only the `claude/plugins/sodam-renderboss/` folder of the repository as the plugin (the 21 files it needs to run, about 470KB). Up to v0.13.0 the whole repository was copied (tests, documents and the other two editions, about 4.7MB). The copy of the repository that holds the marketplace list is still downloaded in full. README and `docs/` are not in the installed folder; read them on GitHub or in a downloaded folder.
 
@@ -331,7 +335,7 @@ Use this when a new version causes trouble and you want the release just before 
 
 Good to know:
 
-- This method **reads the folder in place** (shown as `Read from:` in `claude plugin list`). If you delete or move the folder, the plugin is not found. `claude plugin update` in this state only says "nothing to update".
+- This method **reads the folder in place** (shown as `Read from:` in `claude plugin list`). So do not move or delete this folder.
 - To go back up to the latest version, run `uninstall` → `marketplace remove` → `claude plugin marketplace add sodam-ai/SoDam-RenderBoss` → `install` in the same order.
 - **Not verified:** the ZIP file downloaded from the GitHub page itself (the test used a ZIP made from the same tag with `git archive`; the extra outer folder of a GitHub ZIP was not checked), whether individual settings survive going back, and how the Claude edition's hint hook approval behaves.
 - The other two editions are described in their own guides: for Codex see 3-5 of the [Codex guide](codex/README.en.md), for Antigravity see "Going back to an earlier release" in the [Antigravity guide](agy/README.en.md).
@@ -493,7 +497,7 @@ To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Enviro
 | `--size WIDTHxHEIGHT` added to `--prepare` | Request an exact pixel size (for example `2528x1696`). It is only checked after generation and not guaranteed. Each side must be at most 3840, both sides must be multiples of 16, the long side at most 3 times the short side, and the total between 655,360 and 8,294,400 pixels; if the picture that was made has a different size, it is saved but the reason is written in `errors` and the exit code is 2. For a masked edit it must equal the original's size, and it is rejected if its proportions differ from `--aspect-ratio`. |
 | `--space interior` or `--space exterior` added to `--prepare` | `interior`: asks to keep walls, windows, doors, columns, ceiling, the camera view and the position of large furniture. Materials, furniture details, small objects and people's poses and faces may change. With `exterior`, or when left out, the instruction is the same as before. An instruction is only a request, so check the result by eye |
 | `--landmarks file` added to `--prepare` | Points to keep in place. A text file with one `name: x=12.5%, y=40%` per line (percent of the original); the instruction asks to keep them |
-| `--engine name` for `--prepare` and `--finalize` | Records the name of the tool that drew the picture in the job or record file. Unknown when not given |
+| `--engine name` for `--prepare` and `--finalize` | Records the name of the tool that drew the picture in the job or record file. If you leave it out at `--prepare`, the job file gets a "not recorded yet" text (`generator not yet recorded`). If you leave it out at `--finalize`, the name in the job file is carried over (for example `Codex` after `--prepare --engine Codex`). With no name there it is `unknown` (the Codex edition writes `Codex built-in image_gen`). |
 | `--generated-image picture` for `--finalize` | The PNG the drawing tool made, before it was restored to the original size. Its size and picture are used for the comparison |
 | `--generated-size WIDTHxHEIGHT` for `--finalize` | When that PNG is not available, gives only the size the tool made. Two values that do not match are rejected |
 | `python scripts/render_guard.py --finalize --job "…_job.json" --output "received_picture"` | Verify the result, composite the mask and write the record file |
@@ -1289,7 +1293,7 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.15.
 - ffmpeg is a separate program that you install yourself; it is not in the repository or the plugin. You give its absolute path, and the tool runs that program on trust. It can be a GPL build, so one line for ffmpeg (optional) was added to the third-party notices (the license depends on the build you install and is unverified).
 - The path rules changed (also for `pace`). A colon is allowed only right after the drive letter, and network drives are refused. The refusal causes grew from 18 to 22 codes. The path checks are not a security control.
 - `render_gate.py review`: the same reason for the same item in two records is refused (only `unknown_value` is counted once), and one item has at most 8 different reasons in all its records together. Writing the same known code twice in one record is refused as before (strings that are not in the list count as one `unknown_value` even when repeated). One hint sentence was added to the refusal text ([8.6](#86-render_gatepy-render-check)).
-- A test was added that checks the wording used in notices and claims (no change in product behavior).
+- A test was added that checks the 5 approved sentences and the 27 claim wordings (no change in product behavior).
 - The Codex plugin scripts (`av_check.py` and `render_gate.py`) changed, so after updating, check the hook state under `/hooks` in a new Codex session and, only if it shows 'modified' (review needed), approve this one plugin hook again.
 - All three editions moved to a new version (Claude 0.8.0, Codex `0.8.0+codex.20261220150127`, Antigravity 0.7.0). Details are in the [changelog](CHANGELOG.en.md).
 
@@ -1602,7 +1606,7 @@ You can request it with `--resolution`, but it is not guaranteed. ComfyUI edits 
 No. The plugin's scope is building, architecture and interior **images**. It makes no video; it only has two check tools. Neither judges a video in your place.
 
 - `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)): narration pace (`pace`), length of a video or sound file (`duration`), sample pictures of a video (`sheet`), difference numbers between the start and end of a video and reference pictures (`compare`).
-- `render_gate.py video-check` ([8.6](#86-render_gatepy-render-check)): checks that every picture for a video has a review record.
+- `render_gate.py video-check` ([8.6](#86-render_gatepy-render-check)): checks for a pass record matching the current file of each listed picture, and a record of a person checking the representative cuts.
 
 </details>
 
