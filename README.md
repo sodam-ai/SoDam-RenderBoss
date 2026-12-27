@@ -1128,9 +1128,8 @@ sequenceDiagram
 | "Only this PC (127.0.0.1 / localhost) is allowed" | 다른 PC 주소가 거절된 것입니다. 정말 필요하면 [7장](#7-설정-방법)의 `--allow-remote` 경고를 읽고 직접 붙이세요. |
 | 안내가 빠지거나 훅 오류가 보임 | Node.js가 없으면 **안내 훅만** 실패합니다(`node: command not found`, 종료 코드 127). Git Bash가 있는 Windows PC에서 `claude -p` 로 확인했고, Git Bash 없이 PowerShell로 실행되는 PC의 코드는 미확인입니다. 플러그인은 불러와지고 따로 알려 주지 않았습니다(대화형 화면 표시는 미확인). `node --version` 으로 확인하고 필요하면 [Node.js를 설치](#41-공식-다운로드-주소)하세요. 플러그인 폴더 안에서는 원래 안내가 생략됩니다. |
 | `failed to load: cache-miss` (`claude plugin list`) | 가능한 원인 중 하나는 폴더로 설치한 뒤 그 폴더를 옮기거나 이름을 바꾼 것입니다(다른 원인은 확인하지 않았습니다). 그런 경우라면 `claude plugin marketplace add "<새 폴더 경로>"` 뒤 Claude Code를 새로 여세요([4.2](#42-플러그인-설치)). |
-| "This job file was written in another folder (...)" | 작업 폴더를 복사하거나 옮겼습니다. 옛 폴더는 읽지 않고 저장도 하지 않았습니다. **지금 폴더의 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. 그림과 지시가 같을 때만 이미 만든 그림을 다시 씁니다. 그림 폴더만 바꾼 경우는 알아채지 못합니다. 그림 도구에 넘기기 전 확인(`--check-job`)은 AI가 따르는 절차이며 코드가 강제하지 않습니다. |
-| "Could not check whether this job file is still in the folder it was written in (...)" | 작업 파일이 처음 폴더에 있는지 확인하지 못했습니다(폴더를 읽지 못함). 옮겼다는 뜻은 아닙니다. 아무것도 읽거나 저장하지 않았습니다. **지금 쓰는 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. |
-| "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." | 만든 폴더 기록이 없는 작업 파일에 상대 경로와 전체 경로가 섞여 있어, 복사본인지 알 수 없어 멈췄습니다. 아무것도 읽거나 저장하지 않았습니다. **지금 쓰는 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. |
+| "Could not confirm that this job file is in the folder it was written in (folder in the job file: ...; folder it is in now: ...). No picture or prompt was read and nothing was saved. If the drive of the folder in the job file is disconnected or access to it is blocked: connect it or allow access again, then run the same command again. If you moved or copied the work folder: Run --prepare again with the pictures in the folder you work in now and a new --attempt (or --prefix), then use the new --job. Use a picture you already made only if the pictures and instructions are the same; otherwise make a new one." | 작업 파일이 처음 만든 폴더에 있다고 확인하지 못해 멈췄습니다. 원인은 단정하지 않습니다. 그림·지시문은 읽지 않았고 저장도 하지 않았습니다. ① 작업 파일에 적힌 폴더의 드라이브가 끊겼거나 접근이 막혔으면: 연결하거나 접근을 허용한 뒤 **같은 명령**을 다시 실행합니다. ② 작업 폴더를 옮기거나 복사했으면: **지금 폴더의 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하고 새 `--job` 을 씁니다. 이미 만든 그림은 그림과 지시가 같을 때만 다시 씁니다. 그림 폴더만 바꾼 경우는 알아채지 못합니다. 그림 도구에 넘기기 전 확인(`--check-job`)은 AI가 따르는 절차이며 코드가 강제하지 않습니다. |
+| "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." | 만든 폴더 기록이 없는 작업 파일에 상대 경로와 전체 경로가 섞여 있어, 복사본인지 알 수 없어 멈췄습니다. 그림·지시문은 읽지 않았고 저장도 하지 않았습니다. **지금 쓰는 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. |
 | 안내가 건축이 아닌 작업에도 뜸 | 정상입니다(안내일 뿐). 계속 거슬리면 `claude plugin disable sodam-renderboss`. |
 | 결과가 마음에 안 듦 | Claude에게 다시 해 달라고 하세요. 새 시도로 이어집니다(`--attempt` 증가). |
 | 마스크 없이 돌렸더니 건물 세부(창·기둥)가 바뀜 | 마스크 없는 편집은 건물 형태 보존을 코드가 보장하지 못하는 방식입니다([12장](#12-한계와-주의)). 바꿀 곳만 투명한 마스크([6.3](#63-마스크-만들기))를 만들어 다시 하세요. |
@@ -1178,7 +1177,7 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 <details>
 <summary><strong>Claude Code판 0.15.2 · Codex판 0.15.2 · Antigravity판 0.14.2</strong> (2026-12-27, Release v0.15.2) 복사·이동한 작업 폴더에서 멈추고 알리기</summary>
 
-- **복사·이동한 작업 폴더.** 준비(`--prepare`) 뒤에 작업 폴더를 복사하거나 옮기면, 옛 폴더를 읽지 않고 멈추며 다시 준비하라고 알려 줍니다(종료 코드 2). 예전 판이 만든 작업 파일도 확인합니다. 작업 폴더는 두고 그림 폴더만 바꾼 경우는 알아채지 못합니다.
+- **작업 파일이 있는 폴더 확인.** 작업 파일이 준비(`--prepare`)한 폴더에 있다고 확인되지 않으면, 그림·지시문을 읽지 않고 멈추며 할 일을 알려 줍니다(종료 코드 2). 예전 판이 만든 작업 파일도 확인합니다. 작업 폴더는 두고 그림 폴더만 바꾼 경우는 알아채지 못합니다.
 - **다음 할 일 한 줄.** 입력 그림이 없을 때, 폴더에 쓸 수 없거나 드라이브·폴더·파일이 없을 때, Antigravity 설치 폴더에 표시 파일이 없을 때 다음에 할 일을 적습니다.
 - **문서.** "이럴 때 → 이렇게" 표를 더하고, 폴더를 옮겼을 때의 오류 문구(`cache-miss`)와 Node.js가 없을 때의 종료 코드를 시험한 값으로 고쳤습니다.
 
