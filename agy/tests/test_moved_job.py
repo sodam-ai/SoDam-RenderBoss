@@ -18,11 +18,13 @@ from PIL import Image
 SCRIPTS = Path(__file__).resolve().parents[1] / "plugins" / "sodam-renderboss" / "scripts"
 SCRIPT = SCRIPTS / "render_guard.py"
 MOVED = "was written in another folder"
+MIXED = "mixes a relative prompt path with full picture paths"
+UNCHECKED = "Could not check whether this job file"
 
 
-def run(*args: str) -> subprocess.CompletedProcess:
+def run(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-B", "-X", "utf8", str(SCRIPT), *args],
-                          capture_output=True, text=True, encoding="utf-8", check=False)
+                          capture_output=True, text=True, encoding="utf-8", check=False, cwd=cwd)
 
 
 def load(name: str):
@@ -81,9 +83,9 @@ class MovedJobTests(unittest.TestCase):
         Image.new("RGB", (1600, 900), "red").save(self.root / "copy" / "source.png")
         return self.root / "copy" / "out" / self.name
 
-    def assert_refused(self, done: subprocess.CompletedProcess, *folders: Path) -> None:
+    def assert_refused(self, done: subprocess.CompletedProcess, *folders: Path, says: str = MOVED) -> None:
         self.assertEqual(done.returncode, 2, done.stdout)
-        self.assertIn(MOVED, done.stderr)
+        self.assertIn(says, done.stderr)
         self.assertIn("--prepare", done.stderr)
         for folder in folders:
             self.assertEqual(sorted(path.name for path in folder.iterdir()),
@@ -111,10 +113,62 @@ class MovedJobTests(unittest.TestCase):
         done = self.finalize(self.job_path)
         self.assertEqual(done.returncode, 0, done.stderr)
 
-    def test_older_job_with_relative_prompt_and_full_image_paths_is_left_as_before(self) -> None:
+    def test_older_mixed_job_is_refused_after_a_copy_and_nothing_is_saved(self) -> None:
+        # relative prompt path + full picture paths: the copy would still read the old pictures
         self.rewrite(self.job_path, job_dir=None, prompt_file="t_attempt1_prompt.txt")
-        done = self.finalize(self.job_path)
+        copy = self.copied()
+        self.assert_refused(self.finalize(copy), copy.parent, self.work / "out", says=MIXED)
+        self.assert_refused(run("--check-job", "--job", str(copy)), copy.parent, says=MIXED)
+
+    def test_any_one_full_picture_path_makes_a_relative_job_mixed(self) -> None:
+        guard = load("builtin_guard")
+        full = str(self.work / "source.png")
+        relative = {"prompt_file": "p.txt", "images": ["a.png"], "mask_reference": None}
+        guard.check_job_place(relative, self.job_path)  # plain relative paths only: left as before
+        for changes in ({"images": ["a.png", full]}, {"mask_reference": full}, {"references": [{"location": full}]},
+                        {"tool_call": {"referenced_image_paths": [full]}}, {"input_previews": {"image_1": full}}):
+            with self.subTest(changes=list(changes)), self.assertRaisesRegex(ValueError, MIXED):
+                guard.check_job_place({**relative, **changes}, self.job_path)
+
+    def test_older_job_with_plain_relative_paths_still_works_in_place(self) -> None:
+        self.rewrite(self.job_path, job_dir=None, prompt_file="t_attempt1_prompt.txt", images=["../source.png"],
+                     tool_call=None, input_previews=None)
+        done = run("--finalize", "--job", self.name, "--output", str(self.root / "drawn.png"), "--no-preview",
+                   cwd=self.work / "out")
         self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_other_kinds_of_older_generated_jobs_pass_in_place(self) -> None:
+        Image.new("RGBA", (1600, 900), (0, 0, 0, 0)).save(self.work / "mask.png")
+        Image.new("RGB", (800, 600), "tan").save(self.work / "wood.png")
+        cases = {
+            "masked": ("--image", str(self.work / "source.png"), str(self.work / "wood.png"), "--ref-role", "material",
+                       "--mask", str(self.work / "mask.png"), "--locked-subject", "Three floors", "--style", "day"),
+            "generation": ("--prompt", "a small house"),
+        }
+        for name, extra in cases.items():
+            with self.subTest(kind=name):
+                done = run("--prepare", *extra, "--out-dir", str(self.work / name), "--prefix", "t")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                job_path = self.work / name / self.name
+                self.rewrite(job_path, job_dir=None)
+                done = run("--check-job", "--job", str(job_path))
+                self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_folder_that_cannot_be_checked_is_not_called_a_copy(self) -> None:
+        guard = load("builtin_guard")
+        other = self.root / "other"
+        other.mkdir()
+        job = {"job_dir": str(other.resolve())}
+        for error in (PermissionError(13, "denied"), OSError(5, "input/output error")):
+            with self.subTest(error=type(error).__name__):
+                with mock.patch.object(guard.os, "stat", side_effect=error), \
+                        self.assertRaises(ValueError) as caught:
+                    guard.check_job_place(job, self.job_path)
+                text = str(caught.exception)
+                self.assertIn(UNCHECKED, text)
+                self.assertNotIn("copied or moved", text)
+                self.assertIn("No picture or prompt was read", text)
+                self.assertIn("Run --prepare again", text)
 
     @unittest.skipUnless(os.name == "nt", "drive-relative and root-relative paths exist only on Windows")
     def test_older_job_with_a_half_full_prompt_path_is_refused(self) -> None:
@@ -170,7 +224,7 @@ class MovedJobTests(unittest.TestCase):
         other.mkdir()
         job = {"job_dir": str(other.resolve()), "prompt_file": str(other / "p.txt")}
         with mock.patch.object(guard.os, "stat", return_value=SimpleNamespace(st_ino=0, st_dev=0)), \
-                self.assertRaises(ValueError):
+                self.assertRaisesRegex(ValueError, UNCHECKED):
             guard.check_job_place(job, self.job_path)
 
     def test_handoff_refuses_a_copied_job_and_prints_no_paths_to_paste(self) -> None:
@@ -179,6 +233,13 @@ class MovedJobTests(unittest.TestCase):
         copy = self.copied()
         refused = run("--print-agy-handoff", "--job", str(copy))
         self.assert_refused(refused, copy.parent)
+        self.assertNotIn("agy_handoff", refused.stdout)
+
+    def test_handoff_refuses_a_copied_mixed_job_and_prints_no_paths_to_paste(self) -> None:
+        self.rewrite(self.job_path, job_dir=None, prompt_file="t_attempt1_prompt.txt")
+        refused = run("--print-agy-handoff", "--job", str(self.copied()))
+        self.assertEqual(refused.returncode, 2, refused.stdout)
+        self.assertIn(MIXED, refused.stderr)
         self.assertNotIn("agy_handoff", refused.stdout)
 
 
