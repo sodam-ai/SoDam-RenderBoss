@@ -39,7 +39,7 @@ def build_parser(guard: object = None) -> argparse.ArgumentParser:
     parser.add_argument("--prompt", default="")
     parser.add_argument("--locked-subject", default="")
     parser.add_argument("--space", choices=("interior", "exterior"), default=None, help="With --prepare only. interior: keep the walls, windows, doors, columns, ceiling, camera view and large furniture; materials, small things and people may change. exterior, or leaving it out: the wording for the outside of a building")
-    parser.add_argument("--photo-style", choices=builtin_guard.PHOTO_STYLES, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). keep_objects: no object is moved, added or removed. photo_first: large things, structure and camera stay, small things may change")
+    parser.add_argument("--photo-style", choices=guard.PHOTO_STYLES if guard else None, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). keep_objects: no object is moved, added or removed. photo_first: large things, structure and camera stay, small things may change")
     parser.add_argument("--style", default="")
     parser.add_argument("--edit-area", default="")
     parser.add_argument("--keep-text", default="")

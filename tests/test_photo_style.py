@@ -179,5 +179,37 @@ class Records(Base):
                     self.assertIn("invalid photo style", done.stderr)
 
 
+# Runs a script as `python script.py ...` would, on a Python where Pillow cannot be imported.
+HIDE_PILLOW = ("import os, runpy, sys; sys.modules['PIL'] = None; sys.argv = sys.argv[1:]; "
+               "sys.path.insert(0, os.path.dirname(sys.argv[0])); runpy.run_path(sys.argv[0], run_name='__main__')")
+
+
+class WithoutPillow(Base):
+    """Pillow is hidden, so this runs on every machine. Nothing is installed: --init is only given with --no-install."""
+
+    def run_without_pillow(self, script: Path, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", HIDE_PILLOW, str(script), *args],
+                              capture_output=True, text=True, encoding="utf-8", check=False, cwd=self.folder)
+
+    def test_the_guard_stops_with_one_message_however_it_is_started(self) -> None:
+        starts = (("--init", "--no-install"), ("--prepare", "--photo-style", "keep_objects"),
+                  ("--finalize",))
+        for directory in SCRIPT_DIRS:
+            for args in starts:
+                with self.subTest(script=directory / "render_guard.py", args=args):
+                    done = self.run_without_pillow(directory / "render_guard.py", *args)
+                    self.assertEqual((done.returncode, done.stderr.strip()), (
+                        1, "Pillow is missing. Run --init to install it, or install requirements.txt."))
+
+    def test_help_ends_without_a_traceback(self) -> None:  # the agy guard answers --help itself, without Pillow
+        # builtin_guard.py is the library of the guard and comfy_connector.py needs it: neither has a message of its own.
+        for directory in SCRIPT_DIRS:
+            for script in sorted(directory.glob("*.py")):
+                if script.name not in ("builtin_guard.py", "comfy_connector.py"):
+                    with self.subTest(script=script):
+                        done = self.run_without_pillow(script, "--help")
+                        self.assertNotIn("Traceback", done.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
