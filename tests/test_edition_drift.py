@@ -37,6 +37,10 @@ SAME = (
     # R-057: render_gate.py is a read-only check with no edition wording: the four copies are byte-identical.
     ("scripts/render_gate.py", "codex/scripts/render_gate.py", f"{CODEX_PLUGIN}/scripts/render_gate.py",
      f"{AGY_PLUGIN}/scripts/render_gate.py"),
+    # STYLE-PICK-1227: cut_compare.py (puts cuts side by side and tables the recorded mismatches) has no edition wording
+    # and loads the sibling render_gate.py: the four copies are byte-identical.
+    ("scripts/cut_compare.py", "codex/scripts/cut_compare.py", f"{CODEX_PLUGIN}/scripts/cut_compare.py",
+     f"{AGY_PLUGIN}/scripts/cut_compare.py"),
     # AV-CHECK-A: av_check.py (sound pace numbers) has no edition wording and reads only the two files it is given:
     # the four copies are byte-identical.
     ("scripts/av_check.py", "codex/scripts/av_check.py", f"{CODEX_PLUGIN}/scripts/av_check.py",
@@ -109,14 +113,20 @@ SAME = (
 # 2026-12-27: MOVE-1227-FIX2: same change in all three builtin_guard.py (one message for a job folder that is not
 # confirmed, with no cause named); only the pins moved.
 PINNED = {
-    "scripts/render_guard.py": "02da5f78293289a6ce23a6f0ed3664cbf9a689fedea3deea5cc86a35a01b5567",
-    "codex/scripts/render_guard.py": "e3f92cc6476e9561c1aa5633201e88185b0ec00d7e168dd5f00cda1d5abde37c",
-    "scripts/builtin_guard.py": "8fe03dd93c23c7cc8fde7b1cc05a4d289f77bac487509e079109e933a52ad10d",
-    "codex/scripts/builtin_guard.py": "fdb9974550f62b35f612847bd03e69fa9178f03b85234111e31902d91e687cc7",
+    # 2026-12-27 STYLE-PICK-1227: builtin_guard.py and render_guard.py of every edition got the same hand-applied
+    # change (--photo-style: two wordings, a notice to ask the user when it is missing, the value in the job and
+    # manifest). Hook files did not change.
+    # FIX1: the agy parser is also built before Pillow is installed, so its --photo-style choices come from `guard`.
+    # FIX2: builtin_guard.py of every edition, same hand-applied change: with a photo style the instruction says once
+    # what may change outside (no line forbids what another allows). Without a style the bytes are unchanged.
+    "scripts/render_guard.py": "14c335a471ff97c71ac811e38a24d747bd6531c923e3e3b298fd9c22e0833240",
+    "codex/scripts/render_guard.py": "c84e8f3696f2c7c225f67b7f1ff0e2f1a3b73387c322baaaf70076b160468c58",
+    "scripts/builtin_guard.py": "e21eaf5b3abb6bc12202e6a543c0a2451413ca768cb64ea377c570935cc06987",
+    "codex/scripts/builtin_guard.py": "ad6056ebcfcfc5224baa161d4ace6accfc04349bc451b7fe7fac340e278e9310",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "9d45f87748fab9c142d11c7a324aa2cb83c7f3e4f422973e55d7c268d5371328",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "21be0a3c768b67f254280ac2f3b503d4b223fe6e718b1330f2a1072ed3ff8599",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "1e41aa3da9ebf6d00deba62571861ac35dd2e9f00125595f2ec1331d43fb477f",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "b10b0943814fe608698c3db8cc04c984b2476badd9bd230b8c0370fa63efb893",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

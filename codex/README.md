@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2026-12-27 · 현재 Release: `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (플러그인 버전 `0.15.2+codex.20261227141127`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-27 · 현재 Release: `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (플러그인 버전 `0.16.0+codex.20261227200054`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -121,7 +121,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.15.2+codex.20261227141127`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.16.0+codex.20261227200054`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -245,6 +245,33 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 | `--summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 `complete` 가 false 입니다(`--limit N` 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). planned 는 0 이상 1,000,000 이하 정수만 합산하고 그 밖의 값은 미확인 수로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2입니다. |
 
 `--list-formats`의 원래 GPT 참고 크기(`2K 16:9`는 `2752×1536`)는 **내장 도구의 출력 보증값이 아닙니다**. `--size 2752x1536`을 입력하면 실제 결과가 다를 때 실패를 알려줄 뿐입니다. 결과 JSON의 `raw_output_dimensions`, `aspect_ratio_pass`, `requested_size_pass`, `errors`, `semantic_review`를 확인하세요. `requested_size_pass: null`은 `--size`를 지정하지 않아 검사 대상이 없다는 뜻입니다.
+
+### 사진 방식 고르기
+
+3D 화면이나 초안 그림을 사진처럼 바꿀 때, 작품(프로젝트)마다 **한 번** 어느 방식으로 할지 묻습니다. 그림 도구를 고르는 질문과 함께 묻고, **기본값은 없습니다**. 바꾸자고 하면 바꿉니다.
+
+| 방식 | 지키도록 지시하는 것 | 알아 둘 대가 |
+|---|---|---|
+| 물건 그대로 (`keep_objects`) | 큰 가구와 컵·꽃병·책·화분 같은 작은 물건의 개수·위치·모양·색. 새 물건을 넣지 않기 | 사진 느낌이 조금 약할 수 있습니다 |
+| 사진 느낌 우선 (`photo_first`) | 큰 가구·구조·카메라 | 작은 물건이 바뀔 수 있습니다. 새 물건을 넣으라고 지시하지 않지만 금지하지도 않아 생길 수 있습니다 |
+
+- 지시일 뿐 결과를 보장하지 않습니다. '물건 그대로' 시험(각 1장면)에서 실내는 21개 중 16개 그대로·5개 바뀜, 외관은 19개 중 18개 그대로·1개 바뀜, 낙엽이 새로 생겼습니다. 지금 코드에 넣은 일반 문장으로는 실제 그림을 아직 확인하지 않았습니다.
+- 한 번 묻는 것은 AI가 따르는 절차입니다. 코드는 `--photo-style` 없이 `--prepare --image` 를 하면 알림만 내고 계속합니다. 고른 값은 job·manifest 의 `photo_style` 에 남습니다.
+- 하늘이나 재질처럼 일부만 고치는 일에는 묻지 않습니다.
+
+### 같은 공간의 컷 나란히 비교
+
+같은 공간의 결과 컷 2~6장을 한 장에 나란히 붙이고, 큰 가구와 소품의 모양·색·위치가 맞는지 표로 봅니다.
+
+```
+python scripts\cut_compare.py sheet --root "작업 폴더" --cuts out/01.png out/02.png --out side.png
+python scripts\cut_compare.py table --root "작업 폴더" --record compare.json
+```
+
+- 같음·다름·못 봄은 **AI가 그림을 보고 적는 값**입니다. 도구는 물건을 보거나 판정하지 않고, 적지 않은 물건은 알지 못합니다.
+- `table` 의 종료 코드: 0 = 적은 물건을 모두 맞춰 봤고 다름 없음, 1 = 다르다고 적은 물건 있음, 3 = 다름은 없지만 못 본 것이 있음, 2 = 판정하지 못함.
+- 자동으로 다시 만들지 않습니다. 다시 만들 컷은 사용자가 고릅니다.
+- 실제 그림으로는 아직 확인하지 않았습니다.
 
 ### 보정 확인 도구 (`scripts/retouch_check.py`)
 
@@ -518,6 +545,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.16.0 (2026-12-27, Release v0.16.0)</strong> 사진 방식 두 가지(<code>keep_objects</code>·<code>photo_first</code>)를 작품마다 한 번 묻고(기본값 없음), <code>scripts/cut_compare.py</code> 로 같은 공간의 컷을 나란히 비교합니다. 자동으로 다시 만들지 않습니다. 실제 그림으로는 미확인입니다. 플러그인 스크립트가 바뀌었습니다. 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'이 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.15.2 (2026-12-27, Release v0.15.2)</strong> 작업 파일이 준비(<code>--prepare</code>)한 폴더에 있다고 확인되지 않으면, 그림·지시문을 읽지 않고 멈추며 할 일을 알려 줍니다(종료 코드 2). 예전 판이 만든 작업 파일도 확인합니다. 작업 폴더는 두고 그림 폴더만 바꾼 경우는 알아채지 못합니다. 입력 그림이 없거나 폴더에 쓸 수 없을 때 등에는 다음에 할 일을 적습니다. 갱신 방법. 안내 훅 파일은 바뀌지 않았습니다. 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.15.1 (2026-12-27, Release v0.15.1)</strong> 평소 말에도 안내. &quot;거실.png 를 실제 사진처럼&quot;, &quot;진짜 찍은 것처럼&quot;, &quot;실사화&quot; 처럼 실사를 뜻하는 말에 방·건물 낱말이 함께 있으면 안내 한 줄이 붙습니다. 실사를 뜻하는 말이 분명한 부탁은 만든 그림을 &quot;나중에 영상에 넣을 거&quot;라는 말이 있어도 조용해지지 않습니다. 다만 영상을 말하면서 자막·편집·쇼츠·릴스 같은 영상 작업까지 말하면 조용합니다. 그 밖에 영상을 말하는 부탁과 CAD·3D·블렌더 부탁은 전처럼 조용합니다. "음식 사진", "강아지 사진", "인물 사진" 같은 말이 있으면 새 규칙으로는 붙이지 않습니다. 빠진 참고 사진. 재질·빛 참고 사진이 없으면 준비(<code>--prepare</code>) 때 화면 경고로도 알리고, 스킬 설명에 &quot;답에 빼지 말고 적기&quot;를 더했습니다. 답에 적는 것은 문구 규칙이라 코드가 강제하지는 못합니다. 한계. 안내는 정해 둔 낱말만 봅니다. 목록에 없는 말투는 놓칠 수 있고, 무관한 문장에 붙을 수도 있습니다. 설치한 Claude Code·Codex·Antigravity 대화에서의 동작은 이 판에서 아직 미확인입니다. 갱신 방법. 안내 훅 파일이 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.15.0 (2026-12-26, Release v0.15.0)</strong> 영상 전 확인 목록(<code>cuts.json</code>)에 선택 칸 4개(<code>representative_people</code>·<code>lens_mm</code>·<code>lens_reason</code>·<code>people_none_reason</code>)를 더했습니다. 빠진 참고 사진, 어긋난 빛 설명, 원본보다 작은 결과를 알려 줍니다(막지 않음).</p>

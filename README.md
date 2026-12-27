@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> 상태: 현재 Release **v0.15.2** (Claude 0.15.2 · Codex `0.15.2+codex.20261227141127` · Antigravity 0.14.2, 2026-12-27). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.16.0** (Claude 0.16.0 · Codex `0.16.0+codex.20261227200054` · Antigravity 0.15.0, 2026-12-27). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 <details>
 <summary>이전 판부터의 변화 보기</summary>
@@ -107,9 +107,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27, Codex `0.15.2+codex.20261227141127`) |
+| 버전 | 현재 Release `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27, Codex `0.16.0+codex.20261227200054`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | v0.15.2 의 시험 수는 저장소 루트 1051개 · `codex/` 926개 · `agy/` 829개입니다(2026-12-27, 개발 PC 1대에서 모두 실행, 건너뜀 16·22·22, 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | v0.16.0 의 시험 수는 저장소 루트 1079개 · `codex/` 954개 · `agy/` 857개입니다(2026-12-27, GitHub 자동 시험의 Windows · Python 3.14, 건너뜀 17·22·22, 단위 시험 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -420,6 +420,33 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 | 새 이미지 | 무엇을 그릴지, 비율(기본 16:9) |
 
 영상·CAD/BIM·3D 요청이면 이 플러그인을 쓰지 않고 알려 줍니다.
+
+**사진 방식 고르기**
+
+3D 화면이나 초안 그림을 사진처럼 바꿀 때, 작품(프로젝트)마다 **한 번** 어느 방식으로 할지 묻습니다. 그림 도구를 고르는 질문과 함께 묻고, **기본값은 없습니다**. 바꾸자고 하면 바꿉니다.
+
+| 방식 | 지키도록 지시하는 것 | 알아 둘 대가 |
+|---|---|---|
+| 물건 그대로 (`keep_objects`) | 큰 가구와 컵·꽃병·책·화분 같은 작은 물건의 개수·위치·모양·색. 새 물건을 넣지 않기 | 사진 느낌이 조금 약할 수 있습니다 |
+| 사진 느낌 우선 (`photo_first`) | 큰 가구·구조·카메라 | 작은 물건이 바뀔 수 있습니다. 새 물건을 넣으라고 지시하지 않지만 금지하지도 않아 생길 수 있습니다 |
+
+- 지시일 뿐 결과를 보장하지 않습니다. '물건 그대로' 시험(각 1장면)에서 실내는 21개 중 16개 그대로·5개 바뀜, 외관은 19개 중 18개 그대로·1개 바뀜, 낙엽이 새로 생겼습니다. 지금 코드에 넣은 일반 문장으로는 실제 그림을 아직 확인하지 않았습니다.
+- 한 번 묻는 것은 AI가 따르는 절차입니다. 코드는 `--photo-style` 없이 `--prepare --image` 를 하면 알림만 내고 계속합니다. 고른 값은 job·manifest 의 `photo_style` 에 남습니다.
+- 하늘이나 재질처럼 일부만 고치는 일에는 묻지 않습니다.
+
+**같은 공간의 컷 나란히 비교**
+
+같은 공간의 결과 컷 2~6장을 한 장에 나란히 붙이고, 큰 가구와 소품의 모양·색·위치가 맞는지 표로 봅니다.
+
+```
+python scripts\cut_compare.py sheet --root "작업 폴더" --cuts out/01.png out/02.png --out side.png
+python scripts\cut_compare.py table --root "작업 폴더" --record compare.json
+```
+
+- 같음·다름·못 봄은 **AI가 그림을 보고 적는 값**입니다. 도구는 물건을 보거나 판정하지 않고, 적지 않은 물건은 알지 못합니다.
+- `table` 의 종료 코드: 0 = 적은 물건을 모두 맞춰 봤고 다름 없음, 1 = 다르다고 적은 물건 있음, 3 = 다름은 없지만 못 본 것이 있음, 2 = 판정하지 못함.
+- 자동으로 다시 만들지 않습니다. 다시 만들 컷은 사용자가 고릅니다.
+- 실제 그림으로는 아직 확인하지 않았습니다.
 
 ### 6.3 마스크 만들기
 
@@ -958,7 +985,7 @@ SoDam-RenderBoss/
   agents/            renderboss-reviewer.md            읽기 전용 검수자
   hooks/             hooks.json, renderboss-hint.mjs   안내 한 줄 훅 (Node.js)
   skills/renderboss/ SKILL.md, generators.md           절차서, 도구별 명령·지시문 틀
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI 작업 설계도 틀
   tests/             단위 시험 (unittest)
   docs/              transfer-and-delivery, platform-notes, av_check-contract, render_gate-contract,
@@ -1172,7 +1199,15 @@ claude plugin validate .
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.15.2까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.16.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.16.0 · Codex판 0.16.0 · Antigravity판 0.15.0</strong> (2026-12-27, Release v0.16.0) 사진 방식 고르기와 컷 나란히 비교</summary>
+
+- **사진 방식 두 가지.** "물건 그대로" 또는 "사진 느낌 우선". 작품마다 한 번 묻고 기본값은 없습니다. 차이와 시험 수치는 [6.2](#62-claude가-물어보는-것)에 있습니다.
+- **컷 나란히 비교.** `cut_compare.py` 가 컷 2~6장을 나란히 붙이고, AI가 적은 내용을 다른 물건 표로 만듭니다. 자동으로 다시 만들지 않습니다. 실제 그림으로는 미확인입니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.15.2 · Codex판 0.15.2 · Antigravity판 0.14.2</strong> (2026-12-27, Release v0.15.2) 복사·이동한 작업 폴더에서 멈추고 알리기</summary>

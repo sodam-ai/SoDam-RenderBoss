@@ -18,6 +18,7 @@ FILES = (
     "scripts/render_guard.py",
     "scripts/retouch_check.py",
     "scripts/render_gate.py",
+    "scripts/cut_compare.py",
     "scripts/av_check.py",
     "scripts/plan_compare.py",
     "requirements.txt",

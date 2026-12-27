@@ -33,6 +33,11 @@ OUTPUT_DIMENSIONS = {
 MAX_JSON_DEPTH = 500
 
 # --space interior. Only the room itself, the camera and the large furniture are held still.
+EXTERIOR_KEEP = (
+    "Preserve the building massing, footprint, floor count, roofline, camera view, facade proportions, door and window count, size, and position.",
+    "Preserve stairs, ramps, platforms, railings, columns, canopy, balconies, terraces, entrances, and signage unless explicitly requested otherwise.",
+    "Change only requested materials, lighting, landscape, pavement, sky, or the named edit area.",
+)
 INTERIOR_KEEP = (
     "Preserve the shape and position of the walls, windows, doors, columns and ceiling, the camera view, and the position of the large furniture of image 1.",
     "Materials, furniture details, small objects, and people's poses and faces may change naturally to look like a real photograph. Otherwise change only what is requested or the named edit area.",
@@ -40,6 +45,50 @@ INTERIOR_KEEP = (
 INTERIOR_NEW = "Keep walls, windows, doors, columns, ceiling and large furniture plausible and buildable. Avoid distorted perspective, impossible joints, and unreadable text."
 INTERIOR_AVOID_EDIT = "different room shape, moved, extra or missing walls, windows, doors or columns, changed ceiling shape, changed camera view, moved large furniture, cartoon style, distorted perspective"
 INTERIOR_AVOID_NEW = "cartoon style, distorted perspective, impossible room geometry, illegible sign text, warped doors or windows"
+
+
+# STYLE-PICK-1227: two ways to turn image 1 into a photograph. The user picks one for a project; there is no default.
+PHOTO_STYLES = ("keep_objects", "photo_first")
+PHOTO_STYLE_WORDS = {
+    "keep_objects": (
+        "Photo style: keep the objects. Image 1 is the authoritative visual reference: do not merely retouch it, and replace each simple shape with the real look of that same object.",
+        "Apart from the requested changes, keep the on-screen position, count, silhouette and base colour of every object shown in image 1, large furniture or street elements and small things alike (cups, vases, books, pots and the like). Where image 1 hides an object partly or shows it small, keep it that way. Do not add new objects, and do not remove or move existing ones. If an imagined photographic detail disagrees with image 1, image 1 wins.",
+        "Make the photographic feel with surface texture, reflections, light and small traces of use, not with new objects.",
+    ),
+    "photo_first": (
+        "Photo style: photo feel first. Use image 1 as a layout guide: do not merely retouch it, and redraw every simple or computer-looking shape as the real thing.",
+        "Keep the shape of the building or room, the position and number of doors and windows, the camera position, height, angle and framing, and the position and type of the large furniture or large street elements as in image 1.",
+        "Everything else may change to look like real life unless another line keeps it: detailed shapes and seams, fabric wrinkles, plants, books, vases and other small objects, the view through windows, sky and glass reflections.",
+    ),
+}
+PHOTO_COMMON = (
+    "Make it an unretouched photograph of the real, built place, taken from exactly the same camera position. Redraw every computer-looking surface as its real material.",
+    "Photographic behaviour: a real full-frame camera at about 24-35 mm, straight verticals, a slightly soft far distance or near foreground, natural highlight roll-off, soft real shadows and gentle sensor grain.",
+)
+PHOTO_WEAR = {
+    True: "Real places are never spotless or evenly lit: faint scuffs on the floor, smudges on glass and dark surfaces, slight creases in fabric, small irregularities in paint and joints.",
+    False: "Real places are never spotless or evenly lit: rain streaks under sills, dirt at the base of walls, slightly uneven joints and weathered surfaces, dust on glass.",
+}
+# Outside, no reflection that image 1 does not show may appear, so "keep the objects" must not ask for reflections.
+PHOTO_KEEP_FEEL_OUTSIDE = "Make the photographic feel with surface texture, light, small traces of use and only the reflections image 1 already shows, not with new objects."
+# Outside, "photo feel first" lets sky, glass reflections and the view through windows change: said once, with its limit.
+PHOTO_FIRST_OUTSIDE = (
+    "The sky, the reflections in glass and the view through windows may change to look real, but do not add a background, skyline, distant buildings, water or waterfront, or forest or tree reflections that image 1 does not already show, unless requested above.",
+    "Keep fixed: building form, proportions, floor count, the number, size and position of the windows, and the camera view of image 1.",
+)
+PHOTO_NO_EXTRAS = "Do not add text, lettering, logos, watermarks or people that image 1 does not show."
+PHOTO_AVOID_KEEP = ", added, removed or moved objects"
+PHOTO_ASK = ("warning: no --photo-style: if image 1 is a 3D or draft picture to be made into a photograph, ask the user "
+             "once for this project, together with the choice of drawing tool, which they want: keep_objects (nothing "
+             "moved, added or removed, the photo feel may be a little weaker) or photo_first (small things may change); "
+             "then run --prepare again with --photo-style and a new --attempt (or --prefix)")
+
+
+def photo_style_lines(style: str, interior: bool) -> tuple[str, ...]:
+    words = PHOTO_STYLE_WORDS[style]
+    if style == "keep_objects" and not interior:
+        words = (*words[:-1], PHOTO_KEEP_FEEL_OUTSIDE)
+    return (*words, *PHOTO_COMMON, PHOTO_WEAR[interior], PHOTO_NO_EXTRAS)
 
 
 def is_interior(args: argparse.Namespace) -> bool:
@@ -324,19 +373,21 @@ def reference_lines(args: argparse.Namespace) -> list[str]:
 def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None = None,
                 landmarks: list[dict] | None = None) -> str:
     interior = is_interior(args)
+    style = getattr(args, "photo_style", None)
+    if style and not args.image:
+        raise ValueError("--photo-style needs --image: it says how to turn image 1 into a photograph")
     if args.image:
         if not args.locked_subject or not (args.style or args.prompt):
             raise ValueError("Editing requires --locked-subject and --style or --prompt")
+        keep = INTERIOR_KEEP if interior else EXTERIOR_KEEP
+        if style:  # the last line of each says what else may change: the chosen style says that instead
+            keep = (*keep[:-1], *photo_style_lines(style, interior))
         parts = [
             "Use case: sketch-to-render or precise-object-edit.",
             reference_intro(args),
             f"Locked {'interior' if interior else 'building'} subject: {args.locked_subject}",
             f"Requested style and allowed changes: {args.style or args.prompt}",
-            *(INTERIOR_KEEP if interior else (
-                "Preserve the building massing, footprint, floor count, roofline, camera view, facade proportions, door and window count, size, and position.",
-                "Preserve stairs, ramps, platforms, railings, columns, canopy, balconies, terraces, entrances, and signage unless explicitly requested otherwise.",
-                "Change only requested materials, lighting, landscape, pavement, sky, or the named edit area.",
-            )),
+            *keep,
             *standard_lines(args, landmarks),
         ]
         if args.mask:
@@ -361,12 +412,14 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
         if value:
             parts.append(f"{label}: {value}")
     if not args.avoid and interior:
-        parts.append("Avoid: " + (INTERIOR_AVOID_EDIT if args.image else INTERIOR_AVOID_NEW))
+        parts.append("Avoid: " + (INTERIOR_AVOID_EDIT if args.image else INTERIOR_AVOID_NEW)
+                     + (PHOTO_AVOID_KEEP if style == "keep_objects" else ""))
     elif not args.avoid:
         parts.append("Avoid: " + (
             "different building, extra floors, extra or missing windows, changed entrance, changed sign text, new signboards, cartoon style, distorted perspective"
             if args.image else
-            "cartoon style, distorted perspective, impossible building geometry, illegible sign text, warped doors or windows"))
+            "cartoon style, distorted perspective, impossible building geometry, illegible sign text, warped doors or windows")
+            + (PHOTO_AVOID_KEEP if style == "keep_objects" else ""))
     if source_size:
         composition = (f"Target composition: keep the exact width-to-height proportions of image 1 "
                        f"({source_size[0]}x{source_size[1]}); do not crop, pad or reframe to a preset ratio. "
@@ -595,7 +648,9 @@ def standard_lines(args: argparse.Namespace, landmarks: list[dict] | None) -> li
         "Keep the light direction of image 1; a reference may guide lighting or mood only where the reference roles below or the requested style above say so." if reference_sets_light(args)
         else "Lighting: neutral light with a neutral color temperature; keep the light direction of image 1. No dramatic, colored or added light sources unless requested above.",
     ]
-    if not is_interior(args):
+    if not is_interior(args) and getattr(args, "photo_style", None) == "photo_first":
+        lines += PHOTO_FIRST_OUTSIDE
+    elif not is_interior(args):
         lines += [
             "Do not add a background, skyline, distant buildings, water or waterfront, forest or tree reflections, or any reflection that image 1 does not already show, unless requested above.",
             "Keep fixed: building form, proportions, floor count, windows and camera view of image 1. Do not change the buildings or windows.",
@@ -709,12 +764,16 @@ def prepare(args: argparse.Namespace) -> dict:
     if missing:  # said here too: a field in the job file alone was not passed on to the user
         print(f"warning: no reference picture is marked (--ref-role) for {', '.join(missing)}: tell the user",
               file=sys.stderr)
+    photo_style = getattr(args, "photo_style", None)
+    if args.image and not photo_style:
+        print(PHOTO_ASK, file=sys.stderr)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     job_path = args.out_dir / f"{args.prefix}_job.json"
     prompt_path = args.out_dir / f"{args.prefix}_prompt.txt"
     job = {
         "mode": "edit" if args.image else "generation",
         **({"space": "interior"} if is_interior(args) else {}),
+        **({"photo_style": photo_style} if photo_style else {}),
         "engine": resolve_engine({}, getattr(args, "engine", None), "Codex built-in image_gen tool"),
         "api_key_required": False,
         "images": [str(path.resolve()) for path in args.image],
@@ -796,6 +855,7 @@ def main() -> int:
     parser.add_argument("--prompt", default="")
     parser.add_argument("--locked-subject", default="")
     parser.add_argument("--space", choices=("interior", "exterior"), default=None, help="With --prepare only. interior: keep the walls, windows, doors, columns, ceiling, camera view and large furniture; materials, small things and people may change. exterior, or leaving it out: the wording for the outside of a building")
+    parser.add_argument("--photo-style", choices=PHOTO_STYLES, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). keep_objects: no object is moved, added or removed. photo_first: large things, structure and camera stay, small things may change")
     parser.add_argument("--style", default="")
     parser.add_argument("--edit-area", default="")
     parser.add_argument("--keep-text", default="")
@@ -817,6 +877,8 @@ def main() -> int:
     try:
         if args.space is not None and not args.prepare:
             raise ValueError("--space is only for --prepare")
+        if args.photo_style is not None and not args.prepare:
+            raise ValueError("--photo-style is only for --prepare")
         if args.prepare:
             result = prepare(args)
         else:

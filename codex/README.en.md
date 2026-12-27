@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2026-12-27 · Current Release: `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (plugin version `0.15.2+codex.20261227141127`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-27 · Current Release: `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (plugin version `0.16.0+codex.20261227200054`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -121,7 +121,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.15.2+codex.20261227141127`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.16.0+codex.20261227200054`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -245,6 +245,33 @@ Add `--mask 'images/mask.png'` if needed. It must be a **same-width, same-height
 | `--summarize-sends <folder> [--limit N]` | Read-only: walks the folder for `*manifest*.json`, and prints as JSON the total of planned external sends, how many actual results are "unknown", how many manifests there are and which files could not be read (`complete` is false when the numbers may be partial, for example after a link or an access error; `--limit N`, default 1000; above it only a warning field is added and the exit code stays 0). Only a planned value that is an integer from 0 to 1,000,000 is summed; any other value is counted as unknown. It sends, generates and runs nothing and never touches the original images. With any option other than `--limit` and `--no-install` it exits 2. |
 
 The original GPT reference size in `--list-formats` (`2K 16:9` is `2752×1536`) is **not guaranteed output from the built-in tool**. `--size 2752x1536` reports failure if the actual result differs. Check `raw_output_dimensions`, `aspect_ratio_pass`, `requested_size_pass`, `errors`, and `semantic_review` in the manifest. `requested_size_pass: null` means no explicit `--size` was given.
+
+### Photo style
+
+When a 3D screen or draft picture is turned into a photograph, you are asked **once per project** which way to do it, in the same question as the drawing tool. **There is no default.** You can change it later.
+
+| Way | What the instruction asks to keep | What it costs |
+|---|---|---|
+| Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
+| Photo feel first (`photo_first`) | Large furniture, structure and camera | Small things may change. The instruction does not ask for new objects, but does not forbid them either, so they may appear |
+
+- These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. The general wording now in the code has not been checked on real pictures.
+- Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
+- You are not asked for a partial change such as only the sky or only a material.
+
+### Comparing cuts of one space
+
+Put 2 to 6 result cuts of one space side by side and see, as a table, whether the shape, colour and position of large furniture and small items match.
+
+```
+python scripts\cut_compare.py sheet --root "work folder" --cuts out/01.png out/02.png --out side.png
+python scripts\cut_compare.py table --root "work folder" --record compare.json
+```
+
+- Same, different and not seen are **values the AI writes down after looking**. The tool does not look at or judge objects, and knows nothing about objects left out.
+- Exit code of `table`: 0 = every listed object compared and none different, 1 = a difference recorded, 3 = no difference but something not seen, 2 = not judged.
+- Nothing is made again automatically. You choose which cuts to redo.
+- Not yet checked on real pictures.
 
 ### Retouch check tool (`scripts/retouch_check.py`)
 
@@ -518,6 +545,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.16.0 (2026-12-27, Release v0.16.0)</strong> Two photo styles (<code>keep_objects</code>, <code>photo_first</code>), asked once per project with no default, and <code>scripts/cut_compare.py</code> to compare cuts of one space. Nothing is made again automatically. Not yet checked on real pictures. The plugin scripts changed. If <code>/hooks</code> in a new Codex session shows 'modified', approve only this plugin's hook again.</p>
 <p><strong>0.15.2 (2026-12-27, Release v0.15.2)</strong> If RenderBoss cannot confirm that the job file is in the folder where <code>--prepare</code> wrote it, it reads no picture or prompt, stops and says what to do (exit code 2). Job files made by earlier versions are checked too. A change of the picture folder alone is not noticed. When an input picture is missing, a folder cannot be written and the like, it now says what to do next. Updating. The reminder hook files did not change. If <code>/hooks</code> in a new Codex session shows 'modified' after the update, approve only this plugin's hook again.</p>
 <p><strong>0.15.1 (2026-12-27, Release v0.15.1)</strong> Everyday wording gets the hint too. Words that mean a real-photo look (for example &quot;실제 사진처럼&quot;, &quot;진짜 찍은 것처럼&quot;, &quot;photorealistic&quot;) next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing. Missing reference pictures. When a material or light reference is missing, preparing (<code>--prepare</code>) now also warns on the screen, and the skill text says to put it in the answer. Saying it in the answer is a wording rule; code cannot force it. Limits. The hint looks only at listed words. It can miss other wording and can show up on an unrelated sentence. How it behaves in installed Claude Code, Codex and Antigravity conversations is not verified for this version. Updating. The hint hook files changed, so after updating check <code>/hooks</code> in a new Codex session; if it shows as modified, approve only this plugin's hook again.</p>
 <p><strong>0.15.0 (2026-12-26, Release v0.15.0)</strong> The cut list for the check before a video (<code>cuts.json</code>) has four new optional keys (<code>representative_people</code>, <code>lens_mm</code>, <code>lens_reason</code>, <code>people_none_reason</code>). You are told about missing reference pictures, contradicting light descriptions and results smaller than the original (nothing is blocked).</p>

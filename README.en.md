@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> Status: Current Release **v0.15.2** (Claude 0.15.2 · Codex `0.15.2+codex.20261227141127` · Antigravity 0.14.2, 2026-12-27). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.16.0** (Claude 0.16.0 · Codex `0.16.0+codex.20261227200054` · Antigravity 0.15.0, 2026-12-27). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 <details>
 <summary>What changed since earlier versions</summary>
@@ -107,9 +107,9 @@ It does not make videos, and it does not watch a video in your place. It only he
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27, Codex `0.15.2+codex.20261227141127`) |
+| Version | Current Release `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27, Codex `0.16.0+codex.20261227200054`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.15.2 has 1051 tests at the repository root, 926 in `codex/` and 829 in `agy/` (all run on one development PC on 2026-12-27: 16 · 22 · 22 skipped, 0 failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.16.0 has 1079 tests at the repository root, 954 in `codex/` and 857 in `agy/` (GitHub automated run on 2026-12-27, Windows, Python 3.14: 17 · 22 · 22 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -420,6 +420,33 @@ There is no separate program to start. Open `claude` in your work folder and spe
 | New image | What to draw, the proportions (default 16:9) |
 
 For video, CAD/BIM or 3D requests, the plugin is not used and Claude tells you so.
+
+**Photo style**
+
+When a 3D screen or draft picture is turned into a photograph, you are asked **once per project** which way to do it, in the same question as the drawing tool. **There is no default.** You can change it later.
+
+| Way | What the instruction asks to keep | What it costs |
+|---|---|---|
+| Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
+| Photo feel first (`photo_first`) | Large furniture, structure and camera | Small things may change. The instruction does not ask for new objects, but does not forbid them either, so they may appear |
+
+- These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. The general wording now in the code has not been checked on real pictures.
+- Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
+- You are not asked for a partial change such as only the sky or only a material.
+
+**Comparing cuts of one space**
+
+Put 2 to 6 result cuts of one space side by side and see, as a table, whether the shape, colour and position of large furniture and small items match.
+
+```
+python scripts\cut_compare.py sheet --root "work folder" --cuts out/01.png out/02.png --out side.png
+python scripts\cut_compare.py table --root "work folder" --record compare.json
+```
+
+- Same, different and not seen are **values the AI writes down after looking**. The tool does not look at or judge objects, and knows nothing about objects left out.
+- Exit code of `table`: 0 = every listed object compared and none different, 1 = a difference recorded, 3 = no difference but something not seen, 2 = not judged.
+- Nothing is made again automatically. You choose which cuts to redo.
+- Not yet checked on real pictures.
 
 ### 6.3 Making a mask
 
@@ -958,7 +985,7 @@ SoDam-RenderBoss/
   agents/            renderboss-reviewer.md            read-only reviewer
   hooks/             hooks.json, renderboss-hint.mjs   hint-line hook (Node.js)
   skills/renderboss/ SKILL.md, generators.md           procedure, per-tool commands and instruction templates
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI job templates
   tests/             unit tests (unittest)
   docs/              transfer-and-delivery, platform-notes, av_check-contract, render_gate-contract,
@@ -1172,7 +1199,15 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.15.2.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.16.0.
+
+<details>
+<summary><strong>Claude Code 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0</strong> (2026-12-27, Release v0.16.0) Choose the photo style and compare cuts side by side</summary>
+
+- **Two photo styles.** Keep the objects, or photo feel first. Asked once per project, no default. [6.2](#62-what-claude-asks-you) explains the difference and the test figures.
+- **Compare cuts.** `cut_compare.py` puts 2 to 6 cuts side by side and turns what the AI writes down into a table of differences. Nothing is made again automatically. Not yet checked on real pictures.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2</strong> (2026-12-27, Release v0.15.2) Stop when the job file's folder cannot be confirmed</summary>
