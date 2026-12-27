@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> Status: Current Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.15.2** (Claude 0.15.2 · Codex `0.15.2+codex.20261227141127` · Antigravity 0.14.2, 2026-12-27). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 <details>
 <summary>What changed since earlier versions</summary>
@@ -107,9 +107,9 @@ It does not make videos, and it does not watch a video in your place. It only he
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27, Codex `0.15.1+codex.20261227043650`) |
+| Version | Current Release `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27, Codex `0.15.2+codex.20261227141127`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.15.1 has 1031 tests at the repository root, 908 in `codex/` and 809 in `agy/` (counted only, 2026-12-27). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.15.2 has 1046 tests at the repository root, 922 in `codex/` and 824 in `agy/` (all run on one development PC on 2026-12-27: 16 · 22 · 22 skipped, 0 failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -1157,7 +1157,15 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.15.1.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.15.2.
+
+<details>
+<summary><strong>Claude Code 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2</strong> (2026-12-27, Release v0.15.2) Stop and say so in a copied or moved work folder</summary>
+
+- **A copied or moved work folder.** If the work folder is copied or moved after `--prepare`, RenderBoss reads nothing from the old folder, stops and tells you to prepare again (exit code 2). Job files made by earlier versions are checked too. A change of the picture folder alone is not noticed.
+- **What to do next.** One more line when an input picture is missing, when a folder cannot be written or a drive, folder or file does not exist, and when the Antigravity plugin folder has no marker file.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1</strong> (2026-12-27, Release v0.15.1) Hint for everyday wording, missing reference notice</summary>

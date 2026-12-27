@@ -585,6 +585,7 @@ def finalize(args: argparse.Namespace) -> dict:
         raise ValueError("Job file has an invalid requested resolution")
     if not isinstance(job["prompt_file"], str):
         raise TypeError("Job file prompt path must be a string")
+    builtin_guard.check_job_place(job, args.job)
     builtin_guard.validate_references(job)
     requested_size = job.get("requested_size")
     if requested_size is not None and (
@@ -595,7 +596,8 @@ def finalize(args: argparse.Namespace) -> dict:
     for image_path in job["images"]:
         source = Path(image_path)
         if not source.is_file():
-            raise ValueError(f"Input image does not exist: {source}")
+            raise ValueError(f"Input image does not exist: {source}; "
+                             "run --prepare again with its current path and a new --attempt")
         builtin_guard.dimensions(source)
     if not args.output.is_file():
         raise ValueError(
@@ -739,10 +741,20 @@ def run_summary(parser: argparse.ArgumentParser, args: argparse.Namespace) -> di
                        "check that the folder exists and can be read, then try again\n")
 
 
+def next_step(exc: BaseException) -> str:
+    """One thing to do after a system error whose own text does not say it."""
+    if isinstance(exc, PermissionError):
+        return ("\nNext: check that you may open and write that path and that no other program is holding it, "
+                "or choose another folder, then run the same command again.")
+    if isinstance(exc, FileNotFoundError):
+        return "\nNext: check that the drive, folder and file in that path exist, then run the same command again."
+    return ""
+
+
 def main() -> int:
     parser = SafeParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_mutually_exclusive_group(required=True)
-    for name in ("init", "list-formats", "preview-only", "prepare", "finalize"):
+    for name in ("init", "list-formats", "preview-only", "prepare", "finalize", "check-job"):
         actions.add_argument(f"--{name}", action="store_true")
     actions.add_argument("--summarize-sends", type=folder_argument, metavar="FOLDER", help="Read-only: add up external_sends of the *manifest*.json files below FOLDER")
     parser.add_argument("--limit", type=limit_argument, default=None, help="With --summarize-sends: read at most this many manifest files (default 1000); more only adds a warning")
@@ -841,6 +853,14 @@ def main() -> int:
                     "native_output_size_guaranteed": False,
                 },
             }
+        elif args.check_job:
+            if not args.job:
+                raise ValueError("--check-job requires --job")
+            job = builtin_guard.parse_job(args.job.read_text(encoding="utf-8"))
+            if not isinstance(job, dict):
+                raise TypeError("Job file must contain a JSON object")
+            builtin_guard.check_job_place(job, args.job)
+            result = {"ok": True}
         elif args.prepare:
             result = prepare(args)
         else:
@@ -849,7 +869,7 @@ def main() -> int:
             result = finalize(args)
     except (ValueError, OSError, TypeError, json.JSONDecodeError,
             Image.DecompressionBombError) as exc:
-        parser.refuse(str(exc))  # the cause of a failed run of another mode: run output, not an argument error
+        parser.refuse(str(exc) + next_step(exc))  # the cause of a failed run of another mode: run output, not an argument error
     builtin_guard.emit_json(result)
     return 0 if (not result.get("errors") and result.get("aspect_ratio_pass", True) and
                  result.get("requested_size_pass") is not False and

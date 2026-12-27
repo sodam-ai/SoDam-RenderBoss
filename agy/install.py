@@ -135,7 +135,8 @@ def _load_marker(target_dir: Path) -> dict[str, Any]:
         )
     if not marker_path.is_file():
         raise InstallError(
-            f"이 설치 프로그램이 만든 폴더가 아닙니다(마커 파일 없음): {target_dir}"
+            f"이 설치 프로그램이 만든 폴더가 아닙니다(마커 파일 없음): {target_dir}\n"
+            "할 일: 그 안에 직접 넣은 파일이 있는지 확인한 뒤, 이 폴더를 .agents 폴더 밖으로 옮기고 같은 명령을 다시 실행하세요."
         )
     try:
         data = json.loads(marker_path.read_text(encoding="utf-8"))

@@ -363,6 +363,7 @@ def load_job(job_path: Path) -> dict:
         raise ValueError("Job file has an invalid target aspect ratio")
     if not isinstance(job["prompt_file"], str):
         raise TypeError("Job file prompt path must be a string")
+    builtin_guard.check_job_place(job, Path(job_path))
     return job
 
 
@@ -423,7 +424,8 @@ def run_job(job_path: Path, client: ComfyClient, seed: int | None = None, steps:
     prompt = prompt_file.read_text(encoding="utf-8")
     for image_path in job["images"]:
         if not Path(image_path).is_file():
-            raise ValueError(f"Input image does not exist: {image_path}")
+            raise ValueError(f"Input image does not exist: {image_path}; "
+                             "run --prepare again with its current path and a new --attempt")
     stem = job_path.stem.removesuffix("_job")
     raw_path = job_path.with_name(f"{stem}_raw.png")
     if raw_path.exists():

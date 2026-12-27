@@ -33,6 +33,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
 4. **생성**:
    Antigravity 내장 이미지 생성을 호출합니다.
    - 편집이면 `outputs/renderboss/<prefix>_agy_input.png` 를 **1번 이미지(원본)**로, 참조 이미지는 `--image` 에 준 순서대로 **2번 이후**에 첨부합니다(순서가 바뀌면 `--ref-role` 용도가 엇갈립니다).
+   - **먼저 작업 JSON 확인**: `python "<render_guard.py>" --check-job --job "…_job.json"` 를 실행합니다. 종료코드가 0이 아니면 그 작업의 지시문·그림을 열거나 넘기지 말고, 출력된 안내를 그대로 알립니다(작업 폴더를 복사·이동한 경우 등).
    - 지시문은 작업 JSON(`…_job.json`)의 `prompt_file`(재시도면 그 시도의 `prompt_file`) 내용을 **그대로** 쓰고(`--ref-role` 을 주었다면 "Reference roles"·"image 1 only" 문장이 들어 있습니다), 아래 조건을 덧붙입니다. 옛 지시문 틀로 바꿔 쓰지 않습니다.
    - 지시문에 반드시 다음 조건을 넣습니다: 같은 구도(same framing), 비율 `<ratio_name>`, 확대·자르기·이동 금지(no zoom, no crop, no shift), 회색 여백 유지(keep the gray borders).
    - 결과는 새 PNG 파일 `outputs/renderboss/<prefix>_agy_raw.png` 로 저장합니다.

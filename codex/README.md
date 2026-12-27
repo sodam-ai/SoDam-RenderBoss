@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2026-12-27 · 현재 Release: `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (플러그인 버전 `0.15.1+codex.20261227043650`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-27 · 현재 Release: `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (플러그인 버전 `0.15.2+codex.20261227141127`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -121,7 +121,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.15.1+codex.20261227043650`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.15.2+codex.20261227141127`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -495,6 +495,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.15.2 (2026-12-27, Release v0.15.2)</strong> 준비(<code>--prepare</code>) 뒤에 작업 폴더를 복사하거나 옮기면, 옛 폴더를 읽지 않고 멈추며 다시 준비하라고 알려 줍니다(종료 코드 2). 예전 판이 만든 작업 파일도 확인합니다. 작업 폴더는 두고 그림 폴더만 바꾼 경우는 알아채지 못합니다. 입력 그림이 없거나 폴더에 쓸 수 없을 때 등에는 다음에 할 일을 적습니다. 갱신 방법. 안내 훅 파일은 바뀌지 않았습니다. 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.15.1 (2026-12-27, Release v0.15.1)</strong> 평소 말에도 안내. &quot;거실.png 를 실제 사진처럼&quot;, &quot;진짜 찍은 것처럼&quot;, &quot;실사화&quot; 처럼 실사를 뜻하는 말에 방·건물 낱말이 함께 있으면 안내 한 줄이 붙습니다. 실사를 뜻하는 말이 분명한 부탁은 만든 그림을 &quot;나중에 영상에 넣을 거&quot;라는 말이 있어도 조용해지지 않습니다. 다만 영상을 말하면서 자막·편집·쇼츠·릴스 같은 영상 작업까지 말하면 조용합니다. 그 밖에 영상을 말하는 부탁과 CAD·3D·블렌더 부탁은 전처럼 조용합니다. "음식 사진", "강아지 사진", "인물 사진" 같은 말이 있으면 새 규칙으로는 붙이지 않습니다. 빠진 참고 사진. 재질·빛 참고 사진이 없으면 준비(<code>--prepare</code>) 때 화면 경고로도 알리고, 스킬 설명에 &quot;답에 빼지 말고 적기&quot;를 더했습니다. 답에 적는 것은 문구 규칙이라 코드가 강제하지는 못합니다. 한계. 안내는 정해 둔 낱말만 봅니다. 목록에 없는 말투는 놓칠 수 있고, 무관한 문장에 붙을 수도 있습니다. 설치한 Claude Code·Codex·Antigravity 대화에서의 동작은 이 판에서 아직 미확인입니다. 갱신 방법. 안내 훅 파일이 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.15.0 (2026-12-26, Release v0.15.0)</strong> 영상 전 확인 목록(<code>cuts.json</code>)에 선택 칸 4개(<code>representative_people</code>·<code>lens_mm</code>·<code>lens_reason</code>·<code>people_none_reason</code>)를 더했습니다. 빠진 참고 사진, 어긋난 빛 설명, 원본보다 작은 결과를 알려 줍니다(막지 않음).</p>
 <p><strong>0.14.3 (2026-12-26, Release v0.14.3)</strong> 아주 뻔한 IT 설계 표현 일부와 &quot;건설적&quot; 같은 말만 거릅니다. 그 밖의 IT 요청(예: &quot;of our new React app&quot;, &quot;of our platform&quot;, &quot;우리 앱의 architecture&quot;)에는 안내가 붙을 수 있습니다. 건축 요청인데 안 붙는 문장도 드물게 있습니다(예: &quot;architecture of our system&quot;으로 끝나는 문장, &quot;software architecture … new museum&quot;). Antigravity판: 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 <code>python agy/install.py --project "&lt;내 프로젝트 폴더&gt;" --uninstall</code> 로 지웁니다. 0.13.2 이하 프로젝트 설치본은 예전 판정 그대로입니다. 건물 이름 목록 밖의 이름(예: &quot;Cloud Architecture Lab&quot;)은 IT 설계 말로 보여 안내가 없을 수 있습니다. 로그인한 Antigravity 대화, 데스크톱·IDE, 작업공간 신뢰·제외 설정에서의 동작은 미확인입니다. 안내 훅 파일이 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code>에서 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>

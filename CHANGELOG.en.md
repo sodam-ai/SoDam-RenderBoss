@@ -4,6 +4,21 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.15.2 (2026-12-27, Release v0.15.2)
+
+<details>
+<summary>What changed in Claude Code 0.15.2</summary>
+
+Codex `0.15.2+codex.20261227141127` · Antigravity 0.14.2 · Current Release: `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27)
+
+- **A copied or moved work folder.** When a job file is not in the folder it was written in, RenderBoss reads no picture or prompt from the old folder and stops (exit code 2). The one thing to do is to run `--prepare` again with the pictures in the current folder and a new `--attempt`. This covers `--finalize`, ComfyUI `--run` and the Antigravity `--print-agy-handoff`; a new `--check-job` is in the skill steps, to be run before anything is passed to an image tool. Job files made by 0.15.1 and earlier are checked too.
+- **Limits.** A change of the picture folder alone, with the job folder left in place, is not noticed. A hand-written job file with a relative `prompt_file` and no `job_dir` is not checked.
+- **What to do next.** One more line when an input picture is missing, when a folder cannot be written or a drive, folder or file does not exist, and when the Antigravity plugin folder has no marker file.
+- **Notices.** The Pandoc line is removed from the third-party notices: the repository does not use it.
+- **Tests.** 1046, 922 and 824 tests at the root, in `codex/` and in `agy/`, all run on one development PC with 0 failures. Behaviour inside installed Claude Code, Codex and Antigravity sessions is not verified.
+
+</details>
+
 ## Claude Code 0.15.1 (2026-12-27, Release v0.15.1)
 
 <details>

@@ -55,7 +55,6 @@
 | actions/setup-node v5.0.0 | 자동 시험용 Node.js 환경 준비 | [MIT](https://github.com/actions/setup-node/blob/v5.0.0/LICENSE) |
 | Ruff 0.16.2 | Python 코드 검사 | [MIT](https://raw.githubusercontent.com/astral-sh/ruff/main/LICENSE) |
 | Git | 소스 버전 관리와 자동 시험용 사본 설정 | [GPLv2](https://git-scm.com/about) |
-| Pandoc | 루트 README를 HTML로 변환 | [GPLv2 이상 및 구성요소별 예외](https://raw.githubusercontent.com/jgm/pandoc/main/COPYRIGHT) |
 | PowerShell | 개발자용 발행 스크립트 실행 | [공개판은 MIT](https://raw.githubusercontent.com/PowerShell/PowerShell/master/LICENSE.txt). Windows 내장판인 [Windows PowerShell 5.1](https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/overview)은 Windows 이용 조건을 확인하세요. |
 
 ### 3.1 모델 파일 (ComfyUI를 고른 경우에만 필요)

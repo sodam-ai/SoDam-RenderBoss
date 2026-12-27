@@ -389,6 +389,41 @@ LANDMARK_LINE = re.compile(
 )
 
 
+def check_job_place(job: dict, job_path: Path) -> None:
+    """Stop before anything a job names is opened, when the job file is not in the folder it was written in.
+
+    A copied or moved work folder still names the pictures and the prompt of the old one; reading them would give a
+    wrong result without any sign. No other folder is guessed. Only the folder is resolved, not the job file: a
+    link to a job file counts as being where the link is. Jobs of older versions have no "job_dir"; their prompt
+    file was written beside the job file. A job written by hand with a plain relative prompt path is left as before.
+    """
+    if "job_dir" in job:
+        recorded = job["job_dir"]
+        if (not isinstance(recorded, str) or not os.path.isabs(recorded)
+                or (os.name == "nt" and not os.path.splitdrive(recorded)[0])):
+            raise ValueError("Job file job_dir is not a full folder path; "
+                             "run --prepare again with a new --attempt and pass the new --job")
+    else:
+        prompt = job.get("prompt_file")
+        if not isinstance(prompt, str) or not (os.path.splitdrive(prompt)[0] or prompt.startswith(("/", "\\"))):
+            return
+        recorded = os.path.dirname(os.path.abspath(prompt))
+    here = os.path.realpath(job_path.parent)
+    try:
+        if os.path.realpath(recorded) == here:  # exact spelling: case-sensitive folders stay apart
+            return
+        was, now = os.stat(recorded), os.stat(here)
+        if was.st_ino and now.st_ino and os.path.samestat(was, now):  # a zero file number identifies nothing
+            return
+    except (OSError, ValueError):
+        pass
+    raise ValueError(
+        f"This job file was written in another folder ({recorded}), so it was copied or moved. No picture or prompt "
+        "was read from there and nothing was saved. Run --prepare again with the pictures in the folder you work in "
+        "now and a new --attempt (or --prefix), then use the new --job. Use a picture you already made only if the "
+        "pictures and instructions are the same; otherwise make a new one.")
+
+
 def resolve_engine(job: dict, override: str | None, fallback: str = "unknown") -> str:
     """Name of the tool that really drew the picture: --engine first, then the job file, else `fallback`.
 
@@ -669,6 +704,7 @@ def prepare(args: argparse.Namespace) -> dict:
         "source_size": source_size_in_job,
         "resolution_guaranteed": False,
         "prompt_file": str(prompt_path.resolve()),
+        "job_dir": str(args.out_dir.resolve()),
         "review_status": "pending_generation",
     }
     # The job file is the lock for this prefix, so it is taken first; if the prompt file is refused it goes too.
