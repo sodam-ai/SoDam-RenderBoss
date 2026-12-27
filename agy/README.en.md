@@ -82,6 +82,7 @@ With both a global and a project-folder install, the hint may appear twice. We r
 |---|---|
 | You moved or renamed the downloaded repository folder | A global install is a copy and keeps working. A project install moves with the project folder. Use the new path only when you update. |
 | You moved, copied or renamed the work folder | If you see "This job file was written in another folder (...)", run `--prepare` again with the pictures in the current folder and a new `--attempt` (or `--prefix`). A change of the picture folder alone is not noticed. `--check-job` is a step the AI follows. |
+| You see "Could not check whether this job file is still in the folder it was written in (...)" or "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." | The first means the folder could not be checked (not that it was moved); the second means an old job file mixes relative and full paths. For both, run `--prepare` again with the pictures you work with now and a new `--attempt` (or `--prefix`). |
 | New PC | Meet the [requirements](#requirements), [install](#installation), start a new conversation. Global behaviour in a signed-in real conversation is unverified. |
 | Update | Follow [Updating](#updating). A global reinstall deletes files you added inside the plugin folder. |
 | Remove | Follow [Uninstalling](#uninstalling). Results in your work folder stay. |

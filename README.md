@@ -109,7 +109,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 |---|---|
 | 버전 | 현재 Release `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27, Codex `0.15.2+codex.20261227141127`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | v0.15.2 의 시험 수는 저장소 루트 1046개 · `codex/` 922개 · `agy/` 824개입니다(2026-12-27, 개발 PC 1대에서 모두 실행, 건너뜀 16·22·22, 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | v0.15.2 의 시험 수는 저장소 루트 1051개 · `codex/` 926개 · `agy/` 829개입니다(2026-12-27, 개발 PC 1대에서 모두 실행, 건너뜀 16·22·22, 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -1127,8 +1127,10 @@ sequenceDiagram
 | `--prefix must contain only letters, digits, underscores, or hyphens` | 파일 이름 앞부분에는 영문·숫자·`_`·`-` 만 쓰세요(한글·공백·`\`·`/` 불가, 첫 글자는 영문 또는 숫자). |
 | "Only this PC (127.0.0.1 / localhost) is allowed" | 다른 PC 주소가 거절된 것입니다. 정말 필요하면 [7장](#7-설정-방법)의 `--allow-remote` 경고를 읽고 직접 붙이세요. |
 | 안내가 빠지거나 훅 오류가 보임 | Node.js가 없으면 **안내 훅만** 실패합니다(`node: command not found`, 종료 코드 127). Git Bash가 있는 Windows PC에서 `claude -p` 로 확인했고, Git Bash 없이 PowerShell로 실행되는 PC의 코드는 미확인입니다. 플러그인은 불러와지고 따로 알려 주지 않았습니다(대화형 화면 표시는 미확인). `node --version` 으로 확인하고 필요하면 [Node.js를 설치](#41-공식-다운로드-주소)하세요. 플러그인 폴더 안에서는 원래 안내가 생략됩니다. |
-| `failed to load: cache-miss` (`claude plugin list`) | 폴더로 설치한 뒤 그 폴더를 옮기거나 이름을 바꿨습니다. `claude plugin marketplace add "<새 폴더 경로>"` 뒤 Claude Code를 새로 여세요([4.2](#42-플러그인-설치)). |
+| `failed to load: cache-miss` (`claude plugin list`) | 가능한 원인 중 하나는 폴더로 설치한 뒤 그 폴더를 옮기거나 이름을 바꾼 것입니다(다른 원인은 확인하지 않았습니다). 그런 경우라면 `claude plugin marketplace add "<새 폴더 경로>"` 뒤 Claude Code를 새로 여세요([4.2](#42-플러그인-설치)). |
 | "This job file was written in another folder (...)" | 작업 폴더를 복사하거나 옮겼습니다. 옛 폴더는 읽지 않고 저장도 하지 않았습니다. **지금 폴더의 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. 그림과 지시가 같을 때만 이미 만든 그림을 다시 씁니다. 그림 폴더만 바꾼 경우는 알아채지 못합니다. 그림 도구에 넘기기 전 확인(`--check-job`)은 AI가 따르는 절차이며 코드가 강제하지 않습니다. |
+| "Could not check whether this job file is still in the folder it was written in (...)" | 작업 파일이 처음 폴더에 있는지 확인하지 못했습니다(폴더를 읽지 못함). 옮겼다는 뜻은 아닙니다. 아무것도 읽거나 저장하지 않았습니다. **지금 쓰는 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. |
+| "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." | 만든 폴더 기록이 없는 작업 파일에 상대 경로와 전체 경로가 섞여 있어, 복사본인지 알 수 없어 멈췄습니다. 아무것도 읽거나 저장하지 않았습니다. **지금 쓰는 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. |
 | 안내가 건축이 아닌 작업에도 뜸 | 정상입니다(안내일 뿐). 계속 거슬리면 `claude plugin disable sodam-renderboss`. |
 | 결과가 마음에 안 듦 | Claude에게 다시 해 달라고 하세요. 새 시도로 이어집니다(`--attempt` 증가). |
 | 마스크 없이 돌렸더니 건물 세부(창·기둥)가 바뀜 | 마스크 없는 편집은 건물 형태 보존을 코드가 보장하지 못하는 방식입니다([12장](#12-한계와-주의)). 바꿀 곳만 투명한 마스크([6.3](#63-마스크-만들기))를 만들어 다시 하세요. |

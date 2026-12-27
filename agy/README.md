@@ -82,6 +82,7 @@ git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
 |---|---|
 | 내려받은 저장소 폴더를 옮기거나 이름을 바꿈 | 전역 설치는 복사본이라 그대로 씁니다. 프로젝트 설치는 프로젝트 폴더와 함께 옮겨집니다. 업데이트할 때만 새 경로를 씁니다. |
 | 작업 폴더를 옮기거나 복사하거나 이름을 바꿈 | "This job file was written in another folder (...)" 가 나오면 지금 폴더의 그림으로 `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 합니다. 그림 폴더만 바꾼 경우는 알아채지 못합니다. `--check-job` 은 AI가 따르는 절차입니다. |
+| "Could not check whether this job file is still in the folder it was written in (...)" 또는 "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." 가 나옴 | 앞은 폴더를 확인하지 못한 것(옮겼다는 뜻은 아님), 뒤는 옛 작업 파일에 상대·전체 경로가 섞인 것입니다. 둘 다 지금 쓰는 그림으로 `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 합니다. |
 | 새 PC | [필요한 것](#필요한-것)을 갖추고 [설치](#설치)한 뒤 새 대화. 로그인한 실제 대화의 전역 적용은 미확인입니다. |
 | 업데이트 | [업데이트](#업데이트)를 따릅니다. 전역 설치는 플러그인 폴더 안에 직접 넣은 파일이 지워집니다. |
 | 지우기 | [제거](#제거)를 따릅니다. 작업 폴더의 결과는 남습니다. |

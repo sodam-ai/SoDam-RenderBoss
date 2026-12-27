@@ -486,6 +486,8 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 | `Destination already exists` / `Job already exists` / `Preview already exists` | 출력 폴더·`--prefix`·`--attempt`를 새 값으로 지정하세요. 기존 결과를 지우거나 덮어쓰지 마세요. |
 | `Input image does not exist` / 폴더 이동 후 실패 | 실제 이미지 경로를 확인하고 현재 위치에서 새 `--prepare`를 실행하세요. 이전 작업 JSON의 절대경로를 그대로 재사용하지 마세요. 로컬 마켓플레이스 폴더를 옮겼다면 [3-6](#installation)의 순서(제거 → 새 경로 등록 → 설치)를 따르세요. |
 | "This job file was written in another folder (...)" | 작업 폴더를 복사하거나 옮겼습니다. 옛 폴더는 읽지 않고 저장도 하지 않았습니다. 지금 폴더의 그림으로 `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. 그림 폴더만 바꾼 경우는 알아채지 못합니다. `--check-job` 은 AI가 따르는 절차이며 코드가 강제하지 않습니다. |
+| "Could not check whether this job file is still in the folder it was written in (...)" | 작업 파일이 처음 폴더에 있는지 확인하지 못했습니다(폴더를 읽지 못함). 옮겼다는 뜻은 아닙니다. 아무것도 읽거나 저장하지 않았습니다. **지금 쓰는 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. |
+| "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." | 만든 폴더 기록이 없는 작업 파일에 상대 경로와 전체 경로가 섞여 있어, 복사본인지 알 수 없어 멈췄습니다. 아무것도 읽거나 저장하지 않았습니다. **지금 쓰는 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. |
 | `--ref is only supported for git marketplace sources` | 로컬 폴더 경로에 `#` 이 있습니다. `#` 없는 경로를 쓰거나 GitHub에서 설치하세요. |
 | 마스크 RGBA·크기 오류 | 투명도가 있는 RGBA PNG로 저장하고 원본 이미지와 픽셀 가로·세로 크기를 같게 하세요. |
 | 결과가 `1672×941`이고 요청은 `2752×1536` | `2K` 참고 크기는 보장되지 않습니다. 실제 크기를 확인하고 필요하면 검수 후 별도 업스케일을 사용하세요. 명시 `--size` 불일치는 실패로 기록됩니다. |
