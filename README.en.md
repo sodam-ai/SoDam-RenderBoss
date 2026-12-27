@@ -93,7 +93,7 @@ It does not make videos, and it does not watch a video in your place. It only he
 | Exit code | A number a command leaves when it ends. 0 means success; anything else means there was a problem. |
 | Proportions (aspect ratio) | The ratio of a picture's width to its height (for example 16:9). If the original and the result differ by more than 3 %, the check flags it as a problem. |
 | Pixel | One very small dot that a picture is made of. |
-| Compositing | Laying two pictures over each other to make one. Here it means putting the original picture's dots back outside the mask. |
+| Compositing | Laying two pictures over each other to make one. Here it means putting the original picture's dots back outside the mask. Since 0.16.2 the colours inside the mask are also adjusted to reduce the seam. |
 | Repository | A folder of program files kept on GitHub. |
 | Marketplace | A list (a shop) from which plugins are downloaded. |
 | Session | One working window in which you open Claude Code and start a conversation. A plugin takes effect from a session opened after installing it. |
@@ -109,7 +109,7 @@ It does not make videos, and it does not watch a video in your place. It only he
 |---|---|
 | Version | Current Release `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28, Codex `0.16.2+codex.20261228060900`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.16.1 has 1090 tests at the repository root, 965 in `codex/` and 870 in `agy/` (GitHub automated run on 2026-12-28, Windows, Python 3.14: 17 · 22 · 22 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.16.2 has 1100 tests at the repository root, 975 in `codex/` and 880 in `agy/` (GitHub automated run on 2026-12-28, Windows, Python 3.14: 17 · 22 · 22 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -149,7 +149,7 @@ It does not make videos, and it does not watch a video in your place. It only he
 | Tool | Notes | One measurement on the development PC (2026-12-02) |
 |---|---|---|
 | Codex (GPT) | Built-in image tool, takes the original as a reference, the one edit observed kept the original size | New image about 10 min (1672×941), edit of the original about 9 min (531×376) |
-| Antigravity (Gemini) | Takes the original as a reference, fixed aspect ratios only, redraws the whole picture so mask compositing is not used | New image about 3 min (1376×768), edit of the original about 5.5 min (1200×896, about 5 % off the original proportions) |
+| Antigravity (Gemini) | Takes the original as a reference, fixed aspect ratios only, redraws the whole picture, which may not line up with the original, so mask compositing is not recommended (the Antigravity edition composites only after its alignment check passes) | New image about 3 min (1376×768), edit of the original about 5.5 min (1200×896, about 5 % off the original proportions) |
 | ComfyUI on this PC | Uses this PC's graphics card, supports mask compositing | See "Measured results" in [chapter 12](#12-limits-and-cautions) (2026-11-20) |
 
 Before starting any tool, Claude asks you to confirm once and only runs it as a new process after you agree (it uses your own subscription quota). Each tool saves its result in a different place, so the job tells it which file path to deliver to. The numbers are one measurement and depend on the tool version and your account, so this table alone cannot say which tool is better. The original and the result you hand over may stay in each tool's own history folder. Commands and the instruction template are in [`skills/renderboss/generators.md`](skills/renderboss/generators.md).
@@ -472,7 +472,7 @@ Claude carries out the steps below by itself. You do not type any commands; you 
 3. The tool you chose draws the picture.
    - Codex and Antigravity: the commands and common rules in [`generators.md`](skills/renderboss/generators.md) are used, and the instruction is the job's `prompt_file` as is (images in order: original first, references 2+). The tool is started **as a new process**; nothing is sent to chat windows that are already open.
    - ComfyUI: `comfy_connector.py --check` confirms the connection. If it is off (the command ends with the number 3, meaning "cannot connect") it **is not started automatically** and you are asked to start it. If it is on and you agreed, the job is submitted with `--run` (about 22 GB of graphics memory for about 2 minutes). The default address is `http://127.0.0.1:8188`.
-4. Claude verifies the result with `render_guard.py --finalize`. With a mask it restores the area outside the mask from the original, measures the real size and writes the record file.
+4. Claude verifies the result with `render_guard.py --finalize`. With a mask it restores the area outside the mask from the original, matches the colours inside to the surroundings, measures the real size and writes the record file.
 5. `renderboss-reviewer` compares original and result by eye and reports. Before that review it does not claim that the building shape was preserved.
 
 ### 6.5 Reading the result files
@@ -542,7 +542,7 @@ To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Enviro
 | `--engine name` for `--prepare` and `--finalize` | Records the name of the tool that drew the picture in the job or record file. If you leave it out at `--prepare`, the job file gets a "not recorded yet" text (`generator not yet recorded`). If you leave it out at `--finalize`, the name in the job file is carried over (for example `Codex` after `--prepare --engine Codex`). With no name there it is `unknown` (the Codex edition writes `Codex built-in image_gen`). |
 | `--generated-image picture` for `--finalize` | The PNG the drawing tool made, before it was restored to the original size. Its size and picture are used for the comparison |
 | `--generated-size WIDTHxHEIGHT` for `--finalize` | When that PNG is not available, gives only the size the tool made. Two values that do not match are rejected |
-| `python scripts/render_guard.py --finalize --job "…_job.json" --output "received_picture"` | Verify the result, composite the mask and write the record file |
+| `python scripts/render_guard.py --finalize --job "…_job.json" --output "received_picture"` | Verify the result, composite the mask (original outside; colour match and edge mix inside) and write the record file |
 | `python scripts/render_guard.py --preview-only --image "picture"` | Make only a preview |
 
 ### 8.2 comfy_connector.py (ComfyUI connection)
@@ -917,7 +917,13 @@ flowchart TD
 | 7 | If the exit code is 0, confirm that the original and result may be sent for review. **Take care of this yourself:** the plugin code does not ask it automatically. If it matters, say "ask me before the review" with your first request. |
 | 8 | If you allow it, `renderboss-reviewer` (read-only) compares by eye and reports to you. If not, say not to send them and check by eye yourself. |
 
-**What mask compositing does (plain explanation):** even if the drawing tool redraws the building too, the places the mask marks as "keep" are **painted back with the pixels of the original photo.** So outside the mask the code guarantees sameness, while inside the mask a person has to check by eye.
+**What mask compositing does (plain explanation):** even if the drawing tool redraws the building too, the places the mask marks as "keep" are **painted back with the pixels of the original photo.** So outside the mask (opaque) the original pixels are kept as they are.
+
+- **Less visible seams (from 0.16.2):** the colours inside the mask are matched to the surroundings, and the outermost few pixels (2 to 12) are mixed with the original. So the inside is not pixel-for-pixel what the drawing tool made. The picture file you received is left as it was.
+- **Drawing the mask:** draw it a little larger than what you want changed. A mark caused by shapes that do not line up may remain.
+- **When colours are not matched:** if fewer than half of the surrounding pixels are close to the original, the colours are left as generated and a warning is printed (the edge is still mixed).
+
+Inside the mask a person has to check by eye.
 
 **Proportion check:** if the result's width-to-height proportions are within 3 % of the original's, the result is scaled to the original size and then composited. Beyond 3 % a **masked edit is rejected**: no result or record file is created and only the picture file you received is left as it was (the same job can be finalized again). An **edit without a mask** is not rejected; the result is saved but marked with `aspect_ratio_pass: false` and `errors`. In that case, to try again you raise `--attempt`.
 
@@ -1108,14 +1114,14 @@ Use the [transfer notice and delivery checklist](docs/transfer-and-delivery.en.m
 Please read these.
 
 - **Output resolution is not guaranteed.** It differs by tool. ComfyUI edits without a mask come out at the working size (about 1 megapixel), Codex kept the original size in one observation, and Antigravity produces fixed proportions. A masked edit is fitted to the original size whichever tool is used (rejected when the proportions differ by more than 3 %).
-- **Building-shape preservation is guaranteed pixel-for-pixel only outside the mask.** Inside the mask, and for edits without a mask, check by eye. Only 1-2 samples have been checked by eye so far.
+- **Building-shape preservation is guaranteed pixel-for-pixel only outside the mask.** Inside the mask (colour match and edge mix applied), and for edits without a mask, check by eye. Only 1-2 samples have been checked by eye so far.
 - **C2PA provenance does not survive in the result file.** C2PA is a record inside a file saying who made it and with what. The record in Antigravity's original JPG is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). If you need the provenance, **keep the original JPG separately**. Pictures from other tools were not checked.
 - **Your input image stays in ComfyUI's `input/renderboss/` folder** (random name, no delete function). Think twice about sensitive images.
 - Job files (`*_job.json`, `*_manifest.json`) contain **local folder paths of this PC**. Check before sharing. Do not commit the `outputs/` folder.
 - The automatic hint can occasionally appear for non-image work (for example "AI for construction ..."). It is only a hint and can be ignored.
 - On a shared ComfyUI your job waits in the queue. On timeout, if it is still waiting only **your own item** is cancelled, and a job that is already running keeps running in ComfyUI. No command that stops other people's jobs is used.
 - Job files and image paths are assumed to be **ones you made yourself on this PC**. The size of a job file is not limited before it is read, so a huge file can use a lot of memory, and a path on a network share (`\\server\...`) can make this PC connect to that server. Check job files someone else sent you, and network-share paths, before opening them.
-- **Very large photos:** finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on the development PC, 2026-12-09). Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected (the command's usage lines, then one error line), and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings). Pictures above about 89 million pixels (89,478,485) may show a `DecompressionBombWarning` but still go through (confirmed by making a preview of 13,000×13,000).
+- **Very large photos:** finalizing a masked edit on an 8,000×8,000 test picture (about 64 million pixels) used up to about 1.6 GB (1.55 GiB) of memory (one measurement on the development PC, 2026-12-09). With the colour matching of 0.16.2, one measurement with a 5000×5000 mask went from about 3 s and 1.6 GB to about 8 s and 2.6 GB for the finishing step. Pictures above about 179 million pixels (178,956,970) hit Pillow's default safety limit and are rejected (the command's usage lines, then one error line), and no result file is left (confirmed with 14,000×14,000; the limit value can change with Pillow settings). Pictures above about 89 million pixels (89,478,485) may show a `DecompressionBombWarning` but still go through (confirmed by making a preview of 13,000×13,000).
 - **Test environment** We ran the official tests in an isolated Windows 11 environment and additional unit tests on Ubuntu under WSL2 to check Linux compatibility. We did not test macOS, native Linux or graphics cards smaller than 22 GB.
 - **The retouch check tool (`retouch_check.py`) only marks suspicion.** On the test pictures it missed a 9×9 pixel object and a 41×31 pixel object at the default limits, and a picture with no lines at all (all white vs all black) came out as "not found" even though every pixel changed. A very strong light gradient or strong JPEG re-saving (quality 30 on the test picture) can come out as "suspected". These values come from one synthetic test picture each, so check by eye even when the result is "not found".
 - **The check before a video (`video-check`) only compares records.** It does not know who really looked, and does not notice a made-up record, a cut left out or a wrongly named kind. If the video tool does not run it, nothing is blocked.
@@ -1202,7 +1208,14 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.16.1.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.16.2.
+
+<details>
+<summary><strong>Claude Code 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2</strong> (2026-12-28, Release v0.16.2) Reduce the seams of masked edits</summary>
+
+- **Less visible seams in masked edits.** Outside the mask the original is kept; inside, colours are matched to the surroundings and the edge is mixed. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1</strong> (2026-12-28, Release v0.16.1) Photo feel first keeps the furniture and adds no new objects</summary>

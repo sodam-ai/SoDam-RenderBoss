@@ -11,8 +11,9 @@ Each entry lists the versions of all three editions on the date of the change.
 
 Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2 · Current Release: `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28)
 
-- **Less visible seams in masked edits.** Outside the mask (opaque), the original pixels are kept as they are. To reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original. Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain.
+- **Less visible seams in masked edits.** Outside the mask (opaque), the original pixels are kept as they are. To reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original. So the inside is not pixel-for-pixel the generated picture (the received picture file is left as it was). Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain.
 - **When colours are not matched.** If fewer than half of the surrounding pixels are close to the original, the colours are left as generated and a warning is printed (the edge is still mixed). The result record (manifest) notes what was done under `mask_blend`.
+- **Tests.** 1100, 975 and 880 tests at the root, in `codex/` and in `agy/`.
 - **What was checked.** Automated tests, and a by-eye comparison of one masked edit. In one measurement on an 8000×8000 picture with a 5000×5000 mask, the finishing step went from about 3 s and 1.6 GB to about 8 s and 2.6 GB.
 
 </details>
@@ -22,7 +23,7 @@ Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2 · Current Release: `v
 <details>
 <summary>What changed in Claude Code 0.16.1</summary>
 
-Codex `0.16.1+codex.20261228011041` · Antigravity 0.15.1 · Current Release: `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28)
+Codex `0.16.1+codex.20261228011041` · Antigravity 0.15.1 · Current Release: `v0.16.1 — '사진 느낌 우선'에서 가구·설비 지키기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28)
 
 - **"Photo feel first" (`photo_first`) fixed.** In one indoor scene made with the 0.16.0 wording, new small items appeared or a chair back and a ceiling vent changed shape. It now asks to keep the shape, construction and colour of furniture, built-in pieces and fixtures, and to add nothing the original does not show (outdoors also no vehicles, loose leaves, litter, planting or street objects).
 - **What may differ a little.** Grain, wrinkles, leaf shapes and settling of small things already there (number and kind stay), the window view, sky and glass reflections (outdoor limits on background and reflections stay). An addition or change you ask for comes first. It asks to keep the camera and composition of the original.
