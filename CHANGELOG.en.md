@@ -6,6 +6,9 @@ Each entry lists the versions of all three editions on the date of the change.
 
 ## Claude Code 0.15.1 (2026-12-27, Release v0.15.1)
 
+<details>
+<summary>What changed in Claude Code 0.15.1</summary>
+
 Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1 · Current Release: `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27)
 
 - **Everyday wording gets the hint too.** Words that mean a real-photo look (for example "실제 사진처럼", "진짜 찍은 것처럼", "photorealistic") next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing.
@@ -14,7 +17,12 @@ Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1 · Current Release: `v
 - **Updating.** The hint hook files changed, so after updating check `/hooks` in a new Codex session; if it shows as modified, approve only this plugin's hook again.
 - **Tests.** 1031, 908 and 809 tests in the root, `codex/` and `agy/` (counted only).
 
+</details>
+
 ## Claude Code 0.15.0 (2026-12-26, Release v0.15.0)
+
+<details>
+<summary>What changed in Claude Code 0.15.0</summary>
 
 Codex `0.15.0+codex.20261226203457` · Antigravity 0.14.0 · Current Release: `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26)
 
@@ -28,7 +36,12 @@ Codex `0.15.0+codex.20261226203457` · Antigravity 0.14.0 · Current Release: `v
 - **Updating.** No hook file changed.
 - **Tests.** 1030, 907 and 808 tests at the root, `codex/` and `agy/`.
 
+</details>
+
 ## Claude Code 0.14.3 (2026-12-26, Release v0.14.3)
+
+<details>
+<summary>What changed in Claude Code 0.14.3</summary>
 
 Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3 · Current Release: `v0.14.3 — 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내 (Claude 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3)` (2026-12-26)
 
@@ -39,7 +52,12 @@ Codex `0.14.3+codex.20261226144716` · Antigravity 0.13.3 · Current Release: `v
 - **Updating.** The Codex hint hook files changed: after updating, check `/hooks` in a new Codex session and reapprove only this plugin's hook if it shows as modified.
 - **Tests.** 1007, 884 and 785 tests at the root, `codex/` and `agy/` (counted).
 
+</details>
+
 ## Claude Code 0.14.2 (2026-12-26, Release v0.14.2)
+
+<details>
+<summary>What changed in Claude Code 0.14.2</summary>
 
 Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2 · Current Release: `v0.14.2 — 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리 (Claude 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2)` (2026-12-26)
 
@@ -50,7 +68,12 @@ Codex `0.14.2+codex.20261226114945` · Antigravity 0.13.2 · Current Release: `v
 - **Review report format.** When something is unseen, the reviewer (`renderboss-reviewer`) does not call the result ready to use; it gives the count and the list (with a clear defect, the first line gives the defect verdict too), and the verdict table has a "how it was checked" column (viewed, only measured, not checked). Only the guidance text changed; the tool code did not.
 - **Tests.** Root · `codex/` · `agy/` test counts 1006 · 884 · 776. Time limit tests that failed on a busy computer were fixed: among those changed here, the time budget tests move the elapsed time on a clock the test controls, and the tests that really end a hung child program use a 0.5 second real limit for that call only.
 
+</details>
+
 ## Claude Code 0.14.1 (2026-12-26, Release v0.14.1)
+
+<details>
+<summary>What changed in Claude Code 0.14.1</summary>
 
 Codex `0.14.1+codex.20261226083043` · Antigravity 0.13.1 · Current Release: `v0.14.1 — 도면 단위 ‘확인됨’의 뜻을 보고서에 표시 (Claude 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1)` (2026-12-26)
 
@@ -60,7 +83,12 @@ Codex `0.14.1+codex.20261226083043` · Antigravity 0.13.1 · Current Release: `v
 - **How to update.** The plugin scripts of the Codex edition changed: after updating, check the reminder hook (the note shown before work) in `/hooks` in a new Codex session, and approve only this plugin's hook again if it shows 'modified'.
 - **Tests.** Root · `codex/` · `agy/` test counts 999 · 878 · 770. The time limit of the automated tests on GitHub went from 20 to 35 minutes.
 
+</details>
+
 ## Claude Code 0.14.0 (2026-12-25, Release v0.14.0)
+
+<details>
+<summary>What changed in Claude Code 0.14.0</summary>
 
 Codex `0.14.0+codex.20261225165729` · Antigravity 0.13.0 · Current Release: `v0.14.0 — 영상에 넣기 전 검수 확인과 실내 지시문 (Claude 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0)` (2026-12-25)
 
@@ -71,7 +99,12 @@ Codex `0.14.0+codex.20261225165729` · Antigravity 0.13.0 · Current Release: `v
 - **How to update.** The plugin scripts of the Codex edition changed: after updating, check the reminder hook (the note shown before work) in `/hooks` in a new Codex session, and approve only this plugin's hook again if it shows 'modified'.
 - **Tests.** Root · `codex/` · `agy/` test counts 998 · 877 · 769.
 
+</details>
+
 ## Claude Code 0.13.1 (2026-12-25, Release v0.13.1)
+
+<details>
+<summary>What changed in Claude Code 0.13.1</summary>
 
 Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · Current Release: `v0.13.1 — Claude Code판 설치를 가볍게 (Claude 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-25)
 
@@ -80,7 +113,12 @@ Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · Current Release: `v
 - **How to update.** Run `claude plugin marketplace update sodam-renderboss-marketplace`, then `claude plugin update sodam-renderboss@sodam-renderboss-marketplace`, and restart Claude Code. README and `docs/` are not in the installed copy.
 - **Tests.** Root · `codex/` · `agy/` test counts 968 · 847 · 739. The size test now checks each edition's install folder (below 768 KiB) and the whole repository (below 6 MiB).
 
+</details>
+
 ## Claude Code 0.13.0 (2026-12-24, Release v0.13.0)
+
+<details>
+<summary>What changed in Claude Code 0.13.0</summary>
 
 Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · Current Release: `v0.13.0 — 벽 끝점 거리 참고 수치 추가 (Claude 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0)` (2026-12-24)
 
@@ -88,7 +126,12 @@ Codex `0.13.0+codex.20261224040647` · Antigravity 0.12.0 · Current Release: `v
 - **Note.** The report has one more key; check programs that expect a fixed set. Codex edition: the plugin script changed, so check `/hooks` in a new session.
 - **Tests.** Root · `codex/` · `agy/`: 945 · 847 · 739 tests in total, 1 · 7 · 7 skipped, 0 failed (Python 3.14). 3.10, root only: 2 of 945 skipped, 0 failed.
 
+</details>
+
 ## Claude Code 0.12.2 (2026-12-24, Release v0.12.2)
+
+<details>
+<summary>What changed in Claude Code 0.12.2</summary>
 
 Codex `0.12.2+codex.20261224000436` · Antigravity 0.11.2 · Current Release: `v0.12.2 — 비스듬한 벽의 짝 바뀜 줄임 (Claude 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2)` (2026-12-24)
 
@@ -98,7 +141,12 @@ Codex `0.12.2+codex.20261224000436` · Antigravity 0.11.2 · Current Release: `v
 - **Tests.** Root · `codex/` · `agy/`: 940 · 842 · 734 tests in total, 1 · 7 · 7 skipped, 0 failed (Python 3.14). 3.10, root only: 2 of 940 skipped, 0 failed.
 - **Versions.** Claude 0.12.2, Codex `0.12.2+codex.20261224000436`, Antigravity 0.11.2.
 
+</details>
+
 ## Claude Code 0.12.1 (2026-12-23, Release v0.12.1)
+
+<details>
+<summary>What changed in Claude Code 0.12.1</summary>
 
 Codex `0.12.1+codex.20261223181834` · Antigravity 0.11.1 · Current Release: `v0.12.1 — 십자 벽의 짝 빠짐 고침 (Claude 0.12.1 · Codex 0.12.1 · Antigravity 0.11.1)` (2026-12-23)
 
@@ -108,7 +156,12 @@ Codex `0.12.1+codex.20261223181834` · Antigravity 0.11.1 · Current Release: `v
 - **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the reminder hook in `/hooks` in a new Codex session. It may need approval again.
 - **Versions.** Claude 0.12.1, Codex `0.12.1+codex.20261223181834`, Antigravity 0.11.1.
 
+</details>
+
 ## Claude Code 0.12.0 (2026-12-23, Release v0.12.0)
+
+<details>
+<summary>What changed in Claude Code 0.12.0</summary>
 
 Codex `0.12.0+codex.20261223141530` · Antigravity 0.11.0 · Current Release: `v0.12.0 — 도면 표의 반올림 표시 받기 (Claude 0.12.0 · Codex 0.12.0 · Antigravity 0.11.0)` (2026-12-23)
 
@@ -116,7 +169,12 @@ Codex `0.12.0+codex.20261223141530` · Antigravity 0.11.0 · Current Release: `v
 - **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the guide hook under `/hooks` in a new Codex session. You may have to approve it again.
 - **Versions.** Raised to Claude 0.12.0, Codex `0.12.0+codex.20261223141530`, Antigravity 0.11.0.
 
+</details>
+
 ## Claude Code 0.11.0 (2026-12-23, Release v0.11.0)
+
+<details>
+<summary>What changed in Claude Code 0.11.0</summary>
 
 Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · Current Release: `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23)
 
@@ -126,14 +184,24 @@ Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · Current Release: `v
 - **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the guide hook under `/hooks` in a new Codex session. You may have to approve it again.
 - **Versions.** Raised to Claude 0.11.0, Codex `0.11.0+codex.20261223114107`, Antigravity 0.10.0.
 
+</details>
+
 ## Claude Code 0.10.1 (2026-12-23, Release v0.10.1)
+
+<details>
+<summary>What changed in Claude Code 0.10.1</summary>
 
 Codex `0.10.1+codex.20261223054418` · Antigravity 0.9.1 · Release: `v0.10.1 — 도면 표의 문 종류 칸 받기 (Claude 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1)` (2026-12-23)
 
 - **`plan_compare.py` accepts the optional `door_type` cell of a door.** Before, a table with it was refused as a whole. Door types are not compared and the report says so. The result for tables without the cell is unchanged.
 - **Update note (Codex).** The plugin script `plan_compare.py` changed, so check the guide hook under `/hooks` in a new Codex session (whether it must be approved again has not been checked).
 
+</details>
+
 ## Claude Code 0.10.0 (2026-12-23, Release v0.10.0)
+
+<details>
+<summary>What changed in Claude Code 0.10.0</summary>
 
 Codex `0.10.0+codex.20261223002528` · Antigravity 0.9.0 · Release: `v0.10.0 — 일부만 읽은 도면·모델 표 부분 비교 추가 (Claude 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0)` (2026-12-23)
 
@@ -142,7 +210,12 @@ Codex `0.10.0+codex.20261223002528` · Antigravity 0.9.0 · Release: `v0.10.0 �
 - **After updating (Codex).** The Codex plugin script `plan_compare.py` changed, so check the hint hook status in `/hooks` of a new Codex session (whether it has to be approved again has not been checked yet).
 - **Versions.** Claude 0.10.0, Codex `0.10.0+codex.20261223002528`, Antigravity 0.9.0.
 
+</details>
+
 ## Claude Code 0.9.0 (2026-12-22, Release v0.9.0)
+
+<details>
+<summary>What changed in Claude Code 0.9.0</summary>
 
 Codex `0.9.0+codex.20261222101246` · Antigravity 0.8.0 · Release: `v0.9.0 — 영상 견본 시트·처음·끝 비교·도면·모델 표 비교 추가 (Claude 0.9.0 · Codex 0.9.0 · Antigravity 0.8.0)` (2026-12-22)
 
@@ -155,7 +228,12 @@ Codex `0.9.0+codex.20261222101246` · Antigravity 0.8.0 · Release: `v0.9.0 — 
 - **After updating (Codex).** The Codex plugin scripts (`av_check.py`, `plan_compare.py`) changed, so after updating check the hint hook status in `/hooks` of a new Codex session (whether it has to be approved again has not been checked yet).
 - **Versions.** Claude 0.9.0, Codex `0.9.0+codex.20261222101246`, Antigravity 0.8.0.
 
+</details>
+
 ## Claude Code 0.8.0 (2026-12-20, Release v0.8.0)
+
+<details>
+<summary>What changed in Claude Code 0.8.0</summary>
 
 Codex `0.8.0+codex.20261220150127` · Antigravity 0.7.0 · Current Release: `v0.8.0 — 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비 (Claude 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0)` (2026-12-20)
 
@@ -171,7 +249,12 @@ Codex `0.8.0+codex.20261220150127` · Antigravity 0.7.0 · Current Release: `v0.
 - **Update note (Codex).** The Codex plugin scripts (`av_check.py` and `render_gate.py`) changed, so after updating, check the hook state under `/hooks` in a new Codex session and, only if it shows 'modified' (review needed), approve this one plugin hook again.
 - **Versions.** Claude 0.8.0, Codex `0.8.0+codex.20261220150127`, Antigravity 0.7.0.
 
+</details>
+
 ## Claude Code 0.7.0 (2026-12-20, Release v0.7.0)
+
+<details>
+<summary>What changed in Claude Code 0.7.0</summary>
 
 Codex `0.7.0+codex.20261220061546` · Antigravity 0.6.0 · Current Release: `v0.7.0 — 소리 속도 점검·못 본 것 적는 칸 추가 (Claude 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0)` (2026-12-20)
 
@@ -185,7 +268,12 @@ Codex `0.7.0+codex.20261220061546` · Antigravity 0.6.0 · Current Release: `v0.
 - **Update note (Codex).** `scripts/av_check.py` is added to the Codex plugin folder, so after updating check the guidance hook in `/hooks` in a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review).
 - **`review` gets the optional key `unseen` (a box for what was seen and what was not) and the option `--of N`.** 9 reason codes are accepted and 4 reserved codes are refused (exit 2); any other unknown string is counted only as one `unknown_value` and the typed text is never shown. The output gains `unseen_report` (unseen count, `unreviewed_total`, `coverage`, item list) and a separate key `contradictions` (a pass with something unseen; not authoritative); `schema` stays 1. `coverage` has no "complete" value, and `unreviewed_total` is a number only when `--of N` is given, otherwise `null` (not the same as 0). If even one item is unseen, wording such as "all passed" is not used and the answer starts with "N unseen left, check before use". It is for picture review only and does not make a video or sound review. Details are in `docs/render_gate-contract.en.md`.
 
+</details>
+
 ## Claude Code 0.6.1 (2026-12-19, Release v0.6.1)
+
+<details>
+<summary>What changed in Claude Code 0.6.1</summary>
 
 Codex `0.6.1+codex.20261219054817` · Antigravity 0.5.1 · Current Release: `v0.6.1 — 훅 승인 안내·검토 기록 오류 문구 정비 (Claude 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1)` (2026-12-19)
 
@@ -194,7 +282,12 @@ Codex `0.6.1+codex.20261219054817` · Antigravity 0.5.1 · Current Release: `v0.
 - **Updating.** The plugin script of the Codex edition (`render_gate.py`) changed, so after the update check the guidance hook in `/hooks` in a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review). No feature was added.
 - **Versions.** Claude 0.6.1, Codex `0.6.1+codex.20261219054817`, Antigravity 0.5.1. No new feature.
 
+</details>
+
 ## Claude Code 0.6.0 (2026-12-19, Release v0.6.0)
+
+<details>
+<summary>What changed in Claude Code 0.6.0</summary>
 
 Codex `0.6.0+codex.20261218180438` · Antigravity 0.5.0 · Current Release: `v0.6.0 — 렌더 확인 도구 추가 (Claude 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0)` (2026-12-19)
 
@@ -212,7 +305,12 @@ Codex `0.6.0+codex.20261218180438` · Antigravity 0.5.0 · Current Release: `v0.
 - **Limits you should know.** The scores are for reference, so passing does not mean safe. The empty-area level 700 is only a "please look" hint (even a white picture scores high because of the border effect), and the repeat pattern is seen only for 8 to 64 pixel periods. Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on this PC (`unverified`). That nothing is sent to an image-generation service is checked in the code, and is a different statement. On systems other than Windows the tool checks only the identity of the folder and cannot stop a move; this was also not run and checked (`unverified`).
 - **Versions.** Claude 0.6.0, Codex `0.6.0+codex.20261218180438` and Antigravity 0.5.0. Except for the list of allowed ratios, the Antigravity edition uses the same file.
 
+</details>
+
 ## Claude Code 0.5.0 (2026-12-18, Release v0.5.0)
+
+<details>
+<summary>What changed in Claude Code 0.5.0</summary>
 
 Codex `0.5.0+codex.20261218232231` · Antigravity 0.4.0 · Current Release: `v0.5.0 — 보정 확인 도구 추가 (Claude 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0)` (2026-12-18)
 
@@ -229,7 +327,12 @@ Codex `0.5.0+codex.20261218232231` · Antigravity 0.4.0 · Current Release: `v0.
 - **Batch check (`preflight` and `run`).** The request file is JSON `{"version": 1, "requests": [{"name","input","ratio","out_dir"}, …]}` and all four keys are required. 1 to 50 requests, file up to 256 KiB; unknown keys, duplicate keys, decimals and NaN are refused. `name` matches `[a-z0-9][a-z0-9_-]{0,31}` and must be unique. Allowed ratios: the Claude and Codex editions take `1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9` (10), the Antigravity edition takes `1:1 2:3 3:2 3:4 4:3 9:16 16:9` (7). `preflight` looks at every request first, and if even one has a problem the whole batch is "not ready" (`ready: false`, exit 1), with the problems listed by request number and code. For each request it checks that the input is a plain file, that the output folder is absent or empty, and that the picture ratio is within 2% of the requested ratio; across requests it checks `duplicate_input`, `duplicate_output`, `outputs_overlap` and `input_inside_output` (folders are compared by identity, not by name). `run` first does the same full check (`stopped_at: 0` if it fails); if it passes, before each step it re-checks the path facts and the rules between requests (same input, same output folder, overlap) of ALL requests and reads that step's pictures again. If a batch rule is broken for any request, it stops before that step is recorded. It stops at the first problem and does not retry, and it creates no pictures or folders and writes nothing. The total read for a batch is at most 512 MiB, counted separately for the check phase and for the step checks of `run`.
 - **Three editions.** The same file gives the same results in all three editions (synthetic pictures, no real AGY generation). Only the allowed ratio list differs, so the Antigravity edition refuses `4:5`. The Antigravity edition moves to 0.4.0.
 
+</details>
+
 ## Claude Code 0.4.4 (2026-12-18, Release v0.4.4)
+
+<details>
+<summary>What changed in Claude Code 0.4.4</summary>
 
 Codex `0.4.4+codex.20261218170210` · Antigravity 0.3.2 · Current Release: `v0.4.4 — 외부 전송 합산 오류 문구에서 입력 경로 제거 (Claude 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2)` (2026-12-18)
 
@@ -237,7 +340,12 @@ Codex `0.4.4+codex.20261218170210` · Antigravity 0.3.2 · Current Release: `v0.
 - Note: a hard link is not treated as a link, so a hard-linked file placed inside the folder is counted as inside even when it is the same file as one outside. Symbolic links and junctions are still not followed.
 - No new feature or option; not following links, the 1 MB cap and the identity-based inside check are unchanged. The Antigravity edition has no code change and stays at 0.3.2; in the Codex edition only `render_guard.py` changed and the hook files are unchanged.
 
+</details>
+
 ## Claude Code 0.4.3 (2026-12-18, Release v0.4.3)
+
+<details>
+<summary>What changed in Claude Code 0.4.3</summary>
 
 Codex `0.4.3+codex.20261218153959` · Antigravity 0.3.2 · Current Release: `v0.4.3 — 외부 전송 수 합산 도구, 갱신 후 새 세션 안내 (Claude 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2)` (2026-12-18)
 
@@ -246,7 +354,12 @@ Codex `0.4.3+codex.20261218153959` · Antigravity 0.3.2 · Current Release: `v0.
 - The documents now say: after you update the plugin, start a new session (a new conversation in Claude Desktop) for the new version to take effect.
 - The Antigravity edition's code is unchanged, so it stays at 0.3.2. In the Codex edition only `render_guard.py` changed; the hint hook files are untouched.
 
+</details>
+
 ## Claude Code 0.4.2 (2026-12-18, Release v0.4.2)
+
+<details>
+<summary>What changed in Claude Code 0.4.2</summary>
 
 Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.2 · Release: `v0.4.2 — AGY 승인 안내 출력 (Claude 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2)` (2026-12-18)
 
@@ -254,7 +367,12 @@ Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.2 · Release: `v0.4.2 — 
 - The Antigravity README gets a section "The user approves once" and says honestly that real generation has no automated test; the SKILL tells the agent to wait for the user's approval on the agy screen.
 - The Codex plugin files are unchanged.
 
+</details>
+
 ## Claude Code 0.4.1 (2026-12-18, Release v0.4.1)
+
+<details>
+<summary>What changed in Claude Code 0.4.1</summary>
 
 Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.1 · Release: `v0.4.1 — 크기 기록 정직화, AGY 문서 단계 번호 정정 (Claude 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1)` (2026-12-18)
 
@@ -263,7 +381,12 @@ Codex `0.4.1+codex.20261218140226` · Antigravity 0.3.1 · Release: `v0.4.1 — 
 - Closed an unclosed file handle in the test code (ResourceWarning).
 - The Codex plugin scripts changed, so approve the hint hook once more after updating.
 
+</details>
+
 ## Claude Code 0.4.0 (2026-12-18, Release v0.4.0)
+
+<details>
+<summary>What changed in Claude Code 0.4.0</summary>
 
 Codex `0.4.0+codex.20261218121658` · Antigravity 0.3.0 · Release: `v0.4.0 — 매니페스트 엔진·지시문 기록, AGY 크기 비교본, 실사화 표준 지시문 (Claude 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0)` (2026-12-18)
 
@@ -273,7 +396,12 @@ Codex `0.4.0+codex.20261218121658` · Antigravity 0.3.0 · Release: `v0.4.0 — 
 - Optional `--landmarks file`: one `name: x=12.5%, y=40%` line per landmark (percent of the width and height of the original image 1, not counting any padding bars added around it; in Antigravity use it only on an original that already has a supported ratio and needs no padding). They are recorded as `landmarks` in the job and put into the instruction as "keep each where it is" (a plain file of at most 64 KB, at most 40 lines; a wrong format or a value outside 0..100 is refused; needs an original image). Without the option nothing changes. The `--ref-role` behavior above is unchanged.
 - The Codex plugin scripts changed, so approve the hint hook once more after updating.
 
+</details>
+
 ## Claude Code 0.3.0 (2026-12-17, Release v0.3.0)
+
+<details>
+<summary>What changed in Claude Code 0.3.0</summary>
 
 Codex `0.3.0+codex.20261217212210` · Antigravity 0.2.0 · Release: `v0.3.0 — 참고 이미지 용도 지정(--ref-role) (Claude 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0)` (2026-12-17)
 
@@ -284,7 +412,12 @@ Codex `0.3.0+codex.20261217212210` · Antigravity 0.2.0 · Release: `v0.3.0 — 
 - The reviewer (`agents/renderboss-reviewer.md`, Claude Code edition) now judges each reference as applied, not applied, or copied beyond its purpose.
 - The Codex plugin scripts changed, so approve the hint hook once more after updating.
 
+</details>
+
 ## Claude Code 0.2.8 (2026-12-17, Release v0.2.8)
+
+<details>
+<summary>What changed in Claude Code 0.2.8</summary>
 
 Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7 · Release: `v0.2.8 — 설정·복구 안전성과 오류 안내·AGY 비율 가드 보강 (Claude 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7)` (2026-12-17)
 
@@ -297,64 +430,111 @@ Codex `0.2.7+codex.20261217163000` · Antigravity 0.1.7 · Release: `v0.2.8 — 
 - Added the platform note `docs/platform-notes.en.md`, aligned the test commands of all three editions with the automated checks (CI), and explained how the measured test counts relate to the minimum counts.
 - Codex plugin scripts changed, so you need to approve the hint hook once more after updating.
 
+</details>
+
 ## Claude Code 0.2.7 (2026-12-17)
+
+<details>
+<summary>What changed in Claude Code 0.2.7</summary>
 
 Codex `0.2.6+codex.20261217020155` · Antigravity 0.1.6
 
 - The C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize`. The guides of all three editions and the tool guide now describe this limit, observed in 2 real calls. Keep the original JPG separately if you need the provenance.
 - No code changed. The Codex edition may ask you to approve the hint hook again after updating.
 
+</details>
+
 ## Claude Code 0.2.6 (2026-12-15)
+
+<details>
+<summary>What changed in Claude Code 0.2.6</summary>
 
 Codex `0.2.5+codex.20261215145206` · Antigravity 0.1.5
 
 - The [transfer and delivery guide](docs/transfer-and-delivery.en.md) includes a notice for each transfer, a rights checklist for delivery and separate examples for disclosing AI use before work starts and on the finished work. These AI drafts await legal review.
 - Claude Code caches the README at installation. This version update delivers the new documentation. The code and the Codex and Antigravity packages are unchanged. No new Codex hook approval is needed.
 
+</details>
+
 ## Claude Code 0.2.5 (2026-12-15)
+
+<details>
+<summary>What changed in Claude Code 0.2.5</summary>
 
 Codex `0.2.5+codex.20261215145206` · Antigravity 0.1.5
 
 - When you allow remote ComfyUI access with `--allow-remote`, the Claude Code edition explains that the server keeps a copy of the upload. It also warns when HTTP sends data without encryption. The job continues.
 - All three guides explain what leaves the computer, which local paths appear in results and which rights to check before delivery.
 
+</details>
+
 ## Claude Code 0.2.4 (2026-12-15)
+
+<details>
+<summary>What changed in Claude Code 0.2.4</summary>
 
 Codex `0.2.5+codex.20261215145206` · Antigravity 0.1.5
 
 - If saving fails, cleanup removes only job records, instructions, results and previews created by that job. Files stay in place if they were replaced or their identity cannot be checked. Review them before retrying with a new job name or attempt number.
 - Updating to this Codex version requires one new approval for the hint hook.
 
+</details>
+
 ## Claude Code 0.2.3 (2026-12-15)
+
+<details>
+<summary>What changed in Claude Code 0.2.3</summary>
 
 Codex `0.2.4+codex.20261214150716` · Antigravity 0.1.4
 
 - After a failed save, the ComfyUI connector and Antigravity aspect ratio tool check the file number, size and modification time before deleting a file. They keep files whose details changed.
 - Hint tests now check both Windows and Linux script paths. Only the documentation changed for Codex.
 
+</details>
+
 ## Antigravity 0.1.3 (2026-12-14)
+
+<details>
+<summary>What changed in Antigravity 0.1.3</summary>
 
 Claude Code 0.2.2 · Codex `0.2.4+codex.20261214150716`
 
 - The Antigravity edition now includes a logo, clearing the missing logo notice from `agy plugin validate --strict`. The Claude Code and Codex editions are unchanged.
 
+</details>
+
 ## Claude Code 0.2.2 (2026-12-14)
+
+<details>
+<summary>What changed in Claude Code 0.2.2</summary>
 
 Codex `0.2.4+codex.20261214150716` · Antigravity 0.1.2
 
 - Preparation, finalisation, preview saves and Antigravity aspect ratio changes stop if the destination is a broken link. The ComfyUI connector uses random temporary filenames and removes only its own files after a failed save.
 - GitHub tests now include Python 3.11 and 3.15 and pin each action to a specific commit. Updating to this Codex version requires one new approval for the hint hook.
 
+</details>
+
 ## Claude Code 0.2.1 (2026-12-12)
+
+<details>
+<summary>What changed in Claude Code 0.2.1</summary>
 
 Codex `0.2.3+codex.20261211202217` · Antigravity 0.1.1
 
 - All three editions can use Pillow as soon as it is installed on the first run. Preparing two jobs with the same name at once no longer overwrites instructions. `--verify` also refuses to write results through broken links.
 - Automated tests now cover environments without Pillow. Updating to this Codex version requires one new approval for the hint hook.
 
+</details>
+
 ## Claude Code 0.2.0 (2026-12-11)
+
+<details>
+<summary>What changed in Claude Code 0.2.0</summary>
 
 Codex `0.2.2+codex.20261207224351` · Antigravity 0.1.0
 
 - The Codex edition and its history moved into `codex/`. The new Antigravity edition installs per project. It can add padding before sending an image and crop the result back to its original size.
 - A new test compares shared files across the three editions. Claude Code behaviour is unchanged.
+
+</details>

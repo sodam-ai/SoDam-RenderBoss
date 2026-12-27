@@ -14,7 +14,7 @@ An **Antigravity plugin** for creating or editing building, architectural, and i
 
 ## What It Does
 
-- **Automatic hint hook (`PreInvocation`)**: Adds a single procedure reminder at the start of a turn (`invocationNum === 0`) when the prompt looks like architectural image work. Adds nothing for video/CAD/BIM/3D requests or unrelated tasks.
+- **Automatic hint hook (`PreInvocation`)**: Adds a single procedure reminder at the start of a turn (`invocationNum === 0`) when the prompt looks like architectural image work. Adds nothing for video/CAD/BIM/3D requests or unrelated tasks. There is one exception: when the work now is a picture, the video is only a later use and there is a real-photo phrase, the video wording is set aside (for example "make the living room look like a real photo, I will put it in a video later" gets the hint). It stays quiet when the message names video work such as subtitles, editing or shorts.
 - **Fixed-ratio pad & crop-back (`agy_ratio.py`)**: Antigravity's built-in image tool supports only 7 fixed ratios (`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`). For edits, the photo is centered on a neutral gray canvas of the nearest supported ratio and cropped back to its original size after generation.
 - **Alignment check & mask protection**: Measures pixel shift (`shift_px`) and protected-region differences between the original and cropped result. For masked jobs, `render_guard.py --finalize` composites original pixels outside the mask only after the alignment check passes.
 - **Defect-first inspection**: Compares the original and result side by side and checks floors, windows, entrances, roofline, silhouette, signage text, and protected regions first.

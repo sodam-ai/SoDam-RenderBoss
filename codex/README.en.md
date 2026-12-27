@@ -1,13 +1,10 @@
 # SoDam RenderBoss Codex edition
 
-> Documentation date: 2026-12-27 · Current Release: `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (plugin version `0.15.1+codex.20261227043650`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
-
-This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
-
-**Repository:** The distribution target for this keyless edition is the public repository [`sodam-ai/SoDam-RenderBoss`](https://github.com/sodam-ai/SoDam-RenderBoss). The Codex edition is in codex/. The earlier upstream project [m174460635/architectural-render-guard](https://github.com/m174460635/architectural-render-guard) is a different edition that requires an API key.
+[한국어](README.md)
 
 ## Contents
 
+0. [Read this first](#read-first) (API key and sign-in conditions) · [Current Release](#release-status) · [About the repository](#repository)
 1. [Features](#features)
 2. [Prerequisites and downloads](#prerequisites)
 3. [Installation](#installation)
@@ -20,6 +17,19 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 10. [FAQ](#faq)
 11. [Update summary](#updates)
 12. [Copyright, license, and commercial use](#legal)
+
+<a id="read-first"></a>
+## Read this first
+
+<a id="release-status"></a>
+
+> Documentation date: 2026-12-27 · Current Release: `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (plugin version `0.15.1+codex.20261227043650`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+
+This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
+
+<a id="repository"></a>
+
+**Repository:** The distribution target for this keyless edition is the public repository [`sodam-ai/SoDam-RenderBoss`](https://github.com/sodam-ai/SoDam-RenderBoss). The Codex edition is in codex/. The earlier upstream project [m174460635/architectural-render-guard](https://github.com/m174460635/architectural-render-guard) is a different edition that requires an API key.
 
 <a id="features"></a>
 ## 1. Features
