@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.16.0** (Antigravity **0.15.0**, 2026-12-27).
+> Status: Current Release **v0.16.1** (Antigravity **0.15.1**, 2026-12-28).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27) |
+| Current Release | `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28) |
 | Previous Release | `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27) |
-| AGY manifest version | `0.15.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| AGY manifest version | `0.15.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -126,9 +126,11 @@ When a 3D screen or draft picture is turned into a photograph, you are asked **o
 | Way | What the instruction asks to keep | What it costs |
 |---|---|---|
 | Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
-| Photo feel first (`photo_first`) | Large furniture, structure and camera | Small things may change. The instruction does not ask for new objects, but does not forbid them either, so they may appear |
+| Photo feel first (`photo_first`) | Structure and camera; the shape, construction and colour of furniture, built-in pieces and fixtures; the number and kind of objects. No new objects | Small things already in the picture may differ a little in grain, wrinkles, leaf shapes and how they have settled. The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
 
-- These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. The general wording now in the code has not been checked on real pictures.
+- If you ask for an object to be added or changed, your request comes first.
+
+- These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. With the v0.16.0 wording, "photo feel first" added new small items or changed a chair back and a ceiling vent in one indoor scene, so it was changed in 0.16.1. The effect of the new wording has not been checked on real pictures yet. With either way, open the result and compare it with the original.
 - Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
 - You are not asked for a partial change such as only the sky or only a material.
 

@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2026-12-27 · Current Release: `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (plugin version `0.16.0+codex.20261227200054`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-28 · Current Release: `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (plugin version `0.16.1+codex.20261228011041`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -121,7 +121,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.16.0+codex.20261227200054`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.16.1+codex.20261228011041`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -253,9 +253,11 @@ When a 3D screen or draft picture is turned into a photograph, you are asked **o
 | Way | What the instruction asks to keep | What it costs |
 |---|---|---|
 | Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
-| Photo feel first (`photo_first`) | Large furniture, structure and camera | Small things may change. The instruction does not ask for new objects, but does not forbid them either, so they may appear |
+| Photo feel first (`photo_first`) | Structure and camera; the shape, construction and colour of furniture, built-in pieces and fixtures; the number and kind of objects. No new objects | Small things already in the picture may differ a little in grain, wrinkles, leaf shapes and how they have settled. The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
 
-- These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. The general wording now in the code has not been checked on real pictures.
+- If you ask for an object to be added or changed, your request comes first.
+
+- These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. With the v0.16.0 wording, "photo feel first" added new small items or changed a chair back and a ceiling vent in one indoor scene, so it was changed in 0.16.1. The effect of the new wording has not been checked on real pictures yet. With either way, open the result and compare it with the original.
 - Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
 - You are not asked for a partial change such as only the sky or only a material.
 
@@ -545,6 +547,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.16.1 (2026-12-28, Release v0.16.1)</strong> The <code>photo_first</code> wording changed: it asks to keep the design of furniture, built-in pieces and fixtures and to add nothing the original does not show. The <code>keep_objects</code> wording is unchanged. Not yet checked on real pictures. The plugin scripts changed. If <code>/hooks</code> in a new Codex session shows 'modified', approve only this plugin's hook again.</p>
 <p><strong>0.16.0 (2026-12-27, Release v0.16.0)</strong> Two photo styles (<code>keep_objects</code>, <code>photo_first</code>), asked once per project with no default, and <code>scripts/cut_compare.py</code> to compare cuts of one space. Nothing is made again automatically. Not yet checked on real pictures. The plugin scripts changed. If <code>/hooks</code> in a new Codex session shows 'modified', approve only this plugin's hook again.</p>
 <p><strong>0.15.2 (2026-12-27, Release v0.15.2)</strong> If RenderBoss cannot confirm that the job file is in the folder where <code>--prepare</code> wrote it, it reads no picture or prompt, stops and says what to do (exit code 2). Job files made by earlier versions are checked too. A change of the picture folder alone is not noticed. When an input picture is missing, a folder cannot be written and the like, it now says what to do next. Updating. The reminder hook files did not change. If <code>/hooks</code> in a new Codex session shows 'modified' after the update, approve only this plugin's hook again.</p>
 <p><strong>0.15.1 (2026-12-27, Release v0.15.1)</strong> Everyday wording gets the hint too. Words that mean a real-photo look (for example &quot;실제 사진처럼&quot;, &quot;진짜 찍은 것처럼&quot;, &quot;photorealistic&quot;) next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing. Missing reference pictures. When a material or light reference is missing, preparing (<code>--prepare</code>) now also warns on the screen, and the skill text says to put it in the answer. Saying it in the answer is a wording rule; code cannot force it. Limits. The hint looks only at listed words. It can miss other wording and can show up on an unrelated sentence. How it behaves in installed Claude Code, Codex and Antigravity conversations is not verified for this version. Updating. The hint hook files changed, so after updating check <code>/hooks</code> in a new Codex session; if it shows as modified, approve only this plugin's hook again.</p>
