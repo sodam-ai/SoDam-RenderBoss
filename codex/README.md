@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2026-12-27 · 현재 Release: `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (플러그인 버전 `0.16.0+codex.20261227181125`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-27 · 현재 Release: `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (플러그인 버전 `0.16.0+codex.20261227200054`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -121,7 +121,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.16.0+codex.20261227181125`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.16.0+codex.20261227200054`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |

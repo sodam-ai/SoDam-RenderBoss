@@ -117,13 +117,15 @@ PINNED = {
     # change (--photo-style: two wordings, a notice to ask the user when it is missing, the value in the job and
     # manifest). Hook files did not change.
     # FIX1: the agy parser is also built before Pillow is installed, so its --photo-style choices come from `guard`.
+    # FIX2: builtin_guard.py of every edition, same hand-applied change: with a photo style the instruction says once
+    # what may change outside (no line forbids what another allows). Without a style the bytes are unchanged.
     "scripts/render_guard.py": "14c335a471ff97c71ac811e38a24d747bd6531c923e3e3b298fd9c22e0833240",
     "codex/scripts/render_guard.py": "c84e8f3696f2c7c225f67b7f1ff0e2f1a3b73387c322baaaf70076b160468c58",
-    "scripts/builtin_guard.py": "31ceb8a34d19c796945b10e961a085fedfb13f0c9d3f716cb209027d2ea4eb92",
-    "codex/scripts/builtin_guard.py": "4a34e264290915fa1ce92f571900b80369efd43cf2838f6db334db05304c3a32",
+    "scripts/builtin_guard.py": "e21eaf5b3abb6bc12202e6a543c0a2451413ca768cb64ea377c570935cc06987",
+    "codex/scripts/builtin_guard.py": "ad6056ebcfcfc5224baa161d4ace6accfc04349bc451b7fe7fac340e278e9310",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "34c815b0c78a01397505da1c80f96bd5ae458fd114182320bf3424d06fa3e6ab",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "1e41aa3da9ebf6d00deba62571861ac35dd2e9f00125595f2ec1331d43fb477f",
     "agy/plugins/sodam-renderboss/scripts/render_guard.py": "b10b0943814fe608698c3db8cc04c984b2476badd9bd230b8c0370fa63efb893",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {

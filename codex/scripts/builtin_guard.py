@@ -58,7 +58,7 @@ PHOTO_STYLE_WORDS = {
     "photo_first": (
         "Photo style: photo feel first. Use image 1 as a layout guide: do not merely retouch it, and redraw every simple or computer-looking shape as the real thing.",
         "Keep the shape of the building or room, the position and number of doors and windows, the camera position, height, angle and framing, and the position and type of the large furniture or large street elements as in image 1.",
-        "Everything else may change to look like real life: detailed shapes and seams, fabric wrinkles, plants, books, vases and other small objects, the view through windows, sky and glass reflections.",
+        "Everything else may change to look like real life unless another line keeps it: detailed shapes and seams, fabric wrinkles, plants, books, vases and other small objects, the view through windows, sky and glass reflections.",
     ),
 }
 PHOTO_COMMON = (
@@ -69,6 +69,13 @@ PHOTO_WEAR = {
     True: "Real places are never spotless or evenly lit: faint scuffs on the floor, smudges on glass and dark surfaces, slight creases in fabric, small irregularities in paint and joints.",
     False: "Real places are never spotless or evenly lit: rain streaks under sills, dirt at the base of walls, slightly uneven joints and weathered surfaces, dust on glass.",
 }
+# Outside, no reflection that image 1 does not show may appear, so "keep the objects" must not ask for reflections.
+PHOTO_KEEP_FEEL_OUTSIDE = "Make the photographic feel with surface texture, light, small traces of use and only the reflections image 1 already shows, not with new objects."
+# Outside, "photo feel first" lets sky, glass reflections and the view through windows change: said once, with its limit.
+PHOTO_FIRST_OUTSIDE = (
+    "The sky, the reflections in glass and the view through windows may change to look real, but do not add a background, skyline, distant buildings, water or waterfront, or forest or tree reflections that image 1 does not already show, unless requested above.",
+    "Keep fixed: building form, proportions, floor count, the number, size and position of the windows, and the camera view of image 1.",
+)
 PHOTO_NO_EXTRAS = "Do not add text, lettering, logos, watermarks or people that image 1 does not show."
 PHOTO_AVOID_KEEP = ", added, removed or moved objects"
 PHOTO_ASK = ("warning: no --photo-style: if image 1 is a 3D or draft picture to be made into a photograph, ask the user "
@@ -78,7 +85,10 @@ PHOTO_ASK = ("warning: no --photo-style: if image 1 is a 3D or draft picture to 
 
 
 def photo_style_lines(style: str, interior: bool) -> tuple[str, ...]:
-    return (*PHOTO_STYLE_WORDS[style], *PHOTO_COMMON, PHOTO_WEAR[interior], PHOTO_NO_EXTRAS)
+    words = PHOTO_STYLE_WORDS[style]
+    if style == "keep_objects" and not interior:
+        words = (*words[:-1], PHOTO_KEEP_FEEL_OUTSIDE)
+    return (*words, *PHOTO_COMMON, PHOTO_WEAR[interior], PHOTO_NO_EXTRAS)
 
 
 def is_interior(args: argparse.Namespace) -> bool:
@@ -638,7 +648,9 @@ def standard_lines(args: argparse.Namespace, landmarks: list[dict] | None) -> li
         "Keep the light direction of image 1; a reference may guide lighting or mood only where the reference roles below or the requested style above say so." if reference_sets_light(args)
         else "Lighting: neutral light with a neutral color temperature; keep the light direction of image 1. No dramatic, colored or added light sources unless requested above.",
     ]
-    if not is_interior(args):
+    if not is_interior(args) and getattr(args, "photo_style", None) == "photo_first":
+        lines += PHOTO_FIRST_OUTSIDE
+    elif not is_interior(args):
         lines += [
             "Do not add a background, skyline, distant buildings, water or waterfront, forest or tree reflections, or any reflection that image 1 does not already show, unless requested above.",
             "Keep fixed: building form, proportions, floor count, windows and camera view of image 1. Do not change the buildings or windows.",

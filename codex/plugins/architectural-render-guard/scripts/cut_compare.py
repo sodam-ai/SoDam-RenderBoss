@@ -11,9 +11,13 @@
 
 The record:
   {"version": 1,
-   "cuts": [{"image": "out/01.png", "sha256": "..."}, {"image": "out/02.png", "sha256": "..."}],
-   "objects": [{"name": "green chair", "cuts": [1, 2], "shape": "same", "color": "different",
-                "position": "not_seen", "note": "darker in cut 2"}]}
+   "cuts": [{"id": "1-3f2a9c0b7d41", "image": "out/01.png", "sha256": "..."},
+            {"id": "2-b08e5d1a44c7", "image": "out/02.png", "sha256": "..."}],
+   "objects": [{"name": "green chair", "cuts": ["1-3f2a9c0b7d41", "2-b08e5d1a44c7"], "shape": "same",
+                "color": "different", "position": "not_seen", "note": "darker in cut 2"}]}
+Copy "cuts" from the skeleton as printed. An object names the cuts it was compared in by their ids (the number on the
+sheet, then the start of the picture's sha256), so what was written for one picture is never read as another's: a
+record with moved, replaced or retyped cuts is refused.
 shape, color and position are same, different or not_seen. A name (1..60) and a note (0..120 characters) hold only
 letters, digits, spaces and , . - ( ) %; 1..60 objects, each in at least two cuts.
 
@@ -69,18 +73,23 @@ SOURCE = ("a summary of the record typed by the caller; this program did not loo
           "were not compared")
 NEXT = "the user decides whether a picture is made again; nothing is regenerated"
 SENTENCES = {
-    "record": "the record is not valid (see --help: version 1, 2..6 cuts with image and sha256, 1..60 objects with "
-              "name, cuts, shape, color, position and, when wanted, note; allowed characters only; every object "
-              "once, in at least two different cuts)",
+    "record": "the record is not valid (see --help: version 1, 2..6 cuts with id, image and sha256, 1..60 objects with "
+              "name, cuts (ids of this record's cuts), shape, color, position and, when wanted, note; allowed "
+              "characters only; every object once, in at least two different cuts)",
     "cuts": "give 2..6 different cuts",
     "same_picture": "two cuts are the same picture",
-    "hash": "a cut is not the file the record was made for (changed, replaced or in another order); make the sheet "
+    "hash": "a cut is not the file the record was made for (changed, replaced, moved or its id retyped); make the sheet "
             "and the record again",
     "sheet_name": "--out is not allowed (a name ending in .png with letters, digits, _ and - only, directly in the "
                   "work folder)",
     "exists": "the file named by --out already exists; give another name",
     "write": "the side by side picture could not be saved in the work folder",
 }
+
+
+def cut_id(number: int, digest: str) -> str:
+    """The number on the sheet and the start of the picture's sha256."""
+    return f"{number}-{digest[:12]}"
 
 
 class SafeParser(argparse.ArgumentParser):
@@ -177,7 +186,7 @@ def sheet(guard, args: argparse.Namespace) -> tuple[dict, int]:
         picture = read_cut(guard, text, number)
         if any(item["sha256"] == picture.digest for item in cuts):
             raise Refused("same_picture", number)
-        cuts.append({"image": text, "sha256": picture.digest})
+        cuts.append({"id": cut_id(number, picture.digest), "image": text, "sha256": picture.digest})
         small = picture.rgb
         small.thumbnail((CELL, CELL), Image.LANCZOS)
         thumbnails.append(small)
@@ -215,7 +224,8 @@ def parse_record(data: bytes) -> tuple[list[dict], list[dict]]:
     if not isinstance(cuts, list) or not MIN_CUTS <= len(cuts) <= MAX_CUTS:
         raise Refused("record")
     for cut in cuts:
-        if (not isinstance(cut, dict) or set(cut) != {"image", "sha256"} or not isinstance(cut["image"], str)
+        if (not isinstance(cut, dict) or set(cut) != {"id", "image", "sha256"} or not isinstance(cut["image"], str)
+                or not isinstance(cut["id"], str)
                 or not isinstance(cut["sha256"], str) or not SHA256.fullmatch(cut["sha256"])):
             raise Refused("record")
     if not isinstance(objects, list) or not 1 <= len(objects) <= MAX_OBJECTS:
@@ -227,10 +237,10 @@ def parse_record(data: bytes) -> tuple[list[dict], list[dict]]:
         name = clean_text(item["name"], 1, MAX_NAME)
         clean_text(item.get("note", ""), 0, MAX_NOTE)
         key = " ".join(unicodedata.normalize("NFKC", name).split()).casefold()  # one object, however it is typed
-        numbers = item["cuts"]
-        if (key in names or not isinstance(numbers, list) or len(numbers) < 2
-                or any(type(n) is not int or not 1 <= n <= len(cuts) for n in numbers)
-                or len(set(numbers)) != len(numbers)
+        refs = item["cuts"]
+        if (key in names or not isinstance(refs, list) or len(refs) < 2
+                or any(not isinstance(ref, str) for ref in refs)  # table() checks that each is a cut of this record
+                or len(set(refs)) != len(refs)
                 or any(item[aspect] not in JUDGEMENTS for aspect in ASPECTS)):
             raise Refused("record")
         names.add(key)
@@ -239,8 +249,9 @@ def parse_record(data: bytes) -> tuple[list[dict], list[dict]]:
 
 def summarize(cuts: list[dict], objects: list[dict]) -> tuple[dict, int]:
     mismatches, unjudged = [], []
+    numbers = {cut["id"]: number for number, cut in enumerate(cuts, 1)}
     for item in objects:
-        compared = sorted(item["cuts"])
+        compared = sorted(numbers[ref] for ref in item["cuts"])
         different = [aspect for aspect in ASPECTS if item[aspect] == "different"]
         not_seen = [aspect for aspect in ASPECTS if item[aspect] == "not_seen"]
         left_out = [n for n in range(1, len(cuts) + 1) if n not in compared]
@@ -274,7 +285,12 @@ def table(guard, args: argparse.Namespace) -> tuple[dict, int]:
             raise Refused("hash", number)
         if cut["sha256"] in seen:
             raise Refused("same_picture", number)
+        if cut["id"] != cut_id(number, cut["sha256"]):  # the whole entry was moved, or the id was retyped
+            raise Refused("hash", number)
         seen.add(cut["sha256"])
+    ids = {cut["id"] for cut in cuts}
+    if any(ref not in ids for item in objects for ref in item["cuts"]):  # written for another picture or order
+        raise Refused("record")
     return summarize(cuts, objects)
 
 

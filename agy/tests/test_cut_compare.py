@@ -31,6 +31,12 @@ def thing(name: str = "green chair", cuts=(1, 2), **more) -> dict:
     return {"name": name, "cuts": list(cuts), **ALL_SAME, **more}
 
 
+def named(item: dict, cuts: list) -> dict:
+    """thing() counts the cuts 1, 2, ...; the record names each one by the id the sheet printed for it."""
+    ids = {number: cut.get("id", number) for number, cut in enumerate(cuts, 1)}
+    return {**item, "cuts": [ids.get(n, n) if type(n) is int else n for n in item["cuts"]]}
+
+
 class Base(unittest.TestCase):
     def setUp(self) -> None:
         holder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
@@ -53,7 +59,7 @@ class Base(unittest.TestCase):
         done = self.sheet(*[f"out/{n}.png" for n in range(1, count + 1)], out=f"s{len(self.files())}.png")
         self.assertEqual(done.returncode, 0, done.stderr)
         skeleton = json.loads(done.stdout)["record_skeleton"]
-        skeleton["objects"] = objects
+        skeleton["objects"] = [named(item, skeleton["cuts"]) for item in objects]
         return skeleton
 
     def table(self, record, script: Path = SCRIPT) -> subprocess.CompletedProcess:
@@ -202,13 +208,40 @@ class Table(Base):
         Image.new("RGB", (900, 600), (9, 9, 9)).save(self.root / "out" / "2.png")
         self.assert_refused(self.table(record), "cut 2: a cut is not the file")
 
+    def test_a_cut_moved_together_with_its_sha256_is_refused(self) -> None:
+        record = self.record([thing()])
+        moved = json.loads(json.dumps(record))
+        moved["cuts"].reverse()  # picture and sha256 move together, so every file still matches its entry
+        for directory in SCRIPT_DIRS:
+            with self.subTest(script=directory):
+                self.assert_refused(self.table(moved, script=directory / "cut_compare.py"),
+                                    "cut 1: a cut is not the file")
+        retyped = json.loads(json.dumps(record))
+        retyped["cuts"][1]["id"] = "2-000000000000"
+        self.assert_refused(self.table(retyped), "cut 2: a cut is not the file")
+
+    def test_objects_written_for_other_cuts_are_refused(self) -> None:
+        old = self.record([thing()])["objects"]
+        reordered = json.loads(self.sheet("out/2.png", "out/1.png", out="other.png").stdout)["record_skeleton"]
+        self.assert_refused(self.table({**reordered, "objects": old}), "the record is not valid")
+        Image.new("RGB", (900, 600), (9, 9, 9)).save(self.root / "out" / "2.png")  # cut 2 is made again
+        self.assert_refused(self.table({**self.record([]), "objects": old}), "the record is not valid")
+
     def test_a_record_that_is_not_exactly_as_described_is_refused(self) -> None:
         good = self.record([thing()])
 
         def with_objects(*objects):
-            return {**good, "objects": list(objects)}
+            return {**good, "objects": [named(item, good["cuts"]) for item in objects]}
 
-        bad = [with_objects(), with_objects(thing(cuts=(1,))), with_objects(thing(cuts=(1, 1))),
+        self.assertEqual(self.table(with_objects(thing())).returncode, 0)  # each case below has one thing wrong
+        first, second = (cut["id"] for cut in good["cuts"])
+        bad = [{**good, "objects": [thing()]},  # cut numbers alone do not say which picture was looked at
+               with_objects(thing(cuts=(first, "3-000000000000"))), with_objects(thing(cuts=(first, "2" + first[1:]))),
+               with_objects(thing(cuts=(first, good["cuts"][1]["sha256"]))), with_objects(thing(cuts=(second, second))),
+               with_objects(thing(cuts=([first], second))),
+               {**good, "cuts": [{key: cut[key] for key in ("image", "sha256")} for cut in good["cuts"]]},
+               {**good, "cuts": [{**good["cuts"][0], "id": 1}, good["cuts"][1]]},
+               with_objects(), with_objects(thing(cuts=(1,))), with_objects(thing(cuts=(1, 1))),
                with_objects(thing(cuts=(1, 3))), with_objects(thing(cuts=(0, 1))), with_objects(thing(cuts=(True, 2))),
                with_objects(thing(cuts=(1.0, 2))), with_objects(thing(), thing("Green Chair", color="different")),
                with_objects(thing(), thing("green  chair")), with_objects(thing(), thing("\uff47reen chair")),

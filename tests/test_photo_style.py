@@ -98,6 +98,45 @@ class TwoWordings(Base):
                         self.assertNotIn(word, text)
 
 
+class OneAllowance(Base):
+    """What may change and what is forbidden must not contradict each other, in every edition's real instruction."""
+
+    BAN = "forest or tree reflections, or any reflection that image 1 does not already show, unless requested above."
+    ONE = ("The sky, the reflections in glass and the view through windows may change to look real, but do not add a "
+           "background, skyline, distant buildings, water or waterfront, or forest or tree reflections that image 1 "
+           "does not already show, unless requested above.")
+
+    def outputs(self, style: str, *space: str) -> list[tuple[Path, str]]:
+        return [(script, self.prepare(script, *self.edit_arguments(*space, ASK, style))[0]) for script in self.every()]
+
+    def test_outside_photo_first_says_what_may_change_in_one_sentence(self) -> None:
+        for script, text in self.outputs("photo_first"):
+            with self.subTest(script=script):
+                self.assertIn(self.ONE, text)
+                self.assertNotIn("any reflection that image 1 does not already show", text)
+                self.assertNotIn("Do not change the buildings or windows", text)
+                self.assertIn("the number, size and position of the windows", text)
+                self.assertIn("Everything else may change to look like real life unless another line keeps it:", text)
+
+    def test_outside_keep_objects_keeps_every_ban_and_asks_for_no_other_reflection(self) -> None:
+        for script, text in self.outputs("keep_objects"):
+            with self.subTest(script=script):
+                self.assertIn(self.BAN, text)
+                self.assertIn("Do not change the buildings or windows.", text)
+                self.assertIn("only the reflections image 1 already shows", text)
+                self.assertNotIn("texture, reflections", text)
+                self.assertNotIn("may change", text)
+
+    def test_inside_has_no_outside_ban(self) -> None:
+        for style, part in (("photo_first", "may change to look like real life unless another line keeps it:"),
+                            ("keep_objects", "surface texture, reflections, light")):
+            for script, text in self.outputs(style, "--space", "interior"):
+                with self.subTest(script=script, style=style):
+                    self.assertIn(part, text)
+                    self.assertNotIn("Do not add a background", text)
+                    self.assertNotIn("any reflection that image 1", text)
+
+
 class Choosing(Base):
     def test_not_chosen_is_said_and_nothing_is_recorded(self) -> None:
         for script in self.every():
