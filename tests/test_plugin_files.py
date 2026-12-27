@@ -127,7 +127,11 @@ class SkillTests(unittest.TestCase):
         skill = SKILL.read_text(encoding="utf-8")
         self.assertNotIn("결과 크기가 원본과 같을 때만", skill)
         self.assertIn("3%", skill)
-        intro = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()[4]
+        # README-TOP-1227: the contents list now stands above the introduction. The introduction stays in a fixed place:
+        # the first text under the first section after the contents list.
+        lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+        self.assertEqual([line for line in lines if line.startswith("## ")][:2], ["## 목차", "## 먼저 읽어 주세요"])
+        intro = next(line for line in lines[lines.index("## 먼저 읽어 주세요") + 1:] if line.strip())
         self.assertIn("마스크를 쓰면 마스크 밖은 원본 픽셀", intro)
         self.assertIn("눈 검수", intro)
         # the other three readmes must make the same promise, in their own language
