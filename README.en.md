@@ -2,24 +2,9 @@
 
 [한국어](README.md)
 
-**A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
-
-> Status: Current Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
-
-**Three editions — pick the one for the AI tool you use.**
-
-| Edition | Location | Install | Who draws the picture |
-|---|---|---|---|
-| Claude Code edition | repository root (this document). Only the `claude/plugins/sodam-renderboss/` folder is installed | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([chapter 4](#4-download-and-install)) | the tool you choose (Codex, Antigravity, ComfyUI) |
-| Codex edition | [`codex/`](codex/README.en.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main`, then `codex plugin add architectural-render-guard@architectural-render-guard` | Codex built-in image generation |
-| Antigravity edition | [`agy/`](agy/README.en.md) | after downloading the repository, `agy plugin install "<downloaded repository>\agy\plugins\sodam-renderboss"` (global install; which real conversations it applies to is unverified). Instead of global, for one folder only: `python agy/install.py --project "<your project folder>"` (only conversations started in that folder) | Antigravity built-in image generation |
-
-If you use Claude Code, pick the Claude Code edition; if you only use Codex, the Codex edition; if you only use Antigravity, the Antigravity edition. Chapters 3 to 7 of this document are written for the **Claude Code edition**; for the other two, follow the guide linked in the table. How to download the repository for the Antigravity edition is in the first step of the [Antigravity edition guide](agy/README.en.md).
-
-The three editions share the same checking code. Files that must be identical are compared by a test (`tests/test_edition_drift.py`); files that differ on purpose (wording, default folders) are pinned by fingerprint, so the test speaks up when only one side changes. The Codex edition was moved here, with its history, from the separate repository `sodam-ai/SoDam-RenderBoss-Codex`. If you registered that repository in Codex, follow the move steps in the [Codex edition guide](codex/README.en.md).
-
 ## Table of contents
 
+0. [Read this first](#read-first) (status and cautions) · [Current status](#release-status) · [Three editions and install](#editions)
 1. [About the project](#1-about-the-project)
 2. [Main features](#2-main-features)
 3. [Requirements and required software](#3-requirements-and-required-software)
@@ -37,6 +22,29 @@ The three editions share the same checking code. Files that must be identical ar
 15. [Update summary](#15-update-summary)
 16. [FAQ](#16-faq)
 17. [Legal and license](#17-legal-and-license)
+
+<a id="read-first"></a>
+## Read this first
+
+**A Claude Code plugin for building, architecture and interior image work: Claude Code writes the job, the picture is drawn by the tool you choose (Codex, Antigravity or ComfyUI on your own PC), and the result is checked. With a mask, everything outside the mask stays pixel-for-pixel identical to the original; edits without a mask, and tools that redraw the whole picture, still need a check by eye.** The plugin does not handle any image-generation API key.
+
+<a id="release-status"></a>
+
+> Status: Current Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+
+<a id="editions"></a>
+
+**Three editions — pick the one for the AI tool you use.**
+
+| Edition | Location | Install | Who draws the picture |
+|---|---|---|---|
+| Claude Code edition | repository root (this document). Only the `claude/plugins/sodam-renderboss/` folder is installed | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([chapter 4](#4-download-and-install)) | the tool you choose (Codex, Antigravity, ComfyUI) |
+| Codex edition | [`codex/`](codex/README.en.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main`, then `codex plugin add architectural-render-guard@architectural-render-guard` | Codex built-in image generation |
+| Antigravity edition | [`agy/`](agy/README.en.md) | after downloading the repository, `agy plugin install "<downloaded repository>\agy\plugins\sodam-renderboss"` (global install; which real conversations it applies to is unverified). Instead of global, for one folder only: `python agy/install.py --project "<your project folder>"` (only conversations started in that folder) | Antigravity built-in image generation |
+
+If you use Claude Code, pick the Claude Code edition; if you only use Codex, the Codex edition; if you only use Antigravity, the Antigravity edition. Chapters 3 to 7 of this document are written for the **Claude Code edition**; for the other two, follow the guide linked in the table. How to download the repository for the Antigravity edition is in the first step of the [Antigravity edition guide](agy/README.en.md).
+
+The three editions share the same checking code. Files that must be identical are compared by a test (`tests/test_edition_drift.py`); files that differ on purpose (wording, default folders) are pinned by fingerprint, so the test speaks up when only one side changes. The Codex edition was moved here, with its history, from the separate repository `sodam-ai/SoDam-RenderBoss-Codex`. If you registered that repository in Codex, follow the move steps in the [Codex edition guide](codex/README.en.md).
 
 Labels used in this document: **[General user]** is for people who only talk to Claude; **[Developer / admin]** is for people who run commands themselves or change the code. Unfamiliar words are explained in the [glossary](#glossary).
 

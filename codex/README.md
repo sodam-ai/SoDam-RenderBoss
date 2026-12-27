@@ -1,13 +1,10 @@
 # SoDam RenderBoss Codex판
 
-> 문서 기준: 2026-12-27 · 현재 Release: `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (플러그인 버전 `0.15.1+codex.20261227043650`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
-
-이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
-
-**저장소:** 이 무키 버전의 배포 대상은 공개 저장소 [`sodam-ai/SoDam-RenderBoss`](https://github.com/sodam-ai/SoDam-RenderBoss)입니다. Codex판은 codex/ 폴더에 있습니다. 이전 원본 프로젝트 [m174460635/architectural-render-guard](https://github.com/m174460635/architectural-render-guard)는 API 키가 필요한 다른 판입니다.
+[English](README.en.md)
 
 ## 목차
 
+0. [먼저 읽어 주세요](#read-first) (API 키·로그인 조건) · [현재 Release](#release-status) · [저장소 안내](#repository)
 1. [무엇을 할 수 있나요?](#features)
 2. [준비물과 다운로드](#prerequisites)
 3. [설치](#installation)
@@ -20,6 +17,19 @@
 10. [자주 묻는 질문](#faq)
 11. [업데이트 요약](#updates)
 12. [저작권·라이선스·상업적 사용](#legal)
+
+<a id="read-first"></a>
+## 먼저 읽어 주세요
+
+<a id="release-status"></a>
+
+> 문서 기준: 2026-12-27 · 현재 Release: `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (플러그인 버전 `0.15.1+codex.20261227043650`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+
+이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
+
+<a id="repository"></a>
+
+**저장소:** 이 무키 버전의 배포 대상은 공개 저장소 [`sodam-ai/SoDam-RenderBoss`](https://github.com/sodam-ai/SoDam-RenderBoss)입니다. Codex판은 codex/ 폴더에 있습니다. 이전 원본 프로젝트 [m174460635/architectural-render-guard](https://github.com/m174460635/architectural-render-guard)는 API 키가 필요한 다른 판입니다.
 
 <a id="features"></a>
 ## 1. 무엇을 할 수 있나요?

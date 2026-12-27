@@ -2,24 +2,9 @@
 
 [English](README.en.md)
 
-**건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
-
-> 상태: 현재 Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
-
-**세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
-
-| 판 | 위치 | 설치 | 그림을 그리는 쪽 |
-|---|---|---|---|
-| Claude Code판 | 저장소 루트(이 문서). 설치되는 것은 `claude/plugins/sodam-renderboss/` 폴더뿐 | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([4장](#4-다운로드와-설치)) | 사용자가 고른 도구(Codex, Antigravity, ComfyUI) |
-| Codex판 | [`codex/`](codex/README.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main` 다음 `codex plugin add architectural-render-guard@architectural-render-guard` | Codex 내장 이미지 생성 |
-| Antigravity판 | [`agy/`](agy/README.md) | 저장소를 받은 뒤 `agy plugin install "<내려받은 저장소>\agy\plugins\sodam-renderboss"` (전역 설치. 실제 대화에 적용되는 범위는 미확인). 전역 대신 한 폴더에만 쓸 때: `python agy/install.py --project "<내 프로젝트 폴더>"` (그 폴더에서 시작한 대화만) | Antigravity 내장 이미지 생성 |
-
-Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 쓰면 Antigravity판을 고르세요. 이 문서의 3~7장은 **Claude Code판** 기준이고, 다른 두 판은 표의 안내 문서를 따라 하세요. Antigravity판에서 저장소를 받는 방법은 [Antigravity판 안내](agy/README.md)의 첫 단계에 있습니다.
-
-세 판은 같은 검증 코드를 나눠 씁니다. 똑같아야 하는 파일은 시험(`tests/test_edition_drift.py`)이 같은지 확인하고, 일부러 다른 파일(문구·기본 폴더)은 지문으로 고정해 한쪽만 바뀌면 시험이 알려 줍니다. Codex판은 따로 있던 저장소 `sodam-ai/SoDam-RenderBoss-Codex`를 기록째 옮겨 온 것입니다. 그 저장소를 Codex에 등록해 둔 분은 [Codex판 안내](codex/README.md)의 옮기는 방법을 따르세요.
-
 ## 목차
 
+0. [먼저 읽어 주세요](#read-first) (상태·주의) · [현재 상태](#release-status) · [세 가지 판과 설치](#editions)
 1. [프로젝트 소개](#1-프로젝트-소개)
 2. [주요 기능](#2-주요-기능)
 3. [사전 준비물과 필요 프로그램](#3-사전-준비물과-필요-프로그램)
@@ -37,6 +22,29 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 15. [업데이트 내용 요약](#15-업데이트-내용-요약)
 16. [FAQ](#16-faq)
 17. [법률과 라이선스](#17-법률과-라이선스)
+
+<a id="read-first"></a>
+## 먼저 읽어 주세요
+
+**건물·건축·인테리어 이미지 작업에서 Claude Code가 지시서를 만들고, 그림은 사용자가 고른 도구(Codex, Antigravity, 이 PC의 ComfyUI)가 만들며, 돌려받은 결과를 검증하는 Claude Code 플러그인입니다. 마스크를 쓰면 마스크 밖은 원본 픽셀 그대로 지키고, 마스크 없는 편집이나 그림 전체를 다시 그리는 도구의 결과는 눈 검수를 거칩니다.** 이 플러그인은 이미지 생성 API 키를 다루지 않습니다.
+
+<a id="release-status"></a>
+
+> 상태: 현재 Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+
+<a id="editions"></a>
+
+**세 가지 판 — 쓰는 AI 도구에 맞는 것을 고르세요.**
+
+| 판 | 위치 | 설치 | 그림을 그리는 쪽 |
+|---|---|---|---|
+| Claude Code판 | 저장소 루트(이 문서). 설치되는 것은 `claude/plugins/sodam-renderboss/` 폴더뿐 | `claude plugin install sodam-renderboss --marketplace sodam-ai/SoDam-RenderBoss` ([4장](#4-다운로드와-설치)) | 사용자가 고른 도구(Codex, Antigravity, ComfyUI) |
+| Codex판 | [`codex/`](codex/README.md) | `codex plugin marketplace add https://github.com/sodam-ai/SoDam-RenderBoss.git --ref main` 다음 `codex plugin add architectural-render-guard@architectural-render-guard` | Codex 내장 이미지 생성 |
+| Antigravity판 | [`agy/`](agy/README.md) | 저장소를 받은 뒤 `agy plugin install "<내려받은 저장소>\agy\plugins\sodam-renderboss"` (전역 설치. 실제 대화에 적용되는 범위는 미확인). 전역 대신 한 폴더에만 쓸 때: `python agy/install.py --project "<내 프로젝트 폴더>"` (그 폴더에서 시작한 대화만) | Antigravity 내장 이미지 생성 |
+
+Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 쓰면 Antigravity판을 고르세요. 이 문서의 3~7장은 **Claude Code판** 기준이고, 다른 두 판은 표의 안내 문서를 따라 하세요. Antigravity판에서 저장소를 받는 방법은 [Antigravity판 안내](agy/README.md)의 첫 단계에 있습니다.
+
+세 판은 같은 검증 코드를 나눠 씁니다. 똑같아야 하는 파일은 시험(`tests/test_edition_drift.py`)이 같은지 확인하고, 일부러 다른 파일(문구·기본 폴더)은 지문으로 고정해 한쪽만 바뀌면 시험이 알려 줍니다. Codex판은 따로 있던 저장소 `sodam-ai/SoDam-RenderBoss-Codex`를 기록째 옮겨 온 것입니다. 그 저장소를 Codex에 등록해 둔 분은 [Codex판 안내](codex/README.md)의 옮기는 방법을 따르세요.
 
 이 문서의 표시: **[일반 사용자]** 는 말로 시키기만 하면 되는 분을, **[개발자·관리자]** 는 명령어를 직접 다루거나 코드를 고치는 분을 위한 내용입니다. 모르는 낱말은 [용어 풀이](#용어-풀이)를 보세요.
 
