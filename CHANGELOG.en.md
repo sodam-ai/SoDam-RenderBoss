@@ -15,6 +15,7 @@ Codex `0.16.1+codex.20261228011041` · Antigravity 0.15.1 · Current Release: `v
 - **What may differ a little.** Grain, wrinkles, leaf shapes and settling of small things already there (number and kind stay), the window view, sky and glass reflections (outdoor limits on background and reflections stay). An addition or change you ask for comes first.
 - **Unchanged.** The "keep the objects" (`keep_objects`) wording is the same as in 0.16.0 (fixed by an automated test). The question text, `--help` and the skill text follow the new meaning.
 - **Limits.** These are requests; the picture AI may not follow them. The effect of the new wording has not been checked on real pictures.
+- **Documentation.** In the Antigravity README (Korean and English) the table of contents moved to the top, and missing parts were added: quick start, settings, commands, 3 diagrams, FAQ and more.
 - **Tests.** 1085, 960 and 863 tests at the root, in `codex/` and in `agy/`.
 
 </details>
@@ -24,7 +25,7 @@ Codex `0.16.1+codex.20261228011041` · Antigravity 0.15.1 · Current Release: `v
 <details>
 <summary>What changed in Claude Code 0.16.0</summary>
 
-Codex `0.16.0+codex.20261227200054` · Antigravity 0.15.0 · Current Release: `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27)
+Codex `0.16.0+codex.20261227200054` · Antigravity 0.15.0 · Current Release: `v0.16.0 — 사진 느낌 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27)
 
 - **Two photo styles.** When a 3D screen or draft picture becomes a photograph, you are asked once per project: keep the objects (`--photo-style keep_objects`) or photo feel first (`photo_first`). No default. Keeping the objects may weaken the photo feel a little; photo feel first may change small things, and new ones may appear (it neither asks for them nor forbids them). In the "keep the objects" test (one scene each): indoors 16 of 21 stayed and 5 changed; outdoors 18 of 19 stayed, 1 changed, fallen leaves newly appeared.
 - **Compare cuts.** `cut_compare.py sheet` puts 2 to 6 cuts side by side; `table` lists the objects recorded as different (exit codes 0, 1, 3, 2). The AI looks and writes the values down; nothing is made again automatically.

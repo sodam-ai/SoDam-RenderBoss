@@ -2,13 +2,51 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
+## Table of Contents
+
+- [Read this first: current status, release and introduction](#read-this-first)
+- [What It Does: main features](#what-it-does)
+- [Requirements: what to prepare and which programs](#requirements)
+- [Installation and download](#installation)
+- [Quick start: your first run](#quick-start)
+- [When this happens, do this](#when-this-happens-do-this)
+- [How to use: usage examples](#usage-examples)
+- [Purpose for reference images](#purpose-for-reference-images)
+- [Size record and comparison file](#size-record-and-comparison-file)
+- [Photo style](#photo-style)
+- [Comparing cuts of one space](#comparing-cuts-of-one-space)
+- [Retouch check tool](#retouch-check-tool)
+- [Render check tool](#render-check-tool)
+- [Pace check tool](#pace-check-tool)
+- [Drawing/model table comparison tool](#drawingmodel-table-comparison-tool)
+- [The user approves once](#the-user-approves-once)
+- [Settings](#settings)
+- [Command list](#command-list)
+- [How it works and workflow](#how-it-works-and-workflow)
+- [Architecture and file locations](#architecture-and-file-locations)
+- [Security and data flow](#security-and-data-flow)
+- [Updating](#updating)
+- [Going back to an earlier release](#going-back-to-an-earlier-release)
+- [Uninstalling](#uninstalling)
+- [Running the tests (developers)](#running-the-tests-developers)
+- [Known Limitations](#known-limitations)
+- [Privacy and external transfers](#privacy-and-external-transfers)
+- [Troubleshooting (errors)](#troubleshooting)
+- [Frequently asked questions (FAQ)](#frequently-asked-questions-faq)
+- [Update summary](#update-summary)
+- [Law, copyright, license and commercial use](#license-and-commercial-use)
+
+## Read this first
+
 > Status: Current Release **v0.16.1** (Antigravity **0.15.1**, 2026-12-28).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28) |
-| Previous Release | `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27) |
+| Current Release | `v0.16.1 — Photo feel first keeps the furniture and adds no new objects (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28) |
+| Previous Release | `v0.16.0 — Choose the photo style and compare cuts side by side (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27) |
 | AGY manifest version | `0.15.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+
+The release titles on GitHub are written in Korean; the table shows them in English.
 
 An **Antigravity plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -31,9 +69,25 @@ If Pillow is not installed, install it yourself:
 python -m pip install --user "Pillow>=10,<13"
 ```
 
+### Required and optional
+
+| Kind | What you need | Cost |
+|---|---|---|
+| Required | Antigravity CLI (`agy`) and a signed-in account | Image generation uses your subscription allowance. Check the official Antigravity pages for plans. |
+| Required | Python 3.10 or later + Pillow | Free |
+| Required (for the automatic hint) | Node.js | Free |
+| Optional | ffmpeg (only for sound/video length and samples) | The license depends on the build you download. |
+| Optional | git (to get the repository) | Free |
+
+The tested operating system is Windows. Antigravity behavior on macOS and Linux is **unverified**.
+
+Official pages: [Antigravity](https://antigravity.google/) · [Python](https://www.python.org/downloads/windows/) · [Node.js](https://nodejs.org/en/download) · [ffmpeg](https://ffmpeg.org/download.html)
+
 ## Installation
 
 Pick **only one** of two ways. The **global install (recommended)** is done once into your user folder, without picking a project folder; the **project-folder install (instead of global)** works only in the folder you pick.
+
+### Download
 
 First download the repository (`git clone` or ZIP download from GitHub):
 
@@ -75,6 +129,21 @@ It is installed in `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` (`%US
    - The installer never edits your `.gitignore`. If you do not want the plugin tracked in git, add `.agents/plugins/sodam-renderboss/` to `.gitignore` manually.
 
 With both a global and a project-folder install, the hint may appear twice. We recommend the global install only. Remove an existing project copy with `python agy/install.py --project "<your-project-folder>" --uninstall`. See [Known Limitations](#known-limitations).
+
+## Quick start
+
+This follows the global install. Type the commands yourself in **Windows PowerShell** (a window where you type commands).
+
+1. Download the repository ([Download](#installation)). If you took the ZIP, extract it.
+2. Check that `python --version` is 3.10 or later and that `node --version` shows a version number.
+3. Install Pillow (the picture library) with `python -m pip install --user "Pillow>=10,<13"`.
+4. Run `agy plugin install "<downloaded repository>\agy\plugins\sodam-renderboss"`.
+5. It worked if `agy plugin list` shows `sodam-renderboss` as enabled.
+6. Start a new `agy` conversation and ask in plain words. Example: `Make the interior picture photos/living.jpg look like a photograph`
+7. Answer the questions about the photo style and the confirmation before drawing. The picture is made only after you agree.
+8. Open the result and compare it with the original. Results and records appear in `outputs/renderboss` in your work folder.
+
+If you get stuck, see [Troubleshooting](#troubleshooting).
 
 ## When this happens, do this
 
@@ -328,6 +397,149 @@ Picture generation in Antigravity needs the user to **approve once** on the agy 
 
 **Not verified:** real picture generation in Antigravity has no automated test (it uses the subscription and needs the user's approval). Only the printed handoff is covered by unit tests, and one real generation has not been demonstrated yet.
 
+## Settings
+
+There is no settings file you have to edit. You give values in the conversation or as command options.
+
+| What to change | How |
+|---|---|
+| Folder for results | `render_guard.py --prepare --out-dir "folder"` (default `outputs/renderboss`) |
+| Interior or exterior | `--space interior` or `--space exterior` |
+| Photo style | `--photo-style keep_objects` or `--photo-style photo_first` |
+| Ratio (new picture) | One of the 7 supported ratios, such as `--aspect-ratio 16:9` |
+| Location of ffmpeg (optional) | The `--ffmpeg "full path"` option or the environment variable (a setting that passes a value to programs) `RENDERBOSS_FFMPEG`. Current PowerShell window: `$env:RENDERBOSS_FFMPEG = "<full path of ffmpeg.exe>"` |
+| Turn the plugin off or on (global) | `agy plugin disable sodam-renderboss` · `agy plugin enable sodam-renderboss` |
+
+## Command list
+
+In a conversation you ask in plain words and the AI runs the commands. To run them yourself, call the files in `<plugin folder>/scripts/` with `python`. Add `--help` after a command to see all options.
+
+| File | Commands | What they do |
+|---|---|---|
+| `render_guard.py` | `--init` `--list-formats` `--preview-only` `--prepare` `--print-agy-handoff` `--check-job` `--finalize` | Check the environment, list ratios, preview, prepare the job file, print the sentence to paste, check the job file, verify the result |
+| `agy_ratio.py` | `pad` `unpad` `check` | Fit the ratio, restore the original size, check alignment |
+| `cut_compare.py` | `sheet` `table` | Put cuts side by side, table of differences |
+| `retouch_check.py` | `compare` `preflight` `run` | Retouch check |
+| `render_gate.py` | `check` `review` `video-check` | Render check, review records, check before a video |
+| `av_check.py` | `pace` `duration` `sheet` `compare` | Narration pace, length, video samples, start and end comparison |
+| `plan_compare.py` | see `--help` | Compare a drawing table with a 3D model table |
+
+If Pillow is missing, `--init` may install it from the internet with `pip` (the Python installer). Use `--init --no-install` to only check. The installer `install.py` and the `agy plugin` commands are under [Installation](#installation) and [Uninstalling](#uninstalling).
+
+## How it works and workflow
+
+The 3 pictures below are written in Mermaid (a format that draws pictures from text). If you see code instead of a picture, your viewer does not support it: read the text under the picture or open the page on the GitHub website.
+
+#### Figure 1. Order of work
+
+The order from your request to the report.
+
+```mermaid
+flowchart TD
+    A["You: ask in plain words"] --> B["Prepare the job file: render_guard.py --prepare"]
+    B --> P["When editing: fit the ratio, agy_ratio.py pad"]
+    P --> C{"Confirm once: go ahead?"}
+    C -->|"No"| S["No picture is made"]
+    C -->|"Yes"| D["Antigravity built-in image generation"]
+    D --> R["When editing: restore and check, unpad, check"]
+    R -->|"Failed"| X["Report the failure as it is"]
+    R -->|"Passed"| F["Verify the result: render_guard.py --finalize"]
+    F -->|"Exit code not 0"| X
+    F -->|"Exit code 0"| V["Compare original and result by eye"]
+    V --> H["Report to you"]
+```
+
+1. Your request is turned into a job file and an instruction.
+2. When editing an original, gray borders are added to reach a supported ratio. A new picture skips this.
+3. You are told the tool, the expected time and the number of generations, and asked once. Without your yes nothing is made.
+4. Antigravity built-in image generation draws the picture.
+5. For an edit, the original size is restored and alignment is checked. A ratio mismatch is reported. When a masked job fails the alignment check, you choose whether to generate again.
+6. The result is verified, compared by eye and reported.
+
+## Architecture and file locations
+
+#### Figure 2. Structure
+
+How the plugin parts, image generation and your work folder are connected.
+
+```mermaid
+flowchart LR
+    U["You"] --> AG["Antigravity conversation agy"]
+    subgraph PLUG["RenderBoss plugin"]
+        HK["One-line hint hook: hooks"]
+        SK["Procedure: skills/renderboss"]
+        SC["Code: scripts"]
+    end
+    subgraph SVC["Antigravity service"]
+        GEN["Built-in image generation"]
+    end
+    subgraph WORK["Work folder on your PC"]
+        IN["Original pictures"]
+        OUT["Results and records: outputs/renderboss"]
+    end
+    HK --> AG
+    AG --> SK
+    AG --> SC
+    AG -->|"after you agree"| GEN
+    GEN --> OUT
+    IN --> SC
+    SC --> OUT
+```
+
+| Part | What it does |
+|---|---|
+| Hook `hooks/` | Adds a one-line hint to building picture requests. |
+| Procedure `skills/renderboss/SKILL.md` | The order and promises the AI follows. |
+| Code `scripts/` | Job preparation, ratio fitting, verification and comparison tools. |
+| Built-in image generation | Draws the picture. It is a service outside this plugin. |
+| Work folder | Originals are only read; results and records are saved as new files. |
+
+Where the files are in the repository.
+
+```text
+agy/
+├─ README.md, README.en.md
+├─ install.py                  project-folder installer
+├─ tests/                      automated tests
+└─ plugins/sodam-renderboss/
+   ├─ plugin.json              version and name
+   ├─ hooks.json, hooks/       automatic hint
+   ├─ skills/renderboss/       procedure
+   ├─ scripts/                 tool code
+   ├─ assets/logo.svg          logo
+   ├─ requirements.txt         Python package needed
+   └─ LICENSE, NOTICE, LICENSES/
+```
+
+## Security and data flow
+
+#### Figure 3. Where your pictures go
+
+This separates the work done on your PC from what is sent to the Antigravity service.
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant AG as Antigravity conversation
+    participant SC as Plugin scripts
+    participant GN as Built-in image generation
+    U->>AG: Give the picture and the change
+    AG->>SC: Prepare the job file (your PC)
+    SC-->>AG: Job file and instruction
+    AG->>U: State tool, time, one generation and ask
+    U-->>AG: Yes
+    AG->>GN: Send the instruction and pictures
+    GN-->>AG: Picture
+    AG->>SC: Restore, check alignment, verify (your PC)
+    SC-->>AG: Exit code and details
+    AG-->>U: Result and points to check
+```
+
+- To draw, the instruction and pictures are sent to the Antigravity service. When the AI opens a picture in the conversation, it may also go through that service.
+- Preparation, restoring and verification by the scripts happen on your PC. Exception: the Pillow install by `--init` downloads from the internet.
+- Originals are only read; results are saved as new files.
+- More cautions are under [Privacy and external transfers](#privacy-and-external-transfers).
+
 ## Updating
 
 First fetch the latest version of `https://github.com/sodam-ai/SoDam-RenderBoss` (`git pull` or download a new ZIP). Update the way you installed, then start a new conversation. If you have both copies, [remove one](#uninstalling).
@@ -443,8 +655,88 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 - **`check` exits with code 4 (not aligned)**:
   - For masked edits, do not run `--finalize` on that job; either retry (`--attempt 2`) or start a new unmasked job for visual-inspection-only review.
 
-## License
+## Frequently asked questions (FAQ)
+
+| Question | Answer |
+|---|---|
+| Does this plugin draw the pictures itself? | No. Antigravity built-in image generation draws them; the plugin helps with the order, records and checks. |
+| Does it stay 100% the same as the original? | Not guaranteed. The whole picture is redrawn, so compare the result with the original. |
+| Does it cost money? | The plugin code is free. Image generation uses your Antigravity subscription allowance. |
+| The hint does not appear. | See [Troubleshooting](#troubleshooting), or say "do it with the renderboss procedure". |
+| Does it make video or 3D? | No. It only has tools that check pictures meant for a video. |
+| May I use it commercially? | See [License and commercial use](#license-and-commercial-use). The code license and the rights to services and photos are separate. |
+
+## Update summary
+
+The current edition is **Antigravity 0.15.1**. Details for each version are in the [changelog](../CHANGELOG.en.md).
+
+<details>
+<summary>Updates that include the Antigravity edition (newest first)</summary>
+
+- Claude Code 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1 (2026-12-28, Release v0.16.1) Photo feel first keeps the furniture and adds no new objects
+- Claude Code 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0 (2026-12-27, Release v0.16.0) Choose the photo style and compare cuts side by side
+- Claude Code 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2 (2026-12-27, Release v0.15.2) Stop when the job file's folder cannot be confirmed
+- Claude Code 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1 (2026-12-27, Release v0.15.1) Hint for everyday wording, missing reference notice
+- Claude Code 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0 (2026-12-26, Release v0.15.0) New keys for the check before a video, light description notices
+- Claude Code 0.14.3 · Codex 0.14.3 · Antigravity 0.13.3 (2026-12-26, Release v0.14.3) Quieter on some IT design requests, Antigravity global install guide
+- Claude Code 0.14.2 · Codex 0.14.2 · Antigravity 0.13.2 (2026-12-26, Release v0.14.2) Odd-angle video turns and cut-off answers
+- Claude Code 0.14.1 · Codex 0.14.1 · Antigravity 0.13.1 (2026-12-26, Release v0.14.1) What a ‘confirmed’ unit means
+- Claude Code 0.14.0 · Codex 0.14.0 · Antigravity 0.13.0 (2026-12-25, Release v0.14.0) Check before a video, interior instruction
+- Claude Code 0.13.1 · Codex 0.13.0 · Antigravity 0.12.0 (2026-12-25, Release v0.13.1) Smaller Claude install
+- Claude Code 0.13.0 · Codex 0.13.0 · Antigravity 0.12.0 (2026-12-24, Release v0.13.0) Wall end distance
+- Claude Code 0.12.2 · Codex 0.12.2 · Antigravity 0.11.2 (2026-12-24, Release v0.12.2) Fewer slanted walls swap partners
+- Claude Code 0.12.1 · Codex 0.12.1 · Antigravity 0.11.1 (2026-12-23, Release v0.12.1) Crossing walls no longer lose their partner
+- Claude Code 0.12.0 · Codex 0.12.0 · Antigravity 0.11.0 (2026-12-23, Release v0.12.0) Drawing tables can mark rounded walls
+- Claude Code 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0 (2026-12-23, Release v0.11.0) The drawing and 3D tables can be seen as an overlay picture
+- Claude Code 0.10.1 · Codex 0.10.1 · Antigravity 0.9.1 (2026-12-23, Release v0.10.1) The door type cell of a table is accepted
+- Claude Code 0.10.0 · Codex 0.10.0 · Antigravity 0.9.0 (2026-12-23, Release v0.10.0) Partial comparison of partly read drawing and model tables added
+- Claude Code 0.9.0 · Codex 0.9.0 · Antigravity 0.8.0 (2026-12-22, Release v0.9.0) Video sample sheet, start and end comparison, drawing and model table comparison added
+- Claude Code 0.8.0 · Codex 0.8.0 · Antigravity 0.7.0 (2026-12-20, Release v0.8.0) Video and sound length check added, repeat rules of review records tightened
+- Claude Code 0.7.0 · Codex 0.7.0 · Antigravity 0.6.0 (2026-12-20, Release v0.7.0) Narration pace check and unseen box added
+- Claude Code 0.6.1 · Codex 0.6.1 · Antigravity 0.5.1 (2026-12-19, Release v0.6.1) Hook-approval note and review error wording
+- Claude Code 0.6.0 · Codex 0.6.0 · Antigravity 0.5.0 (2026-12-19, Release v0.6.0) Render check tool added
+- Claude Code 0.5.0 · Codex 0.5.0 · Antigravity 0.4.0 (2026-12-18, Release v0.5.0) Retouch check tool added
+- Claude Code 0.4.4 · Codex 0.4.4 · Antigravity 0.3.2 (2026-12-18, Release v0.4.4) Send summary error text without the typed path
+- Claude Code 0.4.3 · Codex 0.4.3 · Antigravity 0.3.2 (2026-12-18, Release v0.4.3) External send summary tool
+- Claude Code 0.4.2 · Codex 0.4.1 · Antigravity 0.3.2 (2026-12-18, Release v0.4.2) Antigravity approval handoff output
+- Claude Code 0.4.1 · Codex 0.4.1 · Antigravity 0.3.1 (2026-12-18, Release v0.4.1) Honest size record and a documentation fix
+- Claude Code 0.4.0 · Codex 0.4.0 · Antigravity 0.3.0 (2026-12-18, Release v0.4.0) Richer manifest and standard realism instruction
+- Claude Code 0.3.0 · Codex 0.3.0 · Antigravity 0.2.0 (2026-12-17, Release v0.3.0) Purpose for reference images
+- Claude Code 0.2.8 · Codex 0.2.7 · Antigravity 0.1.7 (2026-12-17, Release v0.2.8) Config safety, recovery hints and ratio guard
+- Claude Code 0.2.7 · Codex 0.2.6 · Antigravity 0.1.6 (2026-12-17) C2PA provenance limit documented
+- Claude Code 0.2.4 · Codex 0.2.5 · Antigravity 0.1.5 (2026-12-15) Cleanup after a failed save
+- Claude Code 0.2.3 · Antigravity 0.1.4 (2026-12-15) Safer cleanup after a failed save
+- Antigravity edition 0.1.3 — 2026-12-14 Plugin logo added
+- 0.2.2 (Claude Code edition) · Codex edition 0.2.4 · Antigravity edition 0.1.2 — 2026-12-14 No more writing through links
+- 0.2.1 (Claude Code edition) · Codex edition 0.2.3 · Antigravity edition 0.1.1 — 2026-12-12 First run of a new user and simultaneous runs
+- 0.2.0 — 2026-12-11 Three editions in one repository (Claude Code, Codex, Antigravity)
+
+</details>
+
+## License and commercial use
+
+*This section is for reference and is not legal advice. Ask a lawyer before public or commercial distribution.*
 
 New contributions are licensed under **Apache License 2.0** ([LICENSE](plugins/sodam-renderboss/LICENSE)). The upstream `architectural-render-guard` **MIT License** notice is retained in [LICENSES/MIT-upstream.txt](plugins/sodam-renderboss/LICENSES/MIT-upstream.txt). See [NOTICE](plugins/sodam-renderboss/NOTICE) for full lineage and attribution.
 
 For the other two editions (Claude Code and Codex), see the [repository root README](../README.en.md).
+
+| Item | Details |
+|---|---|
+| License | **Apache License 2.0** (SPDX: `Apache-2.0`) |
+| Copyright holder | **SoDam AI Studio**, 2026 (newly written parts only) |
+| Use, change, copy, redistribute, sell | Allowed for this code. Keep a copy of the license and the copyright notices, mark changed files, and pass on the `NOTICE` contents. |
+| Duty to publish source | None. |
+| Patents, trademarks, warranty | Contributors grant a patent license, which ends if you bring a patent lawsuit. No rights to names or trademarks. No warranty ("as is"). |
+
+Check commercial use for each component separately.
+
+| Component | Note on commercial use |
+|---|---|
+| This plugin code | Allowed if the Apache-2.0 conditions are met |
+| Pillow (installed separately, MIT-CMU) | Not redistributed here. Check its license notice. |
+| Antigravity | The commercial terms of the service are **unverified**. Check them yourself. |
+| Python, Node.js, ffmpeg (installed separately) | Check each official source and the license of the build you downloaded ([third-party notices](../THIRD_PARTY_NOTICES.md)). |
+
+- The license of this plugin alone does not mean every component may be used commercially.
+- Rights to photos, buildings and drawings, and the portrait and privacy rights of people in photos, are not part of this license. Check them yourself before publishing, selling or delivering results.

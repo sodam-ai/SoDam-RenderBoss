@@ -2,12 +2,48 @@
 
 [English](README.en.md) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
+## 목차
+
+- [먼저 읽어 주세요: 현재 상태와 Release, 소개](#먼저-읽어-주세요)
+- [무엇을 하나요: 주요 기능](#무엇을-하나요)
+- [필요한 것: 사전 준비물과 필요 프로그램](#필요한-것)
+- [설치와 다운로드(내려받기)](#설치)
+- [빠른 시작: 처음 실행해 보기](#빠른-시작)
+- [이럴 때 → 이렇게](#이럴-때--이렇게)
+- [사용 방법과 사용 예](#사용-예)
+- [참고 이미지 용도 지정](#참고-이미지-용도-지정)
+- [크기 기록과 비교본](#크기-기록과-비교본)
+- [사진 방식 고르기](#사진-방식-고르기)
+- [같은 공간의 컷 나란히 비교](#같은-공간의-컷-나란히-비교)
+- [보정 확인 도구](#보정-확인-도구)
+- [렌더 확인 도구](#렌더-확인-도구)
+- [소리 속도 확인 도구](#소리-속도-확인-도구)
+- [도면·모델 표 비교 도구](#도면모델-표-비교-도구)
+- [승인은 사용자가 한 번](#승인은-사용자가-한-번)
+- [설정 방법](#설정-방법)
+- [명령어 모음](#명령어-모음)
+- [작동 방법과 워크플로](#작동-방법과-워크플로)
+- [아키텍처와 파일 위치](#아키텍처와-파일-위치)
+- [보안과 데이터 흐름](#보안과-데이터-흐름)
+- [업데이트](#업데이트)
+- [이전 버전으로 돌아가기](#이전-버전으로-돌아가기)
+- [제거](#제거)
+- [개발자용 시험(테스트) 실행](#개발자용-시험-실행)
+- [알려진 한계](#알려진-한계)
+- [개인정보와 외부 전송](#개인정보와-외부-전송)
+- [문제 해결(오류 대처)](#문제-해결)
+- [자주 묻는 질문(FAQ)](#자주-묻는-질문-faq)
+- [업데이트 내용 요약](#업데이트-내용-요약)
+- [법률·저작권·라이선스·상업적 이용](#라이선스와-상업적-이용)
+
+## 먼저 읽어 주세요
+
 > 상태: 현재 Release **v0.16.1** (Antigravity **0.15.1**, 2026-12-28).
 
 | 항목 | 내용 |
 |---|---|
 | 현재 Release | `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28) |
-| 이전 Release | `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27) |
+| 이전 Release | `v0.16.0 — 사진 느낌 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27) |
 | AGY 매니페스트 버전 | `0.15.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 플러그인**입니다.
@@ -31,9 +67,25 @@ Pillow가 없다면 사용자가 직접 설치합니다.
 python -m pip install --user "Pillow>=10,<13"
 ```
 
+### 필수와 선택
+
+| 구분 | 필요한 것 | 비용 |
+|---|---|---|
+| 필수 | Antigravity CLI(`agy`)와 로그인한 계정 | 그림 생성은 내 구독 사용량을 씁니다. 요금제는 Antigravity 공식 안내를 확인하세요. |
+| 필수 | Python 3.10 이상 + Pillow | 무료 |
+| 필수(자동 안내용) | Node.js | 무료 |
+| 선택 | ffmpeg (소리·영상 길이와 견본을 볼 때만) | 받은 빌드마다 라이선스가 다릅니다. |
+| 선택 | git (저장소 받기) | 무료 |
+
+시험한 운영체제는 Windows 입니다. macOS·Linux 에서의 Antigravity 동작은 **미확인**입니다.
+
+공식 주소: [Antigravity](https://antigravity.google/) · [Python](https://www.python.org/downloads/windows/) · [Node.js](https://nodejs.org/en/download) · [ffmpeg](https://ffmpeg.org/download.html)
+
 ## 설치
 
 두 가지 방법 중 **하나만** 고릅니다. **전역 설치(권장)**는 프로젝트 폴더를 고르지 않고 내 사용자 폴더에 한 번 설치하고, **프로젝트 폴더 설치(전역 대신)**는 고른 폴더에서만 씁니다.
+
+### 내려받기(다운로드)
 
 먼저 저장소를 내려받습니다(`git clone` 또는 GitHub 페이지의 ZIP 다운로드).
 
@@ -75,6 +127,21 @@ git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
    - 설치기는 프로젝트의 `.gitignore`를 수정하지 않습니다. 플러그인을 git에 포함하지 않으려면 `.gitignore`에 `.agents/plugins/sodam-renderboss/`를 직접 추가하세요.
 
 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 `python agy/install.py --project "<내 프로젝트 폴더>" --uninstall` 로 지웁니다. ([알려진 한계](#알려진-한계))
+
+## 빠른 시작
+
+전역 설치 기준입니다. 명령은 **Windows PowerShell**(글자로 명령을 입력하는 창)에 직접 입력합니다.
+
+1. 저장소를 내려받습니다([내려받기](#설치)). ZIP 으로 받았으면 압축을 풉니다.
+2. `python --version` 이 3.10 이상인지, `node --version` 이 버전 번호를 보여 주는지 확인합니다.
+3. `python -m pip install --user "Pillow>=10,<13"` 로 Pillow(그림 처리 부품)를 설치합니다.
+4. `agy plugin install "<내려받은 저장소>\agy\plugins\sodam-renderboss"` 를 실행합니다.
+5. `agy plugin list` 에 `sodam-renderboss` 가 enabled(켜짐)로 보이면 정상입니다.
+6. 새 `agy` 대화를 열고 말로 시킵니다. 예: `photos/living.jpg 실내 사진을 사진처럼 바꿔줘`
+7. 사진 방식과 생성 확인을 묻는 말에 답합니다. 동의한 뒤에만 그림을 만듭니다.
+8. 결과 그림을 열어 원본과 비교합니다. 결과와 기록은 작업 폴더의 `outputs/renderboss` 에 생깁니다.
+
+막히면 [문제 해결](#문제-해결)을 보세요.
 
 ## 이럴 때 → 이렇게
 
@@ -328,6 +395,149 @@ Antigravity 의 그림 생성은 사용자가 agy 화면에서 **한 번 승인*
 
 **확인하지 못한 것:** Antigravity 실제 그림 생성은 자동 시험이 없습니다(구독 사용량이 들고 사용자의 승인이 필요해서입니다). 위 안내 출력만 단위 시험으로 확인했고, 실제 생성 1장 시연은 아직 하지 않았습니다.
 
+## 설정 방법
+
+따로 고쳐야 하는 설정 파일은 없습니다. 필요한 값은 대화나 명령 옵션으로 줍니다.
+
+| 바꾸고 싶은 것 | 방법 |
+|---|---|
+| 결과를 저장할 폴더 | `render_guard.py --prepare --out-dir "폴더"` (기본 `outputs/renderboss`) |
+| 실내·외관 | `--space interior` 또는 `--space exterior` |
+| 사진 방식 | `--photo-style keep_objects` 또는 `--photo-style photo_first` |
+| 비율(새 그림) | `--aspect-ratio 16:9` 처럼 지원 비율 7종 중 하나 |
+| ffmpeg 위치(선택) | `--ffmpeg "전체 경로"` 옵션 또는 환경 변수(프로그램에 값을 알려 주는 설정) `RENDERBOSS_FFMPEG`. PowerShell 현재 창: `$env:RENDERBOSS_FFMPEG = "<ffmpeg.exe 전체 경로>"` |
+| 플러그인 잠시 끄기·켜기(전역) | `agy plugin disable sodam-renderboss` · `agy plugin enable sodam-renderboss` |
+
+## 명령어 모음
+
+대화에서는 말로 시키면 AI 가 필요한 명령을 실행합니다. 직접 실행할 때는 `<플러그인 폴더>/scripts/` 의 파일을 `python` 으로 부릅니다. 옵션 전체는 각 명령 뒤에 `--help` 를 붙여 봅니다.
+
+| 파일 | 명령 | 하는 일 |
+|---|---|---|
+| `render_guard.py` | `--init` `--list-formats` `--preview-only` `--prepare` `--print-agy-handoff` `--check-job` `--finalize` | 환경 확인, 지원 비율 보기, 미리보기, 작업 파일 준비, 넘길 문장 출력, 작업 파일 확인, 결과 검증 |
+| `agy_ratio.py` | `pad` `unpad` `check` | 비율 맞추기, 원래 크기로 복원, 정렬 확인 |
+| `cut_compare.py` | `sheet` `table` | 컷 나란히 붙이기, 다름 표 |
+| `retouch_check.py` | `compare` `preflight` `run` | 보정 확인 |
+| `render_gate.py` | `check` `review` `video-check` | 렌더 확인, 검토 기록, 영상 전 확인 |
+| `av_check.py` | `pace` `duration` `sheet` `compare` | 소리 속도, 길이, 영상 견본, 처음·끝 비교 |
+| `plan_compare.py` | `--help` 참고 | 도면 표와 3D 모델 표 비교 |
+
+`--init` 은 Pillow 가 없으면 `pip`(Python 설치 도구)로 인터넷에서 설치할 수 있습니다. 확인만 하려면 `--init --no-install` 을 씁니다. 설치기 `install.py` 와 `agy plugin` 명령은 [설치](#설치)와 [제거](#제거)에 있습니다.
+
+## 작동 방법과 워크플로
+
+아래 그림 3개는 Mermaid(글로 그리는 그림 형식)로 적었습니다. 그림이 아니라 글자 코드로 보이면 그 보기 프로그램이 지원하지 않는 것이니 그림 아래 글을 읽거나 GitHub 웹 화면에서 보세요.
+
+#### 그림 1. 작업 순서
+
+말로 시킨 일이 결과 보고까지 가는 순서입니다.
+
+```mermaid
+flowchart TD
+    A["사용자: 말로 시키기"] --> B["작업 파일 준비: render_guard.py --prepare"]
+    B --> P["원본을 고칠 때: 비율 맞추기 agy_ratio.py pad"]
+    P --> C{"한 번 확인: 진행할까요?"}
+    C -->|"동의 안 함"| S["그림을 만들지 않음"]
+    C -->|"동의"| D["Antigravity 내장 이미지 생성"]
+    D --> R["원본을 고칠 때: 복원과 정렬 확인 unpad, check"]
+    R -->|"실패"| X["실패를 그대로 알림"]
+    R -->|"통과"| F["결과 검증: render_guard.py --finalize"]
+    F -->|"종료 코드 0 아님"| X
+    F -->|"종료 코드 0"| V["원본과 결과를 눈으로 비교"]
+    V --> H["사용자에게 보고"]
+```
+
+1. 말로 시키면 작업 파일과 지시문을 준비합니다.
+2. 원본을 고칠 때는 지원 비율로 회색 여백을 붙입니다. 새 그림은 건너뜁니다.
+3. 도구, 걸리는 시간, 생성 횟수를 알리고 한 번 확인합니다. 동의하지 않으면 만들지 않습니다.
+4. Antigravity 내장 이미지 생성이 그림을 그립니다.
+5. 원본을 고쳤다면 원래 크기로 되돌리고 정렬을 확인합니다. 비율이 어긋나면 알립니다. 마스크 작업의 정렬 실패는 다시 만들지 여부를 사용자가 고릅니다.
+6. 결과를 검증하고, 눈으로 비교한 뒤 보고합니다.
+
+## 아키텍처와 파일 위치
+
+#### 그림 2. 구조
+
+플러그인 안의 부품과 그림 생성, 내 작업 폴더가 어떻게 이어지는지 보여 줍니다.
+
+```mermaid
+flowchart LR
+    U["사용자"] --> AG["Antigravity 대화 agy"]
+    subgraph PLUG["RenderBoss 플러그인"]
+        HK["안내 한 줄 훅: hooks"]
+        SK["절차서: skills/renderboss"]
+        SC["코드: scripts"]
+    end
+    subgraph SVC["Antigravity 서비스"]
+        GEN["내장 이미지 생성"]
+    end
+    subgraph WORK["내 PC의 작업 폴더"]
+        IN["원본 사진"]
+        OUT["결과와 기록: outputs/renderboss"]
+    end
+    HK --> AG
+    AG --> SK
+    AG --> SC
+    AG -->|"동의한 뒤"| GEN
+    GEN --> OUT
+    IN --> SC
+    SC --> OUT
+```
+
+| 부품 | 하는 일 |
+|---|---|
+| 훅 `hooks/` | 건축 이미지 말에 안내 한 줄을 붙입니다. |
+| 절차서 `skills/renderboss/SKILL.md` | AI 가 따를 순서와 약속입니다. |
+| 코드 `scripts/` | 작업 파일 준비, 비율 맞추기, 검증, 비교 도구입니다. |
+| 내장 이미지 생성 | 실제 그림을 그립니다. 이 플러그인 밖의 서비스입니다. |
+| 작업 폴더 | 원본을 읽고 결과와 기록을 새 파일로 저장합니다. |
+
+저장소 안의 파일 위치입니다.
+
+```text
+agy/
+├─ README.md, README.en.md
+├─ install.py                  프로젝트 폴더 설치기
+├─ tests/                      자동 시험
+└─ plugins/sodam-renderboss/
+   ├─ plugin.json              버전과 이름
+   ├─ hooks.json, hooks/       자동 안내
+   ├─ skills/renderboss/       절차서
+   ├─ scripts/                 도구 코드
+   ├─ assets/logo.svg          로고
+   ├─ requirements.txt         필요한 Python 부품
+   └─ LICENSE, NOTICE, LICENSES/
+```
+
+## 보안과 데이터 흐름
+
+#### 그림 3. 사진이 어디로 가는지
+
+내 PC 안에서 하는 일과 Antigravity 서비스로 보내는 일을 나눠 보여 줍니다.
+
+```mermaid
+sequenceDiagram
+    participant U as 사용자
+    participant AG as Antigravity 대화
+    participant SC as 플러그인 스크립트
+    participant GN as 내장 이미지 생성
+    U->>AG: 사진과 바꿀 내용을 말함
+    AG->>SC: 작업 파일 준비 (내 PC)
+    SC-->>AG: 작업 파일과 지시문
+    AG->>U: 도구, 시간, 1회 생성을 알리고 확인
+    U-->>AG: 동의
+    AG->>GN: 지시문과 사진 전달
+    GN-->>AG: 그림
+    AG->>SC: 복원, 정렬 확인, 결과 검증 (내 PC)
+    SC-->>AG: 종료 코드와 내용
+    AG-->>U: 결과와 확인할 점
+```
+
+- 그림을 만들 때 지시문과 사진은 Antigravity 서비스로 전달됩니다. 대화에서 AI 가 그림을 열어 볼 때도 그 서비스를 거칠 수 있습니다.
+- 스크립트의 준비·복원·검증은 내 PC에서 합니다. 예외: `--init` 의 Pillow 설치는 인터넷에서 내려받습니다.
+- 원본은 읽기만 하고 결과는 새 파일로 저장합니다.
+- 자세한 주의는 [개인정보와 외부 전송](#개인정보와-외부-전송)에 있습니다.
+
 ## 업데이트
 
 먼저 `https://github.com/sodam-ai/SoDam-RenderBoss`에서 최신 버전을 받습니다(`git pull` 또는 새 ZIP 다운로드). 쓰는 설치 방법에 맞춰 갱신한 뒤 새 대화를 시작합니다. 두 사본이 다 있으면 [하나를 지우세요](#제거).
@@ -443,8 +653,88 @@ python -B -X utf8 -m unittest discover -s tests
 - **`check`가 종료코드 4(정렬 실패)를 반환할 때**:
   - 마스크 편집에서는 바로 `--finalize` 하지 말고, 다시 생성(`--attempt 2`)하거나 마스크 없는 새 작업으로 진행할지 결정하세요.
 
-## 라이선스
+## 자주 묻는 질문 (FAQ)
+
+| 질문 | 답 |
+|---|---|
+| 이 플러그인이 그림을 직접 그리나요? | 아니요. 그림은 Antigravity 내장 이미지 생성이 그리고, 플러그인은 순서·기록·확인을 돕습니다. |
+| 원본과 100% 같게 유지되나요? | 보장하지 않습니다. 그림 전체를 다시 그리므로 결과를 원본과 비교하세요. |
+| 돈이 드나요? | 플러그인 코드는 무료입니다. 그림 생성은 내 Antigravity 구독 사용량을 씁니다. |
+| 안내가 안 붙어요. | [문제 해결](#문제-해결)을 보거나 "renderboss 절차로 해줘"라고 말하세요. |
+| 영상이나 3D도 만드나요? | 만들지 않습니다. 영상에 넣을 그림을 확인하는 도구만 있습니다. |
+| 상업적으로 써도 되나요? | [라이선스와 상업적 이용](#라이선스와-상업적-이용)을 보세요. 코드 라이선스와 서비스·사진의 권리는 따로입니다. |
+
+## 업데이트 내용 요약
+
+현재 판은 **Antigravity 0.15.1** 입니다. 판별 자세한 내용은 [변경 기록](../CHANGELOG.md)에 있습니다.
+
+<details>
+<summary>Antigravity판이 들어간 업데이트 목록 (새것부터)</summary>
+
+- Claude Code판 0.16.1 · Codex판 0.16.1 · Antigravity판 0.15.1 (2026-12-28, Release v0.16.1) 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기
+- Claude Code판 0.16.0 · Codex판 0.16.0 · Antigravity판 0.15.0 (2026-12-27, Release v0.16.0) 사진 방식 고르기와 컷 나란히 비교
+- Claude Code판 0.15.2 · Codex판 0.15.2 · Antigravity판 0.14.2 (2026-12-27, Release v0.15.2) 복사·이동한 작업 폴더에서 멈추고 알리기
+- Claude Code판 0.15.1 · Codex판 0.15.1 · Antigravity판 0.14.1 (2026-12-27, Release v0.15.1) 평소 말에도 안내, 빠진 참고 사진 알림
+- Claude Code판 0.15.0 · Codex판 0.15.0 · Antigravity판 0.14.0 (2026-12-26, Release v0.15.0) 영상 전 확인의 새 칸과 빛 설명 알림
+- Claude Code판 0.14.3 · Codex판 0.14.3 · Antigravity판 0.13.3 (2026-12-26, Release v0.14.3) 일부 IT 설계 요청에는 조용히, Antigravity 전역 설치 안내
+- Claude Code판 0.14.2 · Codex판 0.14.2 · Antigravity판 0.13.2 (2026-12-26, Release v0.14.2) 영상 비교의 비스듬한 회전 감지와 끊긴 답 처리
+- Claude Code판 0.14.1 · Codex판 0.14.1 · Antigravity판 0.13.1 (2026-12-26, Release v0.14.1) 도면 단위 ‘확인됨’ 안내
+- Claude Code판 0.14.0 · Codex판 0.14.0 · Antigravity판 0.13.0 (2026-12-25, Release v0.14.0) 영상 전 검수 확인과 실내 지시문
+- Claude Code판 0.13.1 · Codex판 0.13.0 · Antigravity판 0.12.0 (2026-12-25, Release v0.13.1) Claude 설치 크기 줄임
+- Claude Code판 0.13.0 · Codex판 0.13.0 · Antigravity판 0.12.0 (2026-12-24, Release v0.13.0) 벽 끝점 거리 참고 수치
+- Claude Code판 0.12.2 · Codex판 0.12.2 · Antigravity판 0.11.2 (2026-12-24, Release v0.12.2) 비스듬한 벽의 짝 바뀜 줄임
+- Claude Code판 0.12.1 · Codex판 0.12.1 · Antigravity판 0.11.1 (2026-12-23, Release v0.12.1) 십자 벽의 짝 빠짐 고침
+- Claude Code판 0.12.0 · Codex판 0.12.0 · Antigravity판 0.11.0 (2026-12-23, Release v0.12.0) 도면 표의 반올림 표시 받기
+- Claude Code판 0.11.0 · Codex판 0.11.0 · Antigravity판 0.10.0 (2026-12-23, Release v0.11.0) 도면·3D 표를 겹친 그림으로 보기
+- Claude Code판 0.10.1 · Codex판 0.10.1 · Antigravity판 0.9.1 (2026-12-23, Release v0.10.1) 도면 표의 문 종류 칸 받기
+- Claude Code판 0.10.0 · Codex판 0.10.0 · Antigravity판 0.9.0 (2026-12-23, Release v0.10.0) 일부만 읽은 도면·모델 표 부분 비교 추가
+- Claude Code판 0.9.0 · Codex판 0.9.0 · Antigravity판 0.8.0 (2026-12-22, Release v0.9.0) 영상 견본 시트·처음·끝 비교·도면·모델 표 비교 추가
+- Claude Code판 0.8.0 · Codex판 0.8.0 · Antigravity판 0.7.0 (2026-12-20, Release v0.8.0) 영상·소리 길이 확인 추가·검토 기록 중복 규칙 정비
+- Claude Code판 0.7.0 · Codex판 0.7.0 · Antigravity판 0.6.0 (2026-12-20, Release v0.7.0) 소리 속도 점검·못 본 것 적는 칸 추가
+- Claude Code판 0.6.1 · Codex판 0.6.1 · Antigravity판 0.5.1 (2026-12-19, Release v0.6.1) 훅 승인 안내·검토 기록 오류 문구 정비
+- Claude Code판 0.6.0 · Codex판 0.6.0 · Antigravity판 0.5.0 (2026-12-19, Release v0.6.0) 렌더 확인 도구 추가
+- Claude Code판 0.5.0 · Codex판 0.5.0 · Antigravity판 0.4.0 (2026-12-18, Release v0.5.0) 보정 확인 도구 추가
+- Claude Code판 0.4.4 · Codex판 0.4.4 · Antigravity판 0.3.2 (2026-12-18, Release v0.4.4) 외부 전송 합산 오류 문구 정리
+- Claude Code판 0.4.3 · Codex판 0.4.3 · Antigravity판 0.3.2 (2026-12-18, Release v0.4.3) 외부 전송 수 합산 도구
+- Claude Code판 0.4.2 · Codex판 0.4.1 · Antigravity판 0.3.2 (2026-12-18, Release v0.4.2) Antigravity 승인 안내 출력
+- Claude Code판 0.4.1 · Codex판 0.4.1 · Antigravity판 0.3.1 (2026-12-18, Release v0.4.1) 크기 기록 정직화와 문서 정정
+- Claude Code판 0.4.0 · Codex판 0.4.0 · Antigravity판 0.3.0 (2026-12-18, Release v0.4.0) 작업 기록 확장과 실사화 표준 지시문
+- Claude Code판 0.3.0 · Codex판 0.3.0 · Antigravity판 0.2.0 (2026-12-17, Release v0.3.0) 참고 이미지 용도 지정
+- Claude Code판 0.2.8 · Codex판 0.2.7 · Antigravity판 0.1.7 (2026-12-17, Release v0.2.8) 설정·복구 안전성과 오류 안내 보강
+- Claude Code판 0.2.7 · Codex판 0.2.6 · Antigravity판 0.1.6 (2026-12-17) C2PA 출처 증명의 한계 안내
+- Claude Code판 0.2.4 · Codex판 0.2.5 · Antigravity판 0.1.5 (2026-12-15) 저장 실패 후 파일 정리
+- Claude Code판 0.2.3 · Antigravity판 0.1.4 (2026-12-15) 저장 실패 시 대체 파일 보호
+- Antigravity판 0.1.3 — 2026-12-14 플러그인 로고 추가
+- 0.2.2 (Claude Code판) · Codex판 0.2.4 · Antigravity판 0.1.2 — 2026-12-14 링크를 따라 쓰지 않게 보강
+- 0.2.1 (Claude Code판) · Codex판 0.2.3 · Antigravity판 0.1.1 — 2026-12-12 새 사용자 첫 실행과 동시 실행 수정
+- 0.2.0 — 2026-12-11 세 가지 판(Claude Code·Codex·Antigravity)을 한 저장소로
+
+</details>
+
+## 라이선스와 상업적 이용
+
+*이 절은 참고용이며 법률 자문이 아닙니다. 공개·상업 배포 전 변호사 확인을 권장합니다.*
 
 새로 작성한 기여분은 **Apache License 2.0**([LICENSE](plugins/sodam-renderboss/LICENSE))을 따르며, 업스트림 `architectural-render-guard`의 **MIT License** 고지([LICENSES/MIT-upstream.txt](plugins/sodam-renderboss/LICENSES/MIT-upstream.txt))를 유지합니다. 자세한 계보와 고지는 [NOTICE](plugins/sodam-renderboss/NOTICE)를 확인하세요.
 
 다른 에디션(Claude Code판 · Codex판) 안내는 [저장소 루트 README](../README.md)를 참고하세요.
+
+| 항목 | 내용 |
+|---|---|
+| 적용 라이선스 | **Apache License 2.0** (SPDX: `Apache-2.0`) |
+| 저작권자 | **SoDam AI Studio**, 2026 (새로 만든 부분만) |
+| 쓰기·고치기·복사·재배포·판매 | 이 코드에 한해 가능합니다. 라이선스 사본과 저작권 표시를 유지하고, 고친 파일에는 고쳤다는 표시를 하고, `NOTICE` 내용을 함께 전합니다. |
+| 소스 공개 의무 | 없습니다. |
+| 특허·상표·보증 | 기여자가 특허 사용권을 주지만 특허 소송을 걸면 끝납니다. 이름·상표 권리는 주지 않습니다. 보증은 없습니다("있는 그대로"). |
+
+상업적 이용은 구성 요소마다 따로 확인합니다.
+
+| 구성 요소 | 상업적 이용 메모 |
+|---|---|
+| 이 플러그인 코드 | Apache-2.0 조건을 지키면 가능 |
+| Pillow (별도 설치, MIT-CMU) | 재배포하지 않습니다. 라이선스 고지를 확인하세요. |
+| Antigravity | 서비스 약관의 상업 이용 조건은 **미확인**입니다. 직접 확인하세요. |
+| Python, Node.js, ffmpeg (별도 설치) | 각 공식 배포처와 받은 빌드의 라이선스를 확인하세요([제3자 고지](../THIRD_PARTY_NOTICES.md)). |
+
+- 이 플러그인의 라이선스만으로 전체 구성 요소의 상업적 이용이 허용된다고 볼 수 없습니다.
+- 사진·건축물·설계도의 권리, 사진 속 인물의 초상·개인정보는 이 라이선스에 들어 있지 않습니다. 결과물을 공개·판매·납품하기 전에 직접 확인하세요.
