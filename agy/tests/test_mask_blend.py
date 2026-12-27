@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 SCRIPT = Path(__file__).resolve().parents[1] / "plugins" / "sodam-renderboss" / "scripts" / "render_guard.py"
 SIZE = (640, 360)
@@ -137,6 +137,33 @@ class MaskBlendTests(unittest.TestCase):
         for x in (200, 439):
             for y in (130, 180, 230):
                 self.assertClose(result.getpixel((x, y)), BASE, 2, f"boundary ({x}, {y})")
+
+    def test_a_thin_part_joined_to_a_wide_area_is_not_mixed(self) -> None:
+        size = (100, 100)  # the inward ramp is 2 px here, so parts up to 4 px thick have no inside
+        original = flat((100, 100, 100), size)
+        for name, line in (("1 px", (31, 20, 40, 20)), ("4 px", (31, 19, 40, 22))):
+            with self.subTest(line=name):
+                alpha = mask_alpha((10, 10, 30, 30), line, size=size)
+                generated = original.copy()
+                generated.paste((220, 220, 220), mask=ImageOps.invert(alpha))
+                result, manifest, _ = self.merge(original, generated, alpha)
+                self.assertProtectedUnchanged(result, original, alpha)
+                self.assertEqual(manifest["mask_blend"]["inward_px"], 2)
+                self.assertEqual(result.crop((line[0], line[1], line[2] + 1, line[3] + 1)).getextrema(),
+                                 ((220, 220),) * 3)
+                self.assertEqual(result.getpixel((10, 20)), (140, 140, 140), "the wide part is still mixed")
+
+    def test_a_share_just_below_half_is_not_reported_as_half(self) -> None:
+        original, alpha = flat(), mask_alpha((200, 100, 279, 139))  # 3456 protected pixels within 12 px
+        ring = [(x, y) for y in range(88, 152) for x in range(188, 292) if alpha.getpixel((x, y)) == 255]
+        self.assertEqual(len(ring), 3456)
+        generated = original.copy()
+        for point in ring[:1729]:  # 1727 samples stay usable: 49.97%
+            generated.putpixel(point, RED)
+        _, manifest, stderr = self.merge(original, generated, alpha)
+        blend = manifest["mask_blend"]
+        self.assertEqual((blend["color_match"], blend["usable_share"]), ("skipped", 0.499))
+        self.assertIn("only 49% of the pixels", stderr)
 
     def test_a_new_object_inside_the_mask_stays(self) -> None:
         original, alpha = flat(), mask_alpha((200, 100, 439, 259))

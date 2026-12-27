@@ -567,7 +567,7 @@ def blend_part(primary: Image.Image, generated: Image.Image, alpha: Image.Image,
         lambda value: 255 if value <= MASK_MAX_OFFSET else 0)
     sample = ImageChops.darker(ring, close)
     usable = sample.histogram()[255] / ring.histogram()[255]
-    report["usable_share"] = round(usable, 3)
+    report["usable_share"] = int(usable * 1000) / 1000  # rounded down: a skipped share never reads as the limit
     if usable >= MASK_MIN_USABLE:
         bands = list(generated.split())
         nothing = Image.new("L", primary.size)
@@ -579,7 +579,7 @@ def blend_part(primary: Image.Image, generated: Image.Image, alpha: Image.Image,
         report["color_match"] = "applied"
 
     # Inward ramp: an editable pixel d pixels from the protected area takes d/(width+1) of the generated picture.
-    # A part thinner than twice the width has no inside left, so it is not mixed at all.
+    # A part thinner than twice the width has no inside left, so it is not mixed at all, also where it joins a wide part.
     ramp = Image.new("L", primary.size, 255)
     ramp.paste(0, mask=protected)
     reached = protected
@@ -587,7 +587,7 @@ def blend_part(primary: Image.Image, generated: Image.Image, alpha: Image.Image,
         wider = grown(reached, 1)
         ramp.paste(round(255 * distance / (width + 1)), mask=ImageChops.subtract(wider, reached))
         reached = wider
-    inside = grown(ImageOps.invert(reached), width + 1)
+    inside = grown(ImageOps.invert(reached), width)  # not wider: it would reach into a thin part next to the inside
     ramp.paste(255, mask=ImageOps.invert(inside))
     report["inward_px"] = width
     return Image.composite(generated, primary, ImageChops.darker(weight, ramp))
@@ -776,7 +776,7 @@ def finalize(args: argparse.Namespace) -> dict:
         generated, mask_blend = blend_masked(primary, generated, alpha)
         mask_applied = True
         if mask_blend["color_match"] == "skipped" and mask_blend["usable_share"] is not None:
-            print(f"Warning: colour matching skipped: only {mask_blend['usable_share']:.0%} of the pixels around the "
+            print(f"Warning: colour matching skipped: only {round(mask_blend['usable_share'] * 1000) // 10}% of the pixels around the "
                   "mask are close to the original. Look at the edit boundary.", file=sys.stderr)
     comparison = source_comparison(job, generated_size, generated.size, size_basis)
     if comparison and generated_image is not None:

@@ -13,7 +13,7 @@ Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2 · Current Release: `v
 
 - **Less visible seams in masked edits.** Outside the mask (opaque), the original pixels are kept as they are. To reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original. So the inside is not pixel-for-pixel the generated picture (the received picture file is left as it was). Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain.
 - **When colours are not matched.** If fewer than half of the surrounding pixels are close to the original, the colours are left as generated and a warning is printed (the edge is still mixed). The result record (manifest) notes what was done under `mask_blend`.
-- **Tests.** 1100, 975 and 880 tests at the root, in `codex/` and in `agy/`.
+- **Tests.** 1102, 977 and 882 tests at the root, in `codex/` and in `agy/`.
 - **What was checked.** Automated tests, and a by-eye comparison of one masked edit. In one measurement on an 8000×8000 picture with a 5000×5000 mask, the finishing step went from about 3 s and 1.6 GB to about 8 s and 2.6 GB.
 
 </details>
