@@ -4,16 +4,32 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.16.1 (2026-12-28, Release v0.16.1)
+
+<details>
+<summary>What changed in Claude Code 0.16.1</summary>
+
+Codex `0.16.1+codex.20261228011041` · Antigravity 0.15.1 · Current Release: `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28)
+
+- **"Photo feel first" (`photo_first`) fixed.** In one indoor scene made with the 0.16.0 wording, new small items appeared or a chair back and a ceiling vent changed shape. It now asks to keep the shape, construction and colour of furniture, built-in pieces and fixtures, and to add nothing the original does not show (outdoors also no vehicles, loose leaves, litter, planting or street objects).
+- **What may differ a little.** Grain, wrinkles, leaf shapes and settling of small things already there (number and kind stay), the window view, sky and glass reflections (outdoor limits on background and reflections stay). An addition or change you ask for comes first. It asks to keep the camera and composition of the original.
+- **Unchanged.** The "keep the objects" (`keep_objects`) wording is the same as in 0.16.0 (fixed by an automated test). The question text, `--help` and the skill text follow the new meaning.
+- **Limits.** These are requests; the picture AI may not follow them. With the new wording, one indoor and one outdoor picture were made with each of GPT and Antigravity (4 in all) and compared by eye only. The furniture and building shapes stayed and no new separate object was identified (small items could not be judged).
+- **Documentation.** In the Antigravity README (Korean and English) the table of contents moved to the top, and missing parts were added: quick start, settings, commands, 3 diagrams, FAQ and more.
+- **Tests.** 1090, 965 and 870 tests at the root, in `codex/` and in `agy/`.
+
+</details>
+
 ## Claude Code 0.16.0 (2026-12-27, Release v0.16.0)
 
 <details>
 <summary>What changed in Claude Code 0.16.0</summary>
 
-Codex `0.16.0+codex.20261227200054` · Antigravity 0.15.0 · Current Release: `v0.16.0 — 사진 방식 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27)
+Codex `0.16.0+codex.20261227200054` · Antigravity 0.15.0 · Current Release: `v0.16.0 — 사진 느낌 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27)
 
 - **Two photo styles.** When a 3D screen or draft picture becomes a photograph, you are asked once per project: keep the objects (`--photo-style keep_objects`) or photo feel first (`photo_first`). No default. Keeping the objects may weaken the photo feel a little; photo feel first may change small things, and new ones may appear (it neither asks for them nor forbids them). In the "keep the objects" test (one scene each): indoors 16 of 21 stayed and 5 changed; outdoors 18 of 19 stayed, 1 changed, fallen leaves newly appeared.
 - **Compare cuts.** `cut_compare.py sheet` puts 2 to 6 cuts side by side; `table` lists the objects recorded as different (exit codes 0, 1, 3, 2). The AI looks and writes the values down; nothing is made again automatically.
-- **Limits.** Asking once is a skill step, not forced by code. The wording now in the code and the cut comparison have not been checked on real pictures. Job files without `photo_style` keep working.
+- **Limits.** Asking once is a skill step, not forced by code. At the 0.16.0 release, the wording then in the code and the cut comparison had not been checked on real pictures. Job files without `photo_style` keep working.
 - **Tests.** 1079, 954 and 857 tests at the root, in `codex/` and in `agy/` (GitHub automated run, Windows, Python 3.14, 0 unit tests failed).
 
 </details>

@@ -25,6 +25,32 @@ TITLE = re.compile(
 )
 
 
+def readme_problem(text: str, contents: str, folder: Path) -> str | None:
+    """README 점검: 제목·언어 링크 다음이 바로 목차이고, 목차 항목·상대 링크가 실제로 있고, 접기가 닫혀 있는지."""
+    lines = text.splitlines()
+    if contents not in lines:
+        return "목차가 없습니다"
+    before = [line for line in lines[:lines.index(contents)] if line.strip()]
+    if len(before) != 2 or not before[0].startswith("# ") or "](README" not in before[1]:
+        return "목차보다 먼저 나오는 내용이 있습니다"
+    body = re.sub(r"(?ms)^[ \t]*```.*?^[ \t]*```[ \t]*$", "", text)
+    anchors = {re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+               for heading in re.findall(r"(?m)^#{1,6} (.+)$", body)}
+    anchors |= set(re.findall(r'<a (?:id|name)="([^"]+)"', body))
+    body = re.sub(r"`[^`\n]+`", "", body)
+    for link in re.findall(r"\]\(<?([^)>\s]+)>?\)", body):
+        if re.match(r"[a-z][a-z0-9+.-]*:", link, re.IGNORECASE):
+            continue
+        target, _, anchor = link.partition("#")
+        if target and not (folder / target).exists():
+            return f"없는 파일 링크: {link}"
+        if not target and anchor not in anchors:
+            return f"없는 제목 링크: {link}"
+    if body.count("<details") != body.count("</details>"):
+        return "접기(details) 수가 맞지 않습니다"
+    return None
+
+
 def expected_fields() -> dict[str, str]:
     """'현재 Release' 제목이 가져야 할 칸별 기대값. 태그는 Claude 매니페스트 버전, Codex 의 '+codex.날짜' 빌드 표시는 뗍니다."""
     def read(path: Path) -> str:
@@ -177,6 +203,27 @@ class PluginLayoutTests(unittest.TestCase):
                 # 규칙 16: 병합 뒤 발행하는 Release 는 "현재 Release" 로 적고, 예정·후보 표기는 남기지 않습니다.
                 for stale in ("예정판", "발행 예정", "후보 Release", "Planned release", "to be published", "Planned Release"):
                     self.assertNotIn(stale, text)
+
+    def test_agy_readmes_start_with_a_working_contents_list(self) -> None:
+        counts = {}
+        for name, contents in zip(README_FILES, ("## 목차", "## Table of Contents")):
+            with self.subTest(file=name):
+                text = (AGY_ROOT / name).read_text(encoding="utf-8")
+                self.assertIsNone(readme_problem(text, contents, AGY_ROOT))
+                counts[name] = (len(re.findall(r"(?m)^## ", text)), text.count("<details"),
+                                len(re.findall(r"(?m)^```mermaid", text)))
+        self.assertEqual(*counts.values(), "한·영 README 의 제목·접기·그림 수가 다릅니다.")
+
+    def test_the_contents_check_catches_each_kind_of_damage(self) -> None:
+        text = (AGY_ROOT / "README.md").read_text(encoding="utf-8")
+        for label, broken in (("목차 앞에 다른 글", text.replace("## 목차", "먼저 읽을 글\n\n## 목차", 1)),
+                              ("목차 없음", text.replace("## 목차", "## 다른 제목", 1)),
+                              ("없는 제목으로 가는 목차", text.replace("](#", "](#none-", 1)),
+                              ("닫히지 않은 접기", text.replace("</details>", "", 1)),
+                              ("없는 파일 링크", text.replace("](../README.md)", "](../NONE.md)", 1))):
+            with self.subTest(damage=label):
+                self.assertNotEqual(broken, text, "변이가 적용되지 않았습니다")
+                self.assertIsNotNone(readme_problem(broken, "## 목차", AGY_ROOT), label)
 
     def test_agy_has_no_html_readme_documents(self) -> None:
         self.assertEqual(sorted(p.name for p in AGY_ROOT.glob("README*.html")), [])
