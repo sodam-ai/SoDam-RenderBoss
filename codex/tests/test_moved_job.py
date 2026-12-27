@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -17,9 +18,8 @@ from PIL import Image
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 SCRIPT = SCRIPTS / "render_guard.py"
-MOVED = "was written in another folder"
+UNCONFIRMED = "Could not confirm that this job file is in the folder it was written in"
 MIXED = "mixes a relative prompt path with full picture paths"
-UNCHECKED = "Could not check whether this job file"
 
 
 def run(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
@@ -83,10 +83,25 @@ class MovedJobTests(unittest.TestCase):
         Image.new("RGB", (1600, 900), "red").save(self.root / "copy" / "source.png")
         return self.root / "copy" / "out" / self.name
 
-    def assert_refused(self, done: subprocess.CompletedProcess, *folders: Path, says: str = MOVED) -> None:
+    def assert_no_cause(self, text: str) -> None:
+        facts, _, advice = text.partition(" If ")
+        self.assertIn(UNCONFIRMED, facts)
+        self.assertIn("folder in the job file: ", facts)
+        self.assertIn("folder it is in now: ", facts)
+        self.assertIn("No picture or prompt was read and nothing was saved.", facts)
+        words = facts.split(" (folder in the job file: ")[0] + facts.rsplit(")", 1)[1]  # without paths
+        self.assertNotRegex(words, r"(?i)moved|copied|another folder|disconnected|blocked|missing")
+        self.assertIn("then run the same command again", advice)
+        self.assertIn("Run --prepare again", advice)
+        self.assertNotIn("copied or moved", text)
+        self.assertNotIn("was written in another folder", text)
+
+    def assert_refused(self, done: subprocess.CompletedProcess, *folders: Path, says: str = UNCONFIRMED) -> None:
         self.assertEqual(done.returncode, 2, done.stdout)
         self.assertIn(says, done.stderr)
         self.assertIn("--prepare", done.stderr)
+        if says == UNCONFIRMED:
+            self.assert_no_cause(done.stderr)
         for folder in folders:
             self.assertEqual(sorted(path.name for path in folder.iterdir()),
                              ["t_attempt1_job.json", "t_attempt1_prompt.txt"])
@@ -98,7 +113,7 @@ class MovedJobTests(unittest.TestCase):
         copy = self.copied()
         self.assert_refused(self.finalize(copy), copy.parent, self.work / "out")
 
-    def test_moved_folder_says_it_was_moved(self) -> None:
+    def test_moved_folder_is_refused_without_naming_a_cause(self) -> None:
         self.work.rename(self.root / "moved")
         moved = self.root / "moved" / "out" / self.name
         self.assert_refused(self.finalize(moved), moved.parent)
@@ -154,21 +169,25 @@ class MovedJobTests(unittest.TestCase):
                 done = run("--check-job", "--job", str(job_path))
                 self.assertEqual(done.returncode, 0, done.stderr)
 
-    def test_a_folder_that_cannot_be_checked_is_not_called_a_copy(self) -> None:
+    def test_no_cause_is_named_however_the_folder_fails_to_be_confirmed(self) -> None:
         guard = load("builtin_guard")
         other = self.root / "other"
         other.mkdir()
         job = {"job_dir": str(other.resolve())}
-        for error in (PermissionError(13, "denied"), OSError(5, "input/output error")):
-            with self.subTest(error=type(error).__name__):
-                with mock.patch.object(guard.os, "stat", side_effect=error), \
-                        self.assertRaises(ValueError) as caught:
+        errors = [FileNotFoundError(2, "not found"), PermissionError(13, "denied"), OSError(5, "i/o error")]
+        if os.name == "nt":  # a drive that is not there: winerror 15 arrives as FileNotFoundError
+            no_drive = OSError(0, "cannot find the drive specified", str(other), 15)
+            self.assertIsInstance(no_drive, FileNotFoundError)
+            errors.append(no_drive)
+        for error in [*errors, None]:  # None: a real folder that is simply not this one
+            stat = mock.patch.object(guard.os, "stat", side_effect=error) if error else nullcontext()
+            with self.subTest(error=repr(error)):
+                with stat, self.assertRaises(ValueError) as caught:
                     guard.check_job_place(job, self.job_path)
                 text = str(caught.exception)
-                self.assertIn(UNCHECKED, text)
-                self.assertNotIn("copied or moved", text)
-                self.assertIn("No picture or prompt was read", text)
-                self.assertIn("Run --prepare again", text)
+                self.assert_no_cause(text)
+                self.assertIn(job["job_dir"], text)
+                self.assertIn(os.path.realpath(self.job_path.parent), text)
 
     @unittest.skipUnless(os.name == "nt", "drive-relative and root-relative paths exist only on Windows")
     def test_older_job_with_a_half_full_prompt_path_is_refused(self) -> None:
@@ -177,7 +196,7 @@ class MovedJobTests(unittest.TestCase):
                 self.rewrite(self.job_path, job_dir=None, prompt_file=value)
                 done = self.finalize(self.job_path)
                 self.assertEqual(done.returncode, 2, done.stdout)
-                self.assertIn(MOVED, done.stderr)
+                self.assertIn(UNCONFIRMED, done.stderr)
 
     def test_broken_job_folder_value_is_refused_not_treated_as_old(self) -> None:
         for value in ("", "out", 5, ["out"]):
@@ -224,7 +243,7 @@ class MovedJobTests(unittest.TestCase):
         other.mkdir()
         job = {"job_dir": str(other.resolve()), "prompt_file": str(other / "p.txt")}
         with mock.patch.object(guard.os, "stat", return_value=SimpleNamespace(st_ino=0, st_dev=0)), \
-                self.assertRaisesRegex(ValueError, UNCHECKED):
+                self.assertRaisesRegex(ValueError, UNCONFIRMED):
             guard.check_job_place(job, self.job_path)
 
 

@@ -414,7 +414,8 @@ def check_job_place(job: dict, job_path: Path) -> None:
     wrong result without any sign. No other folder is guessed. Only the folder is resolved, not the job file: a
     link to a job file counts as being where the link is. Jobs of older versions have no "job_dir"; their prompt
     file was written beside the job file. Without "job_dir", only a job whose paths are all plain relative ones
-    (written by hand) is left as before. A folder that cannot be checked also stops, and is not called a copy.
+    (written by hand) is left as before. When the two folders are not confirmed to be the same one, whatever the
+    reason, it stops with one message that says what was seen and names no cause.
     """
     redo = ("Run --prepare again with the pictures in the folder you work in now and a new --attempt (or --prefix), "
             "then use the new --job. Use a picture you already made only if the pictures and instructions are the "
@@ -440,21 +441,16 @@ def check_job_place(job: dict, job_path: Path) -> None:
         if os.path.realpath(recorded) == here:  # exact spelling: case-sensitive folders stay apart
             return
         was, now = os.stat(recorded), os.stat(here)
-    except (FileNotFoundError, NotADirectoryError):
-        other_folder = True  # nothing is at the recorded place, so this is not that folder
-    except (OSError, ValueError):
-        other_folder = False
-    else:
-        other_folder = bool(was.st_ino and now.st_ino)  # a zero file number identifies nothing
-        if other_folder and os.path.samestat(was, now):
+        if was.st_ino and now.st_ino and os.path.samestat(was, now):  # a zero file number identifies nothing
             return
-    if other_folder:
-        raise ValueError(
-            f"This job file was written in another folder ({recorded}), so it was copied or moved. No picture or "
-            "prompt was read from there and nothing was saved. " + redo)
+    except (OSError, ValueError):
+        pass
+    # One message whatever got in the way: a missing drive, a refused read and a copy can look alike from here.
     raise ValueError(
-        f"Could not check whether this job file is still in the folder it was written in ({recorded}). No picture "
-        "or prompt was read and nothing was saved. " + redo)
+        f"Could not confirm that this job file is in the folder it was written in (folder in the job file: {recorded}; "
+        f"folder it is in now: {here}). No picture or prompt was read and nothing was saved. If the drive of the folder "
+        "in the job file is disconnected or access to it is blocked: connect it or allow access again, then run the "
+        "same command again. If you moved or copied the work folder: " + redo)
 
 
 def resolve_engine(job: dict, override: str | None, fallback: str = "unknown") -> str:

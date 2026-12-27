@@ -106,14 +106,16 @@ SAME = (
 # 2026-12-27: MOVE-1227: the same change applied by hand in all three builtin_guard.py and render_guard.py (a job file
 # outside the folder it was written in stops before anything is read; job_dir, --check-job; a next step after system
 # errors and a missing input picture). Antigravity also checks in --print-agy-handoff. Only the pins moved.
+# 2026-12-27: MOVE-1227-FIX2: same change in all three builtin_guard.py (one message for a job folder that is not
+# confirmed, with no cause named); only the pins moved.
 PINNED = {
     "scripts/render_guard.py": "02da5f78293289a6ce23a6f0ed3664cbf9a689fedea3deea5cc86a35a01b5567",
     "codex/scripts/render_guard.py": "e3f92cc6476e9561c1aa5633201e88185b0ec00d7e168dd5f00cda1d5abde37c",
-    "scripts/builtin_guard.py": "a5ab2fd2d5db3d2615053368d88b31cd4deba2e35e82cd9721ddb0e3c5e509b3",
-    "codex/scripts/builtin_guard.py": "bd1208f7696daf6c4fa04ece4f2491f05bfb69b3b5487848f37a9deee2aa03e2",
+    "scripts/builtin_guard.py": "8fe03dd93c23c7cc8fde7b1cc05a4d289f77bac487509e079109e933a52ad10d",
+    "codex/scripts/builtin_guard.py": "fdb9974550f62b35f612847bd03e69fa9178f03b85234111e31902d91e687cc7",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "62753b382740b2c62ccfad73c141d88e2fbaff06a04b735d3bb97f44270566fd",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "9d45f87748fab9c142d11c7a324aa2cb83c7f3e4f422973e55d7c268d5371328",
     "agy/plugins/sodam-renderboss/scripts/render_guard.py": "21be0a3c768b67f254280ac2f3b503d4b223fe6e718b1330f2a1072ed3ff8599",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
