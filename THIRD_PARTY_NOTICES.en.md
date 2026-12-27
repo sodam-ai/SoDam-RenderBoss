@@ -55,7 +55,6 @@ The plugin runs without the items below. We checked the versions of the three Gi
 | actions/setup-node v5.0.0 | Set up Node.js for automated tests | [MIT](https://github.com/actions/setup-node/blob/v5.0.0/LICENSE) |
 | Ruff 0.16.2 | Check Python code | [MIT](https://raw.githubusercontent.com/astral-sh/ruff/main/LICENSE) |
 | Git | Track source changes and configure the test checkout | [GPLv2](https://git-scm.com/about) |
-| Pandoc | Convert the root README files to HTML | [GPLv2 or later with component-specific exceptions](https://raw.githubusercontent.com/jgm/pandoc/main/COPYRIGHT) |
 | PowerShell | Run the developer publishing script | [MIT for open-source PowerShell](https://raw.githubusercontent.com/PowerShell/PowerShell/master/LICENSE.txt). For [Windows PowerShell 5.1](https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/overview), which ships with Windows, check the Windows license terms. |
 
 ### 3.1 Model files (needed only if you choose ComfyUI)

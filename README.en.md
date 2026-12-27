@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> Status: Current Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.15.2** (Claude 0.15.2 · Codex `0.15.2+codex.20261227141127` · Antigravity 0.14.2, 2026-12-27). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 <details>
 <summary>What changed since earlier versions</summary>
@@ -107,9 +107,9 @@ It does not make videos, and it does not watch a video in your place. It only he
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27, Codex `0.15.1+codex.20261227043650`) |
+| Version | Current Release `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27, Codex `0.15.2+codex.20261227141127`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.15.1 has 1031 tests at the repository root, 908 in `codex/` and 809 in `agy/` (counted only, 2026-12-27). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.15.2 has 1051 tests at the repository root, 926 in `codex/` and 829 in `agy/` (all run on one development PC on 2026-12-27: 16 · 22 · 22 skipped, 0 failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -163,7 +163,7 @@ Before starting any tool, Claude asks you to confirm once and only runs it as a 
 | Recommended (the tested environment) | A Windows 11 PC | We also ran unit tests on Ubuntu under WSL. We did not test Windows 10, macOS or native Linux. | Behaviour on other systems is not guaranteed. | The PC |
 | Required | Claude Code (a plugin-capable version; tested with 2.1.337) | The program this plugin plugs into. | You cannot install it. | Needs an Anthropic account. Check the official pages for plans. |
 | Required | Python 3 + Pillow (`requirements.txt`: Pillow 10 or newer, below 13) | The scripts that measure size, composite masks and write records use them. Use **Python 3.10 or newer** (installation notes are below the table). | The script stops with "Pillow is missing" (the fix is below the table). | Free |
-| Recommended | Node.js (tested with v26.7.0; the minimum version is unknown) | Used by the hook that adds a hint line to architectural image requests. | Your work is not blocked; the hint is missing, or a hook error notice may appear. | Free |
+| Recommended | Node.js (tested with v26.7.0; the minimum version is unknown) | Used by the hook that adds a hint line to architectural image requests. | Your work is not blocked; only the hint is missing. You may not be told ([chapter 13](#13-troubleshooting)). | Free |
 | Optional (at least one drawing tool) | Codex CLI | A drawing tool. Install it ([4.1](#41-official-download-addresses)), then sign in with `codex login` (how to check is below the table). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | Antigravity CLI (`agy`) | A drawing tool. Install the command-line tool `agy` and sign in. Where to get `agy` and how to check the sign-in are not in this repository's documents, so check Antigravity's official guide. If `agy --version` in a terminal prints a version number, it is installed (`1.5.30` was seen on the development PC on 2026-12-13). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | ComfyUI + the **ComfyUI-GGUF** extension + 4 model files + a graphics card | Draws on your own PC. The plugin **never starts** ComfyUI, so you must start it yourself. | You cannot use this tool. | The program and the models are published for free download (licenses in [chapter 17](#17-legal-and-license)). You need disk space and a graphics card. |
@@ -259,9 +259,9 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 This method **reads that folder in place** ([official Claude Code docs](https://code.claude.com/docs/en/plugins/loading#in-place-and-copied-plugins)).
 
-If you move or delete the folder, you may get a `Marketplace directory not found` error (we did not move it to test this).
+**If you move or rename this folder, the plugin is no longer loaded.** In a test with a copy on 2026-12-27, a new session showed no notice (whether the interactive screen shows one is unverified), and `claude plugin list` showed `Marketplace sodam-renderboss-marketplace failed to load: cache-miss`.
 
-In that case, put the folder back. To use the new location instead, run `claude plugin marketplace remove sodam-renderboss-marketplace` (this also uninstalls the plugins installed from it), then run the two commands above again with the new folder path.
+To fix it, run `claude plugin marketplace add "<new folder path>"` and open Claude Code again. Restoring the old name or location also works. If neither helps, run `claude plugin marketplace remove sodam-renderboss-marketplace` (this also uninstalls the plugins installed from it), then run the two commands above with the new folder path.
 
 **What gets installed (since v0.13.1).** The methods above install only the `claude/plugins/sodam-renderboss/` folder of the repository as the plugin (the 21 files it needs to run, about 470KB). Up to v0.13.0 the whole repository was copied (tests, documents and the other two editions, about 4.7MB). The copy of the repository that holds the marketplace list is still downloaded in full. README and `docs/` are not in the installed folder; read them on GitHub or in a downloaded folder.
 
@@ -339,6 +339,18 @@ Good to know:
 - To go back up to the latest version, run `uninstall` → `marketplace remove` → `claude plugin marketplace add sodam-ai/SoDam-RenderBoss` → `install` in the same order.
 - **Not verified:** the ZIP file downloaded from the GitHub page itself (the test used a ZIP made from the same tag with `git archive`; the extra outer folder of a GitHub ZIP was not checked), whether individual settings survive going back, and how the Claude edition's hint hook approval behaves.
 - The other two editions are described in their own guides: for Codex see 3-5 of the [Codex guide](codex/README.en.md), for Antigravity see "Going back to an earlier release" in the [Antigravity guide](agy/README.en.md).
+
+### 4.5 When this happens, do this
+
+| When | Do this |
+|---|---|
+| You installed from a folder, then moved or renamed the repository folder | `claude plugin marketplace add "<new folder path>"`, then a new session ([4.2](#42-install-the-plugin)). An install straight from GitHub does not depend on your folder (judged from how it works; not tested by moving). |
+| You moved, copied or renamed the work folder (where results and job files are) | Tell Claude "prepare again with the pictures in this folder and a new attempt number" (developers: `--prepare` with a new `--attempt` or `--prefix`). |
+| New PC | Get Python, Pillow and Node.js ([chapter 3](#3-requirements-and-required-software)), install as in [4.2](#42-install-the-plugin), then check with [4.3](#43-check-that-it-is-installed). Tested only by imitating a new PC with an empty settings folder; a real second PC is unverified. |
+| Update | The two commands in [4.4](#44-update-turn-off-remove), then a new session. Results in your work folder stay. |
+| Remove | `claude plugin uninstall sodam-renderboss`. Results in your work folder stay. |
+| Node.js is missing | Only the hint line is missing. You may not be told, so check with `node --version`. |
+| The folder path contains `#` | The Claude Code and Antigravity editions installed in our test. Only a local-folder install of the Codex edition stops ([Codex guide](codex/README.en.md), 3-6). |
 
 ## 5. Quick start
 
@@ -1114,7 +1126,10 @@ Claude often relays the error messages below in their original English. If only 
 | `Image size (… pixels) exceeds limit of 178956970 pixels` (with "decompression bomb" at the end) | The photo is too large (more than about 179 million pixels). Try again with a smaller copy. No result file is created. |
 | `--prefix must contain only letters, digits, underscores, or hyphens` | Use only letters, digits, `_` and `-` at the start of file names (no non-ASCII letters, spaces, `\` or `/`; the first character must be a letter or digit). |
 | "Only this PC (127.0.0.1 / localhost) is allowed" | An address on another PC was rejected. If you really need it, read the `--allow-remote` warning in [chapter 7](#7-settings) and add it yourself. |
-| The hint is missing or a hook error appears | If Node.js is missing, the hook may report exit code 1. The automatic hint is omitted and your work continues. Check `node --version` and [install Node.js](#41-official-download-addresses) if needed. The hook also stays silent inside the plugin folder. |
+| The hint is missing or a hook error appears | If Node.js is missing, **only the hint hook** fails (`node: command not found`, exit code 127). Checked with `claude -p` on a Windows PC that has Git Bash; the code on a PC that runs hooks in PowerShell, without Git Bash, is unverified. The plugin still loads and nothing told the user (the interactive screen is unverified). Check `node --version` and [install Node.js](#41-official-download-addresses) if needed. The hook also stays silent inside the plugin folder. |
+| `failed to load: cache-miss` (`claude plugin list`) | One possible cause is that you installed from a folder and then moved or renamed it (other causes were not checked). In that case run `claude plugin marketplace add "<new folder path>"` and open Claude Code again ([4.2](#42-install-the-plugin)). |
+| "Could not confirm that this job file is in the folder it was written in (folder in the job file: ...; folder it is in now: ...). No picture or prompt was read and nothing was saved. If the drive of the folder in the job file is disconnected or access to it is blocked: connect it or allow access again, then run the same command again. If you moved or copied the work folder: Run --prepare again with the pictures in the folder you work in now and a new --attempt (or --prefix), then use the new --job. Use a picture you already made only if the pictures and instructions are the same; otherwise make a new one." | RenderBoss could not confirm that the job file is in the folder it was written in, so it stopped. It does not name a cause. No picture or prompt was read and nothing was saved. (1) If the drive of the folder written in the job file is disconnected or access to it is blocked: connect it or allow access, then run **the same command** again. (2) If you moved or copied the work folder: run `--prepare` again **with the pictures in the current folder** and a new `--attempt` (or `--prefix`), then use the new `--job`. Reuse a picture you already made only if the pictures and instructions are the same. A change of the picture folder alone is not noticed. The check before passing a job to an image tool (`--check-job`) is a step the AI follows; code does not force it. |
+| "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." | The job file has no record of its folder and mixes relative and full paths, so a copy cannot be told from the original. No picture or prompt was read and nothing was saved. Run `--prepare` again **with the pictures you work with now** and a new `--attempt` (or `--prefix`). |
 | The hint appears for non-architecture work | That is normal (it is only a hint). If it keeps bothering you, run `claude plugin disable sodam-renderboss`. |
 | You do not like the result | Ask Claude to try again. It continues as a new attempt (`--attempt` goes up). |
 | Building details (windows, columns) changed when you ran without a mask | An edit without a mask is a mode in which the code cannot guarantee that the building shape is kept ([chapter 12](#12-limits-and-cautions)). Make a mask ([6.3](#63-making-a-mask)) that is transparent only where you want changes, and run again. |
@@ -1157,7 +1172,16 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.15.1.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.15.2.
+
+<details>
+<summary><strong>Claude Code 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2</strong> (2026-12-27, Release v0.15.2) Stop when the job file's folder cannot be confirmed</summary>
+
+- **Checking the job file's folder.** If RenderBoss cannot confirm that the job file is in the folder where `--prepare` wrote it, it reads no picture or prompt, stops and says what to do (exit code 2). Job files made by earlier versions are checked too. A change of the picture folder alone is not noticed.
+- **What to do next.** One more line when an input picture is missing, when a folder cannot be written or a drive, folder or file does not exist, and when the Antigravity plugin folder has no marker file.
+- **Documents.** Added a "when this happens" table, and corrected the error text for a moved folder (`cache-miss`) and the exit code when Node.js is missing to the measured values.
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1</strong> (2026-12-27, Release v0.15.1) Hint for everyday wording, missing reference notice</summary>

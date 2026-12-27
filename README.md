@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> 상태: 현재 Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.15.2** (Claude 0.15.2 · Codex `0.15.2+codex.20261227141127` · Antigravity 0.14.2, 2026-12-27). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 <details>
 <summary>이전 판부터의 변화 보기</summary>
@@ -107,9 +107,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27, Codex `0.15.1+codex.20261227043650`) |
+| 버전 | 현재 Release `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27, Codex `0.15.2+codex.20261227141127`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | v0.15.1 의 시험 수는 저장소 루트 1031개 · `codex/` 908개 · `agy/` 809개입니다(2026-12-27, 개수만 셌습니다). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | v0.15.2 의 시험 수는 저장소 루트 1051개 · `codex/` 926개 · `agy/` 829개입니다(2026-12-27, 개발 PC 1대에서 모두 실행, 건너뜀 16·22·22, 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -163,7 +163,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 | 권장 (시험한 환경) | Windows 11 PC | 개발 PC의 WSL(Ubuntu)에서도 단위 시험을 실행했습니다. Windows 10, macOS, 독립 설치한 Linux는 시험하지 않았습니다. | 다른 환경에서는 동작을 보장하지 못합니다. | PC |
 | 필수 | Claude Code (플러그인 사용 가능 버전, 2.1.337에서 시험) | 이 플러그인이 올라타는 프로그램입니다. | 설치할 수 없습니다. | Anthropic 계정 필요. 요금제는 공식 안내를 확인하세요. |
 | 필수 | Python 3 + Pillow (`requirements.txt`: Pillow 10 이상 13 미만) | 크기 측정, 마스크 합성, 기록 파일을 만드는 스크립트가 씁니다. **Python 3.10 이상**을 쓰세요(설치 안내는 표 아래). | 스크립트가 "Pillow is missing"이라며 멈춥니다(해결법은 표 아래). | 무료 |
-| 권장 | Node.js (v26.7.0에서 시험, 최소 버전은 미확인) | 건축 이미지 말에 안내 한 줄을 붙이는 훅이 씁니다. | 작업은 막히지 않고, 안내가 안 붙거나 훅 오류 알림이 보일 수 있습니다. | 무료 |
+| 권장 | Node.js (v26.7.0에서 시험, 최소 버전은 미확인) | 건축 이미지 말에 안내 한 줄을 붙이는 훅이 씁니다. | 작업은 막히지 않고 안내만 안 붙습니다. 알려 주지 않을 수 있습니다([13장](#13-문제-해결)). | 무료 |
 | 선택 (그림 도구 중 하나 이상) | Codex CLI | 그림을 그리는 도구입니다. 설치([4.1](#41-공식-다운로드-주소))한 뒤 `codex login` 으로 로그인해 둡니다(확인법은 표 아래). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
 | 선택 (그림 도구 중 하나 이상) | Antigravity CLI (`agy`) | 그림을 그리는 도구입니다. 명령줄 도구 `agy` 를 설치하고 로그인해 둬야 합니다. `agy` 를 받는 곳과 로그인 확인법은 이 저장소 문서에 없으니 Antigravity 공식 안내를 확인하세요. 터미널에서 `agy --version` 이 버전 번호를 보여 주면 설치된 것입니다(개발 PC에서 `1.5.30` 확인, 2026-12-13). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
 | 선택 (그림 도구 중 하나 이상) | ComfyUI + **ComfyUI-GGUF** 확장 + 모델 파일 4개 + 그래픽카드 | 내 PC에서 그림을 그립니다. 이 플러그인은 ComfyUI를 **켜지 않으므로** 직접 켜 둬야 합니다. | 이 도구는 못 씁니다. | 프로그램·모델 내려받기는 무료로 공개돼 있습니다(라이선스는 [17장](#17-법률과-라이선스)). 디스크·그래픽카드가 필요합니다. |
@@ -259,9 +259,9 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 이 방법은 그 폴더를 **그 자리에서 직접 읽습니다**([Claude Code 공식 문서](https://code.claude.com/docs/en/plugins/loading#in-place-and-copied-plugins), 영어).
 
-폴더를 옮기거나 지우면 `Marketplace directory not found` 오류가 날 수 있습니다(직접 옮겨 시험하지는 않았습니다).
+**이 폴더를 옮기거나 이름을 바꾸면 플러그인이 불러와지지 않습니다.** 2026-12-27 복사본으로 시험했을 때 새 대화에는 알림이 없었고(대화형 화면에 뜨는지는 미확인), `claude plugin list` 에 `Marketplace sodam-renderboss-marketplace failed to load: cache-miss` 가 보였습니다.
 
-그때는 폴더를 제자리에 돌려놓습니다. 새 위치를 쓰려면 `claude plugin marketplace remove sodam-renderboss-marketplace`(이 마켓에서 설치한 플러그인도 함께 지워집니다)를 실행한 뒤, 새 폴더 경로로 위 두 명령을 다시 실행합니다.
+고치는 법: `claude plugin marketplace add "<새 폴더 경로>"` 를 실행하고 Claude Code를 새로 엽니다. 폴더 이름이나 위치를 되돌려도 됩니다. 그래도 안 되면 `claude plugin marketplace remove sodam-renderboss-marketplace`(이 마켓에서 설치한 플러그인도 함께 지워집니다) 뒤에 위 두 명령을 새 폴더 경로로 다시 실행합니다.
 
 **설치되는 범위(v0.13.1 부터).** 위 방법들은 저장소 안의 `claude/plugins/sodam-renderboss/` 폴더(실행에 필요한 파일 21개, 약 470KB)만 플러그인으로 설치합니다. v0.13.0 까지는 저장소 전체(시험·문서·다른 두 판 포함, 약 4.7MB)가 복사됐습니다. 마켓 목록용 저장소 사본은 지금도 전체를 받습니다. README 와 `docs/` 는 설치본에 없으니 GitHub 화면이나 내려받은 폴더에서 읽으세요.
 
@@ -339,6 +339,18 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 - 최신 버전으로 다시 올릴 때는 같은 순서로 `uninstall` → `marketplace remove` → `claude plugin marketplace add sodam-ai/SoDam-RenderBoss` → `install` 을 실행합니다.
 - **확인하지 못한 것:** GitHub 화면에서 받은 ZIP 파일 자체(시험은 같은 태그를 `git archive` 로 만든 ZIP으로 했고, GitHub ZIP의 바깥 폴더 한 겹 구조는 확인 못 함), 되돌릴 때 개별 설정값이 유지되는지, Claude판 안내 훅의 승인 동작.
 - 다른 두 판은 각 안내에 있습니다: Codex판은 [Codex판 안내](codex/README.md)의 3-5, Antigravity판은 [Antigravity판 안내](agy/README.md)의 "이전 버전으로 돌아가기"입니다.
+
+### 4.5 이럴 때 → 이렇게
+
+| 이럴 때 | 이렇게 |
+|---|---|
+| 폴더로 설치한 뒤 저장소 폴더를 옮기거나 이름을 바꿈 | `claude plugin marketplace add "<새 폴더 경로>"` 뒤 새 세션([4.2](#42-플러그인-설치)). GitHub에서 바로 설치했다면 내 폴더와 상관없습니다(구조로 판단, 옮겨 시험하지 않음). |
+| 작업 폴더(결과·작업 파일이 있는 곳)를 옮기거나 복사하거나 이름을 바꿈 | Claude에게 "지금 폴더의 그림으로 새 시도 번호로 다시 준비해 줘"라고 합니다(개발자: `--prepare` 를 새 `--attempt` 또는 `--prefix` 로). |
+| 새 PC | Python·Pillow·Node.js를 갖추고([3장](#3-사전-준비물과-필요-프로그램)) [4.2](#42-플러그인-설치)대로 설치한 뒤 [4.3](#43-설치가-됐는지-확인)으로 확인합니다. 빈 설정 폴더로 흉내 낸 시험이며 실제 다른 PC는 미확인입니다. |
+| 업데이트 | [4.4](#44-업데이트-끄기-제거)의 두 명령 뒤 새 세션. 작업 폴더의 결과는 그대로입니다. |
+| 지우기 | `claude plugin uninstall sodam-renderboss`. 작업 폴더의 결과는 남습니다. |
+| Node.js가 없음 | 안내 한 줄만 붙지 않습니다. 알려 주지 않을 수 있으니 `node --version` 으로 확인합니다. |
+| 폴더 경로에 `#` 이 있음 | Claude Code판·Antigravity판은 시험에서 설치됐습니다. Codex판의 로컬 폴더 설치만 막힙니다([Codex판 안내](codex/README.md)의 3-6). |
 
 ## 5. 빠른 시작
 
@@ -1114,7 +1126,10 @@ sequenceDiagram
 | `Image size (… pixels) exceeds limit of 178956970 pixels` (끝에 "decompression bomb" 문구) | 사진이 너무 큽니다(약 1억 7천9백만 화소 초과). 크기를 줄인 사본으로 다시 하세요. 결과 파일은 만들어지지 않습니다. |
 | `--prefix must contain only letters, digits, underscores, or hyphens` | 파일 이름 앞부분에는 영문·숫자·`_`·`-` 만 쓰세요(한글·공백·`\`·`/` 불가, 첫 글자는 영문 또는 숫자). |
 | "Only this PC (127.0.0.1 / localhost) is allowed" | 다른 PC 주소가 거절된 것입니다. 정말 필요하면 [7장](#7-설정-방법)의 `--allow-remote` 경고를 읽고 직접 붙이세요. |
-| 안내가 빠지거나 훅 오류가 보임 | Node.js가 없으면 훅 오류(종료 코드 1)가 표시될 수 있습니다. 자동 안내만 빠지고 작업은 계속됩니다. `node --version`으로 확인하고 필요하면 [Node.js를 설치](#41-공식-다운로드-주소)하세요. 플러그인 폴더 안에서도 안내가 생략됩니다. |
+| 안내가 빠지거나 훅 오류가 보임 | Node.js가 없으면 **안내 훅만** 실패합니다(`node: command not found`, 종료 코드 127). Git Bash가 있는 Windows PC에서 `claude -p` 로 확인했고, Git Bash 없이 PowerShell로 실행되는 PC의 코드는 미확인입니다. 플러그인은 불러와지고 따로 알려 주지 않았습니다(대화형 화면 표시는 미확인). `node --version` 으로 확인하고 필요하면 [Node.js를 설치](#41-공식-다운로드-주소)하세요. 플러그인 폴더 안에서는 원래 안내가 생략됩니다. |
+| `failed to load: cache-miss` (`claude plugin list`) | 가능한 원인 중 하나는 폴더로 설치한 뒤 그 폴더를 옮기거나 이름을 바꾼 것입니다(다른 원인은 확인하지 않았습니다). 그런 경우라면 `claude plugin marketplace add "<새 폴더 경로>"` 뒤 Claude Code를 새로 여세요([4.2](#42-플러그인-설치)). |
+| "Could not confirm that this job file is in the folder it was written in (folder in the job file: ...; folder it is in now: ...). No picture or prompt was read and nothing was saved. If the drive of the folder in the job file is disconnected or access to it is blocked: connect it or allow access again, then run the same command again. If you moved or copied the work folder: Run --prepare again with the pictures in the folder you work in now and a new --attempt (or --prefix), then use the new --job. Use a picture you already made only if the pictures and instructions are the same; otherwise make a new one." | 작업 파일이 처음 만든 폴더에 있다고 확인하지 못해 멈췄습니다. 원인은 단정하지 않습니다. 그림·지시문은 읽지 않았고 저장도 하지 않았습니다. ① 작업 파일에 적힌 폴더의 드라이브가 끊겼거나 접근이 막혔으면: 연결하거나 접근을 허용한 뒤 **같은 명령**을 다시 실행합니다. ② 작업 폴더를 옮기거나 복사했으면: **지금 폴더의 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하고 새 `--job` 을 씁니다. 이미 만든 그림은 그림과 지시가 같을 때만 다시 씁니다. 그림 폴더만 바꾼 경우는 알아채지 못합니다. 그림 도구에 넘기기 전 확인(`--check-job`)은 AI가 따르는 절차이며 코드가 강제하지 않습니다. |
+| "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." | 만든 폴더 기록이 없는 작업 파일에 상대 경로와 전체 경로가 섞여 있어, 복사본인지 알 수 없어 멈췄습니다. 그림·지시문은 읽지 않았고 저장도 하지 않았습니다. **지금 쓰는 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. |
 | 안내가 건축이 아닌 작업에도 뜸 | 정상입니다(안내일 뿐). 계속 거슬리면 `claude plugin disable sodam-renderboss`. |
 | 결과가 마음에 안 듦 | Claude에게 다시 해 달라고 하세요. 새 시도로 이어집니다(`--attempt` 증가). |
 | 마스크 없이 돌렸더니 건물 세부(창·기둥)가 바뀜 | 마스크 없는 편집은 건물 형태 보존을 코드가 보장하지 못하는 방식입니다([12장](#12-한계와-주의)). 바꿀 곳만 투명한 마스크([6.3](#63-마스크-만들기))를 만들어 다시 하세요. |
@@ -1157,7 +1172,16 @@ claude plugin validate .
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.15.1까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.15.2까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.15.2 · Codex판 0.15.2 · Antigravity판 0.14.2</strong> (2026-12-27, Release v0.15.2) 복사·이동한 작업 폴더에서 멈추고 알리기</summary>
+
+- **작업 파일이 있는 폴더 확인.** 작업 파일이 준비(`--prepare`)한 폴더에 있다고 확인되지 않으면, 그림·지시문을 읽지 않고 멈추며 할 일을 알려 줍니다(종료 코드 2). 예전 판이 만든 작업 파일도 확인합니다. 작업 폴더는 두고 그림 폴더만 바꾼 경우는 알아채지 못합니다.
+- **다음 할 일 한 줄.** 입력 그림이 없을 때, 폴더에 쓸 수 없거나 드라이브·폴더·파일이 없을 때, Antigravity 설치 폴더에 표시 파일이 없을 때 다음에 할 일을 적습니다.
+- **문서.** "이럴 때 → 이렇게" 표를 더하고, 폴더를 옮겼을 때의 오류 문구(`cache-miss`)와 Node.js가 없을 때의 종료 코드를 시험한 값으로 고쳤습니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.15.1 · Codex판 0.15.1 · Antigravity판 0.14.1</strong> (2026-12-27, Release v0.15.1) 평소 말에도 안내, 빠진 참고 사진 알림</summary>

@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2026-12-27 · Current Release: `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (plugin version `0.15.1+codex.20261227043650`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-27 · Current Release: `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (plugin version `0.15.2+codex.20261227141127`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -121,7 +121,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.15.1+codex.20261227043650`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.15.2+codex.20261227141127`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -158,6 +158,26 @@ codex plugin marketplace remove architectural-render-guard
 **Hook reapproval.** As explained in 3-2, on 2026-12-08 on this PC the guidance line did not arrive after the installed copy changed (the Codex version then is not confirmed, and this is not a guarantee for every version or situation). Switching versions changes the folder contents, and a local package has a different marketplace name, `architectural-render-guard-keyless-local`, so the hook's source label also becomes `architectural-render-guard@architectural-render-guard-keyless-local`. After going back, check `/hooks` in a new Codex session; you **may need to approve the hook again**. The approval screen itself was not opened in the isolated test, so this is **not verified**. Without approval the plugin and skill still work; only the one-line hint is not added.
 
 **Not verified:** the ZIP file downloaded from the GitHub page itself (the test used a ZIP made from the same tag with `git archive`), real image work after going back, and the same steps in the Codex desktop app.
+
+### 3-6. When this happens, do this
+
+| When | Do this |
+|---|---|
+| You moved or renamed the local package folder | The four commands below (remove, register the new path, install). `codex plugin list` only says `does not contain a supported manifest`. An install from GitHub does not depend on your folder. |
+| You moved, copied or renamed the work folder | Run `--prepare` again with the pictures in the current folder and a new `--attempt` (or `--prefix`). |
+| New PC | Prerequisites ([2](#prerequisites)), install ([3-2](#installation)), approve the hook, start a new task. A real session after approval is unverified. |
+| Update | Follow [3-5](#installation). Before switching a local package to another folder, remove it first (`already added from a different source`). Updating a GitHub install to a newer version has not been tested. |
+| Remove | The two commands in [3-5](#installation). Results in your work folder stay. |
+| The local folder path contains `#` | It stops with `--ref is only supported for git marketplace sources`. Move to a path without `#`, or use the GitHub install in [3-2](#installation). |
+
+After moving the local package folder:
+
+```powershell
+codex plugin remove architectural-render-guard@architectural-render-guard-keyless-local
+codex plugin marketplace remove architectural-render-guard-keyless-local
+codex plugin marketplace add "<new folder>"
+codex plugin add architectural-render-guard@architectural-render-guard-keyless-local
+```
 
 <a id="quick-start"></a>
 ## 4. Quick start for first-time users
@@ -457,14 +477,17 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 | Symptom | Check and remedy |
 | --- | --- |
-| Missing hint or Node.js error | If Node.js is missing, the hook may report exit code 1. The automatic hint is omitted and your work continues. Run `node --version` in your terminal. |
+| Missing hint or Node.js error | The hint hook runs on Node.js. Without it only the hint is missing, and a hook error may be shown (not tested with Codex on a PC without Node.js). Run `node --version` in your terminal. |
 | `codex`, `git`, or `python` not found | Finish the official installation for the missing program, open a new PowerShell window, then retry `codex --version`, `git --version`, and `python --version`. |
 | `Pillow is missing` / `No module named PIL` | If you have the codex/ directory, run `python -m pip install -r requirements.txt`; if you installed only the plugin, run `python -m pip install "Pillow>=10,<13"`. Use the same `python` for installation and the job. |
 | Plugin missing or asks for an API key | For direct GitHub installation, `codex plugin list` should show `architectural-render-guard@architectural-render-guard`. For a local package, check for `@architectural-render-guard-keyless-local`. Do not confuse either with public upstream; start a new Codex task. |
 | Codex answers an architectural-image request without following the RenderBoss steps (prepare → confirm → generate → review) | The hook may not be trusted yet (possibility). Open a new Codex session, review and trust this plugin's hook on the `Hooks need review` screen or via `/hooks`, then start a new task. The skill is installed without the hook, but it can drop out of the model's skill list on machines with many skills, so the hook guidance acts as the safety net. If the guidance line disappears after you approved the hook, the installed copy may have changed and withdrawn the approval; approve again in a new Codex session. A check of the folder fingerprint, read-only, is `python scripts/check_hook_trust.py` (it changes nothing and prints the settings file it read). This tool compares **the folder fingerprint only**. `TRUSTED` (exit code 0) means the installed folder fingerprint equals the approval record and the hook is not switched off; `WITHDRAWN` (exit code 1) means the fingerprint differs. The real approval state is judged by the Codex screen (`/hooks`) with the hook definition hash (`trusted_hash`), and this tool cannot know how Codex computes it, so it does not compare it. So first open `/hooks` in a new Codex session and check whether this plugin's hook shows Trusted; approve only this plugin's hook again when it shows 'modified' (needs review). The tool cannot tell "only the folder fingerprint differs" from "the hook definition changed". In the desktop app the guidance was also confirmed to arrive while the approval is valid (2026-12-08). |
 | Built-in image tool unavailable | Check Codex sign-in, tool access for this account/task, and connectivity. There is no API-key or Gemini fallback in this edition. |
 | `Destination already exists` / `Job already exists` / `Preview already exists` | Use a new output directory, `--prefix`, or `--attempt`. Do not delete or overwrite the earlier result. |
-| `Input image does not exist` or failure after moving folders | Verify the image path and run a fresh `--prepare`. Do not reuse a job JSON with old absolute paths. |
+| `Input image does not exist` or failure after moving folders | Verify the image path and run a fresh `--prepare`. Do not reuse a job JSON with old absolute paths. If you moved the local marketplace folder, follow [3-6](#installation) (remove, register the new path, install). |
+| "Could not confirm that this job file is in the folder it was written in (folder in the job file: ...; folder it is in now: ...). No picture or prompt was read and nothing was saved. If the drive of the folder in the job file is disconnected or access to it is blocked: connect it or allow access again, then run the same command again. If you moved or copied the work folder: Run --prepare again with the pictures in the folder you work in now and a new --attempt (or --prefix), then use the new --job. Use a picture you already made only if the pictures and instructions are the same; otherwise make a new one." | RenderBoss could not confirm that the job file is in the folder it was written in, so it stopped. It does not name a cause. No picture or prompt was read and nothing was saved. (1) If the drive of the folder written in the job file is disconnected or access to it is blocked: connect it or allow access, then run **the same command** again. (2) If you moved or copied the work folder: run `--prepare` again **with the pictures in the current folder** and a new `--attempt` (or `--prefix`), then use the new `--job`. Reuse a picture you already made only if the pictures and instructions are the same. A change of the picture folder alone is not noticed. `--check-job` is a step the AI follows; code does not force it. |
+| "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." | The job file has no record of its folder and mixes relative and full paths, so a copy cannot be told from the original. No picture or prompt was read and nothing was saved. Run `--prepare` again **with the pictures you work with now** and a new `--attempt` (or `--prefix`). |
+| `--ref is only supported for git marketplace sources` | The local folder path contains `#`. Use a path without `#`, or install from GitHub. |
 | Mask RGBA or dimension error | Save a transparent RGBA PNG at exactly the original width and height. |
 | Result is `1672×941` after requesting `2752×1536` | The `2K` reference size is not guaranteed. Check actual pixels; upscale externally after review if needed. An explicit `--size` mismatch is a failed attempt. |
 | Ratio/size check fails or `errors` is nonempty | Do not accept the attempt. Inspect output and manifest, then request a new `--attempt`. |
@@ -495,6 +518,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.15.2 (2026-12-27, Release v0.15.2)</strong> If RenderBoss cannot confirm that the job file is in the folder where <code>--prepare</code> wrote it, it reads no picture or prompt, stops and says what to do (exit code 2). Job files made by earlier versions are checked too. A change of the picture folder alone is not noticed. When an input picture is missing, a folder cannot be written and the like, it now says what to do next. Updating. The reminder hook files did not change. If <code>/hooks</code> in a new Codex session shows 'modified' after the update, approve only this plugin's hook again.</p>
 <p><strong>0.15.1 (2026-12-27, Release v0.15.1)</strong> Everyday wording gets the hint too. Words that mean a real-photo look (for example &quot;실제 사진처럼&quot;, &quot;진짜 찍은 것처럼&quot;, &quot;photorealistic&quot;) next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing. Missing reference pictures. When a material or light reference is missing, preparing (<code>--prepare</code>) now also warns on the screen, and the skill text says to put it in the answer. Saying it in the answer is a wording rule; code cannot force it. Limits. The hint looks only at listed words. It can miss other wording and can show up on an unrelated sentence. How it behaves in installed Claude Code, Codex and Antigravity conversations is not verified for this version. Updating. The hint hook files changed, so after updating check <code>/hooks</code> in a new Codex session; if it shows as modified, approve only this plugin's hook again.</p>
 <p><strong>0.15.0 (2026-12-26, Release v0.15.0)</strong> The cut list for the check before a video (<code>cuts.json</code>) has four new optional keys (<code>representative_people</code>, <code>lens_mm</code>, <code>lens_reason</code>, <code>people_none_reason</code>). You are told about missing reference pictures, contradicting light descriptions and results smaller than the original (nothing is blocked).</p>
 <p><strong>0.14.3 (2026-12-26, Release v0.14.3)</strong> Only some very obvious IT design wording, and the Korean word &quot;건설적&quot; (constructive), is filtered out. Other IT requests (for example &quot;of our new React app&quot;, &quot;of our platform&quot;, &quot;우리 앱의 architecture&quot;) may still get the hint line. Rarely, an architectural request gets none (for example a sentence ending in &quot;architecture of our system&quot;, or &quot;software architecture … new museum&quot;). Antigravity edition: With both a global and a project-folder install, the hint may appear twice. We recommend the global install only. Remove an existing project copy with <code>python agy/install.py --project "&lt;your-project-folder&gt;" --uninstall</code>. A project install of 0.13.2 or older keeps the old judgement. A building name outside the built-in list (for example &quot;Cloud Architecture Lab&quot;) can be read as IT design, so there may be no hint. Behavior in a signed-in Antigravity conversation, on desktop or IDE, and with workspace trust or exclusion settings is unverified. The hint hook files changed, so after updating check <code>/hooks</code> in a new Codex session and reapprove only this plugin's hook if it shows as modified.</p>

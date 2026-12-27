@@ -395,6 +395,70 @@ LANDMARK_LINE = re.compile(
 )
 
 
+def _anchored(path: object) -> bool:
+    """True for a path that does not simply go on from the current folder: a full one, "C:x" or "\\x"."""
+    return isinstance(path, str) and bool(os.path.splitdrive(path)[0] or path.startswith(("/", "\\")))
+
+
+def _job_paths(job: dict) -> list:
+    """The picture and prompt paths a job file names besides "prompt_file"."""
+    tool, previews, references = job.get("tool_call"), job.get("input_previews"), job.get("references")
+    tool = tool if isinstance(tool, dict) else {}
+    paths = [job.get("mask_reference"), tool.get("prompt_file")]
+    for values in (job.get("images"), tool.get("referenced_image_paths")):
+        paths += values if isinstance(values, list) else []
+    paths += list(previews.values()) if isinstance(previews, dict) else []
+    paths += [item.get("location") for item in references if isinstance(item, dict)] \
+        if isinstance(references, list) else []
+    return paths
+
+
+def check_job_place(job: dict, job_path: Path) -> None:
+    """Stop before anything a job names is opened, unless the job file is known to be where it was written.
+
+    A copied or moved work folder still names the pictures and the prompt of the old one; reading them would give a
+    wrong result without any sign. No other folder is guessed. Only the folder is resolved, not the job file: a
+    link to a job file counts as being where the link is. Jobs of older versions have no "job_dir"; their prompt
+    file was written beside the job file. Without "job_dir", only a job whose paths are all plain relative ones
+    (written by hand) is left as before. When the two folders are not confirmed to be the same one, whatever the
+    reason, it stops with one message that says what was seen and names no cause.
+    """
+    redo = ("Run --prepare again with the pictures in the folder you work in now and a new --attempt (or --prefix), "
+            "then use the new --job. Use a picture you already made only if the pictures and instructions are the "
+            "same; otherwise make a new one.")
+    if "job_dir" in job:
+        recorded = job["job_dir"]
+        if (not isinstance(recorded, str) or not os.path.isabs(recorded)
+                or (os.name == "nt" and not os.path.splitdrive(recorded)[0])):
+            raise ValueError("Job file job_dir is not a full folder path; "
+                             "run --prepare again with a new --attempt and pass the new --job")
+    else:
+        prompt = job.get("prompt_file")
+        if not _anchored(prompt):
+            if not any(map(_anchored, _job_paths(job))):
+                return
+            raise ValueError(
+                "This job file does not record the folder it was written in and mixes a relative prompt path with "
+                "full picture paths, so a copy cannot be told from the original. No picture or prompt was read and "
+                "nothing was saved. " + redo)
+        recorded = os.path.dirname(os.path.abspath(prompt))
+    here = os.path.realpath(job_path.parent)
+    try:
+        if os.path.realpath(recorded) == here:  # exact spelling: case-sensitive folders stay apart
+            return
+        was, now = os.stat(recorded), os.stat(here)
+        if was.st_ino and now.st_ino and os.path.samestat(was, now):  # a zero file number identifies nothing
+            return
+    except (OSError, ValueError):
+        pass
+    # One message whatever got in the way: a missing drive, a refused read and a copy can look alike from here.
+    raise ValueError(
+        f"Could not confirm that this job file is in the folder it was written in (folder in the job file: {recorded}; "
+        f"folder it is in now: {here}). No picture or prompt was read and nothing was saved. If the drive of the folder "
+        "in the job file is disconnected or access to it is blocked: connect it or allow access again, then run the "
+        "same command again. If you moved or copied the work folder: " + redo)
+
+
 def resolve_engine(job: dict, override: str | None, fallback: str = "unknown") -> str:
     """Name of the tool that really drew the picture: --engine first, then the job file, else `fallback`.
 
@@ -683,6 +747,7 @@ def prepare(args: argparse.Namespace) -> dict:
         "source_size": source_size_in_job,
         "resolution_guaranteed": False,
         "prompt_file": str(prompt_path.resolve()),
+        "job_dir": str(args.out_dir.resolve()),
         "review_status": "pending_generation",
     }
     # The job file is the lock for this prefix, so it is taken first; if the prompt file is refused it goes too.

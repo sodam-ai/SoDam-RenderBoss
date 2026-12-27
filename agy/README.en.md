@@ -2,13 +2,13 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
-> Status: Current Release **v0.15.1** (Antigravity **0.14.1**, 2026-12-27).
+> Status: Current Release **v0.15.2** (Antigravity **0.14.2**, 2026-12-27).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27) |
-| Previous Release | `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26) |
-| AGY manifest version | `0.14.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27) |
+| Previous Release | `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27) |
+| AGY manifest version | `0.14.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 An **Antigravity plugin** for creating or editing building, architectural, and interior images with Antigravity's built-in image generation. It guides the full sequence: job preparation (`render_guard.py`), fixed-ratio padding, cropping back to original proportions, alignment checking (`agy_ratio.py`), verification, and defect-first visual inspection.
 
@@ -75,6 +75,18 @@ It is installed in `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` (`%US
    - The installer never edits your `.gitignore`. If you do not want the plugin tracked in git, add `.agents/plugins/sodam-renderboss/` to `.gitignore` manually.
 
 With both a global and a project-folder install, the hint may appear twice. We recommend the global install only. Remove an existing project copy with `python agy/install.py --project "<your-project-folder>" --uninstall`. See [Known Limitations](#known-limitations).
+
+## When this happens, do this
+
+| When | Do this |
+|---|---|
+| You moved or renamed the downloaded repository folder | A global install is a copy and keeps working. A project install moves with the project folder. Use the new path only when you update. |
+| You moved, copied or renamed the work folder | You may see "Could not confirm that this job file is in the folder it was written in (folder in the job file: ...; folder it is in now: ...). No picture or prompt was read and nothing was saved. If the drive of the folder in the job file is disconnected or access to it is blocked: connect it or allow access again, then run the same command again. If you moved or copied the work folder: Run --prepare again with the pictures in the folder you work in now and a new --attempt (or --prefix), then use the new --job. Use a picture you already made only if the pictures and instructions are the same; otherwise make a new one." RenderBoss could not confirm that the job file is in the folder it was written in, so it stopped. It does not name a cause. No picture or prompt was read and nothing was saved. (1) If the drive of the folder written in the job file is disconnected or access to it is blocked: connect it or allow access, then run **the same command** again. (2) If you moved or copied the work folder: run `--prepare` again **with the pictures in the current folder** and a new `--attempt` (or `--prefix`), then use the new `--job`. Reuse a picture you already made only if the pictures and instructions are the same. A change of the picture folder alone is not noticed. `--check-job` is a step the AI follows. |
+| You see "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." | An old job file mixes relative and full paths. No picture or prompt was read and nothing was saved. Run `--prepare` again with the pictures you work with now and a new `--attempt` (or `--prefix`). |
+| New PC | Meet the [requirements](#requirements), [install](#installation), start a new conversation. Global behaviour in a signed-in real conversation is unverified. |
+| Update | Follow [Updating](#updating). A global reinstall deletes files you added inside the plugin folder. |
+| Remove | Follow [Uninstalling](#uninstalling). Results in your work folder stay. |
+| Install stops for a missing marker file (a half-installed folder) | Follow the "할 일:" (to do) line on screen: check for files you added, move that folder out of `.agents`, and run the same command again. |
 
 ## Usage Examples
 
@@ -383,7 +395,7 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 ## Troubleshooting
 
-- If Node.js is missing, the hook may report exit code 1. The automatic hint is omitted and your work continues.
+- If Node.js is missing, the hint hook fails and an error may be shown (not tested with Antigravity on a PC without Node.js). The automatic hint is omitted and your work continues.
 - **Hint does not appear**:
   1. Make sure you started a **new** `agy` conversation after installing (in that folder for a project install).
   2. Verify `node --version` works in your terminal (`node` must be on `PATH`).

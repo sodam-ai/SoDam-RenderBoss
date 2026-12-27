@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2026-12-27 · 현재 Release: `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (플러그인 버전 `0.15.1+codex.20261227043650`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-27 · 현재 Release: `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (플러그인 버전 `0.15.2+codex.20261227141127`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -121,7 +121,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.15.1+codex.20261227043650`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.15.2+codex.20261227141127`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -158,6 +158,26 @@ codex plugin marketplace remove architectural-render-guard
 **훅 재승인.** 3-2에서 설명했듯 2026-12-08 이 PC에서는 설치본이 바뀐 뒤 안내가 도착하지 않는 것을 관찰했습니다(그때의 Codex 버전은 미확인이며, 모든 버전·상황에 대한 보장은 아닙니다). 다른 버전으로 바꾸면 폴더 내용이 달라지고, 로컬 패키지는 마켓 이름이 `architectural-render-guard-keyless-local`로 달라 훅의 출처 표시도 `architectural-render-guard@architectural-render-guard-keyless-local`로 바뀝니다. 따라서 돌아간 뒤 새 Codex 세션의 `/hooks` 에서 확인하고 **훅을 다시 승인해야 할 수 있습니다**. 승인 화면 자체는 격리 시험에서 열어 보지 못했으므로 **확인 못 함**입니다. 승인하지 않아도 플러그인과 스킬은 그대로 동작하고 안내 한 줄만 붙지 않습니다.
 
 **확인하지 못한 것:** GitHub에서 받은 ZIP 파일 자체(시험은 같은 태그를 `git archive`로 만든 ZIP으로 함), 돌아간 뒤 실제 이미지 작업, Codex 데스크톱 앱에서의 같은 절차.
+
+### 3-6. 이럴 때 → 이렇게
+
+| 이럴 때 | 이렇게 |
+|---|---|
+| 로컬 패키지 폴더를 옮기거나 이름을 바꿈 | 아래 네 명령(제거 → 새 경로 등록 → 설치). `codex plugin list` 는 `does not contain a supported manifest` 라고만 알려 줍니다. GitHub에서 설치했다면 내 폴더와 상관없습니다. |
+| 작업 폴더를 옮기거나 복사하거나 이름을 바꿈 | 지금 폴더의 그림으로 `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 합니다. |
+| 새 PC | [2장](#prerequisites) 준비 → [3-2](#installation) 설치 → 훅 승인 → 새 작업. 승인 뒤의 실제 대화는 미확인입니다. |
+| 업데이트 | [3-5](#installation)를 따릅니다. 로컬 패키지를 새 폴더로 바꿀 때는 먼저 제거해야 합니다(`already added from a different source`). GitHub 설치의 갱신은 새 버전으로 시험하지 못했습니다. |
+| 지우기 | [3-5](#installation)의 두 명령. 작업 폴더의 결과는 남습니다. |
+| 로컬 폴더 경로에 `#` 이 있음 | `--ref is only supported for git marketplace sources` 로 멈춥니다. `#` 없는 경로로 옮기거나 [3-2](#installation)의 GitHub 설치를 씁니다. |
+
+로컬 패키지 폴더를 옮겼을 때:
+
+```powershell
+codex plugin remove architectural-render-guard@architectural-render-guard-keyless-local
+codex plugin marketplace remove architectural-render-guard-keyless-local
+codex plugin marketplace add "<새 폴더>"
+codex plugin add architectural-render-guard@architectural-render-guard-keyless-local
+```
 
 <a id="quick-start"></a>
 ## 4. 빠른 시작: 처음 사용하는 사람
@@ -457,14 +477,17 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 
 | 증상 | 확인과 해결 |
 | --- | --- |
-| 자동 안내 누락 또는 Node.js 오류 | Node.js가 없으면 훅 오류(종료 코드 1)가 표시될 수 있습니다. 자동 안내만 빠지고 작업은 계속됩니다. 터미널에서 `node --version`으로 확인하세요. |
+| 자동 안내 누락 또는 Node.js 오류 | 안내 훅은 Node.js로 돕니다. 없으면 안내만 빠지고 훅 오류가 표시될 수 있습니다(Node.js 없는 PC의 Codex는 시험하지 않았습니다). 터미널에서 `node --version`으로 확인하세요. |
 | `codex`, `git` 또는 `python` 명령을 찾을 수 없음 | 해당 프로그램의 공식 설치를 완료하고 PowerShell을 새로 연 뒤 `codex --version`, `git --version`, `python --version`을 다시 실행하세요. |
 | `Pillow is missing` / `No module named PIL` | 저장소의 codex/ 폴더가 있으면 `python -m pip install -r requirements.txt`, 플러그인만 설치했다면 `python -m pip install "Pillow>=10,<13"`을 실행하세요. 설치와 작업에 같은 `python`을 사용해야 합니다. |
 | 플러그인이 목록에 없거나 API 키를 요청함 | GitHub에서 직접 설치했다면 `codex plugin list`에 `architectural-render-guard@architectural-render-guard`가 있어야 합니다. 로컬 패키지로 설치했다면 끝이 `@architectural-render-guard-keyless-local`인지 확인하세요. 공개 원본과 혼동하지 말고 새 Codex 작업을 시작하세요. |
 | 건축 이미지를 요청했는데 렌더보스 절차(준비 → 확인 → 생성 → 검수)를 따르지 않고 바로 답함 | 훅 신뢰 승인이 안 됐을 가능성이 있습니다. 새 Codex 세션의 `Hooks need review` 화면이나 `/hooks`에서 이 플러그인의 훅을 검토·신뢰한 뒤 새 작업을 시작하세요. 훅이 없어도 스킬은 설치돼 있지만, 스킬이 많은 환경에서는 모델의 스킬 목록에서 빠질 수 있어 훅 안내가 안전장치 역할을 합니다. 승인한 뒤에도 안내가 사라졌다면 설치본이 바뀌어 승인이 풀렸을 수 있으니 새 Codex 세션에서 다시 승인하세요. 폴더 지문 기준 점검은 `python scripts/check_hook_trust.py`로 읽기 전용으로 할 수 있습니다(아무것도 바꾸지 않고, 읽은 설정 파일 경로도 함께 보여 줍니다). 이 도구는 **폴더 지문만** 비교합니다. `TRUSTED`(종료 코드 0)는 설치본의 폴더 지문이 승인 기록과 같고 훅이 꺼져 있지 않다는 뜻이고, `WITHDRAWN`(종료 코드 1)은 지문이 다르다는 뜻입니다. Codex 의 실제 승인 상태는 화면(`/hooks`)이 훅 정의 해시(`trusted_hash`)로 판단하는데 이 도구는 그 계산법을 알 수 없어 비교하지 않습니다. 그래서 먼저 새 Codex 세션에서 `/hooks` 를 열어 이 플러그인 훅이 Trusted 인지 확인하고, 'modified'(검토 필요)로 보일 때만 이 플러그인 훅 하나만 다시 승인하세요. 이 도구는 폴더 지문만 달라진 경우와 훅 정의가 달라진 경우를 구분하지 못합니다. Codex 데스크톱 앱에서도 승인이 유효한 상태에서는 안내가 도착하는 것을 2026-12-08에 확인했습니다. |
 | 내장 이미지 도구를 사용할 수 없음 | Codex 로그인, 계정·작업의 이미지 도구 접근, 연결 상태를 확인하세요. 이 플러그인에는 API 키나 Gemini 대체 경로가 없습니다. |
 | `Destination already exists` / `Job already exists` / `Preview already exists` | 출력 폴더·`--prefix`·`--attempt`를 새 값으로 지정하세요. 기존 결과를 지우거나 덮어쓰지 마세요. |
-| `Input image does not exist` / 폴더 이동 후 실패 | 실제 이미지 경로를 확인하고 현재 위치에서 새 `--prepare`를 실행하세요. 이전 작업 JSON의 절대경로를 그대로 재사용하지 마세요. 로컬 마켓플레이스 폴더를 옮겼다면 새 위치를 `codex plugin marketplace add`로 다시 등록하고 플러그인을 설치한 뒤 새 작업을 여세요. |
+| `Input image does not exist` / 폴더 이동 후 실패 | 실제 이미지 경로를 확인하고 현재 위치에서 새 `--prepare`를 실행하세요. 이전 작업 JSON의 절대경로를 그대로 재사용하지 마세요. 로컬 마켓플레이스 폴더를 옮겼다면 [3-6](#installation)의 순서(제거 → 새 경로 등록 → 설치)를 따르세요. |
+| "Could not confirm that this job file is in the folder it was written in (folder in the job file: ...; folder it is in now: ...). No picture or prompt was read and nothing was saved. If the drive of the folder in the job file is disconnected or access to it is blocked: connect it or allow access again, then run the same command again. If you moved or copied the work folder: Run --prepare again with the pictures in the folder you work in now and a new --attempt (or --prefix), then use the new --job. Use a picture you already made only if the pictures and instructions are the same; otherwise make a new one." | 작업 파일이 처음 만든 폴더에 있다고 확인하지 못해 멈췄습니다. 원인은 단정하지 않습니다. 그림·지시문은 읽지 않았고 저장도 하지 않았습니다. ① 작업 파일에 적힌 폴더의 드라이브가 끊겼거나 접근이 막혔으면: 연결하거나 접근을 허용한 뒤 **같은 명령**을 다시 실행합니다. ② 작업 폴더를 옮기거나 복사했으면: **지금 폴더의 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하고 새 `--job` 을 씁니다. 이미 만든 그림은 그림과 지시가 같을 때만 다시 씁니다. 그림 폴더만 바꾼 경우는 알아채지 못합니다. `--check-job` 은 AI가 따르는 절차이며 코드가 강제하지 않습니다. |
+| "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." | 만든 폴더 기록이 없는 작업 파일에 상대 경로와 전체 경로가 섞여 있어, 복사본인지 알 수 없어 멈췄습니다. 그림·지시문은 읽지 않았고 저장도 하지 않았습니다. **지금 쓰는 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. |
+| `--ref is only supported for git marketplace sources` | 로컬 폴더 경로에 `#` 이 있습니다. `#` 없는 경로를 쓰거나 GitHub에서 설치하세요. |
 | 마스크 RGBA·크기 오류 | 투명도가 있는 RGBA PNG로 저장하고 원본 이미지와 픽셀 가로·세로 크기를 같게 하세요. |
 | 결과가 `1672×941`이고 요청은 `2752×1536` | `2K` 참고 크기는 보장되지 않습니다. 실제 크기를 확인하고 필요하면 검수 후 별도 업스케일을 사용하세요. 명시 `--size` 불일치는 실패로 기록됩니다. |
 | 비율·크기 검사 실패 또는 `errors`가 있음 | 실패한 시도를 채택하지 말고 출력과 manifest를 확인한 뒤 새 `--attempt`로 다시 요청하세요. |
@@ -495,6 +518,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.15.2 (2026-12-27, Release v0.15.2)</strong> 작업 파일이 준비(<code>--prepare</code>)한 폴더에 있다고 확인되지 않으면, 그림·지시문을 읽지 않고 멈추며 할 일을 알려 줍니다(종료 코드 2). 예전 판이 만든 작업 파일도 확인합니다. 작업 폴더는 두고 그림 폴더만 바꾼 경우는 알아채지 못합니다. 입력 그림이 없거나 폴더에 쓸 수 없을 때 등에는 다음에 할 일을 적습니다. 갱신 방법. 안내 훅 파일은 바뀌지 않았습니다. 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.15.1 (2026-12-27, Release v0.15.1)</strong> 평소 말에도 안내. &quot;거실.png 를 실제 사진처럼&quot;, &quot;진짜 찍은 것처럼&quot;, &quot;실사화&quot; 처럼 실사를 뜻하는 말에 방·건물 낱말이 함께 있으면 안내 한 줄이 붙습니다. 실사를 뜻하는 말이 분명한 부탁은 만든 그림을 &quot;나중에 영상에 넣을 거&quot;라는 말이 있어도 조용해지지 않습니다. 다만 영상을 말하면서 자막·편집·쇼츠·릴스 같은 영상 작업까지 말하면 조용합니다. 그 밖에 영상을 말하는 부탁과 CAD·3D·블렌더 부탁은 전처럼 조용합니다. "음식 사진", "강아지 사진", "인물 사진" 같은 말이 있으면 새 규칙으로는 붙이지 않습니다. 빠진 참고 사진. 재질·빛 참고 사진이 없으면 준비(<code>--prepare</code>) 때 화면 경고로도 알리고, 스킬 설명에 &quot;답에 빼지 말고 적기&quot;를 더했습니다. 답에 적는 것은 문구 규칙이라 코드가 강제하지는 못합니다. 한계. 안내는 정해 둔 낱말만 봅니다. 목록에 없는 말투는 놓칠 수 있고, 무관한 문장에 붙을 수도 있습니다. 설치한 Claude Code·Codex·Antigravity 대화에서의 동작은 이 판에서 아직 미확인입니다. 갱신 방법. 안내 훅 파일이 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.15.0 (2026-12-26, Release v0.15.0)</strong> 영상 전 확인 목록(<code>cuts.json</code>)에 선택 칸 4개(<code>representative_people</code>·<code>lens_mm</code>·<code>lens_reason</code>·<code>people_none_reason</code>)를 더했습니다. 빠진 참고 사진, 어긋난 빛 설명, 원본보다 작은 결과를 알려 줍니다(막지 않음).</p>
 <p><strong>0.14.3 (2026-12-26, Release v0.14.3)</strong> 아주 뻔한 IT 설계 표현 일부와 &quot;건설적&quot; 같은 말만 거릅니다. 그 밖의 IT 요청(예: &quot;of our new React app&quot;, &quot;of our platform&quot;, &quot;우리 앱의 architecture&quot;)에는 안내가 붙을 수 있습니다. 건축 요청인데 안 붙는 문장도 드물게 있습니다(예: &quot;architecture of our system&quot;으로 끝나는 문장, &quot;software architecture … new museum&quot;). Antigravity판: 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 <code>python agy/install.py --project "&lt;내 프로젝트 폴더&gt;" --uninstall</code> 로 지웁니다. 0.13.2 이하 프로젝트 설치본은 예전 판정 그대로입니다. 건물 이름 목록 밖의 이름(예: &quot;Cloud Architecture Lab&quot;)은 IT 설계 말로 보여 안내가 없을 수 있습니다. 로그인한 Antigravity 대화, 데스크톱·IDE, 작업공간 신뢰·제외 설정에서의 동작은 미확인입니다. 안내 훅 파일이 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code>에서 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>

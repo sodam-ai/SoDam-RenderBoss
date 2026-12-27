@@ -2,13 +2,13 @@
 
 [English](README.en.md) · [다른 에디션 보기 (Claude Code · Codex)](../README.md)
 
-> 상태: 현재 Release **v0.15.1** (Antigravity **0.14.1**, 2026-12-27).
+> 상태: 현재 Release **v0.15.2** (Antigravity **0.14.2**, 2026-12-27).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27) |
-| 이전 Release | `v0.15.0 — 영상 전 확인의 새 칸과 빛 설명 알림 (Claude 0.15.0 · Codex 0.15.0 · Antigravity 0.14.0)` (2026-12-26) |
-| AGY 매니페스트 버전 | `0.14.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.15.2 — 복사·이동한 작업 폴더에서 멈추고 알리기 (Claude 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2)` (2026-12-27) |
+| 이전 Release | `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27) |
+| AGY 매니페스트 버전 | `0.14.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 플러그인**입니다.
 
@@ -75,6 +75,18 @@ git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
    - 설치기는 프로젝트의 `.gitignore`를 수정하지 않습니다. 플러그인을 git에 포함하지 않으려면 `.gitignore`에 `.agents/plugins/sodam-renderboss/`를 직접 추가하세요.
 
 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 `python agy/install.py --project "<내 프로젝트 폴더>" --uninstall` 로 지웁니다. ([알려진 한계](#알려진-한계))
+
+## 이럴 때 → 이렇게
+
+| 이럴 때 | 이렇게 |
+|---|---|
+| 내려받은 저장소 폴더를 옮기거나 이름을 바꿈 | 전역 설치는 복사본이라 그대로 씁니다. 프로젝트 설치는 프로젝트 폴더와 함께 옮겨집니다. 업데이트할 때만 새 경로를 씁니다. |
+| 작업 폴더를 옮기거나 복사하거나 이름을 바꿈 | 다음 안내가 나올 수 있습니다: "Could not confirm that this job file is in the folder it was written in (folder in the job file: ...; folder it is in now: ...). No picture or prompt was read and nothing was saved. If the drive of the folder in the job file is disconnected or access to it is blocked: connect it or allow access again, then run the same command again. If you moved or copied the work folder: Run --prepare again with the pictures in the folder you work in now and a new --attempt (or --prefix), then use the new --job. Use a picture you already made only if the pictures and instructions are the same; otherwise make a new one." 작업 파일이 처음 만든 폴더에 있다고 확인하지 못해 멈췄습니다. 원인은 단정하지 않습니다. 그림·지시문은 읽지 않았고 저장도 하지 않았습니다. ① 작업 파일에 적힌 폴더의 드라이브가 끊겼거나 접근이 막혔으면: 연결하거나 접근을 허용한 뒤 **같은 명령**을 다시 실행합니다. ② 작업 폴더를 옮기거나 복사했으면: **지금 폴더의 그림으로** `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하고 새 `--job` 을 씁니다. 이미 만든 그림은 그림과 지시가 같을 때만 다시 씁니다. 그림 폴더만 바꾼 경우는 알아채지 못합니다. `--check-job` 은 AI가 따르는 절차입니다. |
+| "This job file does not record the folder it was written in and mixes a relative prompt path with full picture paths, ..." 가 나옴 | 옛 작업 파일에 상대·전체 경로가 섞인 것입니다. 그림·지시문은 읽지 않았고 저장도 하지 않았습니다. 지금 쓰는 그림으로 `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 합니다. |
+| 새 PC | [필요한 것](#필요한-것)을 갖추고 [설치](#설치)한 뒤 새 대화. 로그인한 실제 대화의 전역 적용은 미확인입니다. |
+| 업데이트 | [업데이트](#업데이트)를 따릅니다. 전역 설치는 플러그인 폴더 안에 직접 넣은 파일이 지워집니다. |
+| 지우기 | [제거](#제거)를 따릅니다. 작업 폴더의 결과는 남습니다. |
+| 설치가 `마커 파일 없음` 으로 멈춤 (반쯤 설치된 폴더) | 화면의 "할 일:"대로, 직접 넣은 파일이 있는지 본 뒤 그 폴더를 `.agents` 밖으로 옮기고 같은 명령을 다시 실행합니다. |
 
 ## 사용 예
 
@@ -383,7 +395,7 @@ python -B -X utf8 -m unittest discover -s tests
 
 ## 문제 해결
 
-- Node.js가 없으면 훅 오류(종료 코드 1)가 표시될 수 있습니다. 자동 안내만 빠지고 작업은 계속됩니다.
+- Node.js가 없으면 안내 훅이 실패해 오류가 표시될 수 있습니다(Node.js 없는 PC의 Antigravity는 시험하지 않았습니다). 자동 안내만 빠지고 작업은 계속됩니다.
 - **안내 훅이 동작하지 않을 때**:
   1. 설치 뒤 **새 대화**를 시작했는지(프로젝트 설치라면 그 폴더에서) 확인하세요(기존 대화에는 반영되지 않습니다).
   2. 터미널에서 `node --version`이 정상 출력되는지 확인하세요(Node.js가 `PATH`에 있어야 합니다).
