@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2026-12-28 · Current Release: `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (plugin version `0.16.1+codex.20261228011041`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-28 · Current Release: `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (plugin version `0.16.2+codex.20261228060900`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 

@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> 상태: 현재 Release **v0.16.1** (Claude 0.16.1 · Codex `0.16.1+codex.20261228011041` · Antigravity 0.15.1, 2026-12-28). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.16.2** (Claude 0.16.2 · Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2, 2026-12-28). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 <details>
 <summary>이전 판부터의 변화 보기</summary>
@@ -107,7 +107,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28, Codex `0.16.1+codex.20261228011041`) |
+| 버전 | 현재 Release `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28, Codex `0.16.2+codex.20261228060900`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | 자동 시험 | v0.16.1 의 시험 수는 저장소 루트 1090개 · `codex/` 965개 · `agy/` 870개입니다(2026-12-28, GitHub 자동 시험의 Windows · Python 3.14, 건너뜀 17·22·22, 단위 시험 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |

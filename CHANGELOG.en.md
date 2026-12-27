@@ -4,6 +4,19 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.16.2 (2026-12-28, Release v0.16.2)
+
+<details>
+<summary>What changed in Claude Code 0.16.2</summary>
+
+Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2 · Current Release: `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28)
+
+- **Less visible seams in masked edits.** Outside the mask (opaque), the original pixels are kept as they are. To reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original. Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain.
+- **When colours are not matched.** If fewer than half of the surrounding pixels are close to the original, the colours are left as generated and a warning is printed (the edge is still mixed). The result record (manifest) notes what was done under `mask_blend`.
+- **What was checked.** Automated tests, and a by-eye comparison of one masked edit. In one measurement on an 8000×8000 picture with a 5000×5000 mask, the finishing step went from about 3 s and 1.6 GB to about 8 s and 2.6 GB.
+
+</details>
+
 ## Claude Code 0.16.1 (2026-12-28, Release v0.16.1)
 
 <details>

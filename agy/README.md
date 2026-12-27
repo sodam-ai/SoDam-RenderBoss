@@ -38,11 +38,11 @@
 
 ## 먼저 읽어 주세요
 
-> 상태: 현재 Release **v0.16.1** (Antigravity **0.15.1**, 2026-12-28).
+> 상태: 현재 Release **v0.16.2** (Antigravity **0.15.2**, 2026-12-28).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28) |
+| 현재 Release | `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28) |
 | 이전 Release | `v0.16.0 — 사진 느낌 고르기와 컷 나란히 비교 (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27) |
 | AGY 매니페스트 버전 | `0.15.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
 

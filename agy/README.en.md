@@ -38,11 +38,11 @@
 
 ## Read this first
 
-> Status: Current Release **v0.16.1** (Antigravity **0.15.1**, 2026-12-28).
+> Status: Current Release **v0.16.2** (Antigravity **0.15.2**, 2026-12-28).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.16.1 — Photo feel first keeps the furniture and adds no new objects (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28) |
+| Current Release | `v0.16.2 — Photo feel first keeps the furniture and adds no new objects (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28) |
 | Previous Release | `v0.16.0` (2026-12-27). Title translated into English (published in Korean): Choose the photo style and compare cuts side by side (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0) |
 | AGY manifest version | `0.15.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
