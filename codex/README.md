@@ -159,6 +159,26 @@ codex plugin marketplace remove architectural-render-guard
 
 **확인하지 못한 것:** GitHub에서 받은 ZIP 파일 자체(시험은 같은 태그를 `git archive`로 만든 ZIP으로 함), 돌아간 뒤 실제 이미지 작업, Codex 데스크톱 앱에서의 같은 절차.
 
+### 3-6. 이럴 때 → 이렇게
+
+| 이럴 때 | 이렇게 |
+|---|---|
+| 로컬 패키지 폴더를 옮기거나 이름을 바꿈 | 아래 네 명령(제거 → 새 경로 등록 → 설치). `codex plugin list` 는 `does not contain a supported manifest` 라고만 알려 줍니다. GitHub에서 설치했다면 내 폴더와 상관없습니다. |
+| 작업 폴더를 옮기거나 복사하거나 이름을 바꿈 | 지금 폴더의 그림으로 `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 합니다. |
+| 새 PC | [2장](#prerequisites) 준비 → [3-2](#installation) 설치 → 훅 승인 → 새 작업. 승인 뒤의 실제 대화는 미확인입니다. |
+| 업데이트 | [3-5](#installation)를 따릅니다. 로컬 패키지를 새 폴더로 바꿀 때는 먼저 제거해야 합니다(`already added from a different source`). GitHub 설치의 갱신은 새 버전으로 시험하지 못했습니다. |
+| 지우기 | [3-5](#installation)의 두 명령. 작업 폴더의 결과는 남습니다. |
+| 로컬 폴더 경로에 `#` 이 있음 | `--ref is only supported for git marketplace sources` 로 멈춥니다. `#` 없는 경로로 옮기거나 [3-2](#installation)의 GitHub 설치를 씁니다. |
+
+로컬 패키지 폴더를 옮겼을 때:
+
+```powershell
+codex plugin remove architectural-render-guard@architectural-render-guard-keyless-local
+codex plugin marketplace remove architectural-render-guard-keyless-local
+codex plugin marketplace add "<새 폴더>"
+codex plugin add architectural-render-guard@architectural-render-guard-keyless-local
+```
+
 <a id="quick-start"></a>
 ## 4. 빠른 시작: 처음 사용하는 사람
 
@@ -457,14 +477,16 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 
 | 증상 | 확인과 해결 |
 | --- | --- |
-| 자동 안내 누락 또는 Node.js 오류 | Node.js가 없으면 훅 오류(종료 코드 1)가 표시될 수 있습니다. 자동 안내만 빠지고 작업은 계속됩니다. 터미널에서 `node --version`으로 확인하세요. |
+| 자동 안내 누락 또는 Node.js 오류 | 안내 훅은 Node.js로 돕니다. 없으면 안내만 빠지고 훅 오류가 표시될 수 있습니다(Node.js 없는 PC의 Codex는 시험하지 않았습니다). 터미널에서 `node --version`으로 확인하세요. |
 | `codex`, `git` 또는 `python` 명령을 찾을 수 없음 | 해당 프로그램의 공식 설치를 완료하고 PowerShell을 새로 연 뒤 `codex --version`, `git --version`, `python --version`을 다시 실행하세요. |
 | `Pillow is missing` / `No module named PIL` | 저장소의 codex/ 폴더가 있으면 `python -m pip install -r requirements.txt`, 플러그인만 설치했다면 `python -m pip install "Pillow>=10,<13"`을 실행하세요. 설치와 작업에 같은 `python`을 사용해야 합니다. |
 | 플러그인이 목록에 없거나 API 키를 요청함 | GitHub에서 직접 설치했다면 `codex plugin list`에 `architectural-render-guard@architectural-render-guard`가 있어야 합니다. 로컬 패키지로 설치했다면 끝이 `@architectural-render-guard-keyless-local`인지 확인하세요. 공개 원본과 혼동하지 말고 새 Codex 작업을 시작하세요. |
 | 건축 이미지를 요청했는데 렌더보스 절차(준비 → 확인 → 생성 → 검수)를 따르지 않고 바로 답함 | 훅 신뢰 승인이 안 됐을 가능성이 있습니다. 새 Codex 세션의 `Hooks need review` 화면이나 `/hooks`에서 이 플러그인의 훅을 검토·신뢰한 뒤 새 작업을 시작하세요. 훅이 없어도 스킬은 설치돼 있지만, 스킬이 많은 환경에서는 모델의 스킬 목록에서 빠질 수 있어 훅 안내가 안전장치 역할을 합니다. 승인한 뒤에도 안내가 사라졌다면 설치본이 바뀌어 승인이 풀렸을 수 있으니 새 Codex 세션에서 다시 승인하세요. 폴더 지문 기준 점검은 `python scripts/check_hook_trust.py`로 읽기 전용으로 할 수 있습니다(아무것도 바꾸지 않고, 읽은 설정 파일 경로도 함께 보여 줍니다). 이 도구는 **폴더 지문만** 비교합니다. `TRUSTED`(종료 코드 0)는 설치본의 폴더 지문이 승인 기록과 같고 훅이 꺼져 있지 않다는 뜻이고, `WITHDRAWN`(종료 코드 1)은 지문이 다르다는 뜻입니다. Codex 의 실제 승인 상태는 화면(`/hooks`)이 훅 정의 해시(`trusted_hash`)로 판단하는데 이 도구는 그 계산법을 알 수 없어 비교하지 않습니다. 그래서 먼저 새 Codex 세션에서 `/hooks` 를 열어 이 플러그인 훅이 Trusted 인지 확인하고, 'modified'(검토 필요)로 보일 때만 이 플러그인 훅 하나만 다시 승인하세요. 이 도구는 폴더 지문만 달라진 경우와 훅 정의가 달라진 경우를 구분하지 못합니다. Codex 데스크톱 앱에서도 승인이 유효한 상태에서는 안내가 도착하는 것을 2026-12-08에 확인했습니다. |
 | 내장 이미지 도구를 사용할 수 없음 | Codex 로그인, 계정·작업의 이미지 도구 접근, 연결 상태를 확인하세요. 이 플러그인에는 API 키나 Gemini 대체 경로가 없습니다. |
 | `Destination already exists` / `Job already exists` / `Preview already exists` | 출력 폴더·`--prefix`·`--attempt`를 새 값으로 지정하세요. 기존 결과를 지우거나 덮어쓰지 마세요. |
-| `Input image does not exist` / 폴더 이동 후 실패 | 실제 이미지 경로를 확인하고 현재 위치에서 새 `--prepare`를 실행하세요. 이전 작업 JSON의 절대경로를 그대로 재사용하지 마세요. 로컬 마켓플레이스 폴더를 옮겼다면 새 위치를 `codex plugin marketplace add`로 다시 등록하고 플러그인을 설치한 뒤 새 작업을 여세요. |
+| `Input image does not exist` / 폴더 이동 후 실패 | 실제 이미지 경로를 확인하고 현재 위치에서 새 `--prepare`를 실행하세요. 이전 작업 JSON의 절대경로를 그대로 재사용하지 마세요. 로컬 마켓플레이스 폴더를 옮겼다면 [3-6](#installation)의 순서(제거 → 새 경로 등록 → 설치)를 따르세요. |
+| "This job file was written in another folder (...)" | 작업 폴더를 복사하거나 옮겼습니다. 옛 폴더는 읽지 않고 저장도 하지 않았습니다. 지금 폴더의 그림으로 `--prepare` 를 새 `--attempt`(또는 `--prefix`)로 다시 하세요. 그림 폴더만 바꾼 경우는 알아채지 못합니다. `--check-job` 은 AI가 따르는 절차이며 코드가 강제하지 않습니다. |
+| `--ref is only supported for git marketplace sources` | 로컬 폴더 경로에 `#` 이 있습니다. `#` 없는 경로를 쓰거나 GitHub에서 설치하세요. |
 | 마스크 RGBA·크기 오류 | 투명도가 있는 RGBA PNG로 저장하고 원본 이미지와 픽셀 가로·세로 크기를 같게 하세요. |
 | 결과가 `1672×941`이고 요청은 `2752×1536` | `2K` 참고 크기는 보장되지 않습니다. 실제 크기를 확인하고 필요하면 검수 후 별도 업스케일을 사용하세요. 명시 `--size` 불일치는 실패로 기록됩니다. |
 | 비율·크기 검사 실패 또는 `errors`가 있음 | 실패한 시도를 채택하지 말고 출력과 manifest를 확인한 뒤 새 `--attempt`로 다시 요청하세요. |

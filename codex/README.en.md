@@ -159,6 +159,26 @@ codex plugin marketplace remove architectural-render-guard
 
 **Not verified:** the ZIP file downloaded from the GitHub page itself (the test used a ZIP made from the same tag with `git archive`), real image work after going back, and the same steps in the Codex desktop app.
 
+### 3-6. When this happens, do this
+
+| When | Do this |
+|---|---|
+| You moved or renamed the local package folder | The four commands below (remove, register the new path, install). `codex plugin list` only says `does not contain a supported manifest`. An install from GitHub does not depend on your folder. |
+| You moved, copied or renamed the work folder | Run `--prepare` again with the pictures in the current folder and a new `--attempt` (or `--prefix`). |
+| New PC | Prerequisites ([2](#prerequisites)), install ([3-2](#installation)), approve the hook, start a new task. A real session after approval is unverified. |
+| Update | Follow [3-5](#installation). Before switching a local package to another folder, remove it first (`already added from a different source`). Updating a GitHub install to a newer version has not been tested. |
+| Remove | The two commands in [3-5](#installation). Results in your work folder stay. |
+| The local folder path contains `#` | It stops with `--ref is only supported for git marketplace sources`. Move to a path without `#`, or use the GitHub install in [3-2](#installation). |
+
+After moving the local package folder:
+
+```powershell
+codex plugin remove architectural-render-guard@architectural-render-guard-keyless-local
+codex plugin marketplace remove architectural-render-guard-keyless-local
+codex plugin marketplace add "<new folder>"
+codex plugin add architectural-render-guard@architectural-render-guard-keyless-local
+```
+
 <a id="quick-start"></a>
 ## 4. Quick start for first-time users
 
@@ -457,14 +477,16 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 | Symptom | Check and remedy |
 | --- | --- |
-| Missing hint or Node.js error | If Node.js is missing, the hook may report exit code 1. The automatic hint is omitted and your work continues. Run `node --version` in your terminal. |
+| Missing hint or Node.js error | The hint hook runs on Node.js. Without it only the hint is missing, and a hook error may be shown (not tested with Codex on a PC without Node.js). Run `node --version` in your terminal. |
 | `codex`, `git`, or `python` not found | Finish the official installation for the missing program, open a new PowerShell window, then retry `codex --version`, `git --version`, and `python --version`. |
 | `Pillow is missing` / `No module named PIL` | If you have the codex/ directory, run `python -m pip install -r requirements.txt`; if you installed only the plugin, run `python -m pip install "Pillow>=10,<13"`. Use the same `python` for installation and the job. |
 | Plugin missing or asks for an API key | For direct GitHub installation, `codex plugin list` should show `architectural-render-guard@architectural-render-guard`. For a local package, check for `@architectural-render-guard-keyless-local`. Do not confuse either with public upstream; start a new Codex task. |
 | Codex answers an architectural-image request without following the RenderBoss steps (prepare → confirm → generate → review) | The hook may not be trusted yet (possibility). Open a new Codex session, review and trust this plugin's hook on the `Hooks need review` screen or via `/hooks`, then start a new task. The skill is installed without the hook, but it can drop out of the model's skill list on machines with many skills, so the hook guidance acts as the safety net. If the guidance line disappears after you approved the hook, the installed copy may have changed and withdrawn the approval; approve again in a new Codex session. A check of the folder fingerprint, read-only, is `python scripts/check_hook_trust.py` (it changes nothing and prints the settings file it read). This tool compares **the folder fingerprint only**. `TRUSTED` (exit code 0) means the installed folder fingerprint equals the approval record and the hook is not switched off; `WITHDRAWN` (exit code 1) means the fingerprint differs. The real approval state is judged by the Codex screen (`/hooks`) with the hook definition hash (`trusted_hash`), and this tool cannot know how Codex computes it, so it does not compare it. So first open `/hooks` in a new Codex session and check whether this plugin's hook shows Trusted; approve only this plugin's hook again when it shows 'modified' (needs review). The tool cannot tell "only the folder fingerprint differs" from "the hook definition changed". In the desktop app the guidance was also confirmed to arrive while the approval is valid (2026-12-08). |
 | Built-in image tool unavailable | Check Codex sign-in, tool access for this account/task, and connectivity. There is no API-key or Gemini fallback in this edition. |
 | `Destination already exists` / `Job already exists` / `Preview already exists` | Use a new output directory, `--prefix`, or `--attempt`. Do not delete or overwrite the earlier result. |
-| `Input image does not exist` or failure after moving folders | Verify the image path and run a fresh `--prepare`. Do not reuse a job JSON with old absolute paths. |
+| `Input image does not exist` or failure after moving folders | Verify the image path and run a fresh `--prepare`. Do not reuse a job JSON with old absolute paths. If you moved the local marketplace folder, follow [3-6](#installation) (remove, register the new path, install). |
+| "This job file was written in another folder (...)" | The work folder was copied or moved. Nothing was read from the old folder and nothing was saved. Run `--prepare` again with the pictures in the current folder and a new `--attempt` (or `--prefix`). A change of the picture folder alone is not noticed. `--check-job` is a step the AI follows; code does not force it. |
+| `--ref is only supported for git marketplace sources` | The local folder path contains `#`. Use a path without `#`, or install from GitHub. |
 | Mask RGBA or dimension error | Save a transparent RGBA PNG at exactly the original width and height. |
 | Result is `1672×941` after requesting `2752×1536` | The `2K` reference size is not guaranteed. Check actual pixels; upscale externally after review if needed. An explicit `--size` mismatch is a failed attempt. |
 | Ratio/size check fails or `errors` is nonempty | Do not accept the attempt. Inspect output and manifest, then request a new `--attempt`. |

@@ -76,6 +76,17 @@ It is installed in `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` (`%US
 
 With both a global and a project-folder install, the hint may appear twice. We recommend the global install only. Remove an existing project copy with `python agy/install.py --project "<your-project-folder>" --uninstall`. See [Known Limitations](#known-limitations).
 
+## When this happens, do this
+
+| When | Do this |
+|---|---|
+| You moved or renamed the downloaded repository folder | A global install is a copy and keeps working. A project install moves with the project folder. Use the new path only when you update. |
+| You moved, copied or renamed the work folder | If you see "This job file was written in another folder (...)", run `--prepare` again with the pictures in the current folder and a new `--attempt` (or `--prefix`). A change of the picture folder alone is not noticed. `--check-job` is a step the AI follows. |
+| New PC | Meet the [requirements](#requirements), [install](#installation), start a new conversation. Global behaviour in a signed-in real conversation is unverified. |
+| Update | Follow [Updating](#updating). A global reinstall deletes files you added inside the plugin folder. |
+| Remove | Follow [Uninstalling](#uninstalling). Results in your work folder stay. |
+| Install stops for a missing marker file (a half-installed folder) | Follow the "할 일:" (to do) line on screen: check for files you added, move that folder out of `.agents`, and run the same command again. |
+
 ## Usage Examples
 
 After installing, open a new `agy` conversation (in that folder for a project install) and describe the image task in natural language:
@@ -383,7 +394,7 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 ## Troubleshooting
 
-- If Node.js is missing, the hook may report exit code 1. The automatic hint is omitted and your work continues.
+- If Node.js is missing, the hint hook fails and an error may be shown (not tested with Antigravity on a PC without Node.js). The automatic hint is omitted and your work continues.
 - **Hint does not appear**:
   1. Make sure you started a **new** `agy` conversation after installing (in that folder for a project install).
   2. Verify `node --version` works in your terminal (`node` must be on `PATH`).
