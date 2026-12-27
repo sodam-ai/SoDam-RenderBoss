@@ -30,7 +30,16 @@
 
 <a id="release-status"></a>
 
-> Status: Current Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). Up to 0.1.3 only ComfyUI could be used; from 0.1.4 the job can also go to Codex or Antigravity; from 0.2.0 this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+
+<details>
+<summary>What changed since earlier versions</summary>
+
+- Up to 0.1.3 only ComfyUI could be used.
+- From 0.1.4 the job can also go to Codex or Antigravity.
+- From 0.2.0 this repository also contains the Codex edition and the Antigravity edition.
+
+</details>
 
 <a id="editions"></a>
 
@@ -214,7 +223,14 @@ Then close any Claude Code that is open and **open it again** (a new session; se
 **[Developer / admin]** Ordinary users can skip this. **How to check the other two editions** (both only read; nothing is changed).
 
 - **Codex edition:** run `codex plugin list` in a terminal and check that `architectural-render-guard@architectural-render-guard` shows `installed, enabled`. To see whether the folder fingerprint of the guidance hook still equals the approval record, run `python codex/scripts/check_hook_trust.py` (Python 3.11 or newer) in the folder where you downloaded the repository. This tool compares **the folder fingerprint only**. `TRUSTED` (exit code 0) means the installed folder fingerprint equals the approval record and the hook is not switched off; `WITHDRAWN` (exit code 1) means the fingerprint differs. The real approval state is judged by the Codex screen (`/hooks`) with the hook definition hash (`trusted_hash`), and this tool cannot know how Codex computes it, so it does not compare it. So first open `/hooks` in a new Codex session and check whether this plugin's hook shows Trusted; approve only this plugin's hook again when it shows 'modified' (needs review). The tool cannot tell "only the folder fingerprint differs" from "the hook definition changed". If the settings folder Codex uses differs from the default (the `CODEX_HOME` environment variable, otherwise `~/.codex`), add `--codex-home <that folder>`. How to approve the hook again is in section 3-2 of the [Codex edition guide](codex/README.md).
-- **Antigravity edition:** for a global install, check that `agy plugin list` shows `sodam-renderboss` and run `agy plugin validate "%USERPROFILE%\.gemini\config\plugins\sodam-renderboss" --strict` (Command Prompt form; in PowerShell write `$env:USERPROFILE` instead of `%USERPROFILE%`). For a project install, run `agy plugin validate "<your project folder>/.agents/plugins/sodam-renderboss" --strict`. If it passes (exit code 0), the bundle structure is fine. Versions before 0.1.3 may report a missing logo even when validation passes. Version 0.1.3 introduced the logo. If the notice appears on 0.1.3 or later, check the installed version and `assets/logo.svg`. Whether the guidance hook is really added (not yet confirmed for a global install) can only be seen by opening a new `agy` conversation (in that folder for a project install) and asking for a building-image job ([Antigravity edition guide](agy/README.en.md)).
+- **Antigravity edition:** for a global install, check that `agy plugin list` shows `sodam-renderboss` and run `agy plugin validate "%USERPROFILE%\.gemini\config\plugins\sodam-renderboss" --strict` (Command Prompt form; in PowerShell write `$env:USERPROFILE` instead of `%USERPROFILE%`). For a project install, run `agy plugin validate "<your project folder>/.agents/plugins/sodam-renderboss" --strict`. If it passes (exit code 0), the bundle structure is fine. Whether the guidance hook is really added (not yet confirmed for a global install) can only be seen by opening a new `agy` conversation (in that folder for a project install) and asking for a building-image job ([Antigravity edition guide](agy/README.en.md)).
+
+  <details>
+  <summary>If a missing-logo notice appears (old version note)</summary>
+
+  Versions before 0.1.3 may report a missing logo even when validation passes. Version 0.1.3 introduced the logo. If the notice appears on 0.1.3 or later, check the installed version and `assets/logo.svg`.
+
+  </details>
 
 ### 4.4 Update, turn off, remove
 
@@ -774,7 +790,7 @@ flowchart TD
 - A phrase that is clear by itself, such as "architectural visualization".
 - Architecture words appear together with "AI" (it can appear even when the work is not about pictures).
 - Building words (building, exterior, elevation and so on), an editing word (change, edit and so on) and a visible target (lighting, sunset, sky and so on) appear together. No picture word is needed (for example "change the exterior to sunset").
-- A real-photo phrase such as "photorealistic" or "look like a real photo" appears together with a room or building word (living room, kitchen, apartment and so on), for example "make the living room look like a real photo". It does not appear for food, pet or people photos.
+- A real-photo phrase such as "photorealistic" or "look like a real photo" appears together with a room or building word (living room, kitchen, apartment and so on), for example "make the living room look like a real photo". The food, pet and people exclusion applies only to this real-photo condition. A message that meets another condition above still gets the hint even for a food photo, for example "For architectural visualization, make this food photo look like a real photo".
 
 **When it does not appear:**
 - Words such as video, CAD, BIM, 3D, SketchUp, Blender, Revit, Rhino, DWG or DXF are present (also the Korean words for video and drawing).

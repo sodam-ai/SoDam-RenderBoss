@@ -30,7 +30,16 @@
 
 <a id="release-status"></a>
 
-> 상태: 현재 Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). 0.1.3까지는 ComfyUI만 쓸 수 있었고, 0.1.4부터 Codex·Antigravity에도 넘길 수 있으며, 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.15.1** (Claude 0.15.1 · Codex `0.15.1+codex.20261227043650` · Antigravity 0.14.1, 2026-12-27). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+
+<details>
+<summary>이전 판부터의 변화 보기</summary>
+
+- 0.1.3까지는 ComfyUI만 쓸 수 있었습니다.
+- 0.1.4부터 Codex·Antigravity에도 넘길 수 있습니다.
+- 0.2.0부터 이 저장소에 Codex판과 Antigravity판이 함께 들어 있습니다.
+
+</details>
 
 <a id="editions"></a>
 
@@ -214,7 +223,14 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 **[개발자·관리자]** 일반 사용자는 건너뛰어도 됩니다. **다른 두 판은 이렇게 확인합니다**(둘 다 읽기만 하고 아무것도 바꾸지 않습니다).
 
 - **Codex판:** 터미널에서 `codex plugin list` 를 실행해 `architectural-render-guard@architectural-render-guard` 가 `installed, enabled` 인지 봅니다. 안내 훅의 폴더 지문이 승인 기록과 같은지는 저장소를 받아 둔 폴더에서 `python codex/scripts/check_hook_trust.py` (Python 3.11 이상)로 확인합니다. 이 도구는 **폴더 지문만** 비교합니다. `TRUSTED`(종료 코드 0)는 설치본의 폴더 지문이 승인 기록과 같고 훅이 꺼져 있지 않다는 뜻이고, `WITHDRAWN`(종료 코드 1)은 지문이 다르다는 뜻입니다. Codex 의 실제 승인 상태는 화면(`/hooks`)이 훅 정의 해시(`trusted_hash`)로 판단하는데 이 도구는 그 계산법을 알 수 없어 비교하지 않습니다. 그래서 먼저 새 Codex 세션에서 `/hooks` 를 열어 이 플러그인 훅이 Trusted 인지 확인하고, 'modified'(검토 필요)로 보일 때만 이 플러그인 훅 하나만 다시 승인하세요. 이 도구는 폴더 지문만 달라진 경우와 훅 정의가 달라진 경우를 구분하지 못합니다. Codex가 쓰는 설정 폴더가 기본(`CODEX_HOME` 환경변수, 없으면 `~/.codex`)과 다르면 `--codex-home <그 폴더>` 를 붙입니다. 훅을 다시 승인하는 방법은 [Codex판 안내](codex/README.md)의 3-2에 있습니다.
-- **Antigravity판:** 전역 설치는 `agy plugin list` 에 `sodam-renderboss` 가 보이는지 확인하고 `agy plugin validate "%USERPROFILE%\.gemini\config\plugins\sodam-renderboss" --strict` 를 실행합니다(명령 프롬프트 기준, PowerShell은 `%USERPROFILE%` 대신 `$env:USERPROFILE`). 프로젝트 설치는 `agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict` 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 0.1.3 이전 버전은 검사에 통과해도 로고 없음 안내가 나올 수 있습니다. 0.1.3부터 로고가 포함되므로 같은 안내가 나오면 설치 버전과 `assets/logo.svg`를 확인하세요. 안내 훅이 실제로 붙는지는(전역 설치에서는 아직 미확인) 새 `agy` 대화를 열어(프로젝트 설치라면 그 폴더에서) 건축 이미지 요청을 해 봐야 알 수 있습니다([Antigravity판 안내](agy/README.md)).
+- **Antigravity판:** 전역 설치는 `agy plugin list` 에 `sodam-renderboss` 가 보이는지 확인하고 `agy plugin validate "%USERPROFILE%\.gemini\config\plugins\sodam-renderboss" --strict` 를 실행합니다(명령 프롬프트 기준, PowerShell은 `%USERPROFILE%` 대신 `$env:USERPROFILE`). 프로젝트 설치는 `agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict` 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 안내 훅이 실제로 붙는지는(전역 설치에서는 아직 미확인) 새 `agy` 대화를 열어(프로젝트 설치라면 그 폴더에서) 건축 이미지 요청을 해 봐야 알 수 있습니다([Antigravity판 안내](agy/README.md)).
+
+  <details>
+  <summary>로고 없음 안내가 나올 때 (옛 버전 설명)</summary>
+
+  0.1.3 이전 버전은 검사에 통과해도 로고 없음 안내가 나올 수 있습니다. 0.1.3부터 로고가 포함되므로 같은 안내가 나오면 설치 버전과 `assets/logo.svg`를 확인하세요.
+
+  </details>
 
 ### 4.4 업데이트, 끄기, 제거
 
@@ -774,7 +790,7 @@ flowchart TD
 - "건축시각화"처럼 그 자체로 뜻이 분명한 말이 있을 때.
 - 건축 말과 "AI·인공지능"이 함께 있을 때(그림 작업이 아니어도 뜰 수 있습니다).
 - 건물 말(건물·외관·입면 등)과 고치는 말(바꿔·수정 등)과 보이는 대상(조명·석양·하늘 등)이 함께 있을 때. 그림 말이 없어도 뜹니다(예: "외관 석양으로 바꿔줘").
-- "실사처럼"·"실사화" 같은 실사 표현과 방·건물 낱말(거실·주방·아파트 등)이 함께 있을 때(예: "거실 사진을 실사처럼 바꿔줘"). 음식·반려동물·인물 사진이면 뜨지 않습니다. "실사 점검"처럼 현장 확인을 뜻하는 말만으로는 뜨지 않습니다.
+- "실사처럼"·"실사화" 같은 실사 표현과 방·건물 낱말(거실·주방·아파트 등)이 함께 있을 때(예: "거실 사진을 실사처럼 바꿔줘"). 음식·반려동물·인물 사진을 빼는 것은 이 실사 표현 조건에만 해당합니다. 위의 다른 조건에 맞으면 음식 사진이어도 뜹니다(예: "건축시각화용 음식 사진을 실사처럼 보정해줘"). "실사 점검"처럼 현장 확인을 뜻하는 말만으로는 뜨지 않습니다.
 
 **뜨지 않는 때:**
 - 영상·동영상·비디오·도면·CAD·BIM·3D·스케치업·블렌더·레빗·Rhino·DWG·DXF·Revit 같은 말이 있을 때.
