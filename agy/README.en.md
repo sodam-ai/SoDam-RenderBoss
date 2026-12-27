@@ -2,6 +2,34 @@
 
 [한국어](README.md) · [Other Editions (Claude Code · Codex)](../README.en.md)
 
+## Table of Contents
+
+- [Read this first: current status, release and introduction](#read-this-first)
+- [What It Does: main features](#what-it-does)
+- [Requirements: what to prepare and which programs](#requirements)
+- [Installation and download](#installation)
+- [When this happens, do this](#when-this-happens-do-this)
+- [How to use: usage examples](#usage-examples)
+- [Purpose for reference images](#purpose-for-reference-images)
+- [Size record and comparison file](#size-record-and-comparison-file)
+- [Photo style](#photo-style)
+- [Comparing cuts of one space](#comparing-cuts-of-one-space)
+- [Retouch check tool](#retouch-check-tool)
+- [Render check tool](#render-check-tool)
+- [Pace check tool](#pace-check-tool)
+- [Drawing/model table comparison tool](#drawingmodel-table-comparison-tool)
+- [The user approves once](#the-user-approves-once)
+- [Updating](#updating)
+- [Going back to an earlier release](#going-back-to-an-earlier-release)
+- [Uninstalling](#uninstalling)
+- [Running the tests (developers)](#running-the-tests-developers)
+- [Known Limitations](#known-limitations)
+- [Privacy and external transfers](#privacy-and-external-transfers)
+- [Troubleshooting (errors)](#troubleshooting)
+- [License](#license)
+
+## Read this first
+
 > Status: Current Release **v0.16.0** (Antigravity **0.15.0**, 2026-12-27).
 
 | Item | Details |
