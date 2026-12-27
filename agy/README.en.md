@@ -43,7 +43,7 @@
 | Item | Details |
 |---|---|
 | Current Release | `v0.16.1 — Photo feel first keeps the furniture and adds no new objects (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28) |
-| Previous Release | `v0.16.0 — Choose the photo style and compare cuts side by side (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0)` (2026-12-27) |
+| Previous Release | `v0.16.0` (2026-12-27). Title translated into English (published in Korean): Choose the photo style and compare cuts side by side (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0) |
 | AGY manifest version | `0.15.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
@@ -197,7 +197,7 @@ When a 3D screen or draft picture is turned into a photograph, you are asked **o
 | Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
 | Photo feel first (`photo_first`) | Structure and camera; the shape, construction and colour of furniture, built-in pieces and fixtures; the number and kind of objects. No new objects | Small things already in the picture may differ a little in grain, wrinkles, leaf shapes and how they have settled. The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
 
-- If you ask for an object to be added or changed, your request comes first.
+- If you ask for an object to be added or changed, your request comes first. "Photo feel first" asks to keep the camera and composition of the original.
 
 - These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. With the v0.16.0 wording, "photo feel first" added new small items or changed a chair back and a ceiling vent in one indoor scene, so it was changed in 0.16.1. The effect of the new wording has not been checked on real pictures yet. With either way, open the result and compare it with the original.
 - Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
@@ -395,7 +395,7 @@ Picture generation in Antigravity needs the user to **approve once** on the agy 
 4. The user opens a terminal (Windows PowerShell), goes to the work folder, opens `agy`, pastes the sentence and approves on the screen when agy asks. For an edit, the sentence names the **padded file** as image 1 together with the ratio name and "same framing, no zoom, no crop, no shift, keep the gray borders".
 5. Once the picture is saved, an edit first runs `agy_ratio.py unpad` (exit code 3 = ratio not kept) and `check` (with a mask, exit code 4 = alignment failed). If either fails, do not `--finalize`; generate again. If both pass, run the printed `--finalize` command to check the ratio and the record.
 
-**Not verified:** real picture generation in Antigravity has no automated test (it uses the subscription and needs the user's approval). Only the printed handoff is covered by unit tests, and one real generation has not been demonstrated yet.
+**Not verified:** real picture generation in Antigravity has no automated test (it uses the subscription and needs the user's approval). Unit tests cover only the printed handoff. The record of real generation is from the v0.16.0 Release: one indoor scene, one picture per photo style, checked by eye only. "Keep the objects" still showed small differences, and with "photo feel first" a chair back and a ceiling vent changed shape. The new `photo_first` wording has not been checked on real pictures.
 
 ## Settings
 
@@ -436,11 +436,15 @@ The order from your request to the report.
 
 ```mermaid
 flowchart TD
-    A["You: ask in plain words"] --> B["Prepare the job file: render_guard.py --prepare"]
+    A["You: ask in plain words"] --> M["Photo conversion: choose the photo style before preparing (consent asked together)"]
+    M --> B["Prepare the job file: render_guard.py --prepare"]
     B --> P["When editing: fit the ratio, agy_ratio.py pad"]
-    P --> C{"Confirm once: go ahead?"}
+    P --> C{"Consent to generate (asked once, if not yet given)"}
     C -->|"No"| S["No picture is made"]
-    C -->|"Yes"| D["Antigravity built-in image generation"]
+    C -->|"Yes"| K{"Check the job file before sending: --check-job"}
+    K -->|"Problem"| Z["Stop and report the message as it is"]
+    K -->|"Passed"| G["If agy asks to approve the tool, you approve it yourself"]
+    G --> D["Antigravity built-in image generation"]
     D --> R["When editing: restore and check, unpad, check"]
     R -->|"Failed"| X["Report the failure as it is"]
     R -->|"Passed"| F["Verify the result: render_guard.py --finalize"]
@@ -449,10 +453,10 @@ flowchart TD
     V --> H["Report to you"]
 ```
 
-1. Your request is turned into a job file and an instruction.
+1. You ask. When turning a 3D or draft picture into a photo, you choose the photo style before preparation (once per project; with no answer nothing is prepared). Then a job file and an instruction are made.
 2. When editing an original, gray borders are added to reach a supported ratio. A new picture skips this.
-3. You are told the tool, the expected time and the number of generations, and asked once. Without your yes nothing is made.
-4. Antigravity built-in image generation draws the picture.
+3. You are told the tool, the expected time and the number of generations, and asked once (not again if you agreed with the photo style question). Without your yes nothing is made.
+4. Before sending, `--check-job` checks the job file and stops on a problem. If it passes, Antigravity built-in image generation draws the picture. If agy asks to approve the tool, you approve it yourself.
 5. For an edit, the original size is restored and alignment is checked. A ratio mismatch is reported. When a masked job fails the alignment check, you choose whether to generate again.
 6. The result is verified, compared by eye and reported.
 
@@ -524,10 +528,21 @@ sequenceDiagram
     participant SC as Plugin scripts
     participant GN as Built-in image generation
     U->>AG: Give the picture and the change
+    opt Turning a picture into a photo
+        AG->>U: Ask the photo style (and consent to generate)
+        U-->>AG: Chosen style
+    end
     AG->>SC: Prepare the job file (your PC)
     SC-->>AG: Job file and instruction
-    AG->>U: State tool, time, one generation and ask
-    U-->>AG: Yes
+    opt No consent yet
+        AG->>U: State tool, time, one generation and ask
+        U-->>AG: Yes
+    end
+    AG->>SC: Check the job file, --check-job (your PC)
+    SC-->>AG: Passed (on a problem it stops and reports)
+    opt agy asks to approve the tool
+        U->>AG: Approve it yourself on screen
+    end
     AG->>GN: Send the instruction and pictures
     GN-->>AG: Picture
     AG->>SC: Restore, check alignment, verify (your PC)

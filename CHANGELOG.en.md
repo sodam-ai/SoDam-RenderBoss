@@ -12,11 +12,11 @@ Each entry lists the versions of all three editions on the date of the change.
 Codex `0.16.1+codex.20261228011041` · Antigravity 0.15.1 · Current Release: `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28)
 
 - **"Photo feel first" (`photo_first`) fixed.** In one indoor scene made with the 0.16.0 wording, new small items appeared or a chair back and a ceiling vent changed shape. It now asks to keep the shape, construction and colour of furniture, built-in pieces and fixtures, and to add nothing the original does not show (outdoors also no vehicles, loose leaves, litter, planting or street objects).
-- **What may differ a little.** Grain, wrinkles, leaf shapes and settling of small things already there (number and kind stay), the window view, sky and glass reflections (outdoor limits on background and reflections stay). An addition or change you ask for comes first.
+- **What may differ a little.** Grain, wrinkles, leaf shapes and settling of small things already there (number and kind stay), the window view, sky and glass reflections (outdoor limits on background and reflections stay). An addition or change you ask for comes first. It asks to keep the camera and composition of the original.
 - **Unchanged.** The "keep the objects" (`keep_objects`) wording is the same as in 0.16.0 (fixed by an automated test). The question text, `--help` and the skill text follow the new meaning.
 - **Limits.** These are requests; the picture AI may not follow them. The effect of the new wording has not been checked on real pictures.
 - **Documentation.** In the Antigravity README (Korean and English) the table of contents moved to the top, and missing parts were added: quick start, settings, commands, 3 diagrams, FAQ and more.
-- **Tests.** 1085, 960 and 863 tests at the root, in `codex/` and in `agy/`.
+- **Tests.** 1090, 965 and 870 tests at the root, in `codex/` and in `agy/`.
 
 </details>
 
