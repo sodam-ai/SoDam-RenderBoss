@@ -109,7 +109,7 @@ It does not make videos, and it does not watch a video in your place. It only he
 |---|---|
 | Version | Current Release `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28, Codex `0.16.1+codex.20261228011041`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.16.1 has 1085 tests at the repository root, 960 in `codex/` and 863 in `agy/` (GitHub automated run on 2026-12-28, Windows, Python 3.14: 17 · 22 · 22 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.16.1 has 1090 tests at the repository root, 965 in `codex/` and 870 in `agy/` (GitHub automated run on 2026-12-28, Windows, Python 3.14: 17 · 22 · 22 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -432,7 +432,8 @@ When a 3D screen or draft picture is turned into a photograph, you are asked **o
 
 - If you ask for an object to be added or changed, your request comes first. "Photo feel first" asks to keep the camera and composition of the original.
 
-- These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. With the v0.16.0 wording, "photo feel first" added new small items or changed a chair back and a ceiling vent in one indoor scene, so it was changed in 0.16.1. The effect of the new wording has not been checked on real pictures yet. With either way, open the result and compare it with the original.
+- These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. With the v0.16.0 wording, "photo feel first" added new small items or changed a chair back and a ceiling vent in one indoor scene, so it was changed in 0.16.1. With the new wording, one indoor and one outdoor picture were made with each of GPT and Antigravity (4 in all) and compared by eye only. The furniture and building shapes stayed and no new separate object was identified (small items could not be judged). With either way, open the result and compare it with the original.
+- **Limits of "photo feel first".** Lights being on, floor board width, wall colour and material, and panels that look like screens may change. Check side by side with the original. If objects and materials must stay, use "keep the objects" (also a request, not a guarantee).
 - Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
 - You are not asked for a partial change such as only the sky or only a material.
 
@@ -1206,7 +1207,7 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.16.
 <details>
 <summary><strong>Claude Code 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1</strong> (2026-12-28, Release v0.16.1) Photo feel first keeps the furniture and adds no new objects</summary>
 
-- **New wording for "photo feel first".** It asks to keep the shape, construction and colour of furniture, built-in pieces and fixtures, and to add nothing the original does not show. The "keep the objects" wording is unchanged. [6.2](#62-what-claude-asks-you) explains the difference. Not yet checked on real pictures.
+- **New wording for "photo feel first".** It asks to keep the shape, construction and colour of furniture, built-in pieces and fixtures, and to add nothing the original does not show. The "keep the objects" wording is unchanged. [6.2](#62-what-claude-asks-you) explains the difference. Checked by eye only on 4 real pictures (indoor and outdoor).
 
 </details>
 
