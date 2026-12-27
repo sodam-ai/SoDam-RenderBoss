@@ -69,7 +69,14 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 | 화가 | 사용자가 고른 도구(Codex, Antigravity, ComfyUI) | 지시서를 보고 그림을 그립니다. |
 | 검사원 | `render_guard.py` 와 `renderboss-reviewer` | 크기·비율을 재고, 마스크 밖은 원본 사진의 픽셀로 도로 덮어씁니다(합성). 검수 담당 AI(`renderboss-reviewer`)가 원본과 결과를 나란히 보며 비교합니다. |
 
-**하지 않는 일:** 영상·CAD·BIM·3D, ComfyUI를 대신 켜는 일, 이미 열려 있는 다른 대화창에 작업을 보내는 일, 이미지 해상도 보장. 영상을 만들지 않고, 숫자(와 사진)로 **점검만** 합니다. 지금 있는 것은 나레이션 속도 숫자(`av_check.py pace`)와, 영상·소리 파일의 길이와 영상·소리 줄기가 있는지만 내는 `av_check.py duration`(v0.8.0 부터, 파일 쓰기 0, 영상을 봤다는 뜻이 아님)이고, 영상에서 견본 사진을 뽑아 숫자로 알려 주는 `av_check.py sheet`(v0.9.0 부터, 영상을 봤다는 뜻이 아님)이며, 영상의 처음·끝을 참고그림과 견줘 차이 숫자를 내는 `av_check.py compare`(v0.9.0 부터, 판정 없음)도 있고, 사람이 영상을 대신 봐 주는 기능은 없습니다.
+**하지 않는 일:** 영상·CAD·BIM·3D, ComfyUI를 대신 켜는 일, 이미 열려 있는 다른 대화창에 작업을 보내는 일, 이미지 해상도 보장.
+
+영상은 만들지 않습니다. 사람 대신 영상을 봐 주지도 않습니다. 숫자(와 견본 사진)로 **점검만** 돕습니다.
+
+- `av_check.py pace`: 나레이션 소리의 속도를 숫자로 냅니다.
+- `av_check.py duration`: 영상·소리 파일의 길이와 영상·소리 줄기(트랙)가 있는지만 냅니다. 파일을 쓰지 않으며, 영상을 봤다는 뜻이 아닙니다.
+- `av_check.py sheet`: 영상에서 견본 사진을 뽑고 숫자를 알려 줍니다. 영상을 봤다는 뜻이 아닙니다.
+- `av_check.py compare`: 영상의 처음·끝을 참고그림과 견줘 차이 숫자를 냅니다. 판정은 없습니다.
 
 ### 용어 풀이
 
@@ -102,7 +109,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 |---|---|
 | 버전 | 현재 Release `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27, Codex `0.15.1+codex.20261227043650`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | v0.15.1 의 시험 수는 저장소 루트 1031개 · `codex/` 908개 · `agy/` 809개입니다(2026-12-27, 개수만 셌습니다). 아래 실행 결과는 v0.13.0 의 것입니다. 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개를 문서 담당이 v0.13.0 가지(코드 커밋 `9883541`, 2026-12-24)에서 Python 3.14와 실제 ffmpeg 로 실행했습니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | v0.15.1 의 시험 수는 저장소 루트 1031개 · `codex/` 908개 · `agy/` 809개입니다(2026-12-27, 개수만 셌습니다). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -120,11 +127,22 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 | 렌더 확인 | 만든 그림의 크기·늘어난 정도·모양 변화·반복무늬·빈 면을 표시하고, 다른 눈이 볼 검토 기록을 정리합니다([8.6](#86-render_gatepy-렌더-확인)). 크기·반복무늬 표시와 검토 기록 정리(`check`·`review`)는 참고용이며 막지도 판정하지도 않습니다. |
 | 영상 전 확인 | 영상에 넣을 그림마다 지금 파일을 통과시킨 검토 기록이 있는지 확인합니다(`video-check`, [8.6](#86-render_gatepy-렌더-확인)). |
 | 실내 지시문 | 실내 사진은 `--prepare --space interior` 로 구조와 큰 가구 위치를 지키라는 지시문을 만듭니다. 실제 생성 결과는 미확인. |
-| 영상 견본 시트(v0.9.0 부터) | 영상에서 작은 사진 몇 장을 뽑고 장면 바뀜 후보와 밝기 숫자를 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 파일을 쓰지 않고 판정도 없으며, 영상은 미확인이라 사람이 봐야 합니다. |
-| 영상 처음·끝 비교(v0.9.0 부터) | 영상의 처음·끝 장면이 참고그림 두 장과 얼마나 다른지 숫자로만 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 판정이 없고 그림을 만들지 않으며 사람이 봐야 합니다. |
+| 영상 견본 시트 | 영상에서 작은 사진 몇 장을 뽑고 장면 바뀜 후보와 밝기 숫자를 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 파일을 쓰지 않고 판정도 없으며, 영상은 미확인이라 사람이 봐야 합니다. |
+| 영상 처음·끝 비교 | 영상의 처음·끝 장면이 참고그림 두 장과 얼마나 다른지 숫자로만 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 판정이 없고 그림을 만들지 않으며 사람이 봐야 합니다. |
 | 소리 속도 확인 | 나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 음성 인식이 없고 판정도 없으며 사람이 들어야 합니다. |
-| 도면·모델 표 비교 | 도면에서 읽은 표와 모델에서 읽은 표에서 벽·문·창이 짝이 되는 수를 세고, 짝에서 위치 차·벽 길이 차·끝점 거리·문·창 폭 차를 계산해 범주별 개수·중앙값·최댓값(정수 mm)으로만 알려 주며 못 본 것을 적습니다([8.8](#88-plan_comparepy-도면모델-표-비교)). 판정이 없고 사람이 확인해야 합니다. v0.9.0 부터 들어 있고, v0.10.0 부터 일부만 읽은 표는 부분 비교를 합니다. v0.11.0 부터 두 표를 겹친 그림도 볼 수 있습니다. v0.12.0 부터 좌표를 1 mm 에 맞춘 벽을 표시하는 `rounded` 칸을 받습니다. |
+| 도면·모델 표 비교 | 도면에서 읽은 표와 모델에서 읽은 표에서 벽·문·창이 짝이 되는 수를 세고, 짝에서 위치 차·벽 길이 차·끝점 거리·문·창 폭 차를 계산해 범주별 개수·중앙값·최댓값(정수 mm)으로만 알려 주며 못 본 것을 적습니다([8.8](#88-plan_comparepy-도면모델-표-비교)). 판정이 없고 사람이 확인해야 합니다. 일부만 읽은 표는 부분 비교를 하고, 두 표를 겹친 그림도 볼 수 있으며, 좌표를 1 mm 에 맞춘 벽을 표시하는 `rounded` 칸을 받습니다. |
 | 자동 안내 | "건물 외관 렌더링을 석양으로 바꿔줘"처럼 건축 이미지 작업을 말하면 한 줄 안내가 붙습니다. 작업을 막지 않습니다. |
+
+<details>
+<summary>위 기능이 들어온 버전</summary>
+
+- `av_check.py duration`: v0.8.0 부터
+- `av_check.py sheet`, `av_check.py compare`, 도면·모델 표 비교: v0.9.0 부터
+- 도면·모델 표의 부분 비교: v0.10.0 부터
+- 두 표를 겹친 그림: v0.11.0 부터
+- `rounded` 칸: v0.12.0 부터
+
+</details>
 
 ### 그림은 누가 만드나요
 
@@ -142,16 +160,31 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 구분 | 필요한 것 | 왜 필요한가요 | 없으면 생기는 일 | 비용 |
 |---|---|---|---|---|
-| 권장 (시험한 환경) | Windows 11 PC | 이 PC의 WSL(Ubuntu)에서도 단위 시험을 실행했습니다. Windows 10, macOS, 독립 설치한 Linux는 시험하지 않았습니다. | 다른 환경에서는 동작을 보장하지 못합니다. | PC |
+| 권장 (시험한 환경) | Windows 11 PC | 개발 PC의 WSL(Ubuntu)에서도 단위 시험을 실행했습니다. Windows 10, macOS, 독립 설치한 Linux는 시험하지 않았습니다. | 다른 환경에서는 동작을 보장하지 못합니다. | PC |
 | 필수 | Claude Code (플러그인 사용 가능 버전, 2.1.337에서 시험) | 이 플러그인이 올라타는 프로그램입니다. | 설치할 수 없습니다. | Anthropic 계정 필요. 요금제는 공식 안내를 확인하세요. |
-| 필수 | Python 3 + Pillow (`requirements.txt`: Pillow 10 이상 13 미만) | 크기 측정, 마스크 합성, 기록 파일을 만드는 스크립트가 씁니다. python.org의 설치 파일(Windows installer)로 설치할 때는 첫 화면의 "Add python.exe to PATH"에 체크하세요(안 하면 터미널이 `python` 을 찾지 못할 수 있습니다. 순서는 [5장 3단계](#5-빠른-시작)). GitHub 자동 시험은 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15(`requirements.txt` 로 설치한 Pillow)에서, 개발 PC에서는 3.11 · 3.12 · 3.13 · 3.14와 요구 범위 밖의 Pillow 9.5.0을 쓰는 3.10에서 통과했습니다. 3.15는 GitHub 자동 시험(Windows, 3.15.2, 2026-12-14)에서만 통과를 확인했고 **개발 PC에서는 시험하지 않았습니다**. ComfyUI 연결 스크립트는 3.10부터 가능한 기능(`zip(strict=True)`)을 쓰므로 **Python 3.10 이상**을 쓰세요. 3.9 이하는 시험하지 않았습니다. | 스크립트가 "Pillow is missing"이라며 멈춥니다. 그때 Claude에게 "Pillow 설치해 줘"라고 하면 됩니다(`--init` 이 사용자 폴더에 설치하며 인터넷이 필요합니다. 설치를 원치 않으면 `--init --no-install`). | 무료 |
+| 필수 | Python 3 + Pillow (`requirements.txt`: Pillow 10 이상 13 미만) | 크기 측정, 마스크 합성, 기록 파일을 만드는 스크립트가 씁니다. **Python 3.10 이상**을 쓰세요(설치 안내는 표 아래). | 스크립트가 "Pillow is missing"이라며 멈춥니다(해결법은 표 아래). | 무료 |
 | 권장 | Node.js (v26.7.0에서 시험, 최소 버전은 미확인) | 건축 이미지 말에 안내 한 줄을 붙이는 훅이 씁니다. | 작업은 막히지 않고, 안내가 안 붙거나 훅 오류 알림이 보일 수 있습니다. | 무료 |
-| 선택 (그림 도구 중 하나 이상) | Codex CLI | 그림을 그리는 도구입니다. 설치([4.1](#41-공식-다운로드-주소)의 공식 주소)한 뒤 터미널에서 `codex login` 으로 로그인해 둡니다. `codex --version` 이 버전 번호를 보여 주면 설치된 것이고, `codex login status` 가 `Logged in` 으로 시작하는 글을 보여 주면 로그인된 것입니다(개발 PC에서 `codex-cli 0.177.3` 으로 확인, 2026-12-13). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
+| 선택 (그림 도구 중 하나 이상) | Codex CLI | 그림을 그리는 도구입니다. 설치([4.1](#41-공식-다운로드-주소))한 뒤 `codex login` 으로 로그인해 둡니다(확인법은 표 아래). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
 | 선택 (그림 도구 중 하나 이상) | Antigravity CLI (`agy`) | 그림을 그리는 도구입니다. 명령줄 도구 `agy` 를 설치하고 로그인해 둬야 합니다. `agy` 를 받는 곳과 로그인 확인법은 이 저장소 문서에 없으니 Antigravity 공식 안내를 확인하세요. 터미널에서 `agy --version` 이 버전 번호를 보여 주면 설치된 것입니다(개발 PC에서 `1.5.30` 확인, 2026-12-13). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
 | 선택 (그림 도구 중 하나 이상) | ComfyUI + **ComfyUI-GGUF** 확장 + 모델 파일 4개 + 그래픽카드 | 내 PC에서 그림을 그립니다. 이 플러그인은 ComfyUI를 **켜지 않으므로** 직접 켜 둬야 합니다. | 이 도구는 못 씁니다. | 프로그램·모델 내려받기는 무료로 공개돼 있습니다(라이선스는 [17장](#17-법률과-라이선스)). 디스크·그래픽카드가 필요합니다. |
 | 선택 [개발자·관리자] | ruff, git | 코드 검사, 저장소 받기 | 개발·문서 작업만 못 합니다. | 무료 |
+| 선택 | ffmpeg | `av_check.py` 의 `duration`·`sheet`·`compare` 가 씁니다. 따로 설치합니다([4.1](#41-공식-다운로드-주소)). | 이 세 명령만 못 씁니다. | 라이선스는 받은 빌드마다 다릅니다([17장](#17-법률과-라이선스)). |
 
-**ComfyUI를 고른 경우에만** 필요한 파일입니다. ComfyUI가 모델로 보여 주는 파일 중에서 이름에 아래 글자가 들어 있는 것을 찾고, 같은 종류가 여러 개면 용량을 줄인 변환본 중 Q6_K를 먼저 씁니다. 파일을 둘 폴더는 ComfyUI와 ComfyUI-GGUF 안내를 따르세요. 아래 표의 마지막 두 줄(글자 해석·그림 변환)은 ComfyUI가 쓰는 부품 파일입니다.
+**Python 설치와 시험한 버전**
+
+- python.org 설치 파일(Windows installer)로 설치할 때는 첫 화면의 "Add python.exe to PATH"에 체크하세요. 안 하면 터미널이 `python` 을 찾지 못할 수 있습니다([5장 3단계](#5-빠른-시작)).
+- GitHub 자동 시험은 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15(`requirements.txt` 로 설치한 Pillow)에서 통과했습니다.
+- 개발 PC에서는 3.11 · 3.12 · 3.13 · 3.14와, 요구 범위 밖의 Pillow 9.5.0을 쓰는 3.10에서 통과했습니다.
+- 3.15는 GitHub 자동 시험(Windows, 3.15.2, 2026-12-14)에서만 확인했고 **개발 PC에서는 시험하지 않았습니다**.
+- ComfyUI 연결 스크립트는 3.10부터 가능한 기능(`zip(strict=True)`)을 씁니다. 3.9 이하는 시험하지 않았습니다.
+- "Pillow is missing"이 나오면 Claude에게 "Pillow 설치해 줘"라고 하세요. `--init` 이 사용자 폴더에 설치하며 인터넷이 필요합니다. 설치를 원치 않으면 `--init --no-install` 을 씁니다.
+
+**Codex 확인**
+
+- `codex --version` 이 버전 번호를 보여 주면 설치된 것입니다.
+- `codex login status` 가 `Logged in` 으로 시작하는 글을 보여 주면 로그인된 것입니다(개발 PC에서 `codex-cli 0.177.3` 으로 확인, 2026-12-13).
+
+**ComfyUI를 고른 경우에만** 필요한 파일입니다. ComfyUI가 모델로 보여 주는 파일 중에서 이름에 아래 글자가 들어 있는 것을 찾고, 같은 종류가 여러 개면 용량을 줄인 변환본 중 Q6_K를 먼저 씁니다. 파일을 둘 폴더는 표 아래 "ComfyUI 준비 순서"를 보세요. 아래 표의 마지막 두 줄(글자 해석·그림 변환)은 ComfyUI가 쓰는 부품 파일입니다.
 
 | 파일 | 용도 | Hugging Face 페이지 표시 | Windows 탐색기 표시 |
 |---|---|---|---|
@@ -163,6 +196,19 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 - 같은 파일인데 숫자가 다른 이유: Hugging Face는 10억 바이트를 1GB로, Windows 탐색기는 약 10.7억 바이트를 1GB로 셉니다. 바이트 값은 Hugging Face 공식 API로 2026-12-09에 확인했고 2026-12-13에 다시 확인했습니다.
 - 디스크: 편집과 생성을 모두 쓰면 파일 4개 합계가 Hugging Face 기준 약 45.5GB, 탐색기 기준 약 42.4GB입니다. 편집 또는 생성 중 하나만 쓰면 각각 약 27.6GB, 약 25.7GB입니다. 실제 설치 폴더 크기는 측정하지 않았습니다.
 - 그래픽카드: 개발 PC(RTX 4090)에서 약 22GB 메모리를 썼습니다. 더 작은 카드는 **미확인**입니다.
+
+**ComfyUI 준비 순서 (경험자용)**
+
+아래는 ComfyUI·ComfyUI-GGUF 공식 안내를 옮긴 것이며, 이 문서를 쓰면서 새로 설치해 시험하지는 않았습니다.
+
+1. ComfyUI를 [공식 안내](https://github.com/Comfy-Org/ComfyUI)대로 설치합니다.
+2. ComfyUI-GGUF 확장을 받습니다: `git clone https://github.com/city96/ComfyUI-GGUF ComfyUI/custom_nodes/ComfyUI-GGUF`
+3. 확장에 필요한 패키지를 설치합니다. 일반 설치는 `pip install --upgrade gguf` 입니다. 휴대용(portable) 판은 [확장 안내](https://github.com/city96/ComfyUI-GGUF)의 명령을 쓰세요.
+4. 모델 파일을 폴더에 넣습니다.
+   - `qwen-image-…gguf` 두 개: `ComfyUI/models/unet`
+   - `qwen_2.5_vl_7b_fp8_scaled.safetensors`: `ComfyUI/models/text_encoders`
+   - `qwen_image_vae.safetensors`: `ComfyUI/models/vae`
+5. ComfyUI를 켜고 브라우저에서 `http://127.0.0.1:8188` 이 열리는지 봅니다.
 
 ## 4. 다운로드와 설치
 
@@ -185,6 +231,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 | 생성용 GGUF | https://huggingface.co/unsloth/Qwen-Image-2512-GGUF |
 | 글자 해석·VAE 파일 (옛 이름 Qwen-Image_ComfyUI) | https://huggingface.co/Comfy-Org/Qwen-Image |
 | 이 플러그인 | https://github.com/sodam-ai/SoDam-RenderBoss |
+| ffmpeg (선택) | https://ffmpeg.org/download.html (공식 페이지. 공식은 소스만 제공하며 Windows 실행 파일은 그 페이지가 안내하는 외부 빌드에서 받습니다) |
 
 ### 4.2 플러그인 설치
 
@@ -210,6 +257,8 @@ claude plugin marketplace add "<저장소 폴더>"
 claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
+이 방법은 그 폴더를 **그 자리에서 직접 읽습니다**. 폴더를 지우거나 옮기면 플러그인을 찾지 못합니다. 옮겼다면 `claude plugin uninstall sodam-renderboss` → `claude plugin marketplace remove sodam-renderboss-marketplace` 를 실행한 뒤, 새 폴더 경로로 위 두 명령을 다시 실행하세요.
+
 **설치되는 범위(v0.13.1 부터).** 위 방법들은 저장소 안의 `claude/plugins/sodam-renderboss/` 폴더(실행에 필요한 파일 21개, 약 470KB)만 플러그인으로 설치합니다. v0.13.0 까지는 저장소 전체(시험·문서·다른 두 판 포함, 약 4.7MB)가 복사됐습니다. 마켓 목록용 저장소 사본은 지금도 전체를 받습니다. README 와 `docs/` 는 설치본에 없으니 GitHub 화면이나 내려받은 폴더에서 읽으세요.
 
 설치 뒤에는 열려 있던 Claude Code를 모두 닫고 **새로 엽니다**(= 새 세션, 여는 법은 [5장 6단계](#5-빠른-시작)). 이미 열려 있던 창에는 적용되지 않습니다.
@@ -218,12 +267,24 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 1. 터미널에서 `claude plugin list` 를 실행합니다. 목록에 `sodam-renderboss` 가 보이면 정상입니다.
 2. **[개발자·관리자]** 스크립트 점검: 저장소(또는 설치된 플러그인) 폴더에서 `python scripts/render_guard.py --init` 을 실행합니다. 정상이면 `"ok": true`, `"pillow_available": true`, `"api_key_required": false` 가 나옵니다. **Pillow가 없으면 사용자 폴더에 자동으로 설치합니다**(원치 않으면 `--no-install`을 붙이세요).
+   - 설치된 플러그인 폴더 위치는 `claude plugin list --json` 의 `installPath` 에서 볼 수 있습니다.
 3. 새 세션에서 "건물 외관 사진을 석양으로 바꿔줘"처럼 말합니다. Claude가 작업지시서를 만들겠다고 하거나 어떤 그림 도구로 할지 묻는 등 [6.4](#64-단계별로-일어나는-일)의 절차를 말하면 연결된 것입니다.
 
 **[개발자·관리자]** 일반 사용자는 건너뛰어도 됩니다. **다른 두 판은 이렇게 확인합니다**(둘 다 읽기만 하고 아무것도 바꾸지 않습니다).
 
-- **Codex판:** 터미널에서 `codex plugin list` 를 실행해 `architectural-render-guard@architectural-render-guard` 가 `installed, enabled` 인지 봅니다. 안내 훅의 폴더 지문이 승인 기록과 같은지는 저장소를 받아 둔 폴더에서 `python codex/scripts/check_hook_trust.py` (Python 3.11 이상)로 확인합니다. 이 도구는 **폴더 지문만** 비교합니다. `TRUSTED`(종료 코드 0)는 설치본의 폴더 지문이 승인 기록과 같고 훅이 꺼져 있지 않다는 뜻이고, `WITHDRAWN`(종료 코드 1)은 지문이 다르다는 뜻입니다. Codex 의 실제 승인 상태는 화면(`/hooks`)이 훅 정의 해시(`trusted_hash`)로 판단하는데 이 도구는 그 계산법을 알 수 없어 비교하지 않습니다. 그래서 먼저 새 Codex 세션에서 `/hooks` 를 열어 이 플러그인 훅이 Trusted 인지 확인하고, 'modified'(검토 필요)로 보일 때만 이 플러그인 훅 하나만 다시 승인하세요. 이 도구는 폴더 지문만 달라진 경우와 훅 정의가 달라진 경우를 구분하지 못합니다. Codex가 쓰는 설정 폴더가 기본(`CODEX_HOME` 환경변수, 없으면 `~/.codex`)과 다르면 `--codex-home <그 폴더>` 를 붙입니다. 훅을 다시 승인하는 방법은 [Codex판 안내](codex/README.md)의 3-2에 있습니다.
-- **Antigravity판:** 전역 설치는 `agy plugin list` 에 `sodam-renderboss` 가 보이는지 확인하고 `agy plugin validate "%USERPROFILE%\.gemini\config\plugins\sodam-renderboss" --strict` 를 실행합니다(명령 프롬프트 기준, PowerShell은 `%USERPROFILE%` 대신 `$env:USERPROFILE`). 프로젝트 설치는 `agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict` 를 실행합니다. 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다. 안내 훅이 실제로 붙는지는(전역 설치에서는 아직 미확인) 새 `agy` 대화를 열어(프로젝트 설치라면 그 폴더에서) 건축 이미지 요청을 해 봐야 알 수 있습니다([Antigravity판 안내](agy/README.md)).
+- **Codex판:** 터미널에서 `codex plugin list` 를 실행해 `architectural-render-guard@architectural-render-guard` 가 `installed, enabled` 인지 봅니다.
+  - 안내 훅의 폴더 지문이 승인 기록과 같은지는 저장소를 받아 둔 폴더에서 `python codex/scripts/check_hook_trust.py` (Python 3.11 이상)로 확인합니다.
+  - 이 도구는 **폴더 지문만** 비교합니다.
+  - `TRUSTED`(종료 코드 0)는 설치본의 폴더 지문이 승인 기록과 같고 훅이 꺼져 있지 않다는 뜻이고, `WITHDRAWN`(종료 코드 1)은 지문이 다르다는 뜻입니다.
+  - Codex 의 실제 승인 상태는 화면(`/hooks`)이 훅 정의 해시(`trusted_hash`)로 판단하는데 이 도구는 그 계산법을 알 수 없어 비교하지 않습니다.
+  - 그래서 먼저 새 Codex 세션에서 `/hooks` 를 열어 이 플러그인 훅이 Trusted 인지 확인하고, 'modified'(검토 필요)로 보일 때만 이 플러그인 훅 하나만 다시 승인하세요.
+  - 이 도구는 폴더 지문만 달라진 경우와 훅 정의가 달라진 경우를 구분하지 못합니다.
+  - Codex가 쓰는 설정 폴더가 기본(`CODEX_HOME` 환경변수, 없으면 `~/.codex`)과 다르면 `--codex-home <그 폴더>` 를 붙입니다.
+  - 훅을 다시 승인하는 방법은 [Codex판 안내](codex/README.md)의 3-2에 있습니다.
+- **Antigravity판:** 전역 설치는 `agy plugin list` 에 `sodam-renderboss` 가 보이는지 확인하고 `agy plugin validate "%USERPROFILE%\.gemini\config\plugins\sodam-renderboss" --strict` 를 실행합니다(명령 프롬프트 기준, PowerShell은 `%USERPROFILE%` 대신 `$env:USERPROFILE`).
+  - 프로젝트 설치는 `agy plugin validate "<내 프로젝트 폴더>/.agents/plugins/sodam-renderboss" --strict` 를 실행합니다.
+  - 통과(종료 코드 0)하면 꾸러미 구조는 정상입니다.
+  - 안내 훅이 실제로 붙는지는(전역 설치에서는 아직 미확인) 새 `agy` 대화를 열어(프로젝트 설치라면 그 폴더에서) 건축 이미지 요청을 해 봐야 알 수 있습니다([Antigravity판 안내](agy/README.md)).
 
   <details>
   <summary>로고 없음 안내가 나올 때 (옛 버전 설명)</summary>
@@ -238,11 +299,13 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 | 하려는 일 | 명령 | 비고 |
 |---|---|---|
-| 업데이트 | `claude plugin marketplace update sodam-renderboss-marketplace` 다음 `claude plugin update sodam-renderboss@sodam-renderboss-marketplace` | 첫 명령이 마켓 목록을 새로 받고, 둘째 명령이 설치본을 바꿉니다. 적용하려면 Claude Code를 다시 시작하고 새 세션(Claude 데스크톱은 새 대화)을 시작합니다. 새 버전이 나와야(버전 번호가 올라가야) 업데이트가 적용됩니다. 이미 최신이면 "already at the latest version"이라고 나옵니다. |
+| 업데이트 | `claude plugin marketplace update sodam-renderboss-marketplace` 다음 `claude plugin update sodam-renderboss@sodam-renderboss-marketplace` | 첫 명령이 마켓 목록을 새로 받고, 둘째 명령이 설치본을 바꿉니다. 적용하려면 Claude Code를 다시 시작하고 새 세션(Claude 데스크톱은 새 대화)을 시작합니다. (표 아래 참고) |
 | 잠시 끄기 | `claude plugin disable sodam-renderboss` | 안내 훅도 함께 꺼집니다. |
 | 다시 켜기 | `claude plugin enable sodam-renderboss` | |
 | 제거 | `claude plugin uninstall sodam-renderboss` | 플러그인만 지웁니다. 등록한 마켓(출처)은 남습니다. 마켓 등록까지 지우려면 `claude plugin marketplace remove sodam-renderboss-marketplace` 를 따로 실행하세요. |
 | 설치 상태 확인 | `claude plugin list` | `Version:`(설치된 버전)과 `Status:`(켜짐 여부)가 나옵니다. 업데이트 전후로 한 번씩 보세요. |
+
+업데이트는 새 버전이 나와야(버전 번호가 올라가야) 적용됩니다. 이미 최신이면 "already at the latest version"이라고 나옵니다.
 
 #### 4.4.1 이전 버전으로 돌아가기
 
@@ -279,7 +342,10 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 미리 갖춰 둘 것 (자세한 설명은 [3장](#3-사전-준비물과-필요-프로그램)):
 
-- Claude Code가 설치되고 로그인돼 있어야 합니다. **(필수)** 설치와 로그인은 [4.1](#41-공식-다운로드-주소)의 Claude Code 공식 문서(영어)를 따르세요. 터미널에서 `claude --version` 이 버전 번호를 보여 주면 설치된 것입니다. 아직 로그인하지 않았다면 `claude` 를 열 때 화면의 로그인 안내를 따르세요.
+- Claude Code가 설치되고 로그인돼 있어야 합니다. **(필수)** 아직 없다면 아래 순서로 합니다([공식 안내](https://code.claude.com/docs/en/setup), 영어. 이 문서를 쓰면서 직접 설치해 보지는 않았습니다).
+  1. PowerShell에 `irm https://claude.ai/install.ps1 | iex` 를 입력합니다.
+  2. 터미널을 새로 열고 `claude --version` 을 입력합니다. 버전 번호가 나오면 설치된 것입니다.
+  3. `claude` 를 입력하고 화면 안내에 따라 브라우저에서 로그인합니다. Pro·Max·Team·Enterprise·Console 계정 중 하나가 필요합니다(무료 요금제는 안 됩니다).
 - Python 3가 설치돼 있어야 합니다. 없으면 3단계에서 설치합니다. **(필수)**
 - 그림 도구 **하나 이상**을 쓸 수 있어야 합니다(Codex, Antigravity, ComfyUI 중). 4단계에서 확인합니다. **(하나는 필수, 나머지는 선택)**
 
@@ -291,20 +357,28 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
    ```
 
    `Successfully installed` 라는 글이 보이면 정상입니다. 이어서 `claude plugin list` 를 입력해 `sodam-renderboss` 와 `Status: ✔ enabled` 가 보이는지 확인합니다. 오류가 나오면 [13장](#13-문제-해결)을 보세요.
-3. **Python 확인.** `python --version` 을 입력해 `Python 3.10` 이상(예: `Python 3.14.7`)이 나오면 됩니다. 찾을 수 없다고 나오거나(Microsoft Store 창이 열리는 경우도 같습니다) 3.9 이하이면 [python.org의 Windows 내려받기 페이지](https://www.python.org/downloads/windows/)에서 **Python 3.14** 항목의 "Download Windows installer (64-bit)"를 받아 설치하세요(보통의 인텔·AMD PC용입니다). 설치 첫 화면의 "Add python.exe to PATH"에 체크한 뒤 터미널을 닫고 새로 여세요. python.org가 앞세우는 "Python install manager"는 최신 버전(2026-12-13 기준 3.15)을 받는데, 3.15는 GitHub 자동 시험에서만 통과를 확인했고, 3.15를 쓰는 PC에 설치해 써 보는 시험은 하지 않았습니다. Pillow는 지금 설치하지 않아도 됩니다. 나중에 "Pillow is missing"이 나오면 Claude에게 "Pillow 설치해 줘"라고 하세요.
+3. **Python 확인.** `python --version` 을 입력해 `Python 3.10` 이상(예: `Python 3.14.7`)이 나오면 됩니다.
+   - 찾을 수 없다고 나오거나(Microsoft Store 창이 열리는 경우도 같습니다) 3.9 이하이면 [python.org의 Windows 내려받기 페이지](https://www.python.org/downloads/windows/)에서 **Python 3.14** 항목의 "Download Windows installer (64-bit)"를 받아 설치하세요(보통의 인텔·AMD PC용입니다).
+   - 설치 첫 화면의 "Add python.exe to PATH"에 체크한 뒤 터미널을 닫고 새로 여세요.
+   - python.org가 앞세우는 "Python install manager"는 최신 버전(2026-12-13 기준 3.15)을 받는데, 3.15는 GitHub 자동 시험에서만 통과를 확인했고, 3.15를 쓰는 PC에 설치해 써 보는 시험은 하지 않았습니다.
+   - Pillow는 지금 설치하지 않아도 됩니다. 나중에 "Pillow is missing"이 나오면 Claude에게 "Pillow 설치해 줘"라고 하세요.
 4. **그림 도구 확인.** 쓰려는 도구 하나만 확인하면 됩니다. 로그인도 미리 해 두세요(각 도구의 공식 안내). 버전 대신 "찾을 수 없다"는 글이 나오면 아직 설치되지 않은 것이니 [4.1](#41-공식-다운로드-주소)의 공식 주소에서 설치하세요. 어느 도구를 쓸지 모르겠으면 [2장의 표](#그림은-누가-만드나요)를 보고 하나만 고르세요(Codex·Antigravity는 각자의 계정이, ComfyUI는 [3장](#3-사전-준비물과-필요-프로그램)의 그래픽카드와 모델 파일이 필요합니다).
    - Codex: `codex --version` 이 버전 번호를 보여 주면 됩니다.
    - Antigravity: `agy --version` 이 버전 번호를 보여 주면 됩니다.
    - ComfyUI: 직접 켜 두세요(이 플러그인은 켜지 않습니다). 브라우저에서 `http://127.0.0.1:8188` 이 열리면 켜진 것입니다.
 5. **작업 폴더 만들기.** 탐색기에서 새 폴더(예: `건축사진작업`)를 만들고 고칠 사진의 **사본**을 넣습니다. 원본은 다른 곳에 따로 보관하세요. 사진은 JPG나 PNG를 권합니다(아이폰의 HEIC 형식은 확인하지 못했으니 JPG로 저장해서 쓰세요). 파일 이름 끝의 `.jpg` 가 안 보이면 탐색기 위쪽 메뉴의 "보기 → 표시 → 파일 확장명"을 켜세요.
 6. **그 폴더에서 Claude Code 열기.** 탐색기 위쪽 주소창을 클릭해 `powershell` 이라고 치고 Enter 하면 그 폴더에서 **새 터미널**이 열립니다(앞서 연 터미널 창은 닫아도 됩니다). 거기서 `claude` 를 입력하고 Enter 를 누르면 Claude Code 화면이 열립니다. 폴더를 믿겠느냐고 물으면, 방금 만든 폴더가 맞는지 확인하고 허용합니다. 플러그인은 이렇게 새로 연 Claude Code부터 적용됩니다.
-7. **말로 시키기.** 방금 연 Claude Code 화면 맨 아래의 입력 칸에 말로 씁니다(Enter 로 보냅니다). 예: "외관.jpg를 석양 조명으로 바꿔줘. 층수·창·입구·간판은 그대로. Codex로 해줘." 사진 이름은 폴더에 있는 그대로 말하세요. 도구 이름을 말하지 않으면 Claude가 어떤 도구로 할지 먼저 묻습니다. 일부분만 고치려면 마스크 파일([6.3](#63-마스크-만들기))을 같은 폴더에 두고 "외관_마스크.png가 마스크야"라고 알려 주세요.
+7. **말로 시키기.** 방금 연 Claude Code 화면 맨 아래의 입력 칸에 말로 씁니다(Enter 로 보냅니다).
+   - 예: "외관.jpg를 석양 조명으로 바꿔줘. 층수·창·입구·간판은 그대로. Codex로 해줘." 사진 이름은 폴더에 있는 그대로 말하세요. 도구 이름을 말하지 않으면 Claude가 어떤 도구로 할지 먼저 묻습니다.
+   - 일부분만 고치려면 마스크 파일([6.3](#63-마스크-만들기))을 같은 폴더에 두고 "외관_마스크.png가 마스크야"라고 알려 주세요.
 8. **Claude의 질문에 답하기.** 질문이 두 종류 나옵니다.
    - **RenderBoss의 "한 번 확인"**: Claude가 "어떤 도구로, 대략 몇 분, 그림 도구 1회 실행"을 말합니다. 괜찮으면 "응, 진행해"라고 답합니다. 건물을 지키라고 했는데 마스크가 없으면 마스크를 권하는 질문이 먼저 나옵니다. 마스크를 만들기 어려우면 "마스크 없이 진행해, 눈으로 검수할게"라고 답해도 됩니다. 다만 그러면 건물 세부가 바뀔 수 있고 눈으로 확인해야 합니다.
    - **Claude Code 자체의 권한 질문**: 영어로 명령을 실행해도 되는지 묻는 화면이 여러 번 나올 수 있습니다. 내용을 읽고 괜찮으면 "Yes"를 고르세요. 이것은 플러그인이 아니라 Claude Code의 기본 안전장치입니다.
 
    기다리는 시간은 개발 PC에서 1회 측정한 값으로 ComfyUI 약 2분, Antigravity 약 3~6분, Codex 약 9~10분입니다. 중간에 멈추려면 Esc 키를 누르세요.
-9. **결과 확인.** 작업 폴더의 `outputs/renderboss/` 안에 `…_gpt.png`(최종 결과. 이름의 gpt는 옛 이름의 흔적이며 어떤 도구로 만들었든 이 파일입니다)와 `…_manifest.json`(검증 기록)이 생기고, Claude가 검수 결과를 알려 줍니다. 기록 파일은 우클릭 → "연결 프로그램" → 메모장으로 열 수 있습니다. 정상이면 `"errors": []`(비어 있음)이고 `"aspect_ratio_pass": true` 입니다. 그림의 가로세로 비율이 3%를 넘게 어긋난 경우(고정 비율만 지원하는 Antigravity에서 생길 수 있고, 1회 측정에서 약 5%였습니다)는 마스크 사용 여부에 따라 다릅니다.
+9. **결과 확인.** 작업 폴더의 `outputs/renderboss/` 안에 `…_gpt.png`(최종 결과. 이름의 gpt는 옛 이름의 흔적이며 어떤 도구로 만들었든 이 파일입니다)와 `…_manifest.json`(검증 기록)이 생기고, Claude가 검수 결과를 알려 줍니다.
+   - 기록 파일은 우클릭 → "연결 프로그램" → 메모장으로 열 수 있습니다. 정상이면 `"errors": []`(비어 있음)이고 `"aspect_ratio_pass": true` 입니다.
+   - 그림의 가로세로 비율이 3%를 넘게 어긋난 경우(고정 비율만 지원하는 Antigravity에서 생길 수 있고, 1회 측정에서 약 5%였습니다)는 마스크 사용 여부에 따라 다릅니다.
    - **마스크 없이** 한 편집: 결과 파일은 남지만 `aspect_ratio_pass` 가 `false` 가 되고 `errors` 에 이유가 적히며 Claude가 문제로 알려 줍니다. 눈으로 보고 쓸지, 다시 할지 정하세요(다시 하면 `…_attempt2…` 파일이 새로 생깁니다).
    - **마스크를 쓴** 편집: 결과·기록 파일이 **만들어지지 않고**, 사용법 안내가 몇 줄 나온 뒤 마지막 줄에 오류 문구(`Masked edit output aspect ratio differs from the primary image`)가 나옵니다. 아무것도 확정되지 않았으므로 같은 작업을 다른 그림 파일로 다시 마무리할 수 있습니다.
 
@@ -377,6 +451,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 | 설정 | 방법 | 기본값 |
 |---|---|---|
 | ComfyUI 주소 | `--comfy-url 주소` 또는 환경변수(윈도우가 기억해 두는 설정값) `RENDERBOSS_COMFY_URL` | `http://127.0.0.1:8188` |
+| ffmpeg 위치 | `--ffmpeg 절대경로` 또는 환경변수 `RENDERBOSS_FFMPEG`. 파일 이름은 `ffmpeg.exe` 이고 작업 폴더·입력 파일 폴더 밖이어야 합니다 | 없음(`duration`·`sheet`·`compare` 에 필요) |
 | 다른 PC의 ComfyUI | `--allow-remote` 를 직접 붙임 (아래 경고 참고) | 꺼짐(이 PC 주소만 허용) |
 | 결과 폴더 | `--out-dir 폴더` (명령을 실행한 폴더 기준) | `outputs/renderboss` |
 | 파일 이름 앞부분 | `--prefix 이름` (영문·숫자·`_`·`-` 만, 첫 글자는 영문 또는 숫자) | `render_guard` |
@@ -402,7 +477,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 
 ## 8. 명령어 모음
 
-**[개발자·관리자]** 명령은 저장소(또는 설치된 플러그인) 폴더에서 실행합니다. Windows에서 `python` 이 열리지 않으면 `py -3` 을 쓰세요. 경로에 공백이 있으면 큰따옴표로 감쌉니다.
+**[개발자·관리자]** 명령은 저장소(또는 설치된 플러그인) 폴더에서 실행합니다. 설치된 폴더 위치는 `claude plugin list --json` 의 `installPath` 입니다. Windows에서 `python` 이 열리지 않으면 `py -3` 을 쓰세요. 경로에 공백이 있으면 큰따옴표로 감쌉니다.
 
 ### 8.1 render_guard.py (준비·검증)
 
@@ -417,6 +492,10 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 | `--prepare` 에 덧붙일 수 있는 참고 이미지 용도: `--ref-role` (참고 이미지 수만큼 반복) | 참고 이미지의 용도: `lighting`·`mood`·`material`(`color`는 `material`). `--ref-take`·`--ref-avoid`·`--ref-source`·`--ref-license` 로 가져올 점·피할 점·출처·사용 조건도 적습니다. 건물 형태·카메라는 원본(이미지 1)이 우선입니다. |
 | `--prepare` 에 덧붙이는 `--size 가로x세로` | 정확한 픽셀 크기 요청(예: `2528x1696`). 만든 뒤 확인만 하며 보장하지 않습니다. 한쪽 변은 3840 이하, 가로·세로 모두 16의 배수, 긴 변이 짧은 변의 3배 이하, 전체 화소 655,360~8,294,400 이어야 하고, 만든 그림 크기가 다르면 그림은 저장되지만 `errors` 에 이유가 적히고 종료코드 2가 됩니다. 마스크 편집에서는 원본과 같은 크기여야 하고, `--aspect-ratio` 와 비율이 다르면 거절됩니다. |
 | `--prepare` 에 덧붙이는 `--space interior` 또는 `--space exterior` | `interior`(실내): 벽·창·문·기둥·천장, 시점, 큰 가구 위치를 지키라고 적습니다. 마감재·가구 세부·소품·사람의 자세와 표정은 바뀔 수 있습니다. `exterior` 이거나 생략하면 전과 같은 지시문입니다. 지시는 부탁일 뿐이라 결과는 눈으로 확인하세요 |
+| `--prepare` 에 덧붙이는 `--landmarks 파일` | 위치를 고정할 지점 목록. 글 파일에 한 줄에 하나씩 `이름: x=12.5%, y=40%`(원본 기준 %)로 적으면 지시문에 그대로 두라고 적힙니다 |
+| `--prepare`·`--finalize` 의 `--engine 이름` | 그림을 그린 도구 이름을 작업 파일·기록 파일에 적습니다. 안 주면 unknown 입니다 |
+| `--finalize` 의 `--generated-image 그림` | 원본 크기로 되돌리기 전에 그림 도구가 낸 PNG. 크기와 그림을 비교에 씁니다 |
+| `--finalize` 의 `--generated-size 가로x세로` | 그 PNG가 없을 때 그림 도구가 낸 크기만 알려 줍니다. 둘을 서로 다른 값으로 주면 거절됩니다 |
 | `python scripts/render_guard.py --finalize --job "…_job.json" --output "받은_그림"` | 결과 검증·마스크 합성·기록 파일 만들기 |
 | `python scripts/render_guard.py --preview-only --image "그림"` | 미리보기만 만들기 |
 
@@ -471,7 +550,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 
 ### 8.6 render_gate.py (렌더 확인)
 
-그림을 만든 뒤 **눈으로 어디를 봐야 할지 알려 주는 참고 도구**입니다. 원본과 결과 그림의 크기를 기록하고, 크게 늘어났는지·가로세로 모양이 달라졌는지·같은 무늬가 반복되는지·빈 면이 많은지를 표시합니다. `check`·`review` 의 결과는 표시일 뿐 판정이 아니고, 어떤 것도 막지 않습니다. 영상에 넣기 전 확인(`video-check`)만 준비가 안 되면 종료 코드 1 이나 2 를 냅니다. 그림을 만들거나 고치지 않고, 어떤 명령도 파일을 쓰지 않으며(파이썬이 남기는 컴파일 캐시 `__pycache__` 도 만들지 않습니다), 외부 생성 서비스나 인터넷으로 아무것도 보내지 않습니다(코드가 네트워크 모듈을 쓰지 않습니다). 그림은 읽기만 합니다. 공유 폴더(UNC)나 원격 폴더 읽기는 운영체제가 처리하며, 이 PC에서 확인하지 못했습니다(미확인). 결과는 화면에 JSON 으로 나오며, 필요하면 화면 내용을 직접 저장하세요.
+그림을 만든 뒤 **눈으로 어디를 봐야 할지 알려 주는 참고 도구**입니다. 원본과 결과 그림의 크기를 기록하고, 크게 늘어났는지·가로세로 모양이 달라졌는지·같은 무늬가 반복되는지·빈 면이 많은지를 표시합니다. `check`·`review` 의 결과는 표시일 뿐 판정이 아니고, 어떤 것도 막지 않습니다. 영상에 넣기 전 확인(`video-check`)만 준비가 안 되면 종료 코드 1 이나 2 를 냅니다. 그림을 만들거나 고치지 않고, 어떤 명령도 파일을 쓰지 않으며(파이썬이 남기는 컴파일 캐시 `__pycache__` 도 만들지 않습니다), 외부 생성 서비스나 인터넷으로 아무것도 보내지 않습니다(코드가 네트워크 모듈을 쓰지 않습니다). 그림은 읽기만 합니다. 공유 폴더(UNC)나 원격 폴더 읽기는 운영체제가 처리하며, 개발 PC에서 확인하지 못했습니다(미확인). 결과는 화면에 JSON 으로 나오며, 필요하면 화면 내용을 직접 저장하세요.
 
 | 명령 | 하는 일 |
 |---|---|
@@ -481,7 +560,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 | `python scripts/render_gate.py review --record 기록.json --of 3` | 위와 같고, 항목 총수(N=1~50)를 함께 주면 검토 기록이 아직 없는 항목 수(`unreviewed_total`)를 세어 줌. `--of` 가 없으면 그 수는 `null`(0 과 다름) |
 | `python scripts/render_gate.py video-check --root 작업폴더 --cuts cuts.json --record reviews.json` | 영상에 넣을 그림 목록과 검토 기록을 읽어, 모두 준비됐는지 확인(아래 [영상에 넣기 전 확인](#영상에-넣기-전-확인-video-check)) |
 
-`--root`(작업 폴더, 기본 `.`)로 아무 폴더나 줄 수 있고(링크는 안 됨), 그 아래의 다른 경로는 짧은 상대 경로여야 합니다(드라이브 문자·서버 이름·`..` 없음). 공유(UNC)·원격 폴더 읽기는 운영체제가 처리하며 이 PC에서 미확인. 요청 파일은 이런 모양입니다(`version` 은 1, 항목은 1~50개, `id` 는 소문자·숫자·`-`·`_` 만 32자까지, `result` 와 `derived` 는 없어도 됩니다). `id` 는 검사와 겹침 확인에만 쓰고 결과에는 다시 찍지 않습니다. 결과에서 항목은 요청 목록의 순번(1부터)으로 부릅니다.
+`--root`(작업 폴더, 기본 `.`)로 아무 폴더나 줄 수 있고(링크는 안 됨), 그 아래의 다른 경로는 짧은 상대 경로여야 합니다(드라이브 문자·서버 이름·`..` 없음). 공유(UNC)·원격 폴더 읽기는 운영체제가 처리하며 개발 PC에서 미확인. 요청 파일은 이런 모양입니다(`version` 은 1, 항목은 1~50개, `id` 는 소문자·숫자·`-`·`_` 만 32자까지, `result` 와 `derived` 는 없어도 됩니다). `id` 는 검사와 겹침 확인에만 쓰고 결과에는 다시 찍지 않습니다. 결과에서 항목은 요청 목록의 순번(1부터)으로 부릅니다.
 
 ```json
 {"version": 1, "items": [
@@ -542,7 +621,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 - **거부와 세는 법.** 아직 받지 않는 예약 코드 4개(`video_not_played`·`audio_not_heard`·`frames_not_sampled`·`drawing_unread`)는 거부합니다(종료 2). 알려진 코드를 두 번 적거나 목록이 아닌 값도 거부합니다. 그 밖의 목록에 없는 문자열은 거부하지 않고 몇 개를 적어도 기록마다 `unknown_value` 한 건으로만 세며(같은 문자열을 되풀이해도 한 건), 적은 원문은 출력에 보여 주지 않습니다.
 - 목록이 비어 있다고(미확인이 없다고) 모든 것을 봤다는 증거는 아닙니다. 적은 사람이 빠뜨렸을 수 있고 도구는 알 수 없습니다.
 
-한도: 요청 파일과 출력은 각각 256 KiB, 한 번에 읽는 파일은 요청 파일을 포함해 400개, 그림 한 장 32 MiB, 한 명령 합계 512 MiB, 1200만 화소, 한 변 8~8192 픽셀, PNG·JPEG·WEBP 한 장짜리 8비트 그림을 읽습니다. 16비트 PNG 중 알파 없는 회색(PNG 유형 0)만 거부하고, RGB·회색+알파·RGBA(유형 2·4·6)는 8비트로 낮춰 받는다. 거부 이유는 알파 없는 16비트 회색 PNG 와 정수·실수 모드 그림은 `depth`(자릿수), CMYK·YCbCr·LAB·HSV 그림은 `color`(색 방식) 이유로 거부합니다. 결과 쪽 그림이면 `result_depth`·`result_color`, 원본이면 `original_depth`·`original_color` 입니다. 경로는 240자 이하입니다.
+한도: 요청 파일과 출력은 각각 256 KiB, 한 번에 읽는 파일은 요청 파일을 포함해 400개, 그림 한 장 32 MiB, 한 명령 합계 512 MiB, 1200만 화소, 한 변 8~8192 픽셀, PNG·JPEG·WEBP 한 장짜리 8비트 그림을 읽습니다. 16비트 PNG 중 알파 없는 회색(PNG 유형 0)만 거부하고, RGB·회색+알파·RGBA(유형 2·4·6)는 8비트로 낮춰 받습니다. 거부 이유는 알파 없는 16비트 회색 PNG 와 정수·실수 모드 그림은 `depth`(자릿수), CMYK·YCbCr·LAB·HSV 그림은 `color`(색 방식) 이유로 거부합니다. 결과 쪽 그림이면 `result_depth`·`result_color`, 원본이면 `original_depth`·`original_color` 입니다. 경로는 240자 이하입니다.
 
 **꼭 알아 둘 한계**
 
@@ -550,7 +629,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 - 빈 면 700 은 "눈으로 보세요" 수준의 힌트입니다. 아무것도 없는 하얀 그림도 가장자리를 무늬로 세는 효과 때문에 약 886(이 문서 작성 때 시험에서는 914)이 나오고, 단순한 장면은 700 을 넘기도 합니다.
 - 반복무늬는 8~64 픽셀 간격만 봅니다(100 픽셀 간격 타일은 못 찾음). 줄여서 보는 그림이 가로세로 140 픽셀보다 작거나 너무 밋밋하면 반복무늬 점수를 계산하지 않습니다.
 - 사람이 찍혔는지는 판단하지 않습니다(`person` 은 언제나 `unknown`).
-- 공유 폴더(UNC)나 원격 폴더 읽기는 운영체제가 처리하며, 이 PC에서 확인하지 못했습니다(미확인). 외부 생성 서비스로 보내지 않는 것은 코드로 확인한 것이라 별개의 말입니다.
+- 공유 폴더(UNC)나 원격 폴더 읽기는 운영체제가 처리하며, 개발 PC에서 확인하지 못했습니다(미확인). 외부 생성 서비스로 보내지 않는 것은 코드로 확인한 것이라 별개의 말입니다.
 - Windows 에서는 검사한 폴더가 도중에 옮겨지거나 바뀌지 않게 열어 둡니다. 다른 운영체제에서는 폴더의 신원만 확인하고 이동은 막지 못하며, 이 부분은 실행해 확인하지 못했습니다(미확인).
 
 시험 그림으로 실제 실행한 값(각 판에서 같은 결과): 640×360 그림을 800×450 으로 키우면 정확히 1.25배라 표시 없음, 806×453 은 `enlarged`, 모양이 652×360 이면 허용, 653×360 이면 `aspect_changed`, 16 픽셀 타일을 깔면 반복무늬 1000 으로 `grid_repeat`. 판단 방법과 시험 결과는 [CHANGELOG 0.6.0](CHANGELOG.md)에 있습니다.
@@ -570,21 +649,31 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 
 - **컷 목록.** 1~50개. 컷 번호는 목록 순서(1부터)이고, 검토 기록의 `item` 이 이 번호입니다. `image` 와 `space`(`interior`·`exterior`)는 꼭 적습니다. 영상에 실제로 들어갈 그림을 **빠짐없이 순서대로** 적으세요.
 - **통과 기록.** `verdict` 가 `pass` 이고 `sha256` 이 지금 파일과 같아야 합니다. 그림이 바뀌면 다시 확인해야 합니다. `sha256` 은 `check` 출력이나 `video-check` 출력에서 옮겨 적습니다. `unseen` 에 "열지 않음" 같은 코드가 있으면 통과로 세지 않습니다.
-- **사람이 크게 나오는 대표 그림 (0.15.0).** 그런 장면이 있으면 그 컷에 `representative_people: true` 를 적습니다. 이 컷도 사람이 직접 보고 확인한 기록이 있어야 통과합니다. 아래 "종류마다 1장"과는 따로 셉니다. `representative` 와 함께 적어도 되며, 그 컷은 `representative` 로 대표 1장이 되고 사람 확인은 그대로 필요합니다. 대표 그림들의 확인은 한 번에 모아 받으세요(안내 문구일 뿐, 코드가 확인하지 않습니다).
-- **그 밖의 선택 칸 (0.15.0).** 컷의 `lens_mm`(렌즈 넓이, 35mm 환산 숫자. 작을수록 넓게 찍힘), `lens_reason`(그 렌즈를 쓴 이유), 맨 위의 `people_none_reason`(사람 장면이 없는 이유). 적어 두는 칸입니다. 도구는 이 값을 판정하거나 알려 주지 않습니다.
+- **사람이 크게 나오는 대표 그림.** 그런 장면이 있으면 그 컷에 `representative_people: true` 를 적습니다. 이 컷도 사람이 직접 보고 확인한 기록이 있어야 통과합니다. 아래 "종류마다 1장"과는 따로 셉니다. `representative` 와 함께 적어도 되며, 그 컷은 `representative` 로 대표 1장이 되고 사람 확인은 그대로 필요합니다. 대표 그림들의 확인은 한 번에 모아 받으세요(안내 문구일 뿐, 코드가 확인하지 않습니다).
+- **그 밖의 선택 칸.** 컷의 `lens_mm`(렌즈 넓이, 35mm 환산 숫자. 작을수록 넓게 찍힘), `lens_reason`(그 렌즈를 쓴 이유), 맨 위의 `people_none_reason`(사람 장면이 없는 이유). 적어 두는 칸입니다. 도구는 이 값을 판정하거나 알려 주지 않습니다.
 - **버전 주의.** 위 새 칸이 든 파일은 옛 판(Claude·Codex 0.15.0, Antigravity 0.14.0 보다 낮음)이 거절합니다(종료 코드 2).
 - **대표컷.** 종류(실내·실외)마다 `representative: true` 를 정확히 1장 정합니다. 대표컷은 이 파일에 대해 인정된 사람 합격 기록(`human_confirmed`)이 있어야 합니다. 나머지는 AI 통과 기록으로도 되며, 이 파일에 대해 인정된 사람 합격 기록이 없는 컷은 `ai_only` 에 따로 적힙니다.
 - **결과.** 종료 코드 **0** 전부 준비됨, **1** 준비 안 된 컷 있음(이유는 화면의 `reason`), **2** 판단 못 함(파일이 없거나 형식이 틀림). **0 일 때만 진행하세요.**
 - **AI 는 `human_confirmed` 를 사용자가 직접 봤다고 말한 그림에만 적어야 합니다.**
 
-#### 막지 않고 알려 주는 것 (0.15.0)
+<a id="막지-않고-알려-주는-것-0150"></a>
+
+#### 막지 않고 알려 주는 것
 
 그림을 준비하고 마무리할 때(`render_guard.py`) 아래를 알려 줍니다. **알림일 뿐, 작업을 막지 않습니다.**
 
-- **참고 사진이 빠졌을 때.** 작업 파일(job)의 `reference_roles_missing` 에 재질(`material`)·빛(`lighting`) 참고 사진 중 없는 것이 적힙니다. 사진을 붙여도 `--ref-role` 로 용도를 적지 않으면 없는 것으로 적힙니다. 0.15.1·AGY 0.14.1 부터는 준비 때 화면 경고(stderr)로도 나옵니다.
+- **참고 사진이 빠졌을 때.** 작업 파일(job)의 `reference_roles_missing` 에 재질(`material`)·빛(`lighting`) 참고 사진 중 없는 것이 적힙니다. 사진을 붙여도 `--ref-role` 로 용도를 적지 않으면 없는 것으로 적힙니다. 준비 때 화면 경고(stderr)로도 나옵니다.
 - **빛 설명이 서로 어긋날 때.** `light_conflict`(충돌)는 도구가 알아보는 정해진 형태일 때만 `true` 입니다. 적은 글이 빛 낱말과 몇 가지 군말(빛·조명 등)뿐일 때입니다(예: `늦은 오후, 중립광`). 다른 말이 섞인 글에서 어긋날 수 있는 짝이 보이면 `light_check_needed`(확인 필요)이고, 목록에 없는 말은 놓칠 수 있습니다. 원본을 참고 사진 없이 고치거나 참고 사진 용도가 재질뿐이면 기본 중립광 문구가 붙습니다. 이때 "노을"이라고만 적어도 알림이 뜰 수 있습니다.
 - **결과가 원본보다 작을 때.** 원본을 고친 작업의 결과 기록(manifest)에 `result_smaller_than_source` 가 `true` 로 남습니다. `"unknown"` 은 알 수 없다는 뜻입니다.
 - **한계.** 빛 판정은 정해 둔 한국어·영어 낱말만 보고, 그림은 보지 않습니다. `false` 여도 어긋남이 없다는 뜻은 아닙니다.
+
+<details>
+<summary>이 알림들이 들어온 버전</summary>
+
+- 대표 그림의 사람 확인 칸, 그 밖의 선택 칸, 위 알림: 0.15.0 부터
+- 참고 사진이 빠졌을 때의 화면 경고(stderr): 0.15.1·AGY 0.14.1 부터
+
+</details>
 
 **이 확인이 못 하는 것:** 기록은 글 파일이라 AI 가 사람 확인을 꾸며 적어도 막지 못합니다. 목록에서 컷을 빼거나 종류를 거짓으로 적으면 잡지 못합니다. 확인한 뒤에 파일이 바뀔 수 있습니다. 영상 도구가 이 확인을 부르지 않으면 아무것도 막지 못합니다.
 
@@ -620,6 +709,7 @@ python scripts/av_check.py pace --audio "C:\work\narration.wav" --script "C:\wor
 python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
 ```
 
+- **예시 경로는 바꿔 쓰세요.** `C:\tools\ffmpeg\bin\ffmpeg.exe` 는 예시이므로 자기 PC의 `ffmpeg.exe` 위치를 넣습니다.
 - **ffmpeg 는 따로 설치하는 별도 프로그램입니다.** 이 저장소와 플러그인에 들어 있지 않습니다. 직접 설치한 `ffmpeg.exe` 의 절대 경로를 `--ffmpeg` 나 환경변수 `RENDERBOSS_FFMPEG` 로 알려 주세요. 안 주면 종료 3(`ffmpeg_not_given`)입니다. 이 프로그램은 사용자가 믿고 실행하는 것이며, 도구는 받은 경로를 그대로 실행합니다. 이름은 `ffmpeg.exe` 여야 하고, 링크가 있으면 안 되며, 현재 작업 폴더나 입력 파일이 있는 폴더 안에 있어도 안 됩니다(`ffmpeg_name_rejected`·`ffmpeg_path_in_work_area`).
 - **읽는 파일.** `--input` 하나입니다: `.mp4` `.m4v` `.mov` `.m4a` `.mkv` `.webm` `.avi` `.wav` `.mp3` `.aac` `.flac`. 이름만 맞고 앞 바이트가 다르면(목록 파일이나 재생 목록의 이름을 `.mp4` 로 바꾼 것 등) ffmpeg 를 부르기 전에 거부합니다(`format_not_recognized`).
 - **나오는 숫자.** `numbers.duration` 의 `seconds`(길이), `has_video_stream`, `has_audio_stream` 입니다. 못 잰 값은 `null` 입니다. 길이 조회 한 번은 60초 안에 끝나지 않으면 끝내고, 그 출력(stdout)이 64 MiB 를 넘으면 중간에 멈춥니다. 앞선 `-version` 확인은 따로 10초·64 KiB 한도입니다.
@@ -651,7 +741,7 @@ python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\f
 - 견본은 **일부 프레임**입니다. 견본 사이에서 일어난 일, 작은 영역의 변화, 어두운 장면의 바뀜은 놓칠 수 있습니다. 급한 카메라 움직임은 잘못 후보가 될 수 있고, 위아래 검은 띠(레터박스)는 차이를 키웁니다.
 - 흑백 작은 그림에서 잰 차이이므로, 서서히 번지는 장면(디졸브)은 둘로 쪼개지거나 하나로 합쳐질 수 있고, 압축 잡음 때문에 바닥값이 0 이 아닙니다.
 - 그림과 숫자는 **판정이 아니며**, 영상을 본 것이 아닙니다. 소리는 다루지 않습니다.
-- **미확인:** 실제 건축 영상에서의 정확도는 잰 적이 없습니다. 이 PC 에서 단색 세 구간짜리 합성 영상(ffmpeg 7.1)으로 돌려 숫자와 그림이 나오는 것만 확인했습니다. ffmpeg 도 이 빌드 한 종류로만 시험했고 다른 빌드에서의 동작은 미확인입니다. 파일을 읽는 도중에 바뀌는 것을 모두 막지는 못합니다(위).
+- **미확인:** 실제 건축 영상에서의 정확도는 잰 적이 없습니다. 개발 PC 에서 단색 세 구간짜리 합성 영상(ffmpeg 7.1)으로 돌려 숫자와 그림이 나오는 것만 확인했습니다. ffmpeg 도 이 빌드 한 종류로만 시험했고 다른 빌드에서의 동작은 미확인입니다. 파일을 읽는 도중에 바뀌는 것을 모두 막지는 못합니다(위).
 
 **처음·끝 비교 `compare`**
 
@@ -796,7 +886,7 @@ flowchart TD
 - 영상·동영상·비디오·도면·CAD·BIM·3D·스케치업·블렌더·레빗·Rhino·DWG·DXF·Revit 같은 말이 있을 때.
 - "software architecture"처럼 건물이 아니라 IT 설계를 뜻하는 말만 있을 때.
 
-**"나중에 영상에 넣을" 그림은 예외입니다.** 실사 표현이 있고, 지금 하는 일이 그림이며, "나중에 영상에 넣을"·"영상에 쓸"처럼 영상은 나중 쓰임일 때는 영상 말이 있어도 위 조건을 그대로 따집니다(예: "나중에 영상에 넣을 거실 이미지를 실사처럼 만들어줘"). 자막·편집·쇼츠·나레이션·애니메이션 같은 영상 작업 말이 있으면 뜨지 않습니다. 실사 표현이 없으면 예외가 아닙니다.
+**"나중에 영상에 넣을" 그림은 예외입니다.** 실사 표현이 있고, 지금 하는 일이 그림이며, "나중에 영상에 넣을"·"영상에 쓸"처럼 영상은 나중 쓰임일 때는 영상 말이 있어도 위 조건을 그대로 따집니다(예: "나중에 영상에 넣을 거실 이미지를 실사처럼 만들어줘"). 영상 말이 있는 문장에 자막·편집·쇼츠·나레이션·애니메이션 같은 영상 작업 말까지 있으면 이 예외가 적용되지 않아 뜨지 않습니다(영상 말이 없는 "사진 편집" 요청에는 해당하지 않습니다). 실사 표현이 없으면 예외가 아닙니다.
 
 입력의 앞 3,000자만 보고, 파일을 쓰거나 네트워크를 쓰지 않으며, 항상 정상 종료(0)합니다. 플러그인 자신의 폴더에서 작업할 때는 뜨지 않습니다.
 
@@ -855,9 +945,12 @@ SoDam-RenderBoss/
   scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI 작업 설계도 틀
   tests/             단위 시험 (unittest)
-  docs/              HANDOVER-archviz-router.md, plan_compare-contract.md
+  docs/              transfer-and-delivery, platform-notes, av_check-contract, render_gate-contract,
+                     plan_compare-contract (각각 .md 와 .en.md), HANDOVER-archviz-router.md
+  CHANGELOG.md, CHANGELOG.en.md
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 이상 13 미만
+  requirements-test.txt   시험용 PyYAML
   README.md, README.en.md
   claude/plugins/sodam-renderboss/   Claude Code에 설치되는 폴더 (루트 파일 21개의 똑같은 사본)
   codex/             Codex판 (안내: codex/README.md)
@@ -877,6 +970,10 @@ Claude Code에 설치되는 것은 `claude/plugins/sodam-renderboss/` 폴더뿐�
 | 라이선스 | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt) | [17장](#17-법률과-라이선스) |
 | 외부 자료 고지 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | 외부 프로그램·모델·계보 |
 | 인계 문서 | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | 다른 플러그인의 안내표 정정 요청(2026-11-20). 저장소 공개 상태 표기는 2026-12-09에 현재 상태(공개)로 고쳤습니다. |
+| 점검 도구 약속 | [`av_check`](docs/av_check-contract.md), [`render_gate`](docs/render_gate-contract.md), [`plan_compare`](docs/plan_compare-contract.md) | 다른 프로그램이 부를 때의 입력·출력 |
+| 전송·납품 안내 | [`docs/transfer-and-delivery.md`](docs/transfer-and-delivery.md) | 전송별 고지와 납품 확인표 |
+| 운영체제 메모 | [`docs/platform-notes.md`](docs/platform-notes.md) | Windows 전용 부분과 macOS 확인 항목 |
+| 변경 이력 | [`CHANGELOG.md`](CHANGELOG.md) | 판별 변경 내용 |
 
 ※ README 와 `docs/` 는 설치본에 들어가지 않습니다(v0.13.1 부터). 문서는 GitHub 첫 화면이나 내려받은 폴더에서 읽으세요. 설치본 갱신은 [4.4](#44-업데이트-끄기-제거)의 업데이트 명령 두 줄을 씁니다.
 
@@ -948,7 +1045,7 @@ sequenceDiagram
 | 훅 | 입력 문장의 앞부분을 글자 검사(메모리). 건축 문장으로 판단되면 지금 폴더가 플러그인 폴더인지만 읽기 전용으로 확인 | 남기지 않음 | 파일을 쓰거나 네트워크를 쓰지 않고 항상 정상 종료합니다. |
 | Pillow 설치 | `--init` 을 실행했는데 Pillow가 없을 때만 `pip` 로 사용자 폴더에 설치(인터넷). 다른 명령은 설치하지 않고 멈춥니다 | 사용자 폴더 | `--no-install` 로 막을 수 있습니다. |
 
-그 밖의 약속: ComfyUI를 켜거나 끄지 않고, 다른 사람의 대기열을 멈추는 명령(`/interrupt`)을 쓰지 않으며, 시간 초과 시 아직 **대기 중인 내 항목만** 취소합니다(이미 실행 중인 작업은 ComfyUI에서 계속 돌아가니 필요하면 ComfyUI에서 직접 멈추세요). 저장소 전체 이력(2026-12-13 기준 115개 커밋)을 검사해 비밀키·토큰·개인키 패턴이 없음을 확인했습니다. 현재 저장소 파일에는 이메일 주소가 들어 있지 않습니다. 커밋 기록에 남은 작성자·병합자 주소는 GitHub이 제공하는 noreply 주소 3종과, 옛 이력(원본 프로젝트·옛 Codex 저장소 시절)에 남은 일반 이메일 주소 2개입니다.
+그 밖의 약속: ComfyUI를 켜거나 끄지 않고, 다른 사람의 대기열을 멈추는 명령(`/interrupt`)을 쓰지 않으며, 시간 초과 시 아직 **대기 중인 내 항목만** 취소합니다(이미 실행 중인 작업은 ComfyUI에서 계속 돌아가니 필요하면 ComfyUI에서 직접 멈추세요). 저장소 전체 이력을 검사해(2026-12-13 기준) 비밀키·토큰·개인키 패턴이 없음을 확인했습니다. 현재 저장소 파일에는 이메일 주소가 들어 있지 않습니다. 커밋 기록에 남은 작성자·병합자 주소는 GitHub이 제공하는 noreply 주소 3종과, 옛 이력(원본 프로젝트·옛 Codex 저장소 시절)에 남은 일반 이메일 주소 2개입니다.
 
 ### 개인정보와 외부 전송
 
@@ -977,7 +1074,7 @@ sequenceDiagram
 - **보정 확인 도구(`retouch_check.py`)는 의심 표시일 뿐입니다.** 시험 그림에서 9×9 픽셀 작은 물체와 41×31 픽셀 중간 물체는 기본 한도로 못 찾았고, 선이 하나도 없는 그림(전체 흰색 ↔ 전체 검정)은 면적이 전부 바뀌어도 "못 찾음"으로 나왔습니다. 아주 센 빛 기울기나 강한 JPEG 재저장(시험 그림의 품질 30)은 "의심"으로 나올 수 있습니다. 합성 시험 그림 한 장씩으로 본 값이므로, "못 찾음"이어도 눈으로 확인하세요.
 - **영상 전 확인(`video-check`)은 기록을 대조할 뿐입니다.** 누가 실제로 봤는지 모르며, 기록을 꾸미거나 목록에서 컷을 빼거나 종류를 거짓으로 적으면 잡지 못합니다. 영상 도구가 부르지 않으면 막지 못합니다.
 - **실내 지시문(`--space interior`)으로 실제 그림을 만든 결과는 미확인입니다.**
-- **렌더 확인 도구의 `check`·`review` 는 참고용 표시일 뿐입니다.** 점수와 표시(소견)만으로는 작업을 막지 않고 종료 코드도 바꾸지 않으며(못 읽은 그림이 있을 때만 종료 1), 표시가 없다고 안전한 것도 아닙니다. 하얀 빈 그림도 빈 면 점수가 약 886 으로 높게 나와 700 은 "눈으로 보세요" 수준의 힌트이고, 반복무늬는 8~64 픽셀 간격만 봅니다. 사람이 찍혔는지는 판단하지 않고(`unknown`), 검토 기록은 입력한 값일 뿐 누가 봤는지 도구는 알 수 없습니다. 공유 폴더(UNC)·원격 폴더 읽기(운영체제가 처리함)와 Windows 밖에서 폴더를 지키는 방식은 이 PC에서 실행해 확인하지 못했습니다(미확인). 외부 생성 서비스로 보내지 않는 것은 코드로 확인했습니다. `review` 의 `unseen` 목록이 비어 있어도 모든 것을 봤다는 증거가 아닙니다. 통과해도 눈으로 확인하세요.
+- **렌더 확인 도구의 `check`·`review` 는 참고용 표시일 뿐입니다.** 점수와 표시(소견)만으로는 작업을 막지 않고 종료 코드도 바꾸지 않으며(못 읽은 그림이 있을 때만 종료 1), 표시가 없다고 안전한 것도 아닙니다. 하얀 빈 그림도 빈 면 점수가 약 886 으로 높게 나와 700 은 "눈으로 보세요" 수준의 힌트이고, 반복무늬는 8~64 픽셀 간격만 봅니다. 사람이 찍혔는지는 판단하지 않고(`unknown`), 검토 기록은 입력한 값일 뿐 누가 봤는지 도구는 알 수 없습니다. 공유 폴더(UNC)·원격 폴더 읽기(운영체제가 처리함)와 Windows 밖에서 폴더를 지키는 방식은 개발 PC에서 실행해 확인하지 못했습니다(미확인). 외부 생성 서비스로 보내지 않는 것은 코드로 확인했습니다. `review` 의 `unseen` 목록이 비어 있어도 모든 것을 봤다는 증거가 아닙니다. 통과해도 눈으로 확인하세요.
 - **소리 속도 확인 도구(`av_check.py`)는 숫자만 줍니다.** 음성 인식이 없어 속도는 대본 글자 수 ÷ 소리 길이이고, 쉼은 0.26초 이상만 찾으며, 기준값은 모두 시작값(추정)입니다. 숫자·영문은 세지 않고, 판정은 없으며, 사람이 들어야 합니다. `duration`(v0.8.0 부터)은 길이와 영상·소리 줄기 유무만 내며 영상을 봤다는 뜻이 아니고, 쓰려면 ffmpeg 를 따로 설치해야 합니다. `sheet`(v0.9.0 부터)는 일부 프레임만 뽑으며 그림과 숫자는 판정이 아니고, 읽는 도중 파일이 바뀌는 것을 모두 막지는 못합니다. `compare`(v0.9.0 부터)는 몇 장만 견주는 차이 숫자이고 거울 뒤집힘·잘라내기는 검사하지 않으며, 7.1 외의 ffmpeg 빌드와 macOS·Linux 에서는 미실측입니다. 이 문서의 실행값은 합성 톤 소리와 단색 합성 영상으로 낸 것이고 실제 사람 목소리·실제 건축 영상에서는 미확인입니다.
 - **도면·모델 표 비교 도구(`plan_compare.py`)의 수치는 힌트입니다.** 짝은 가장 가까운 이웃이어서 엉뚱한 요소와 짝이 될 수 있고, 최댓값이 작아도 어긋남이 작다는 뜻이 아닙니다. 20 mm 는 맞춤 검사의 기준이라 20 mm 이하의 어긋남은 그 검사로 잡지 못하고, 두 표가 같이 틀린 맞춤 오류도 잡지 못합니다. 방과 벽 두께는 견주지 않고 독립 출처는 언제나 미확인이며, 종료 0 을 통과로 읽으면 안 됩니다([8.8](#88-plan_comparepy-도면모델-표-비교)).
 - **도구 속도·품질:** [2장](#2-주요-기능) 표의 수치는 1회 측정(1회 관측)입니다. 도구 버전과 계정 상태에 따라 달라집니다.
@@ -1024,10 +1121,12 @@ sequenceDiagram
 
 **[개발자·관리자]**
 
-저장소 루트에서 시험용 가상환경을 활성화한 뒤 아래 명령을 실행하세요. PyYAML은 GitHub Actions 워크플로 검사에만 필요합니다.
+저장소 루트에서 아래 명령을 차례로 실행하세요(PowerShell 기준). 처음 두 줄은 시험용 가상환경(이 저장소만 쓰는 Python 설치 공간)을 만들고 켭니다. PyYAML은 GitHub Actions 워크플로 검사에만 필요합니다.
 
 ```
-python -m pip install -r requirements.txt -r requirements-test.txt
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt -r requirements-test.txt "ruff==0.16.2"
 python -B -X utf8 -m unittest discover -s tests -t .
 python -m ruff check --no-cache scripts tests claude agy
 claude plugin validate .
@@ -1037,8 +1136,8 @@ claude plugin validate .
 
 | 항목 | 내용 |
 |---|---|
-| 단위 시험 | 위 자동 시험 줄의 개수와 건너뜀 수는 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
-| 시험 개수의 두 가지 기준 | 위 표의 개수는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 팀 내부 점검에는 **최소 기준**(루트 168 · `codex/` 92 · `agy/` 36)이 따로 있어, 그보다 적게 나오면 시험이 빠졌거나 검색이 깨졌다고 보고 실패로 처리합니다. 최소 기준은 예전에 잡은 값이라 실측보다 낮은 것이 정상이며, 두 숫자를 서로 바꿔 쓰지 마세요. |
+| 단위 시험 | [1장 표](#현재-상태-한눈에)의 자동 시험 줄에 있는 개수와 건너뜀 수는 환경에 따라 달라집니다. 루트 개수에는 판 사이 일치 검사가 들어 있습니다. Pillow가 없을 때의 동작을 보는 루트 시험 1개는 격리 모드에서도 Pillow가 보이는 환경에서 건너뜁니다(`Pillow is visible in isolated mode on this machine`). 같은 동작(Pillow가 없으면 세 판 모두 짧은 안내문과 함께 멈춤)은 자동 시험의 별도 단계가 Pillow 없는 임시 가상환경에서 한 번 더 확인합니다. `codex/` 는 3.10에서 3.11 이상 전용 검사 7개를 건너뜁니다 |
+| 시험 개수를 읽는 법 | [1장 표](#현재-상태-한눈에)의 개수는 날짜가 붙은 **실측**이라 시험을 더하면 늘어납니다. 합격 여부는 개수가 아니라 실패 0개로 봅니다. |
 | 코드 검사 | `ruff check scripts tests claude agy` 통과, `codex/` 폴더 안에서 `ruff check scripts tests` 통과 |
 | 자동 시험(CI) | `.github/workflows/tests.yml`: Pull Request와 `main` 변경마다 GitHub의 Windows에서 Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15로 세 판의 시험과 코드 검사를 돌립니다. Pillow가 없는 임시 가상환경에서 세 판의 `render_guard.py --init --no-install` 이 안내문과 함께 멈추는지도 한 번 확인합니다. 비밀키와 쓰기 권한을 쓰지 않고, 실제 그림도 만들지 않습니다(Codex · Antigravity는 시험용 대역). 결과는 Pull Request 화면과 저장소의 Actions 탭에 나옵니다 |
 | 꾸러미 검사 | `claude plugin validate .` 통과(경고 1건: 아이콘 없음) |
@@ -1189,8 +1288,8 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 - `av_check.py` 에 명령 `duration` 을 더했습니다. 영상·소리 파일의 길이(초)와 영상 줄기·소리 줄기가 있는지만 알려 줍니다. 어떤 파일도 쓰지 않고, 영상을 재생하거나 보거나 듣지 않으며, 영상을 봤다는 뜻이 아닙니다([8.7](#87-av_checkpy-소리-속도-확인)).
 - ffmpeg 는 따로 설치하는 별도 프로그램이며 저장소와 플러그인에 들어 있지 않습니다. 사용자가 절대 경로를 알려 주고, 도구는 그 프로그램을 믿고 실행합니다. GPL 빌드일 수 있어 제3자 고지에 ffmpeg(선택) 한 줄을 더했습니다(라이선스는 설치한 빌드를 확인해야 하며 미확인).
 - 경로 규칙이 바뀌었습니다(`pace` 포함). 콜론은 드라이브 문자 바로 뒤에만 허용하고 네트워크 드라이브는 거부합니다. 거부 원인 코드는 18개에서 22개가 되었습니다. 경로 검사는 보안 통제가 아닙니다.
-- `render_gate.py review`(UNSEEN-R PR2): 같은 항목의 같은 이유가 두 기록에 있으면 거부하고(`unknown_value` 만 한 번으로 셈), 한 항목의 이유는 모든 기록을 합쳐 서로 다른 8개까지입니다. 한 기록 안에 알려진 코드를 두 번 쓰면 거부하는 것은 전과 같습니다(목록에 없는 문자열은 되풀이해도 `unknown_value` 한 건). 거부 문구에 안내 한 문장을 더했습니다([8.6](#86-render_gatepy-렌더-확인)).
-- 승인 문구 5문장·주장 문구 27종을 검사하는 시험을 더했습니다(제품 동작 변화 없음).
+- `render_gate.py review`: 같은 항목의 같은 이유가 두 기록에 있으면 거부하고(`unknown_value` 만 한 번으로 셈), 한 항목의 이유는 모든 기록을 합쳐 서로 다른 8개까지입니다. 한 기록 안에 알려진 코드를 두 번 쓰면 거부하는 것은 전과 같습니다(목록에 없는 문자열은 되풀이해도 `unknown_value` 한 건). 거부 문구에 안내 한 문장을 더했습니다([8.6](#86-render_gatepy-렌더-확인)).
+- 안내와 주장에 쓰는 문구를 검사하는 시험을 더했습니다(제품 동작 변화 없음).
 - Codex판 플러그인 스크립트(`av_check.py`·`render_gate.py`)가 바뀌었으므로 갱신 뒤 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.
 - 세 판 모두 버전이 올랐습니다(Claude 0.8.0, Codex `0.8.0+codex.20261220150127`, Antigravity 0.7.0). 자세한 내용은 [CHANGELOG](CHANGELOG.md)에 있습니다.
 
@@ -1222,7 +1321,7 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 
 - 새 도구 `scripts/render_gate.py` 를 더했습니다. 원본과 결과 그림의 크기를 기록하고, 크게 늘어남(`enlarged`)·모양 변화(`aspect_changed`)·반복무늬·빈 면을 참고용으로 표시하며, 만든 그림(썸네일·전후 비교·세로 자르기)의 실제 크기를 확인합니다([8.6](#86-render_gatepy-렌더-확인)).
 - `review` 명령은 사람이나 다른 AI 의 검토 기록(요청·기록됨·사람 확인)을 규칙에 맞게 정리해 번호를 붙여 보여 줍니다. 결과의 항목은 요청 목록 순번(1부터)으로 부르고, 입력한 항목 이름은 다시 찍지 않습니다. 기록은 입력한 값일 뿐이고 아무것도 저장하지 않으며 막지 않습니다.
-- 점수는 참고용이라 표시(소견)만으로는 작업을 막지 않고 종료 코드도 안 바뀌며, 통과해도 안전하다는 뜻이 아닙니다. 읽지 못한 그림(선언한 만든 그림이 없는 경우 포함)이 있으면 종료 1 입니다. 16비트 PNG 중 알파 없는 회색(PNG 유형 0)만 거부하고, RGB·회색+알파·RGBA(유형 2·4·6)는 8비트로 낮춰 받는다. 거부 이유는 알파 없는 16비트 회색이 `depth`, CMYK 등이 `color` 입니다. 그림을 만들거나 고치지 않고, 파일을 쓰지 않고, 외부 생성 서비스나 인터넷으로 아무것도 보내지 않으며 그림은 읽기만 합니다. 사람이 찍혔는지는 판단하지 않습니다(`unknown`).
+- 점수는 참고용이라 표시(소견)만으로는 작업을 막지 않고 종료 코드도 안 바뀌며, 통과해도 안전하다는 뜻이 아닙니다. 읽지 못한 그림(선언한 만든 그림이 없는 경우 포함)이 있으면 종료 1 입니다. 16비트 PNG 중 알파 없는 회색(PNG 유형 0)만 거부하고, RGB·회색+알파·RGBA(유형 2·4·6)는 8비트로 낮춰 받습니다. 거부 이유는 알파 없는 16비트 회색이 `depth`, CMYK 등이 `color` 입니다. 그림을 만들거나 고치지 않고, 파일을 쓰지 않고, 외부 생성 서비스나 인터넷으로 아무것도 보내지 않으며 그림은 읽기만 합니다. 사람이 찍혔는지는 판단하지 않습니다(`unknown`).
 - 세 판이 같은 파일을 씁니다. Antigravity판은 0.5.0 으로 올랐습니다.
 - 자세한 내용(표시 기준, 실제 실행 결과, 한도)은 [CHANGELOG](CHANGELOG.md)에 있습니다.
 
@@ -1500,7 +1599,10 @@ Windows 11의 격리 환경에서 정식 시험을 진행했고, WSL2의 Ubuntu�
 <details>
 <summary>영상·CAD·3D도 되나요?</summary>
 
-아니요. 이 플러그인의 범위는 건물·건축·인테리어 **이미지**입니다. 영상을 만들지 않습니다. `av_check.py`([8.7](#87-av_checkpy-소리-속도-확인))만 있습니다. 나레이션 소리의 속도를 숫자로 재는 `pace` 와, 영상·소리 파일의 길이만 알려 주는 `duration`(v0.8.0 부터, 영상을 봤다는 뜻이 아님), 영상에서 견본 사진을 뽑아 숫자로 알려 주는 `sheet`(v0.9.0 부터, 영상을 봤다는 뜻이 아님), 영상의 처음·끝을 참고그림과 견주는 `compare`(v0.9.0 부터, 차이 숫자만)이며 판정은 하지 않습니다.
+아니요. 이 플러그인의 범위는 건물·건축·인테리어 **이미지**입니다. 영상은 만들지 않고, 점검 도구만 2가지 있습니다. 둘 다 사람 대신 영상을 판정하지 않습니다.
+
+- `av_check.py`([8.7](#87-av_checkpy-소리-속도-확인)): 나레이션 속도(`pace`), 영상·소리 길이(`duration`), 영상 견본 사진(`sheet`), 영상 처음·끝과 참고그림의 차이 숫자(`compare`).
+- `render_gate.py video-check`([8.6](#86-render_gatepy-렌더-확인)): 영상에 넣을 그림마다 검토 기록이 있는지 확인합니다.
 
 </details>
 
@@ -1584,6 +1686,7 @@ Antigravity판에는 SVG 로고가 들어 있습니다. 고객 사진·폰트·�
 | Antigravity, Claude Code | 각 서비스 약관 (미확인) | 약관의 상업 이용 조건을 직접 확인하세요 |
 | 모델 파일(Qwen-Image 계열, GGUF 변환본, 글자 해석·VAE) | 각 저장소 카드가 `apache-2.0` 로 표시 (Hugging Face 공식 API, 2026-12-09 확인 · 2026-12-13 다시 확인) | 카드 표시일 뿐 약관 전문은 사용 전 직접 확인하세요 |
 | Python, Node.js (별도 설치) | 각 공식 배포처 확인 | |
+| ffmpeg (선택, 별도 설치) | 설치한 빌드마다 다름, 미확인 ([제3자 고지](THIRD_PARTY_NOTICES.md)) | 저장소에 넣지 않습니다. 받은 빌드의 라이선스를 직접 확인하세요 |
 
 - **이 플러그인의 라이선스만으로 전체 구성요소의 상업적 이용이 허용된다고 볼 수 없습니다.** 프로그램·모델·서비스·사진·결과물은 각각 따로 확인해야 합니다.
 - **입력 사진과 결과물:** 사진의 저작권·초상권·개인정보, 사진 속 건축물과 설계도서의 저작권(건축물과 설계도서도 저작물로 보호될 수 있습니다)은 이 라이선스에 포함되지 않습니다. 남의 사진·건축물·설계도를 쓸 때는 권리자의 허락 여부를 확인하세요.

@@ -69,7 +69,14 @@ Think of a building site:
 | Painter | The tool you choose (Codex, Antigravity, ComfyUI) | Reads the job sheet and draws the picture. |
 | Inspector | `render_guard.py` and `renderboss-reviewer` | Measures size and proportions and paints the area outside the mask back with the original photo's pixels (compositing). The review AI (`renderboss-reviewer`) then compares the original and the result side by side. |
 
-**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution. It does not make videos; it only **checks** with numbers (and pictures). What exists now is the narration pace number (`av_check.py pace`) and `av_check.py duration` (since v0.8.0), which only gives the length of a video or sound file and whether it has a video or sound stream (writes no file; it does not mean the video was watched); `av_check.py sheet`, which picks sample pictures out of a video and gives numbers about them (since v0.9.0; it does not mean the video was watched); `av_check.py compare`, which gives difference numbers between the start and end of a video and two reference pictures (since v0.9.0; no verdict); and nothing watches the video in your place.
+**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution.
+
+It does not make videos, and it does not watch a video in your place. It only helps you **check**, with numbers (and sample pictures).
+
+- `av_check.py pace`: gives the pace of a narration sound in numbers.
+- `av_check.py duration`: only gives the length of a video or sound file and whether it has a video or sound stream (track). It writes no file, and it does not mean the video was watched.
+- `av_check.py sheet`: picks sample pictures out of a video and gives numbers. It does not mean the video was watched.
+- `av_check.py compare`: gives difference numbers between the start and end of a video and reference pictures. No verdict.
 
 ### Glossary
 
@@ -102,7 +109,7 @@ Think of a building site:
 |---|---|
 | Version | Current Release `v0.15.1 — 평소 말에도 안내, 빠진 참고 사진 알림 (Claude 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1)` (2026-12-27, Codex `0.15.1+codex.20261227043650`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.15.1 has 1031 tests at the repository root, 908 in `codex/` and 809 in `agy/` (counted only, 2026-12-27). The run results below are from v0.13.0. Repository root 945 · `codex/` 847 · `agy/` 739 tests were run by the docs owner on the v0.13.0 branch (code commit `9883541`, 2026-12-24) with Python 3.14 and a real ffmpeg. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.15.1 has 1031 tests at the repository root, 908 in `codex/` and 809 in `agy/` (counted only, 2026-12-27). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -120,11 +127,22 @@ Think of a building site:
 | Render check | Marks the size, enlargement, shape change, repeat pattern and empty area of a made picture, and tidies the review records another pair of eyes should add ([8.6](#86-render_gatepy-render-check)). The size and repeat marks and the review records (`check`, `review`) are for reference: they neither block nor judge. |
 | Check before a video | Checks that every picture going into a video has a review record that passes the file as it is now (`video-check`, [8.6](#86-render_gatepy-render-check)). |
 | Interior instruction | For an indoor photo, `--prepare --space interior` writes an instruction to keep the structure and the position of large furniture. A real generation with it is unverified. |
-| Video sample sheet (since v0.9.0) | Picks a few small pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)). It writes no file and gives no verdict; the video stays unconfirmed, so a person has to look. |
-| Video start and end comparison (since v0.9.0) | Tells only in numbers how far the start and end of a video are from two reference pictures ([8.7](#87-av_checkpy-narration-pace-check)). No verdict, no picture is made, and a person has to look. |
+| Video sample sheet | Picks a few small pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)). It writes no file and gives no verdict; the video stays unconfirmed, so a person has to look. |
+| Video start and end comparison | Tells only in numbers how far the start and end of a video are from two reference pictures ([8.7](#87-av_checkpy-narration-pace-check)). No verdict, no picture is made, and a person has to look. |
 | Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
-| Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap, wall end distance and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. It is included since v0.9.0; since v0.10.0 a partly read table gives a partial comparison; since v0.11.0 the two tables can also be seen as an overlay picture. Since v0.12.0 a table may carry the `rounded` cell, which marks walls rounded to 1 mm. |
+| Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap, wall end distance and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. A partly read table gives a partial comparison, the two tables can also be seen as an overlay picture, and a table may carry the `rounded` cell, which marks walls rounded to 1 mm. |
 | Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
+
+<details>
+<summary>Versions in which the features above arrived</summary>
+
+- `av_check.py duration`: since v0.8.0
+- `av_check.py sheet`, `av_check.py compare`, drawing and model table comparison: since v0.9.0
+- Partial comparison of the tables: since v0.10.0
+- Overlay picture of the two tables: since v0.11.0
+- The `rounded` cell: since v0.12.0
+
+</details>
 
 ### Who draws the picture?
 
@@ -144,14 +162,29 @@ Before starting any tool, Claude asks you to confirm once and only runs it as a 
 |---|---|---|---|---|
 | Recommended (the tested environment) | A Windows 11 PC | We also ran unit tests on Ubuntu under WSL. We did not test Windows 10, macOS or native Linux. | Behaviour on other systems is not guaranteed. | The PC |
 | Required | Claude Code (a plugin-capable version; tested with 2.1.337) | The program this plugin plugs into. | You cannot install it. | Needs an Anthropic account. Check the official pages for plans. |
-| Required | Python 3 + Pillow (`requirements.txt`: Pillow 10 or newer, below 13) | The scripts that measure size, composite masks and write records use them. When you use the python.org installer file (Windows installer), tick "Add python.exe to PATH" on the first screen (otherwise the terminal may not find `python`; steps are in [step 3 of chapter 5](#5-quick-start)). The GitHub automated tests passed on Python 3.10, 3.11, 3.12, 3.14 and 3.15 (with Pillow installed from `requirements.txt`); on the development PC they passed on 3.11, 3.12, 3.13, 3.14, and on 3.10 with Pillow 9.5.0, which is outside the required range. 3.15 was checked only in the GitHub automated tests (Windows, 3.15.2, 2026-12-14) and was **not tested on the development PC**. The ComfyUI connection script uses a feature available from Python 3.10 (`zip(strict=True)`), so use **Python 3.10 or newer**. 3.9 and older were not tested. | The script stops with "Pillow is missing". When that happens, tell Claude "install Pillow" (`--init` installs it into your user folder; it needs internet; to avoid installing, use `--init --no-install`). | Free |
+| Required | Python 3 + Pillow (`requirements.txt`: Pillow 10 or newer, below 13) | The scripts that measure size, composite masks and write records use them. Use **Python 3.10 or newer** (installation notes are below the table). | The script stops with "Pillow is missing" (the fix is below the table). | Free |
 | Recommended | Node.js (tested with v26.7.0; the minimum version is unknown) | Used by the hook that adds a hint line to architectural image requests. | Your work is not blocked; the hint is missing, or a hook error notice may appear. | Free |
-| Optional (at least one drawing tool) | Codex CLI | A drawing tool. Install it (official address in [4.1](#41-official-download-addresses)), then sign in with `codex login` in a terminal. If `codex --version` prints a version number, it is installed; if `codex login status` prints a line starting with `Logged in`, you are signed in (checked with `codex-cli 0.177.3` on the development PC, 2026-12-13). | You cannot use this tool. | Uses your own account and subscription quota. |
+| Optional (at least one drawing tool) | Codex CLI | A drawing tool. Install it ([4.1](#41-official-download-addresses)), then sign in with `codex login` (how to check is below the table). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | Antigravity CLI (`agy`) | A drawing tool. Install the command-line tool `agy` and sign in. Where to get `agy` and how to check the sign-in are not in this repository's documents, so check Antigravity's official guide. If `agy --version` in a terminal prints a version number, it is installed (`1.5.30` was seen on the development PC on 2026-12-13). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | ComfyUI + the **ComfyUI-GGUF** extension + 4 model files + a graphics card | Draws on your own PC. The plugin **never starts** ComfyUI, so you must start it yourself. | You cannot use this tool. | The program and the models are published for free download (licenses in [chapter 17](#17-legal-and-license)). You need disk space and a graphics card. |
 | Optional [Developer / admin] | ruff, git | Code checks, getting the repository | Only development and documentation work is affected. | Free |
+| Optional | ffmpeg | Used by `duration`, `sheet` and `compare` of `av_check.py`. You install it yourself ([4.1](#41-official-download-addresses)). | Only these three commands cannot be used. | The license depends on the build you get ([chapter 17](#17-legal-and-license)). |
 
-Files needed **only if you choose ComfyUI**. The plugin looks, among the model files ComfyUI lists, for a name containing the strings below, and when several of the same kind exist it prefers the Q6_K one (a size-reduced conversion). Put the files where the ComfyUI and ComfyUI-GGUF guides say. The last two rows (text reading and picture conversion) are parts that ComfyUI uses.
+**Installing Python and the tested versions**
+
+- With the python.org installer file (Windows installer), tick "Add python.exe to PATH" on the first screen. Otherwise the terminal may not find `python` ([step 3 of chapter 5](#5-quick-start)).
+- The GitHub automated tests passed on Python 3.10, 3.11, 3.12, 3.14 and 3.15 (with Pillow installed from `requirements.txt`).
+- On the development PC they passed on 3.11, 3.12, 3.13, 3.14, and on 3.10 with Pillow 9.5.0, which is outside the required range.
+- 3.15 was checked only in the GitHub automated tests (Windows, 3.15.2, 2026-12-14) and was **not tested on the development PC**.
+- The ComfyUI connection script uses a feature available from Python 3.10 (`zip(strict=True)`). 3.9 and older were not tested.
+- If "Pillow is missing" appears, tell Claude "install Pillow". `--init` installs it into your user folder and needs internet. To avoid installing, use `--init --no-install`.
+
+**Checking Codex**
+
+- If `codex --version` prints a version number, it is installed.
+- If `codex login status` prints a line starting with `Logged in`, you are signed in (checked with `codex-cli 0.177.3` on the development PC, 2026-12-13).
+
+Files needed **only if you choose ComfyUI**. The plugin looks, among the model files ComfyUI lists, for a name containing the strings below, and when several of the same kind exist it prefers the Q6_K one (a size-reduced conversion). For the folders, see "Setting up ComfyUI" below the table. The last two rows (text reading and picture conversion) are parts that ComfyUI uses.
 
 | File | Purpose | Shown on the Hugging Face page | Shown in Windows File Explorer |
 |---|---|---|---|
@@ -163,6 +196,19 @@ Files needed **only if you choose ComfyUI**. The plugin looks, among the model f
 - Why the same file shows different numbers: Hugging Face counts 1 GB as 1 billion bytes, while Windows File Explorer counts about 1.07 billion bytes as 1 GB. The byte values were checked with the Hugging Face official API on 2026-12-09 and checked again on 2026-12-13.
 - Disk: if you use both editing and generation, the four files total about 45.5 GB by Hugging Face's count and about 42.4 GB by File Explorer's. Using only editing or only generation is about 27.6 GB and about 25.7 GB. Real installed folder sizes were not measured.
 - Graphics card: about 22 GB of memory was used on the development PC (RTX 4090). Smaller cards are **untested**.
+
+**Setting up ComfyUI (for experienced users)**
+
+These steps follow the official ComfyUI and ComfyUI-GGUF guides; we did not do a fresh install to test them while writing this document.
+
+1. Install ComfyUI by following the [official guide](https://github.com/Comfy-Org/ComfyUI).
+2. Get the ComfyUI-GGUF extension: `git clone https://github.com/city96/ComfyUI-GGUF ComfyUI/custom_nodes/ComfyUI-GGUF`
+3. Install the package the extension needs. For a regular install: `pip install --upgrade gguf`. For the portable build, use the command in the [extension guide](https://github.com/city96/ComfyUI-GGUF).
+4. Put the model files into folders.
+   - The two `qwen-image-…gguf` files: `ComfyUI/models/unet`
+   - `qwen_2.5_vl_7b_fp8_scaled.safetensors`: `ComfyUI/models/text_encoders`
+   - `qwen_image_vae.safetensors`: `ComfyUI/models/vae`
+5. Start ComfyUI and check that `http://127.0.0.1:8188` opens in a browser.
 
 ## 4. Download and install
 
@@ -185,6 +231,7 @@ These addresses were checked to open on 2026-12-13. Follow each official guide t
 | GGUF for generation | https://huggingface.co/unsloth/Qwen-Image-2512-GGUF |
 | Text encoder and VAE files (old name Qwen-Image_ComfyUI) | https://huggingface.co/Comfy-Org/Qwen-Image |
 | This plugin | https://github.com/sodam-ai/SoDam-RenderBoss |
+| ffmpeg (optional) | https://ffmpeg.org/download.html (official page. FFmpeg itself provides source only; get a Windows executable from the third-party builds that page links to) |
 
 ### 4.2 Install the plugin
 
@@ -210,6 +257,8 @@ claude plugin marketplace add "<repository folder>"
 claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 ```
 
+This method **reads that folder in place**. If you delete or move the folder, the plugin is not found. If you moved it, run `claude plugin uninstall sodam-renderboss` → `claude plugin marketplace remove sodam-renderboss-marketplace`, then run the two commands above again with the new folder path.
+
 **What gets installed (since v0.13.1).** The methods above install only the `claude/plugins/sodam-renderboss/` folder of the repository as the plugin (the 21 files it needs to run, about 470KB). Up to v0.13.0 the whole repository was copied (tests, documents and the other two editions, about 4.7MB). The copy of the repository that holds the marketplace list is still downloaded in full. README and `docs/` are not in the installed folder; read them on GitHub or in a downloaded folder.
 
 Then close any Claude Code that is open and **open it again** (a new session; see [step 6 of chapter 5](#5-quick-start) for how). Windows that were already open are not affected.
@@ -218,12 +267,24 @@ Then close any Claude Code that is open and **open it again** (a new session; se
 
 1. Run `claude plugin list` in a terminal. If `sodam-renderboss` appears in the list, it is installed.
 2. **[Developer / admin]** Script check: in the repository (or installed plugin) folder run `python scripts/render_guard.py --init`. When all is well it prints `"ok": true`, `"pillow_available": true` and `"api_key_required": false`. Note: **if Pillow is missing it installs it into your user folder automatically** (add `--no-install` to prevent that).
+   - The installed plugin folder is shown as `installPath` by `claude plugin list --json`.
 3. In a new session, ask something like "Change this building exterior photo to sunset lighting". If Claude says it will write a job sheet or asks which drawing tool to use, i.e. it follows the steps in [6.4](#64-what-happens-step-by-step), it is connected.
 
 **[Developer / admin]** Ordinary users can skip this. **How to check the other two editions** (both only read; nothing is changed).
 
-- **Codex edition:** run `codex plugin list` in a terminal and check that `architectural-render-guard@architectural-render-guard` shows `installed, enabled`. To see whether the folder fingerprint of the guidance hook still equals the approval record, run `python codex/scripts/check_hook_trust.py` (Python 3.11 or newer) in the folder where you downloaded the repository. This tool compares **the folder fingerprint only**. `TRUSTED` (exit code 0) means the installed folder fingerprint equals the approval record and the hook is not switched off; `WITHDRAWN` (exit code 1) means the fingerprint differs. The real approval state is judged by the Codex screen (`/hooks`) with the hook definition hash (`trusted_hash`), and this tool cannot know how Codex computes it, so it does not compare it. So first open `/hooks` in a new Codex session and check whether this plugin's hook shows Trusted; approve only this plugin's hook again when it shows 'modified' (needs review). The tool cannot tell "only the folder fingerprint differs" from "the hook definition changed". If the settings folder Codex uses differs from the default (the `CODEX_HOME` environment variable, otherwise `~/.codex`), add `--codex-home <that folder>`. How to approve the hook again is in section 3-2 of the [Codex edition guide](codex/README.md).
-- **Antigravity edition:** for a global install, check that `agy plugin list` shows `sodam-renderboss` and run `agy plugin validate "%USERPROFILE%\.gemini\config\plugins\sodam-renderboss" --strict` (Command Prompt form; in PowerShell write `$env:USERPROFILE` instead of `%USERPROFILE%`). For a project install, run `agy plugin validate "<your project folder>/.agents/plugins/sodam-renderboss" --strict`. If it passes (exit code 0), the bundle structure is fine. Whether the guidance hook is really added (not yet confirmed for a global install) can only be seen by opening a new `agy` conversation (in that folder for a project install) and asking for a building-image job ([Antigravity edition guide](agy/README.en.md)).
+- **Codex edition:** run `codex plugin list` in a terminal and check that `architectural-render-guard@architectural-render-guard` shows `installed, enabled`.
+  - To see whether the folder fingerprint of the guidance hook still equals the approval record, run `python codex/scripts/check_hook_trust.py` (Python 3.11 or newer) in the folder where you downloaded the repository.
+  - This tool compares **the folder fingerprint only**.
+  - `TRUSTED` (exit code 0) means the installed folder fingerprint equals the approval record and the hook is not switched off; `WITHDRAWN` (exit code 1) means the fingerprint differs.
+  - The real approval state is judged by the Codex screen (`/hooks`) with the hook definition hash (`trusted_hash`), and this tool cannot know how Codex computes it, so it does not compare it.
+  - So first open `/hooks` in a new Codex session and check whether this plugin's hook shows Trusted; approve only this plugin's hook again when it shows 'modified' (needs review).
+  - The tool cannot tell "only the folder fingerprint differs" from "the hook definition changed".
+  - If the settings folder Codex uses differs from the default (the `CODEX_HOME` environment variable, otherwise `~/.codex`), add `--codex-home <that folder>`.
+  - How to approve the hook again is in section 3-2 of the [Codex edition guide](codex/README.md).
+- **Antigravity edition:** for a global install, check that `agy plugin list` shows `sodam-renderboss` and run `agy plugin validate "%USERPROFILE%\.gemini\config\plugins\sodam-renderboss" --strict` (Command Prompt form; in PowerShell write `$env:USERPROFILE` instead of `%USERPROFILE%`).
+  - For a project install, run `agy plugin validate "<your project folder>/.agents/plugins/sodam-renderboss" --strict`.
+  - If it passes (exit code 0), the bundle structure is fine.
+  - Whether the guidance hook is really added (not yet confirmed for a global install) can only be seen by opening a new `agy` conversation (in that folder for a project install) and asking for a building-image job ([Antigravity edition guide](agy/README.en.md)).
 
   <details>
   <summary>If a missing-logo notice appears (old version note)</summary>
@@ -238,11 +299,13 @@ Type these commands in the terminal (PowerShell) and press Enter.
 
 | To do | Command | Note |
 |---|---|---|
-| Update | `claude plugin marketplace update sodam-renderboss-marketplace`, then `claude plugin update sodam-renderboss@sodam-renderboss-marketplace` | The first command refreshes the marketplace list, the second changes the installed copy. Restart Claude Code and start a new session (a new conversation in Claude Desktop) to apply it. An update is applied only when a new version exists (the version number goes up). If you already have the latest it says "already at the latest version". |
+| Update | `claude plugin marketplace update sodam-renderboss-marketplace`, then `claude plugin update sodam-renderboss@sodam-renderboss-marketplace` | The first command refreshes the marketplace list, the second changes the installed copy. Restart Claude Code and start a new session (a new conversation in Claude Desktop) to apply it. (see below the table) |
 | Turn off for now | `claude plugin disable sodam-renderboss` | The hint hook is turned off too. |
 | Turn on again | `claude plugin enable sodam-renderboss` | |
 | Remove | `claude plugin uninstall sodam-renderboss` | Removes the plugin only. The marketplace you registered stays. To remove the marketplace entry too, run `claude plugin marketplace remove sodam-renderboss-marketplace` separately. |
 | Check what is installed | `claude plugin list` | Shows `Version:` (installed version) and `Status:` (on or off). Look once before and once after an update. |
+
+An update is applied only when a new version exists (the version number goes up). If you already have the latest it says "already at the latest version".
 
 #### 4.4.1 Going back to an earlier release
 
@@ -279,7 +342,10 @@ Good to know:
 
 Have these ready first (details in [chapter 3](#3-requirements-and-required-software)):
 
-- Claude Code is installed and signed in. **(required)** Install and sign in by following the Claude Code official documentation (in English) at [4.1](#41-official-download-addresses). If `claude --version` in a terminal prints a version number, it is installed. If you are not signed in yet, follow the sign-in instructions on screen when you open `claude`.
+- Claude Code is installed and signed in. **(required)** If you do not have it yet, do this ([official guide](https://code.claude.com/docs/en/setup); we did not run the install ourselves while writing this document).
+  1. In PowerShell, type `irm https://claude.ai/install.ps1 | iex`.
+  2. Open a new terminal and type `claude --version`. If a version number appears, it is installed.
+  3. Type `claude` and follow the on-screen steps to sign in with your browser. You need a Pro, Max, Team, Enterprise or Console account (the free plan does not include it).
 - Python 3 is installed. If it is not, you install it in step 3. **(required)**
 - You can use **at least one** drawing tool (Codex, Antigravity or ComfyUI). You check this in step 4. **(one is required, the others are optional)**
 
@@ -291,20 +357,28 @@ Have these ready first (details in [chapter 3](#3-requirements-and-required-soft
    ```
 
    If you see `Successfully installed`, it worked. Then type `claude plugin list` and check that `sodam-renderboss` and `Status: ✔ enabled` appear. If an error appears, see [chapter 13](#13-troubleshooting).
-3. **Check Python.** Type `python --version`. If it prints `Python 3.10` or newer (for example `Python 3.14.7`), you are fine. If it says it cannot find it (the same applies if the Microsoft Store opens) or the version is 3.9 or older, get "Download Windows installer (64-bit)" under **Python 3.14** on the [python.org Windows download page](https://www.python.org/downloads/windows/) and install it (this is the one for ordinary Intel or AMD PCs). Tick "Add python.exe to PATH" on the installer's first screen, then close the terminal and open a new one. The "Python install manager" that python.org puts first gets the newest version (3.15 as of 2026-12-13), and 3.15 has passed only the GitHub automated tests; installing and using the plugin on a PC with 3.15 was not tested. You do not need to install Pillow now. If "Pillow is missing" appears later, tell Claude "install Pillow".
+3. **Check Python.** Type `python --version`. If it prints `Python 3.10` or newer (for example `Python 3.14.7`), you are fine.
+   - If it says it cannot find it (the same applies if the Microsoft Store opens) or the version is 3.9 or older, get "Download Windows installer (64-bit)" under **Python 3.14** on the [python.org Windows download page](https://www.python.org/downloads/windows/) and install it (this is the one for ordinary Intel or AMD PCs).
+   - Tick "Add python.exe to PATH" on the installer's first screen, then close the terminal and open a new one.
+   - The "Python install manager" that python.org puts first gets the newest version (3.15 as of 2026-12-13), and 3.15 has passed only the GitHub automated tests; installing and using the plugin on a PC with 3.15 was not tested.
+   - You do not need to install Pillow now. If "Pillow is missing" appears later, tell Claude "install Pillow".
 4. **Check a drawing tool.** You only need to check the one you will use. Sign in beforehand too (follow each tool's official guide). If you see "not found" instead of a version, it is not installed yet; install it from the official address in [4.1](#41-official-download-addresses). If you cannot decide which tool to use, look at the table in [Who draws the picture?](#who-draws-the-picture) and pick just one (Codex and Antigravity need their own accounts; ComfyUI needs the graphics card and model files from [chapter 3](#3-requirements-and-required-software)).
    - Codex: `codex --version` should print a version number.
    - Antigravity: `agy --version` should print a version number.
    - ComfyUI: start it yourself (the plugin never starts it). If `http://127.0.0.1:8188` opens in a browser, it is running.
 5. **Make a work folder.** In File Explorer create a new folder (for example `site-photos`) and put a **copy** of the photo you want to edit in it. Keep the original somewhere else. JPG or PNG is recommended (the iPhone HEIC format was not checked, so save it as JPG first). If you cannot see `.jpg` at the end of file names, turn on "View → Show → File name extensions" in File Explorer.
 6. **Open Claude Code in that folder.** Click the address bar at the top of File Explorer, type `powershell` and press Enter; a **new terminal** opens in that folder (you can close the earlier terminal). Type `claude` there and press Enter; the Claude Code screen opens. If it asks whether you trust the folder, check that it is the folder you just made and allow it. The plugin takes effect from a Claude Code opened this way.
-7. **Ask in words.** Type in the input box at the bottom of the Claude Code screen you just opened (Enter sends it). For example: "Change exterior.jpg to sunset lighting. Keep floors, windows, entrance and signage unchanged. Use Codex." Say the photo name exactly as it appears in the folder. If you do not name a tool, Claude asks which one first. To change only part of the picture, put the mask file ([6.3](#63-making-a-mask)) in the same folder and tell Claude: "exterior_mask.png is the mask".
+7. **Ask in words.** Type in the input box at the bottom of the Claude Code screen you just opened (Enter sends it).
+   - For example: "Change exterior.jpg to sunset lighting. Keep floors, windows, entrance and signage unchanged. Use Codex." Say the photo name exactly as it appears in the folder. If you do not name a tool, Claude asks which one first.
+   - To change only part of the picture, put the mask file ([6.3](#63-making-a-mask)) in the same folder and tell Claude: "exterior_mask.png is the mask".
 8. **Answer Claude's questions.** Two kinds of question appear.
    - **RenderBoss's "one confirmation"**: Claude states "which tool, about how many minutes, one run of the drawing tool". If that is fine, answer "yes, go ahead". If you asked to keep the building but gave no mask, a question recommending a mask comes first. If making a mask is hard, you may answer "go without a mask, I will check it by eye". But then building details may change and you must check by eye.
    - **Claude Code's own permission questions**: screens asking whether a command may run can appear several times, in English. Read them and choose "Yes" if they look fine. This is Claude Code's built-in safety measure, not the plugin's.
 
    The waiting times, measured once on the development PC, are about 2 minutes for ComfyUI, about 3 to 6 minutes for Antigravity and about 9 to 10 minutes for Codex. To stop midway, press the Esc key.
-9. **Check the result.** `…_gpt.png` (the final result; the "gpt" in the name is a leftover of an old name, and this is the file whichever tool drew it) and `…_manifest.json` (the check record) appear in `outputs/renderboss/` inside the work folder, and Claude reports the review. You can open the record file with right-click → "Open with" → Notepad. When all is well it shows `"errors": []` (empty) and `"aspect_ratio_pass": true`. If the picture's proportions drift more than 3% (this can happen with Antigravity, which supports only fixed proportions; about 5% was seen in one measurement), it depends on whether you used a mask.
+9. **Check the result.** `…_gpt.png` (the final result; the "gpt" in the name is a leftover of an old name, and this is the file whichever tool drew it) and `…_manifest.json` (the check record) appear in `outputs/renderboss/` inside the work folder, and Claude reports the review.
+   - You can open the record file with right-click → "Open with" → Notepad. When all is well it shows `"errors": []` (empty) and `"aspect_ratio_pass": true`.
+   - If the picture's proportions drift more than 3% (this can happen with Antigravity, which supports only fixed proportions; about 5% was seen in one measurement), it depends on whether you used a mask.
    - **Edit without a mask:** the result file is kept, but `aspect_ratio_pass` becomes `false`, the reason is written in `errors`, and Claude reports it as a problem. Look at it and decide whether to use it or try again (a retry creates new `…_attempt2…` files).
    - **Edit with a mask:** **no result or record file is created**; a few lines of usage help appear, and the last line is the error text (`Masked edit output aspect ratio differs from the primary image`). Nothing was finalized, so the same job can be finalized again with a different picture file.
 
@@ -377,6 +451,7 @@ The same `--prefix` and `--attempt` cannot be reused (overwrite protection). Whe
 | Setting | How | Default |
 |---|---|---|
 | ComfyUI address | `--comfy-url address` or the environment variable (a named setting Windows remembers) `RENDERBOSS_COMFY_URL` | `http://127.0.0.1:8188` |
+| ffmpeg location | `--ffmpeg absolute-path` or the environment variable `RENDERBOSS_FFMPEG`. The file must be named `ffmpeg.exe` and stand outside the work folder and the input file's folder | none (needed for `duration`, `sheet` and `compare`) |
 | ComfyUI on another PC | add `--allow-remote` yourself (see the warning below) | off (only this PC's addresses are allowed) |
 | Result folder | `--out-dir folder` (relative to the folder you run the command in) | `outputs/renderboss` |
 | Start of file names | `--prefix name` (letters, digits, `_` and `-` only; the first character must be a letter or digit) | `render_guard` |
@@ -402,7 +477,7 @@ To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Enviro
 
 ## 8. Command reference
 
-**[Developer / admin]** Run commands in the repository (or installed plugin) folder. If `python` does not open on Windows, use `py -3`. Wrap paths that contain spaces in double quotes.
+**[Developer / admin]** Run commands in the repository (or installed plugin) folder. The installed folder is the `installPath` shown by `claude plugin list --json`. If `python` does not open on Windows, use `py -3`. Wrap paths that contain spaces in double quotes.
 
 ### 8.1 render_guard.py (prepare and verify)
 
@@ -417,6 +492,10 @@ To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Enviro
 | Reference purposes you can add to `--prepare`: `--ref-role` (repeat once per reference image) | Purpose of a reference: `lighting`, `mood`, `material` (`color` is read as `material`). `--ref-take`, `--ref-avoid`, `--ref-source` and `--ref-license` record what to take, what to avoid, the source and the usage terms. Building form and camera come from the original (image 1). |
 | `--size WIDTHxHEIGHT` added to `--prepare` | Request an exact pixel size (for example `2528x1696`). It is only checked after generation and not guaranteed. Each side must be at most 3840, both sides must be multiples of 16, the long side at most 3 times the short side, and the total between 655,360 and 8,294,400 pixels; if the picture that was made has a different size, it is saved but the reason is written in `errors` and the exit code is 2. For a masked edit it must equal the original's size, and it is rejected if its proportions differ from `--aspect-ratio`. |
 | `--space interior` or `--space exterior` added to `--prepare` | `interior`: asks to keep walls, windows, doors, columns, ceiling, the camera view and the position of large furniture. Materials, furniture details, small objects and people's poses and faces may change. With `exterior`, or when left out, the instruction is the same as before. An instruction is only a request, so check the result by eye |
+| `--landmarks file` added to `--prepare` | Points to keep in place. A text file with one `name: x=12.5%, y=40%` per line (percent of the original); the instruction asks to keep them |
+| `--engine name` for `--prepare` and `--finalize` | Records the name of the tool that drew the picture in the job or record file. Unknown when not given |
+| `--generated-image picture` for `--finalize` | The PNG the drawing tool made, before it was restored to the original size. Its size and picture are used for the comparison |
+| `--generated-size WIDTHxHEIGHT` for `--finalize` | When that PNG is not available, gives only the size the tool made. Two values that do not match are rejected |
 | `python scripts/render_guard.py --finalize --job "…_job.json" --output "received_picture"` | Verify the result, composite the mask and write the record file |
 | `python scripts/render_guard.py --preview-only --image "picture"` | Make only a preview |
 
@@ -471,7 +550,7 @@ How it decides, the real run results, known misses and the picture limits are in
 
 ### 8.6 render_gate.py (render check)
 
-A **reference tool that tells you where to look by eye** after a picture is made. It records the size of the original and the result, and marks whether the picture was enlarged a lot, whether its shape changed, whether the same pattern repeats, and whether much of it is empty. The results of `check` and `review` are only marks: they never judge and they block nothing. Only the check before a video (`video-check`) returns exit code 1 or 2 when something is not ready. It does not create or edit pictures, no command writes any file (not even Python's compiled cache, `__pycache__`), and nothing is sent to an image-generation service or the internet (the code uses no network module). It only reads pictures. Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on this PC (unverified). The result is printed on screen as JSON; save the screen yourself if you need it.
+A **reference tool that tells you where to look by eye** after a picture is made. It records the size of the original and the result, and marks whether the picture was enlarged a lot, whether its shape changed, whether the same pattern repeats, and whether much of it is empty. The results of `check` and `review` are only marks: they never judge and they block nothing. Only the check before a video (`video-check`) returns exit code 1 or 2 when something is not ready. It does not create or edit pictures, no command writes any file (not even Python's compiled cache, `__pycache__`), and nothing is sent to an image-generation service or the internet (the code uses no network module). It only reads pictures. Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on the development PC (unverified). The result is printed on screen as JSON; save the screen yourself if you need it.
 
 | Command | What it does |
 |---|---|
@@ -481,7 +560,7 @@ A **reference tool that tells you where to look by eye** after a picture is made
 | `python scripts/render_gate.py review --record records.json --of 3` | Same as above; with the item total (N = 1 to 50) it also counts the items that have no review record yet (`unreviewed_total`). Without `--of` that number is `null` (not 0) |
 | `python scripts/render_gate.py video-check --root work --cuts cuts.json --record reviews.json` | Reads the list of pictures for a video and the review records, and checks that all are ready (see [Check before a video](#check-before-a-video-video-check) below) |
 
-`--root` (the work folder, default `.`) can be any folder (a link does not work); every other path below it must be a short relative path (no drive letter, server name or `..`). Reading a shared (UNC) or remote folder is done by the operating system and has not been tried on this PC. The request file looks like this (`version` is 1, 1 to 50 items, `id` uses lowercase letters, digits, `-` and `_` up to 32 characters, `result` and `derived` are optional). The `id` is used only for checking and for finding duplicates and is never printed back; in the result an item is called by its number in the request list (from 1):
+`--root` (the work folder, default `.`) can be any folder (a link does not work); every other path below it must be a short relative path (no drive letter, server name or `..`). Reading a shared (UNC) or remote folder is done by the operating system and has not been tried on the development PC. The request file looks like this (`version` is 1, 1 to 50 items, `id` uses lowercase letters, digits, `-` and `_` up to 32 characters, `result` and `derived` are optional). The `id` is used only for checking and for finding duplicates and is never printed back; in the result an item is called by its number in the request list (from 1):
 
 ```json
 {"version": 1, "items": [
@@ -550,7 +629,7 @@ Limits: the request file and the output are 256 KiB each, up to 400 files per ru
 - The empty-area level 700 is only a "please look" hint. Even a completely white picture scores about 886 (914 in the test run for this document) because the border counts as detail, and a simple scene can go above 700.
 - The repeat pattern is seen only for 8 to 64 pixel periods (tiles 100 pixels apart are not found). If the reduced picture is smaller than 140 pixels on a side, or too flat, the repeat score is not calculated.
 - Whether a person appears is not judged (`person` is always `unknown`).
-- Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code, and is a different statement.
+- Reading from a shared (UNC) or remote folder is done by the operating system and was not checked on the development PC (unverified). That nothing is sent to an image-generation service is checked in the code, and is a different statement.
 - On Windows the tool holds the checked folder open so it cannot be moved or replaced meanwhile. On other systems it checks only the identity of the folder and cannot stop a move; this part was not run and checked (unverified).
 
 Values from a real run on test pictures (the same in every edition): a 640×360 picture made 800×450 is exactly 1.25× and is not marked, 806×453 is `enlarged`, a 652×360 result is accepted as the same shape, 653×360 is `aspect_changed`, and a 16-pixel tile pattern scores 1000 and gets `grid_repeat`. How it decides and the test results are in the [CHANGELOG 0.6.0](CHANGELOG.en.md).
@@ -570,21 +649,31 @@ reviews.json {"version":1,"reviews":[{"item":1,"state":"human_confirmed","model"
 
 - **Cut list.** 1 to 50 cuts. The cut number is the position in the list (from 1), and `item` in a review record is that number. `image` and `space` (`interior`, `exterior`) are required. List **every** picture that will really go into the video, in order.
 - **Passing record.** `verdict` is `pass` and `sha256` equals the current file. If the picture changes, check it again. Copy `sha256` from the output of `check` or `video-check`. A record whose `unseen` has a code such as "not opened" does not count.
-- **Representative picture with people (0.15.0).** If there is such a scene, write `representative_people: true` on that cut. It passes only with a record that a person looked at it and confirmed it. It is counted apart from the "exactly one" per kind below. You may set it together with `representative`: that cut is then its kind's representative through `representative`, and a person's pass is still needed. Ask for the confirmations of all representative pictures at once (a wording rule; the code does not check it).
-- **Other optional keys (0.15.0).** In a cut: `lens_mm` (how wide the lens is, a 35 mm equivalent number; smaller is wider) and `lens_reason` (why that lens). At the top: `people_none_reason` (why there is no people scene). They are only notes: the tool does not judge or report them.
+- **Representative picture with people.** If there is such a scene, write `representative_people: true` on that cut. It passes only with a record that a person looked at it and confirmed it. It is counted apart from the "exactly one" per kind below. You may set it together with `representative`: that cut is then its kind's representative through `representative`, and a person's pass is still needed. Ask for the confirmations of all representative pictures at once (a wording rule; the code does not check it).
+- **Other optional keys.** In a cut: `lens_mm` (how wide the lens is, a 35 mm equivalent number; smaller is wider) and `lens_reason` (why that lens). At the top: `people_none_reason` (why there is no people scene). They are only notes: the tool does not judge or report them.
 - **Versions.** Older editions (below Claude or Codex 0.15.0, or Antigravity 0.14.0) refuse a file with these new keys (exit code 2).
 - **Representative cut.** For each kind (interior, exterior) set `representative: true` on exactly one cut. It needs an accepted pass record of a person (`human_confirmed`) for that file. Other cuts may pass with an AI record; those with no accepted pass record of a person for the file are listed in `ai_only`.
 - **Result.** Exit code **0** all ready, **1** some cut not ready (see `reason` on screen), **2** could not be judged (missing file or wrong shape). **Go on only when it is 0.**
 - **An AI must write `human_confirmed` only for pictures the user says they looked at.**
 
-#### Notices that block nothing (0.15.0)
+<a id="notices-that-block-nothing-0150"></a>
+
+#### Notices that block nothing
 
 While preparing and finishing a picture (`render_guard.py`) you are told the following. **These are notices only; nothing is blocked.**
 
-- **A reference picture is missing.** `reference_roles_missing` in the job file lists which of material (`material`) and light (`lighting`) has no reference picture. A picture given without `--ref-role` still counts as missing. From 0.15.1 (AGY 0.14.1) preparing also says it as a warning on the screen (stderr).
+- **A reference picture is missing.** `reference_roles_missing` in the job file lists which of material (`material`) and light (`lighting`) has no reference picture. A picture given without `--ref-role` still counts as missing. Preparing also says it as a warning on the screen (stderr).
 - **Light descriptions contradict each other.** `light_conflict` is `true` only in a form the tool recognizes: what you wrote is nothing but light words and a few fillers such as "light" (for example `late afternoon, neutral lighting`). A pair that may contradict inside other wording gives `light_check_needed` (needs checking), and words outside the list can be missed. When you edit an original with no reference picture, or only with material references, a built-in neutral-light sentence is added. Then writing just "sunset" can raise the notice.
 - **The result is smaller than the original.** The result record (manifest) of an edit has `result_smaller_than_source` set to `true`. `"unknown"` means it could not be told.
 - **Limits.** The light check reads only fixed Korean and English words and does not look at pictures. `false` does not mean there is no contradiction.
+
+<details>
+<summary>Versions in which these arrived</summary>
+
+- The people confirmation of representative pictures, the other optional keys and the notices above: since 0.15.0
+- The screen warning (stderr) for a missing reference picture: since 0.15.1 (AGY 0.14.1)
+
+</details>
 
 **What this check cannot do:** a record is a text file, so an AI that writes a made-up human confirmation is not stopped. A cut left out of the list, or a wrongly named kind, is not noticed. Files can change after the check. If the video tool does not run this check, nothing is blocked.
 
@@ -620,6 +709,7 @@ It only tells the **length (seconds)** of a video or sound file and **whether it
 python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
 ```
 
+- **Replace the example path.** `C:\tools\ffmpeg\bin\ffmpeg.exe` is only an example; put the location of `ffmpeg.exe` on your PC.
 - **ffmpeg is a separate program that you install yourself.** It is not in this repository or the plugin. Give the absolute path of the `ffmpeg.exe` you installed with `--ffmpeg` or the environment variable `RENDERBOSS_FFMPEG`. Without it the exit code is 3 (`ffmpeg_not_given`). You trust this program and run it yourself; the tool runs the path it is given. The name must be `ffmpeg.exe`, there must be no link on the way, and it must not stand in the current working folder or the folder of the input file (`ffmpeg_name_rejected`, `ffmpeg_path_in_work_area`).
 - **File it reads.** One `--input`: `.mp4` `.m4v` `.mov` `.m4a` `.mkv` `.webm` `.avi` `.wav` `.mp3` `.aac` `.flac`. If only the name fits but the first bytes do not (a list file or a playlist renamed to `.mp4`), it is refused before ffmpeg is called (`format_not_recognized`).
 - **The numbers.** `seconds` (length), `has_video_stream` and `has_audio_stream` in `numbers.duration`. A value that could not be measured is `null`. The length query is ended when it does not finish within 60 seconds, and reading stops when its stdout passes 64 MiB. The `-version` check before it has its own limits of 10 seconds and 64 KiB.
@@ -651,7 +741,7 @@ python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\f
 - The tiles are **some of the frames**. What happens between tiles, a change in a small region and a change in a dark scene can be missed. A fast camera move can wrongly become a candidate, and black bars at the top and bottom (letterbox) raise the difference.
 - The difference is measured on small grey pictures, so a slow dissolve can be split in two or merged into one, and compression noise means the floor is not 0.
 - The picture and the numbers are **not a verdict** and do not mean the video was watched. Sound is not handled.
-- **Unverified:** accuracy on a real architectural video has not been measured. It was run on this PC only on a synthetic video of three solid-colour parts (ffmpeg 7.1), which showed that numbers and a picture come out. Only this one kind of ffmpeg build was tried, and how other builds behave is unverified. A change of the file while it is read is not fully prevented (see above).
+- **Unverified:** accuracy on a real architectural video has not been measured. It was run on the development PC only on a synthetic video of three solid-colour parts (ffmpeg 7.1), which showed that numbers and a picture come out. Only this one kind of ffmpeg build was tried, and how other builds behave is unverified. A change of the file while it is read is not fully prevented (see above).
 
 **Start and end comparison `compare`**
 
@@ -796,7 +886,7 @@ flowchart TD
 - Words such as video, CAD, BIM, 3D, SketchUp, Blender, Revit, Rhino, DWG or DXF are present (also the Korean words for video and drawing).
 - The only architecture meant is IT design, not buildings, as in "software architecture".
 
-**A picture that goes into a video later is the exception.** When there is a real-photo phrase, the work now is a picture, and the video is only a later use ("to use in a video later"), the video word is set aside and the conditions above are checked as usual (for example "a photorealistic lobby image to use in a video later"). It does not appear when the message names video work such as subtitles, editing, shorts, narration or animation. Without a real-photo phrase there is no exception.
+**A picture that goes into a video later is the exception.** When there is a real-photo phrase, the work now is a picture, and the video is only a later use ("to use in a video later"), the video word is set aside and the conditions above are checked as usual (for example "a photorealistic lobby image to use in a video later"). When a message that mentions a video also names video work such as subtitles, editing, shorts, narration or animation, the exception does not apply and no hint appears (this does not concern a "photo editing" request that mentions no video). Without a real-photo phrase there is no exception.
 
 It looks only at the first 3,000 characters of the input, writes no files, uses no network and always ends normally (0). It does not appear when you work inside the plugin's own folder.
 
@@ -855,9 +945,12 @@ SoDam-RenderBoss/
   scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI job templates
   tests/             unit tests (unittest)
-  docs/              HANDOVER-archviz-router.md, plan_compare-contract.en.md
+  docs/              transfer-and-delivery, platform-notes, av_check-contract, render_gate-contract,
+                     plan_compare-contract (each .md and .en.md), HANDOVER-archviz-router.md
+  CHANGELOG.md, CHANGELOG.en.md
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 or newer, below 13
+  requirements-test.txt   PyYAML for tests
   README.md, README.en.md
   claude/plugins/sodam-renderboss/   the folder Claude Code installs (exact copies of 21 root files)
   codex/             the Codex edition (guide: codex/README.md)
@@ -877,6 +970,10 @@ Claude Code installs only the `claude/plugins/sodam-renderboss/` folder. The roo
 | License | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt) | [chapter 17](#17-legal-and-license) |
 | Third-party notices | [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md) | External programs, models and lineage |
 | Handover note | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | A request to correct another plugin's guide table (2026-11-20). Its note on the repository's visibility was corrected to the current state (public) on 2026-12-09. |
+| Check tool contracts | [`av_check`](docs/av_check-contract.en.md), [`render_gate`](docs/render_gate-contract.en.md), [`plan_compare`](docs/plan_compare-contract.en.md) | Input and output when another program calls them |
+| Transfer and delivery | [`docs/transfer-and-delivery.en.md`](docs/transfer-and-delivery.en.md) | Notice per transfer and delivery checklist |
+| Platform notes | [`docs/platform-notes.en.md`](docs/platform-notes.en.md) | Windows-only parts and macOS checks |
+| Changelog | [`CHANGELOG.en.md`](CHANGELOG.en.md) | Changes by edition |
 
 Note: README and `docs/` are not part of the installed copy (since v0.13.1). Read the documents on the GitHub front page or in a downloaded folder. To update the installed copy, use the two update commands in [4.4](#44-update-turn-off-remove).
 
@@ -948,7 +1045,7 @@ What stays where is in the table below.
 | Hook | The start of your message gets a text check (in memory). If it looks architectural, a read-only check tells whether the current folder is the plugin's own folder | Nothing is kept | It writes no files, uses no network and always ends normally. |
 | Pillow install | Only when you run `--init` and Pillow is missing: installed via `pip` into your user folder (internet). Other commands do not install anything and stop instead | User folder | You can prevent it with `--no-install`. |
 
-Other promises: it never starts or stops ComfyUI, never uses the command that stops other people's queued jobs (`/interrupt`), and on a timeout cancels only your own item if it is still **waiting** (a job that is already running keeps running in ComfyUI; stop it there yourself if needed). The whole repository history (115 commits on 2026-12-13) was scanned, and no secret-key, token or private-key patterns were found. The current repository files contain no e-mail addresses. The author and committer addresses recorded in the commits are three noreply addresses provided by GitHub, plus two ordinary e-mail addresses left in older history (the original project and the earlier Codex repository).
+Other promises: it never starts or stops ComfyUI, never uses the command that stops other people's queued jobs (`/interrupt`), and on a timeout cancels only your own item if it is still **waiting** (a job that is already running keeps running in ComfyUI; stop it there yourself if needed). The whole repository history was scanned (as of 2026-12-13), and no secret-key, token or private-key patterns were found. The current repository files contain no e-mail addresses. The author and committer addresses recorded in the commits are three noreply addresses provided by GitHub, plus two ordinary e-mail addresses left in older history (the original project and the earlier Codex repository).
 
 ### Privacy and external transfers
 
@@ -1024,10 +1121,12 @@ If it is still not solved you can open a GitHub issue (https://github.com/sodam-
 
 **[Developer / admin]**
 
-Activate a test virtual environment at the repository root, then run the commands below. Only the GitHub Actions workflow tests require PyYAML.
+Run the commands below in order at the repository root (PowerShell). The first two lines make and activate a test virtual environment (a Python space used only by this repository). Only the GitHub Actions workflow tests require PyYAML.
 
 ```
-python -m pip install -r requirements.txt -r requirements-test.txt
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt -r requirements-test.txt "ruff==0.16.2"
 python -B -X utf8 -m unittest discover -s tests -t .
 python -m ruff check --no-cache scripts tests claude agy
 claude plugin validate .
@@ -1037,8 +1136,8 @@ The other two editions have their own tests. The commands below are the same one
 
 | Item | Details |
 |---|---|
-| Unit tests | The counts and skips in the automated tests row above depend on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
-| Two kinds of test counts | The counts above are dated **measurements** and grow when tests are added. The team's internal check also has a separate **minimum** (root 168 · `codex/` 92 · `agy/` 36): fewer than that means tests went missing or discovery broke, and the check fails. The minimum was set earlier, so it is normally lower than the measurement; do not swap one number for the other. |
+| Unit tests | The counts and skips in the automated tests row of the [chapter 1 table](#status-at-a-glance) depend on the environment. The root count includes the edition drift tests. One root test, which checks what happens without Pillow, is skipped wherever Pillow is visible even in isolated mode (`Pillow is visible in isolated mode on this machine`). The same behaviour (all three editions stop with a short message when Pillow is missing) is checked once more by a separate automated step in a throwaway virtual environment without Pillow. On 3.10, `codex/` skips 7 checks that need Python 3.11 or newer |
+| Reading the test counts | The counts in the [chapter 1 table](#status-at-a-glance) are dated **measurements** and grow when tests are added. Passing means 0 failures, not a particular count. |
 | Code check | `ruff check scripts tests claude agy` passes, and `ruff check scripts tests` run inside `codex/` passes |
 | Automated tests (CI) | `.github/workflows/tests.yml`: for every pull request and every change to `main`, GitHub runs the three editions' tests and the code check on Windows with Python 3.10 · 3.11 · 3.12 · 3.14 · 3.15. It also checks once, in a throwaway virtual environment without Pillow, that `render_guard.py --init --no-install` of all three editions stops with a short message. It uses no secrets and no write permission, and draws no pictures (Codex and Antigravity are test stand-ins). Results appear on the pull request page and in the repository's Actions tab |
 | Bundle check | `claude plugin validate .` passes (1 warning: no icon) |
@@ -1189,8 +1288,8 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.15.
 - The command `duration` is added to `av_check.py`. It only gives the length (seconds) of a video or sound file and whether it has a video stream or a sound stream. It writes no file, it does not play, watch or listen to the video, and it does not mean the video was watched ([8.7](#87-av_checkpy-narration-pace-check)).
 - ffmpeg is a separate program that you install yourself; it is not in the repository or the plugin. You give its absolute path, and the tool runs that program on trust. It can be a GPL build, so one line for ffmpeg (optional) was added to the third-party notices (the license depends on the build you install and is unverified).
 - The path rules changed (also for `pace`). A colon is allowed only right after the drive letter, and network drives are refused. The refusal causes grew from 18 to 22 codes. The path checks are not a security control.
-- `render_gate.py review` (UNSEEN-R PR2): the same reason for the same item in two records is refused (only `unknown_value` is counted once), and one item has at most 8 different reasons in all its records together. Writing the same known code twice in one record is refused as before (strings that are not in the list count as one `unknown_value` even when repeated). One hint sentence was added to the refusal text ([8.6](#86-render_gatepy-render-check)).
-- A test was added that checks the 5 approved sentences and the 27 claim wordings (no change in product behavior).
+- `render_gate.py review`: the same reason for the same item in two records is refused (only `unknown_value` is counted once), and one item has at most 8 different reasons in all its records together. Writing the same known code twice in one record is refused as before (strings that are not in the list count as one `unknown_value` even when repeated). One hint sentence was added to the refusal text ([8.6](#86-render_gatepy-render-check)).
+- A test was added that checks the wording used in notices and claims (no change in product behavior).
 - The Codex plugin scripts (`av_check.py` and `render_gate.py`) changed, so after updating, check the hook state under `/hooks` in a new Codex session and, only if it shows 'modified' (review needed), approve this one plugin hook again.
 - All three editions moved to a new version (Claude 0.8.0, Codex `0.8.0+codex.20261220150127`, Antigravity 0.7.0). Details are in the [changelog](CHANGELOG.en.md).
 
@@ -1500,7 +1599,10 @@ You can request it with `--resolution`, but it is not guaranteed. ComfyUI edits 
 <details>
 <summary>Does it handle video, CAD or 3D?</summary>
 
-No. The plugin's scope is building, architecture and interior **images**. It makes no video. There is only `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)): `pace`, which measures the pace of a narration sound in numbers, and `duration` (since v0.8.0), which only gives the length of a video or sound file and does not mean the video was watched, and `sheet` (since v0.9.0), which picks sample pictures out of a video and gives numbers and does not mean the video was watched, and `compare` (since v0.9.0), which holds the start and end of a video against reference pictures and gives difference numbers only. It gives no verdict.
+No. The plugin's scope is building, architecture and interior **images**. It makes no video; it only has two check tools. Neither judges a video in your place.
+
+- `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)): narration pace (`pace`), length of a video or sound file (`duration`), sample pictures of a video (`sheet`), difference numbers between the start and end of a video and reference pictures (`compare`).
+- `render_gate.py video-check` ([8.6](#86-render_gatepy-render-check)): checks that every picture for a video has a review record.
 
 </details>
 
@@ -1584,6 +1686,7 @@ The Antigravity edition includes an SVG logo. The repository does not bundle cli
 | Antigravity, Claude Code | Each service's terms (unchecked) | Check the commercial-use conditions in the terms yourself |
 | Model files (Qwen-Image family, GGUF conversions, text encoder and VAE) | Each repository card shows `apache-2.0` (Hugging Face official API, checked 2026-12-09 and again 2026-12-13) | The card is only a label; check the full terms before use |
 | Python, Node.js (installed separately) | Check at each official distribution site | |
+| ffmpeg (optional, installed separately) | Depends on the build you install, unverified ([third-party notices](THIRD_PARTY_NOTICES.en.md)) | Not bundled. Check the license of the build you get |
 
 - **This plugin's license alone does not mean that every component may be used commercially.** Programs, models, services, photos and results must each be checked separately.
 - **Input photos and results:** the copyright, portrait rights and personal data of photos, and the copyright of the buildings and design documents in them (buildings and design documents can also be protected works), are not covered by this license. When you use someone else's photo, building or drawing, check whether the rights holder permits it.
