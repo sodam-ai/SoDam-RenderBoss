@@ -169,6 +169,9 @@ PINNED = {
     # --prepare removes only the files that run made (previews are claimed, copies are matched by file identity) and the
     # job lists every attachable file with its hash in send_files. AGY only: --prepare pads the checked first copy and
     # the handoff attaches exactly the listed files. The differences between the editions did not move.
+    # 2026-12-30 RB-SEND-CLEAN rework 3, AGY only: --check-job and the handoff stop an edit whose restore note
+    # (input_padded.pad.json, read later by unpad) is missing, unreadable or not this job's. The other editions have
+    # no padding step, so there is nothing to apply to them.
     "scripts/render_guard.py": "a06b049cf3beca2fa0a026e2816e6beab45767952f0fc92aa62bf64fee4e9cdd",
     "codex/scripts/render_guard.py": "43cfecad13945ec625580b66b85c2a42fd639bc4b4076ad2afd5cb730f8fae86",
     "scripts/builtin_guard.py": "ca11de8a5f06f9fb4deb92ca526f263bada3ef1bb6bfd30ecefe6201a563fecf",
@@ -176,7 +179,7 @@ PINNED = {
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "07b6e431526e8aea72d13682aa6191242bf8782108b8fd47b136afa332272f47",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "4267eaa3228e5cf820a06161d21d2ce722df2115f38582ec48e881f395ae940c",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "6818e3f2675ac34167ed1d125f86f534bad8bd62daeb5fa0604d03f00cfa3946",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

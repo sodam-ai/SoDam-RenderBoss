@@ -39,7 +39,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
 4. **생성**:
    Antigravity 내장 이미지 생성을 호출합니다.
    - 첨부하는 파일은 **작업 JSON 의 `tool_call.referenced_image_paths` 에 적힌 것만, 그 순서대로**입니다(편집이면 1번이 `input_padded.png`, 2번부터 참조 사본, `--image` 에 준 순서. 순서가 바뀌면 `--ref-role` 용도가 엇갈립니다). 목록에 없는 파일과 원본 파일은 첨부하지 않습니다. 사본이 없거나 만들 수 없다는 안내가 나오면 원본을 대신 붙이지 말고 멈춥니다.
-   - **첨부하기 직전에 작업 JSON 확인**: `python "<render_guard.py>" --check-job --job "…_job.json"` 를 실행합니다. 종료코드가 0이 아니면 그 작업의 지시문·그림을 열거나 넘기지 말고, 출력된 안내를 그대로 알립니다(안내에 없는 원인을 덧붙이지 않습니다). 이 확인은 `send_files` 에 오른 파일 전부가 `--prepare` 가 만든 그대로인지도 해시로 봅니다(이전 버전의 작업 파일, 원본 경로, 목록에 없는 파일, 빠지거나 바뀐 파일은 거절).
+   - **첨부하기 직전에 작업 JSON 확인**: `python "<render_guard.py>" --check-job --job "…_job.json"` 를 실행합니다. 종료코드가 0이 아니면 그 작업의 지시문·그림을 열거나 넘기지 말고, 출력된 안내를 그대로 알립니다(안내에 없는 원인을 덧붙이지 않습니다). 이 확인은 `send_files` 에 오른 파일 전부가 `--prepare` 가 만든 그대로인지도 해시로 봅니다(이전 버전의 작업 파일, 원본 경로, 목록에 없는 파일, 빠지거나 바뀐 파일은 거절). 편집이면 복원에 쓸 `input_padded.pad.json`(첨부하지 않는 파일)이 있고 이 작업의 것인지도 봅니다.
    - 지시문은 작업 JSON(`…_job.json`)의 `prompt_file`(재시도면 그 시도의 `prompt_file`) 내용을 **그대로** 쓰고(`--ref-role` 을 주었다면 "Reference roles"·"image 1 only" 문장이 들어 있습니다), 아래 조건을 덧붙입니다. 옛 지시문 틀로 바꿔 쓰지 않습니다.
    - 지시문에 반드시 다음 조건을 넣습니다: 같은 구도(same framing), 비율 `<ratio_name>`, 확대·자르기·이동 금지(no zoom, no crop, no shift), 회색 여백 유지(keep the gray borders).
    - 결과는 새 PNG 파일 `outputs/renderboss/<prefix>_agy_raw.png` 로 저장합니다.

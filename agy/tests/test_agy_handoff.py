@@ -247,6 +247,38 @@ class AgyHandoffTests(unittest.TestCase):
                 self.assertIn("아무것도 만들지 않았습니다", done.stderr)
                 self.assertFalse(out.exists())
 
+    def test_an_edit_without_its_own_restore_note_is_refused_before_anything_is_generated(self) -> None:
+        job = self.prepare("원본 사진.png", "참고 1.png")
+        written = job.read_text(encoding="utf-8")
+        note = job.resolve().parent / "t_attempt1_send" / "input_padded.pad.json"
+        good = note.read_bytes()
+        mine = json.loads(good)
+        # a note unpad would read without complaint, but of another canvas: the result would be cut in the wrong place
+        other = {**mine, "padded": [1600, 1600], "box": [0, 350, 1600, 1250]}
+        unrecorded = json.dumps({key: value for key, value in json.loads(written).items() if key != "pad"})
+        cases = (("missing", None, written), ("empty", b"", written), ("cut off", good[:20], written),
+                 ("not an object", b"[]", written), ("not text", b"\xff\xfe\x00", written),
+                 ("fractions for pixels", json.dumps({**mine, "padded": [1600.0, 900.0]}).encode(), written),
+                 ("another job's", json.dumps(other).encode(), written), ("job without the values", good, unrecorded))
+        for name, data, text in cases:
+            with self.subTest(case=name):
+                job.write_text(text, encoding="utf-8")
+                note.unlink(missing_ok=True)
+                if data is not None:
+                    note.write_bytes(data)
+                for command in ("--print-agy-handoff", "--check-job"):
+                    done = run(command, "--job", str(job))
+                    self.assertEqual(done.returncode, 2, done.stdout)
+                    self.assertEqual(done.stdout, "")
+                    self.assertIn("input_padded.pad.json", done.stderr)
+                    self.assertIn("Run --prepare again", done.stderr)
+        job.write_text(written, encoding="utf-8")
+        note.write_bytes(good)
+        self.assertNotIn(str(note), json.loads(written)["send_files"], "the note is not a file to attach")
+        for command in ("--print-agy-handoff", "--check-job"):
+            done = run(command, "--job", str(job))
+            self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_the_skill_attaches_only_the_files_the_job_lists(self) -> None:
         skill = (SCRIPT.parents[1] / "skills" / "renderboss" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("tool_call.referenced_image_paths", skill)

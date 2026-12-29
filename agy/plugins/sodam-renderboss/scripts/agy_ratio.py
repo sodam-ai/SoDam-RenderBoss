@@ -371,6 +371,13 @@ def _load_pad_info(info_path: Path) -> tuple[tuple[int, int], tuple[int, int, in
     return (pw, ph), (left, top, right, bottom), (ow, oh)
 
 
+def check_pad_info(info_path: Path, pad: object) -> None:
+    """생성 전 확인: 복원 정보를 unpad 와 같은 방식으로 읽을 수 있고 작업의 pad 값과 같은지 봅니다. 아무것도 쓰지 않습니다."""
+    found = [list(part) for part in _load_pad_info(info_path)]
+    if not isinstance(pad, dict) or found != [pad.get("padded"), pad.get("box"), pad.get("original")]:
+        raise UsageError(f"패딩 정보가 이 작업의 것과 다릅니다: {info_path}")
+
+
 def unpad_image(result_path: Path, pad_info_path: Path, out_path: Path) -> dict[str, Any]:
     """생성 결과를 패딩 크기로 맞춘 뒤 원래 영역(box)만 잘라내 복원합니다."""
     if _is_same_path(result_path, out_path):

@@ -687,6 +687,24 @@ def ps(value: object) -> str:
     return f"'{text}'"
 
 
+def check_before_handover(job: dict, job_path: Path) -> list[str]:
+    """The last local check before anything is handed over or generated; returns what to attach.
+
+    The listed pictures, and for an edit also the note unpad needs to restore the result. The note is not attached.
+    """
+    editing = job.get("mode") == "edit" and bool(job.get("images"))
+    attach = send_copy.check_job_copies(job, job_path, needs_padded=editing)
+    if editing:
+        try:
+            agy_ratio.check_pad_info(Path(attach[0]).with_suffix(".pad.json"), job.get("pad"))
+        except agy_ratio.UsageError as exc:
+            raise ValueError("The pictures of this job cannot be handed over: input_padded.pad.json, which unpad needs "
+                             "to restore the result, is missing, unreadable or not this job's. Do not generate for "
+                             "this job. Run --prepare again with a new --attempt (or --prefix) and use the new "
+                             "--job.") from exc
+    return attach
+
+
 def agy_handoff(args: argparse.Namespace) -> dict:
     """Only describes what the user does next. It never starts agy or any other program and never sends anything."""
     if not args.job:
@@ -710,7 +728,7 @@ def agy_handoff(args: argparse.Namespace) -> dict:
     ratio_tool = me.with_name("agy_ratio.py")
     mask = job.get("mask_reference")
     # attached in the agy chat: only the files --prepare made and listed with their hashes, never the originals
-    attach = send_copy.check_job_copies(job, args.job, needs_padded=editing)
+    attach = check_before_handover(job, args.job)
     padded = Path(attach[0]) if editing else None  # its name says nothing about the work
     references = attach[1:]
     if editing:
@@ -845,7 +863,7 @@ def main() -> int:
                 raise TypeError("Job file must contain a JSON object")
             builtin_guard.check_job_place(job, args.job)
             # the last check before the pictures are handed over
-            send_copy.check_job_copies(job, args.job, needs_padded=job.get("mode") == "edit")
+            check_before_handover(job, args.job)
             result = {"ok": True}
         elif args.prepare:
             result = prepare(args)
