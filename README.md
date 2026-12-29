@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> 상태: 현재 Release **v0.16.2** (Claude 0.16.2 · Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2, 2026-12-28). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.16.3** (Claude 0.16.3 · Codex `0.16.3+codex.20261230034130` · Antigravity 0.15.3, 2026-12-30). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 <details>
 <summary>이전 판부터의 변화 보기</summary>
@@ -107,9 +107,9 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28, Codex `0.16.2+codex.20261228060900`) |
+| 버전 | 현재 Release `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30, Codex `0.16.3+codex.20261230034130`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | v0.16.2 의 시험 수는 저장소 루트 1102개 · `codex/` 977개 · `agy/` 882개입니다(2026-12-28, GitHub 자동 시험의 Windows · Python 3.14, 건너뜀 17·22·22, 단위 시험 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | v0.16.3 의 시험 수는 저장소 루트 1130개 · `codex/` 999개 · `agy/` 915개입니다(2026-12-30, GitHub 자동 시험의 Windows · Python 3.14, 건너뜀 17·22·22, 단위 시험 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -152,7 +152,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 | Antigravity (Gemini) | 원본을 참조로 받음, 고정 비율만 지원, 그림 전체를 다시 그려 원본과 어긋날 수 있어 마스크 합성은 권하지 않음(Antigravity판은 정렬 확인을 통과할 때만 합성) | 새로 그리기 약 3분(1376×768), 원본 편집 약 5.5분(1200×896, 원본과 비율 차이 약 5%) |
 | 이 PC의 ComfyUI | 이 PC의 그래픽카드 사용, 마스크 합성 지원 | [12장](#12-한계와-주의)의 "실측 결과"(2026-11-20) |
 
-어떤 도구든 시작하기 전에 Claude가 **한 번 확인**하고, 동의한 뒤에만 새로 실행합니다(사용자 구독 사용량을 씁니다). 도구마다 결과를 저장하는 위치가 달라 지시서에 받을 파일 경로를 넣습니다. 수치는 1회 측정이며 도구 버전과 계정에 따라 달라집니다. 이 표만으로 어느 도구가 더 좋다고 단정할 수 없습니다. 넘긴 원본과 결과는 각 도구의 내부 기록 폴더에 남을 수 있습니다. 명령과 지시문 틀은 [`skills/renderboss/generators.md`](skills/renderboss/generators.md)에 있습니다.
+어떤 도구든 시작하기 전에 Claude가 **한 번 확인**하고, 동의한 뒤에만 새로 실행합니다(사용자 구독 사용량을 씁니다). 도구마다 결과를 저장하는 위치가 달라 지시서에 받을 파일 경로를 넣습니다. 수치는 1회 측정이며 도구 버전과 계정에 따라 달라집니다. 이 표만으로 어느 도구가 더 좋다고 단정할 수 없습니다. 그림 도구에는 원본이 아니라 PC 경로 같은 숨은 정보를 뺀 사본을 넘깁니다([개인정보와 외부 전송](#개인정보와-외부-전송)). 넘긴 사본과 결과는 각 도구의 내부 기록 폴더에 남을 수 있습니다. 명령과 지시문 틀은 [`skills/renderboss/generators.md`](skills/renderboss/generators.md)에 있습니다.
 
 ## 3. 사전 준비물과 필요 프로그램
 
@@ -263,7 +263,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 
 고치는 법: `claude plugin marketplace add "<새 폴더 경로>"` 를 실행하고 Claude Code를 새로 엽니다. 폴더 이름이나 위치를 되돌려도 됩니다. 그래도 안 되면 `claude plugin marketplace remove sodam-renderboss-marketplace`(이 마켓에서 설치한 플러그인도 함께 지워집니다) 뒤에 위 두 명령을 새 폴더 경로로 다시 실행합니다.
 
-**설치되는 범위(v0.13.1 부터).** 위 방법들은 저장소 안의 `claude/plugins/sodam-renderboss/` 폴더(실행에 필요한 파일 21개, 약 470KB)만 플러그인으로 설치합니다. v0.13.0 까지는 저장소 전체(시험·문서·다른 두 판 포함, 약 4.7MB)가 복사됐습니다. 마켓 목록용 저장소 사본은 지금도 전체를 받습니다. README 와 `docs/` 는 설치본에 없으니 GitHub 화면이나 내려받은 폴더에서 읽으세요.
+**설치되는 범위(v0.13.1 부터).** 위 방법들은 저장소 안의 `claude/plugins/sodam-renderboss/` 폴더(실행에 필요한 파일 22개, 약 550KB)만 플러그인으로 설치합니다. v0.13.0 까지는 저장소 전체(시험·문서·다른 두 판 포함, 약 4.7MB)가 복사됐습니다. 마켓 목록용 저장소 사본은 지금도 전체를 받습니다. README 와 `docs/` 는 설치본에 없으니 GitHub 화면이나 내려받은 폴더에서 읽으세요.
 
 설치 뒤에는 열려 있던 Claude Code를 모두 닫고 **새로 엽니다**(= 새 세션, 여는 법은 [5장 6단계](#5-빠른-시작)). 이미 열려 있던 창에는 적용되지 않습니다.
 
@@ -544,6 +544,7 @@ $env:RENDERBOSS_COMFY_URL = "http://127.0.0.1:8190"
 | `--finalize` 의 `--generated-size 가로x세로` | 그 PNG가 없을 때 그림 도구가 낸 크기만 알려 줍니다. 둘을 서로 다른 값으로 주면 거절됩니다 |
 | `python scripts/render_guard.py --finalize --job "…_job.json" --output "받은_그림"` | 결과 검증·마스크 합성(밖은 원본, 안쪽은 색 맞춤과 가장자리 섞기)·기록 파일 만들기 |
 | `python scripts/render_guard.py --preview-only --image "그림"` | 미리보기만 만들기 |
+| `python scripts/render_guard.py --send-copy --image "그림" [참조…] [--mask "마스크"] --out-dir 폴더 --prefix 이름` | 다른 AI 에게 넘기거나 열어 보일 사본 만들기(숨은 정보 제거, 원본은 그대로). `폴더/이름_send/` 에 저장하며 같은 이름은 다시 쓰지 않습니다. `--prepare` 는 이 사본을 자동으로 만들어 작업 JSON 의 `send_images` 에 적습니다 |
 
 ### 8.2 comfy_connector.py (ComfyUI 연결)
 
@@ -994,7 +995,7 @@ SoDam-RenderBoss/
   agents/            renderboss-reviewer.md            읽기 전용 검수자
   hooks/             hooks.json, renderboss-hint.mjs   안내 한 줄 훅 (Node.js)
   skills/renderboss/ SKILL.md, generators.md           절차서, 도구별 명령·지시문 틀
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py, send_copy.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI 작업 설계도 틀
   tests/             단위 시험 (unittest)
   docs/              transfer-and-delivery, platform-notes, av_check-contract, render_gate-contract,
@@ -1004,7 +1005,7 @@ SoDam-RenderBoss/
   requirements.txt   Pillow 10 이상 13 미만
   requirements-test.txt   시험용 PyYAML
   README.md, README.en.md
-  claude/plugins/sodam-renderboss/   Claude Code에 설치되는 폴더 (루트 파일 21개의 똑같은 사본)
+  claude/plugins/sodam-renderboss/   Claude Code에 설치되는 폴더 (루트 파일 22개의 똑같은 사본)
   codex/             Codex판 (안내: codex/README.md)
   agy/               Antigravity판 (설치 프로그램 install.py, 플러그인 plugins/sodam-renderboss/)
   .agents/plugins/   marketplace.json   Codex판 마켓플레이스 (codex/ 안의 플러그인을 가리킴)
@@ -1089,9 +1090,9 @@ sequenceDiagram
 | 데이터 | 어디로 가나요 | 어디에 남나요 | 알아둘 점 |
 |---|---|---|---|
 | 원본 사진 | 읽기만 합니다(수정·삭제 안 함) | 원본 위치 그대로 | 원본 사진과 결과 파일은 덮어쓰지 않습니다(결과는 새 파일로만 저장). 작업지시서(`…_job.json`)만 `--prepare`·`--run` 중에 내용이 갱신됩니다. |
-| 사진·지시문 → Codex / Antigravity | 도구를 새로 실행해 작업 폴더의 사본을 보여 줌 | 각 도구의 내부 기록 폴더에 남을 수 있음 | 사용자 구독 사용량을 씁니다. 민감한 사진이면 알려 줍니다. |
+| 사진·지시문 → Codex / Antigravity | 도구를 새로 실행해 작업 폴더의 사본(PC 경로 같은 숨은 정보를 뺀 것)을 보여 줌 | 각 도구의 내부 기록 폴더에 남을 수 있음 | 사용자 구독 사용량을 씁니다. 민감한 사진이면 알려 줍니다. |
 | 사진 → ComfyUI | 기본은 이 PC, 원격 서버는 `--allow-remote`로 허용 | 서버의 `input/renderboss/`에 무작위 이름으로 업로드 사본이 남음 | 사용 후 서버를 확인하세요. 연결 도구에는 업로드 사본 삭제 기능이 없습니다. |
-| 사진 → 검수(Claude Code) | 비교를 위해 제출한 원본과 결과를 Claude Code가 처리 | 서비스와 계정에 따라 보관 방식이 다름 | 검수 전에 두 사진을 보내도 되는지 확인하세요. |
+| 사진 → 검수(Claude Code) | 비교를 위해 제출한 원본과 결과의 사본(숨은 정보를 뺀 것)을 Claude Code가 처리 | 서비스와 계정에 따라 보관 방식이 다름 | 검수 전에 두 사진을 보내도 되는지 확인하세요. |
 | 작업·기록 파일 | `--out-dir`(기본 `outputs/renderboss`) | 같은 폴더 | **이 PC의 폴더 경로가 적힙니다.** 남에게 보내기 전에 확인하세요. `outputs/` 는 git에 올리지 마세요(`.gitignore` 로 제외돼 있음). |
 | API 키 | 이 플러그인은 다루지 않음 | - | 이미지 생성 API 키를 읽거나 요구하지 않습니다. |
 | 훅 | 입력 문장의 앞부분을 글자 검사(메모리). 건축 문장으로 판단되면 지금 폴더가 플러그인 폴더인지만 읽기 전용으로 확인 | 남기지 않음 | 파일을 쓰거나 네트워크를 쓰지 않고 항상 정상 종료합니다. |
@@ -1106,6 +1107,7 @@ sequenceDiagram
 [전송별 고지와 납품 확인표](docs/transfer-and-delivery.md)에서 전송 내역, 원격 사본 관리, 권리 확인 항목과 이용 전·납품 시 AI 표시 문안을 확인하세요.
 
 - **전송 전**에 고객이 외부 처리를 허용했는지 확인하세요. 외부 서비스에 생성이나 검수를 맡기면 제출한 사진·지시문·결과물이 해당 서비스로 전송됩니다. [Claude Code](https://code.claude.com/docs/en/legal-and-compliance), [Codex](https://openai.com/policies/terms-of-use/), [Antigravity](https://antigravity.google/terms/)의 약관과 계정별 보관·학습 이용·삭제 설정을 확인하세요. 반출이 금지된 자료는 대화창에도 올리지 마세요. 불필요한 얼굴·주소·차량 번호판·도면 표제란을 가리고 사진 위치 정보도 지우세요.
+- **그림을 넘길 때의 숨은 정보**: Codex·Antigravity 에 넘기는 그림과 검수자에게 주는 그림은 원본이 아니라 사본입니다. 사본에서는 PNG 글자 조각, EXIF, XMP, 주석처럼 눈에 보이지 않는 정보(PC 폴더 경로나 위치가 들어갈 수 있는 곳)를 뺍니다. PNG·JPEG·WebP 는 다시 압축하지 않고 색 정보(ICC)와 방향 값은 남깁니다(색 정보 안의 글자는 그대로입니다). 원본은 바꾸지 않고, 사본을 못 만들면 원본을 대신 넘기지 않고 멈춥니다. BMP·GIF·TIFF 는 색당 8비트 이하의 흔한 색만 PNG 사본으로 만들고, 그 밖의 형식·색(16비트 TIFF, 색 프로파일이 든 BMP·GIF, TGA·PPM 등)은 만들지 않고 멈춥니다. 첨부할 수 있는 파일은 작업 JSON 의 `send_files` 에 해시와 함께 오르며, 넘기기 직전의 `--check-job` 은 그 목록 전부가 `--prepare` 가 만든 그대로인지 확인합니다. 준비가 실패하면 그 실행이 만든 파일만 지웁니다. `…_send` 폴더는 검수까지 끝나면 지워도 됩니다. **빠지지 않는 것:** 그림에 보이는 내용, 대화창에 직접 붙인 파일, Claude Code 가 직접 열어 본 원본, 지시문·대화에 적은 글(파일을 여는 데 필요한 경로 포함).
 - **공유 전**에 결과 폴더를 확인하세요. 작업 기록(`*_job.json`, `*_manifest.json`)에 PC의 전체 경로가 들어갈 수 있습니다. 사진에 저장된 정보도 확인한 뒤 필요한 파일만 공유하세요. PC에서 지워도 서버 사본이나 백업은 남을 수 있습니다.
 - **납품 전**에 원본 사진과 설계도를 해당 용도로 사용할 권리와 사진 속 인물의 초상 이용 동의를 확인하세요.
 
@@ -1208,10 +1210,17 @@ claude plugin validate .
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.16.2까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.16.3까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
 
 <details>
-<summary><strong>Claude Code판 0.16.2 · Codex판 0.16.2 · Antigravity판 0.15.2</strong> (2026-12-28, Release v0.16.2) 마스크 고침의 경계 자국 줄이기</summary>
+<summary><strong>Claude Code판 0.16.3 · Codex판 0.16.3 · Antigravity판 0.15.3</strong> (2026-12-30, Release v0.16.3) 넘기는 그림에서 숨은 정보 빼기</summary>
+
+- **다른 AI 에게 넘기는 그림에서 숨은 정보를 뺍니다.** PC 폴더 경로가 들어 있을 수 있는 글자 조각·EXIF·XMP 를 뺀 사본을 만들어 그 사본만 넘깁니다. 그림에 보이는 내용은 그대로입니다. 자세한 내용은 [변경 이력](CHANGELOG.md)에 있습니다.
+
+</details>
+
+<details>
+<summary><strong>Claude Code판 0.16.2 · Codex판 0.16.2 · Antigravity판 0.15.2</strong> (2026-12-29, Release v0.16.2) 마스크 고침의 네모 경계 줄이기</summary>
 
 - **마스크 고침의 경계 자국 줄이기.** 마스크 밖은 원본 그대로 두고, 안쪽 색을 둘레에 맞추며 가장자리를 섞습니다. 자세한 내용은 [변경 이력](CHANGELOG.md)에 있습니다.
 

@@ -11,11 +11,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageCms, ImageDraw, PngImagePlugin
 
 _ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
 exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
@@ -153,6 +154,77 @@ class AgyRatioTests(unittest.TestCase):
                 self.assertEqual(restored.size, orig.size)
                 diff = ImageChops.difference(orig, restored.convert("RGB"))
                 self.assertIsNone(diff.getbbox(), "pad/unpad 왕복 후 픽셀이 완전히 일치해야 합니다.")
+
+    def test_the_picture_to_attach_keeps_the_colour_profile_and_nothing_hidden(self) -> None:
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        tags = Image.Exif()
+        tags[0x010E] = "Z:\\RB-FAKE\\draft.skp"
+        note = PngImagePlugin.PngInfo()
+        note.add_text("Source", "Z:\\RB-FAKE\\draft.skp")
+        with tempfile.TemporaryDirectory() as folder:
+            for name, mode, size in (("padded", "RGB", (400, 283)), ("see_through", "RGBA", (400, 283)),
+                                     ("as_it_is", "RGB", (1600, 900))):
+                with self.subTest(picture=name):
+                    source, out = Path(folder) / f"{name}.png", Path(folder) / f"{name}_input.png"
+                    Image.new(mode, size, "white").save(source, pnginfo=note, exif=tags.tobytes(), icc_profile=profile)
+                    code, _, error = run_ratio("pad", "--image", str(source), "--out", str(out))
+                    self.assertEqual(code, 0, error)
+                    data = out.read_bytes()
+                    for hidden in (b"RB-FAKE", b"tEXt", b"eXIf"):
+                        self.assertNotIn(hidden, data)
+                    with Image.open(out) as attached:
+                        self.assertEqual(attached.info.get("icc_profile"), profile)
+
+    def test_the_picture_to_attach_keeps_how_a_png_without_a_profile_is_shown(self) -> None:
+        chunks = {b"gAMA": (45455).to_bytes(4, "big"),
+                  b"cHRM": b"".join(value.to_bytes(4, "big") for value in
+                                    (31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000)),
+                  b"sRGB": b"\0"}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, kinds, size in (("gamma", (b"gAMA", b"cHRM"), (400, 283)), ("srgb", (b"sRGB", b"gAMA"), (400, 283)),
+                                      ("as_it_is", (b"gAMA",), (1600, 900)), ("plain", (), (400, 283))):
+                with self.subTest(picture=name):
+                    source, out = Path(folder) / f"{name}.png", Path(folder) / f"{name}_input.png"
+                    info = PngImagePlugin.PngInfo()
+                    for kind in kinds:
+                        info.add(kind, chunks[kind])
+                    Image.new("RGB", size, "gray").save(source, pnginfo=info)
+                    code, _, error = run_ratio("pad", "--image", str(source), "--out", str(out))
+                    self.assertEqual(code, 0, error)
+                    data = out.read_bytes()
+                    for kind, body in chunks.items():
+                        self.assertEqual(len(body).to_bytes(4, "big") + kind + body in data, kind in kinds, kind)
+                    with Image.open(out) as attached:
+                        attached.load()
+
+    def test_no_picture_to_attach_when_its_colours_cannot_be_kept(self) -> None:
+        gray_profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        gray_profile = gray_profile[:16] + b"GRAY" + gray_profile[20:]  # only the colour space name is read
+        with tempfile.TemporaryDirectory() as folder:
+            for name, image, options in (("gray_profile", Image.new("L", (400, 283), 90), {"icc_profile": gray_profile}),
+                                         ("deep_gray", Image.new("I;16", (400, 283), 3000), {})):
+                with self.subTest(picture=name):
+                    source, out = Path(folder) / f"{name}.png", Path(folder) / f"{name}_input.png"
+                    image.save(source, **options)
+                    code, _, error = run_ratio("pad", "--image", str(source), "--out", str(out))
+                    self.assertEqual(code, 2, error)
+                    self.assertFalse(out.exists())
+                    self.assertFalse(out.with_suffix(".pad.json").exists())
+
+    def test_no_picture_to_attach_from_16_bits_per_colour(self) -> None:
+        def chunk(name: bytes, body: bytes) -> bytes:
+            return len(body).to_bytes(4, "big") + name + body + zlib.crc32(name + body).to_bytes(4, "big")
+
+        header = (40).to_bytes(4, "big") + (30).to_bytes(4, "big") + bytes((16, 2, 0, 0, 0))
+        rows = (b"\0" + b"\x12\x34" * 120) * 30
+        with tempfile.TemporaryDirectory() as folder:
+            source, out = Path(folder) / "rgb16.png", Path(folder) / "input.png"
+            source.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows))
+                               + chunk(b"IEND", b""))
+            code, _, error = run_ratio("pad", "--image", str(source), "--out", str(out))
+            self.assertEqual(code, 2, error)
+            self.assertFalse(out.exists())
+            self.assertFalse(out.with_suffix(".pad.json").exists())
 
     def test_nearest_ratio_choice_and_no_padding_within_tolerance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

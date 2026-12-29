@@ -75,8 +75,10 @@ class KeylessWorkflowTests(unittest.TestCase):
                 prompt="", style="warm stone", locked_subject="Two floors", attempt=2))
             self.assertEqual(job["target_aspect_ratio"], "3:2")
             self.assertEqual(len(job["input_previews"]), 2)
+            sent = (root / "trial_attempt2_send").resolve()  # copies without hidden information, not the originals
             self.assertEqual(job["tool_call"]["referenced_image_paths"],
-                             [str(primary.resolve()), str(reference.resolve())])
+                             [str(sent / "input.png"), str(sent / "ref1.png")])
+            self.assertEqual(job["images"], [str(primary.resolve()), str(reference.resolve())])
             self.assertIn("attempt2", job["job_file"])
             self.assertIn("Two floors", Path(job["prompt_file"]).read_text())
 

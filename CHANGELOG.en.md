@@ -4,12 +4,33 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
-## Claude Code 0.16.2 (2026-12-28, Release v0.16.2)
+## Claude Code 0.16.3 (2026-12-30, Release v0.16.3)
+
+<details>
+<summary>What changed in Claude Code 0.16.3</summary>
+
+Codex `0.16.3+codex.20261230034130` · Antigravity 0.15.3 · Current Release: `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30)
+
+- **Hidden information is removed from pictures handed to another AI.** Before, a picture with a PC folder path in a PNG text chunk, EXIF or XMP could reach the drawing tool as it was. Now `--prepare` makes copies without it and hands them over as `send_images`, and the procedures of all three editions use these copies instead of the originals. `render_guard.py --send-copy` makes the copies on their own (with `--mask` it also makes the mask copy, `send_mask`).
+- **The copies are checked right before they are handed over.** `--check-job` (and `--print-agy-handoff` for Antigravity) refuses an older job file, an original path, and a missing or changed copy, and asks for a new `--prepare`. The reviewer gets copies of the mask and the result too.
+- **Antigravity padded file.** It keeps the gamma and colour coordinates of a PNG without ICC, and stops instead of making a file whose colours cannot be kept. The work name is no longer in the file name (`…_send/input_padded.png`).
+- **One list of files to attach.** `--prepare` also makes the Antigravity padded file from the checked copy, and lists every file that may be attached with its hash in `send_files`, which is checked right before handing over. The separate `agy_ratio.py pad` step is gone. An original that is not confirmed to stay the same, such as a 16-bit PNG or a moving picture, is not padded: the work stops. When `input_padded.pad.json`, needed to restore the original size, is missing or not this job's, the work stops before a picture is generated.
+- When `--prepare` fails part way it removes only the files that run made, so the same `--attempt` can be used again. Files made by another run are not removed.
+- **What stays the same.** The original files and the picture size. PNG, JPEG and WebP are not recompressed and keep the colour profile (ICC) and orientation. BMP, GIF and TIFF become a PNG copy only for the usual colours of 8 bits or fewer per colour; anything else gets no copy. If a copy cannot be made, the original is not handed over and the work stops.
+- **Also fixed.** A JPEG comment staying in the preview, and the AGY ratio padding (`agy_ratio.py pad`) dropping the colour profile (ICC).
+- **Not removed.** What is visible in the picture, files attached directly in a chat, text written in instructions (including the paths needed to open files), and text inside the colour profile.
+- **After updating.** The Codex plugin scripts changed. Check the hint hook under `/hooks` in a new Codex session and approve it again only if it shows 'modified' (review needed).
+- **Length of the Antigravity procedure.** Antigravity reads only the first 24,000 bytes of a procedure body. The detailed steps for comparing cuts and for the check before video moved to `references/`, and the rules that must be kept moved to the front, so all of it is read. A test now measures the procedures of all three editions.
+- **Tests.** The root, codex and agy test counts are 1130, 999 and 915.
+
+</details>
+
+## Claude Code 0.16.2 (2026-12-29, Release v0.16.2)
 
 <details>
 <summary>What changed in Claude Code 0.16.2</summary>
 
-Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2 · Current Release: `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28)
+Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2 · Current Release: `v0.16.2 — 마스크 고침의 네모 경계 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-29)
 
 - **Less visible seams in masked edits.** Outside the mask (opaque), the original pixels are kept as they are. To reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original. So the inside is not pixel-for-pixel the generated picture (the received picture file is left as it was). Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain.
 - **When colours are not matched.** If fewer than half of the surrounding pixels are close to the original, the colours are left as generated and a warning is printed (the edge is still mixed). The result record (manifest) notes what was done under `mask_blend`.
@@ -236,7 +257,7 @@ Codex `0.12.0+codex.20261223141530` · Antigravity 0.11.0 · Current Release: `v
 <details>
 <summary>What changed in Claude Code 0.11.0</summary>
 
-Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · Current Release: `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23)
+Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · Current Release: `v0.11.0 — 도면·3D 표 겹침 그림 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23)
 
 - **`plan_compare.py --picture` (overlay picture).** Prints on the standard output an SVG picture of the drawing table (red) and the 3D table (blue) laid over each other. Lines are walls, circles doors, squares windows; the four boxes at the top left and a yellow frame tell what was not read ([how to read the picture](README.en.md#how-to-read-the-picture)). The picture is not a pass and pairs nothing. No file is written. The keeping steps are in [the contract](docs/plan_compare-contract.en.md#the-overlay-picture---picture).
 - **Nothing follows a cut-off answer.** If a picture, a report or a refusal line is cut off while it is sent, the exit code is 2 and no other text is added.

@@ -38,13 +38,13 @@
 
 ## Read this first
 
-> Status: Current Release **v0.16.2** (Antigravity **0.15.2**, 2026-12-28).
+> Status: Current Release **v0.16.3** (Antigravity **0.15.3**, 2026-12-30).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.16.2 — Reduce the seams of masked edits (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28) |
-| Previous Release | `v0.16.1` (2026-12-28). Title translated into English (published in Korean): Keep furniture and fixtures in photo feel first (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1) |
-| AGY manifest version | `0.15.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.16.3 — Remove hidden information from pictures handed over (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30) |
+| Previous Release | `v0.16.2` (2026-12-29). Title translated into English (published in Korean): Reduce the square seams of masked edits (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2) |
+| AGY manifest version | `0.15.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
 
@@ -392,7 +392,7 @@ Picture generation in Antigravity needs the user to **approve once** on the agy 
 
 1. Make the job file with `--prepare`. Confirm indoor or outdoor and add `--space interior` or `--space exterior`.
 2. Run `python "<render_guard.py>" --print-agy-handoff --job "<job file>"`. It prints the work folder, the command to open (`agy`), the sentence to paste and the commands to run in order (it only prints; it runs and saves nothing). The commands are for **Windows PowerShell**: paths are wrapped in single quotes (a `'` inside is doubled to `''`) so `$` and backticks pass through literally, and the same commands are also given as argument lists (`argv`). Paths containing a double quote or a line break are refused.
-3. For an **edit of an existing picture**, first run the printed `agy_ratio.py pad` command to make `<name>_agy_input.png` (the original with gray borders) and check `ratio_name`. A new-picture job is not padded; only the ratio is stated.
+3. For an **edit of an existing picture**, `--prepare` in step 1 has already made `<name>_attempt1_send/input_padded.png` (the original with gray borders) from the checked copy, so there is no separate command. `pad.ratio_name` in the job file is the ratio to use. If you change the original, prepare again with a new `--attempt`. The only files to attach are those listed in `tool_call.referenced_image_paths`. If `input_padded.pad.json`, which the restore step needs, is missing, unreadable or not this job's, `--check-job` and step 2 stop before a picture is generated. A new-picture job is not padded; only the ratio is stated.
 4. The user opens a terminal (Windows PowerShell), goes to the work folder, opens `agy`, pastes the sentence and approves on the screen when agy asks. For an edit, the sentence names the **padded file** as image 1 together with the ratio name and "same framing, no zoom, no crop, no shift, keep the gray borders".
 5. Once the picture is saved, an edit first runs `agy_ratio.py unpad` (exit code 3 = ratio not kept) and `check` (with a mask, exit code 4 = alignment failed). If either fails, do not `--finalize`; generate again. If both pass, run the printed `--finalize` command to check the ratio and the record.
 
@@ -417,7 +417,7 @@ In a conversation you ask in plain words and the AI runs the commands. To run th
 
 | File | Commands | What they do |
 |---|---|---|
-| `render_guard.py` | `--init` `--list-formats` `--preview-only` `--prepare` `--print-agy-handoff` `--check-job` `--finalize` | Check the environment, list ratios, preview, prepare the job file, print the sentence to paste, check the job file, verify the result |
+| `render_guard.py` | `--init` `--list-formats` `--preview-only` `--prepare` `--print-agy-handoff` `--check-job` `--finalize` `--send-copy` | Check the environment, list ratios, preview, make copies without hidden information, prepare the job file, print the sentence to paste, check the job file, verify the result |
 | `agy_ratio.py` | `pad` `unpad` `check` | Fit the ratio, restore the original size, check alignment |
 | `cut_compare.py` | `sheet` `table` | Put cuts side by side, table of differences |
 | `retouch_check.py` | `compare` `preflight` `run` | Retouch check |
@@ -439,7 +439,7 @@ The order from your request to the report.
 flowchart TD
     A["You: ask in plain words"] --> M["Photo conversion: choose the photo style before preparing (consent asked together)"]
     M --> B["Prepare the job file: render_guard.py --prepare"]
-    B --> P["When editing: fit the ratio, agy_ratio.py pad"]
+    B --> P["When editing: --prepare also makes the ratio-fitted attachment"]
     P --> C{"Consent to generate (asked once, if not yet given)"}
     C -->|"No"| S["No picture is made"]
     C -->|"Yes"| K{"Check the job file before sending: --check-job"}
@@ -494,7 +494,7 @@ flowchart LR
 | Part | What it does |
 |---|---|
 | Hook `hooks/` | Adds a one-line hint to building picture requests. |
-| Procedure `skills/renderboss/SKILL.md` | The order and promises the AI follows. |
+| Procedure `skills/renderboss/SKILL.md` | The order and promises the AI follows. The detailed steps for comparing cuts and for the check before video are in `references/` next to it. |
 | Code `scripts/` | Job preparation, ratio fitting, verification and comparison tools. |
 | Built-in image generation | Draws the picture. It is a service outside this plugin. |
 | Work folder | Originals are only read; results and records are saved as new files. |
@@ -636,7 +636,7 @@ The code check is `python -m ruff check --no-cache scripts tests agy` from the r
 - **The check before a video (`video-check`) only compares records**: a made-up record, a cut left out or a wrongly named kind is not noticed, and nothing is blocked if the video tool does not run it.
 - **A real generation with the interior instruction is unverified.**
 - **C2PA provenance is lost**: the C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). Keep the original JPG separately if you need it.
-- **Internal storage**: Input images and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
+- **Internal storage**: Input image copies and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
 - **Local paths** can appear in the command output. The `*.pad.json` file records the dimensions and crop area.
 - **Tested environment**: Measured and tested on Windows with Antigravity CLI `1.5.28`. On `1.5.29` (2026-12-11), a live workspace install was also checked: the hint arrives in a new conversation for an architectural request, nothing is added for an unrelated request, and install, update, and uninstall all completed.
 
@@ -647,6 +647,7 @@ The code check is `python -m ruff check --no-cache scripts tests agy` from the r
 Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.en.md) to document each transfer, check remote copies and rights, and choose AI wording for clients before use and at delivery.
 
 - **Before uploading**, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for [Antigravity](https://antigravity.google/terms/). Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.
+- **Hidden information in pictures you hand over**: the procedure attaches and opens copies, not the originals. The copies drop information you cannot see, such as PNG text chunks, EXIF, XMP and comments (where PC folder paths or a location can sit). PNG, JPEG and WebP are not recompressed, and the colour profile (ICC) and orientation are kept (text inside the colour profile stays). If a copy cannot be made the work stops instead of using the original. BMP, GIF and TIFF become a PNG copy only for the usual colours of 8 bits or fewer per colour; other formats and colours (16-bit TIFF, a BMP or GIF with a colour profile, TGA, PPM and so on) get no copy and the work stops. Every file that may be attached is listed with its hash in `send_files` of the job JSON, and right before handing over `--check-job` confirms that all of them are exactly what `--prepare` made. A failed prepare removes only the files that run made. The padded file also keeps the gamma and colour coordinates of a PNG without ICC, and for an edit, `--prepare` makes the padded file too. A picture whose colour and quality are not confirmed to stay (a 16-bit PNG, colour included, a moving PNG or WebP, a non-RGB ICC profile, CMYK and so on) is not padded: the step stops and makes nothing. Transparent parts are still laid over gray as before. The `…_send` folders in the work folder can be deleted once review is finished. **Not removed:** what is visible in the picture, files you attach directly in a chat, and text written in instructions or chat (including the paths needed to open files).
 - **Before sharing**, inspect the output folder. Job records (`*_job.json`, `*_manifest.json`) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.
 - **Before delivery**, confirm the rights to use the original photos and plans for the intended purpose and check consent for identifiable people.
 
@@ -684,12 +685,13 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 ## Update summary
 
-The current edition is **Antigravity 0.15.2**. Details for each version are in the [changelog](../CHANGELOG.en.md).
+The current edition is **Antigravity 0.15.3**. Details for each version are in the [changelog](../CHANGELOG.en.md).
 
 <details>
 <summary>Updates that include the Antigravity edition (newest first)</summary>
 
-- Claude Code 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2 (2026-12-28, Release v0.16.2) Reduce the seams of masked edits
+- Claude Code 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3 (2026-12-30, Release v0.16.3) Remove hidden information from pictures handed over
+- Claude Code 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2 (2026-12-29, Release v0.16.2) Reduce the square seams of masked edits
 - Claude Code 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1 (2026-12-28, Release v0.16.1) Photo feel first keeps the furniture and adds no new objects
 - Claude Code 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0 (2026-12-27, Release v0.16.0) Choose the photo style and compare cuts side by side
 - Claude Code 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2 (2026-12-27, Release v0.15.2) Stop when the job file's folder cannot be confirmed

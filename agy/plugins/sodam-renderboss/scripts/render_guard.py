@@ -33,7 +33,7 @@ def build_parser(guard: object = None) -> argparse.ArgumentParser:
     ratios = guard.RATIOS if guard else None
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_mutually_exclusive_group(required=True)
-    for name in ("init", "list-formats", "preview-only", "prepare", "finalize", "print-agy-handoff", "check-job"):
+    for name in ("init", "list-formats", "preview-only", "prepare", "finalize", "print-agy-handoff", "check-job", "send-copy"):
         actions.add_argument(f"--{name}", action="store_true")
     parser.add_argument("--image", type=Path, nargs="+", default=[])
     parser.add_argument("--mask", type=Path)
@@ -125,9 +125,11 @@ ensure_pillow()
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 try:
-    from . import builtin_guard
+    from . import agy_ratio, builtin_guard, send_copy
 except ImportError:
+    import agy_ratio
     import builtin_guard
+    import send_copy
 
 
 
@@ -189,10 +191,13 @@ def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claim
             ).convert("RGB")
         else:
             image = image.convert("RGB")
-        if claimed is None:
-            image.save(destination, "JPEG", quality=quality, optimize=True)
+        image.info.clear()  # a JPEG comment would go into the preview with its words
+        data = encoded(image, "JPEG", quality=quality, optimize=True)
+        if claimed is None:  # taken "only if absent" here too: a file that appeared meanwhile is not written over
+            with claimed_outputs([destination]) as own:
+                write_claimed(destination, own, data)
         else:
-            write_claimed(destination, claimed, encoded(image, "JPEG", quality=quality, optimize=True))
+            write_claimed(destination, claimed, data)
     return destination.resolve()
 
 
@@ -350,6 +355,22 @@ def blend_part(primary: Image.Image, generated: Image.Image, alpha: Image.Image,
     return Image.composite(generated, primary, ImageChops.darker(weight, ramp))
 
 
+def send_copies(args: argparse.Namespace) -> dict:
+    """--send-copy: copies to look at or attach before --prepare. Only writes files; nothing is sent."""
+    if not args.image:
+        raise ValueError("--send-copy requires --image")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", args.prefix):
+        raise ValueError("--prefix must contain only letters, digits, underscores, or hyphens")
+    folder = args.out_dir / f"{args.prefix}_send"
+    send_copy.refuse_existing(folder)
+    copies = send_copy.make_copies(args.image, args.mask)
+    if args.mask:
+        validate_mask(args.mask, args.image[0])
+    sent = send_copy.write_copies(folder, copies)
+    count = len(args.image)
+    return {"send_images": sent[:count], "send_mask": sent[count] if args.mask else None, "ok": True}
+
+
 def prepare(args: argparse.Namespace) -> dict:
     if args.attempt < 1:
         raise ValueError("--attempt must be >= 1")
@@ -371,6 +392,19 @@ def prepare(args: argparse.Namespace) -> dict:
                 raise ValueError(
                     f"Preview already exists: {path}; use a new --attempt or --prefix"
                 )
+    # made in memory first: when a picture cannot be copied without its hidden information, nothing is written
+    send_dir = args.out_dir / f"{original_prefix}_attempt{args.attempt}_send"
+    send_copy.refuse_existing(send_dir)
+    given = [*args.image, *([args.mask] if args.mask else [])]
+    copies = send_copy.make_copies(args.image, args.mask) if all(path.is_file() for path in given) else []
+    extra, pad = [], None  # an edit attaches a padded picture: made here, from the checked copy of image 1
+    if args.image and copies:
+        try:
+            padded, pad = agy_ratio.pad_bytes(copies[0][1], args.image[0])
+        except agy_ratio.UsageError as exc:
+            raise ValueError(str(exc)) from exc
+        extra = [("input_padded.png", padded),
+                 ("input_padded.pad.json", (json.dumps(pad, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))]
     args.prefix = f"{original_prefix}_attempt{args.attempt}"
     try:
         result = builtin_guard.prepare(args)
@@ -378,21 +412,43 @@ def prepare(args: argparse.Namespace) -> dict:
         args.prefix = original_prefix
     job_path = Path(result["job_file"])
     job = json.loads(job_path.read_text(encoding="utf-8"))
-    job["attempt"] = args.attempt
-    job["input_previews"] = {}
-    if not args.no_preview:
-        for index, path in enumerate(args.image, 1):
-            item = preview(path, args.out_dir, f"{original_prefix}_attempt{args.attempt}_input{index}",
-                           args.preview_max_edge, args.preview_quality)
-            job["input_previews"][f"image_{index}"] = str(item)
-    job["tool_call"] = {
-        "tool": "SoDam RenderBoss image job (drawn by the tool the user chose)",
-        "prompt_file": job["prompt_file"],
-        "referenced_image_paths": job["images"] +
-            ([job["mask_reference"]] if job["mask_reference"] else []),
-        "transparent_background": False,
-    }
-    job_path.write_text(json.dumps(job, ensure_ascii=False, indent=2), encoding="utf-8")
+    # builtin_guard has just created these two "only if absent": kept by identity, so only these files are removed
+    own = {path: Written((path.lstat(),)) for path in (job_path, Path(job["prompt_file"]))}
+    preview_names = [] if args.no_preview else [
+        f"{original_prefix}_attempt{args.attempt}_input{index}" for index in range(1, len(args.image) + 1)]
+    preview_paths = [args.out_dir / "_previews" / f"{name}_preview.jpg" for name in preview_names]
+    made: dict = {}
+    try:
+        sent = send_copy.write_copies(send_dir, [*copies, *extra], made)
+        job["send_images"] = sent[:len(args.image)]
+        job["send_mask"] = sent[len(args.image)] if args.mask else None
+        handed = sent[:len(copies)]  # every file that may be attached; the .pad.json is only read by unpad
+        attach = handed
+        if extra:
+            job["send_padded"], job["pad"] = sent[len(copies)], pad
+            handed = sent[:len(copies) + 1]
+            attach = [job["send_padded"], *job["send_images"][1:]]
+        job["send_files"] = send_copy.fingerprints(handed, [*copies, *extra][:len(handed)])
+        job["attempt"] = args.attempt
+        job["input_previews"] = {}
+        if preview_paths:
+            preview_paths[0].parent.mkdir(parents=True, exist_ok=True)
+        with claimed_outputs(preview_paths) as claims:  # "only if absent": another run's preview is never taken
+            for index, (path, name) in enumerate(zip(args.image, preview_names), 1):
+                item = preview(path, args.out_dir, name, args.preview_max_edge, args.preview_quality, claimed=claims)
+                job["input_previews"][f"image_{index}"] = str(item)
+            job["tool_call"] = {
+                "tool": "SoDam RenderBoss image job (drawn by the tool the user chose)",
+                "prompt_file": job["prompt_file"],
+                "referenced_image_paths": attach,  # files made by this run, never the originals
+                "transparent_background": False,
+            }
+            job_path.write_text(json.dumps(job, ensure_ascii=False, indent=2), encoding="utf-8")
+    except BaseException:  # what this run made goes, so the same --attempt can be used again; nothing else does
+        for path, claim in own.items():
+            remove_claimed(path, claim)
+        send_copy.remove_copies(made)
+        raise
     return {"job_file": str(job_path), **job}
 
 
@@ -631,6 +687,24 @@ def ps(value: object) -> str:
     return f"'{text}'"
 
 
+def check_before_handover(job: dict, job_path: Path) -> list[str]:
+    """The last local check before anything is handed over or generated; returns what to attach.
+
+    The listed pictures, and for an edit also the note unpad needs to restore the result. The note is not attached.
+    """
+    editing = job.get("mode") == "edit" and bool(job.get("images"))
+    attach = send_copy.check_job_copies(job, job_path, needs_padded=editing)
+    if editing:
+        try:
+            agy_ratio.check_pad_info(Path(attach[0]).with_suffix(".pad.json"), job.get("pad"))
+        except agy_ratio.UsageError as exc:
+            raise ValueError("The pictures of this job cannot be handed over: input_padded.pad.json, which unpad needs "
+                             "to restore the result, is missing, unreadable or not this job's. Do not generate for "
+                             "this job. Run --prepare again with a new --attempt (or --prefix) and use the new "
+                             "--job.") from exc
+    return attach
+
+
 def agy_handoff(args: argparse.Namespace) -> dict:
     """Only describes what the user does next. It never starts agy or any other program and never sends anything."""
     if not args.job:
@@ -648,28 +722,34 @@ def agy_handoff(args: argparse.Namespace) -> dict:
     editing = job["mode"] == "edit" and bool(images)
     ratio = job["target_aspect_ratio"]
     raw = folder / f"{base}_agy_raw.png"
-    padded = folder / f"{base}_agy_input.png"
-    pad_info = folder / f"{base}_agy_input.pad.json"
     result = folder / f"{base}_agy_result.png"
     final = result if editing else raw
     me = Path(__file__).resolve()
     ratio_tool = me.with_name("agy_ratio.py")
     mask = job.get("mask_reference")
+    # attached in the agy chat: only the files --prepare made and listed with their hashes, never the originals
+    attach = check_before_handover(job, args.job)
+    padded = Path(attach[0]) if editing else None  # its name says nothing about the work
+    references = attach[1:]
+    if editing:
+        pad_info = padded.with_suffix(".pad.json")
+        pad = job.get("pad")
+        if isinstance(pad, dict) and pad.get("ratio_name") in builtin_guard.AGY_SUPPORTED_RATIOS:
+            ratio = pad["ratio_name"]  # the canvas of the padded picture
     # Every command is given twice: as one Windows PowerShell line (single quotes, literal) and as an argument list.
     commands: list[dict] = []
 
     def add(name: str, argv: list[str]) -> None:
         commands.append({"name": name, "powershell": "python " + " ".join(
-            item if item.startswith("--") or item in ("pad", "unpad", "check") else ps(item) for item in argv[1:]), "argv": argv})
+            item if item.startswith("--") or item in ("unpad", "check") else ps(item) for item in argv[1:]), "argv": argv})
 
     if editing:
-        add("pad", ["python", str(ratio_tool), "pad", "--image", images[0], "--out", str(padded)])
         add("unpad", ["python", str(ratio_tool), "unpad", "--result", str(raw), "--pad-info", str(pad_info), "--out", str(result)])
         add("check", ["python", str(ratio_tool), "check", "--original", images[0], "--candidate", str(result),
                       *(["--mask", mask] if isinstance(mask, str) else [])])
         add("finalize", ["python", str(me), "--finalize", "--job", str(job_path), "--output", str(result), "--generated-image", str(raw)])
         sources = (f"1번 이미지는 패딩한 원본 {quoted(padded)}" +
-                   "".join(f", {number}번 이미지는 참고 {quoted(path)}" for number, path in enumerate(images[1:], 2)))
+                   "".join(f", {number}번 이미지는 참고 {quoted(path)}" for number, path in enumerate(references, 2)))
         conditions = (f"비율은 {ratio}, same framing, no zoom, no crop, no shift, keep the gray borders "
                       "(같은 구도, 확대·자르기·이동 금지, 회색 여백 유지).")
     else:
@@ -679,10 +759,8 @@ def agy_handoff(args: argparse.Namespace) -> dict:
     paste = (f"{quoted(job['prompt_file'])} 파일의 지시문을 그대로 따라 이미지를 정확히 1장만 만들어 주세요. "
              f"{sources}. {conditions} 결과는 {quoted(raw)} 로 저장해 주세요.")
     steps: list[str] = []
-    if editing:
-        steps.append("원본에 회색 여백을 붙입니다: 명령 'pad' 를 실행하고, 출력 JSON 의 ratio_name 을 확인합니다(위 붙여넣을 문장의 비율과 같아야 하며, 다르면 ratio_name 을 씁니다).")
     steps.append(f"터미널(Windows PowerShell)에서 `Set-Location -LiteralPath {ps(folder)}` 로 작업 폴더에 간 뒤 직접 `agy` 를 실행해 대화형 화면을 엽니다(이 도구는 agy 를 실행하지 않습니다).")
-    steps.append("'붙여넣을 문장'을 붙여 넣습니다. agy 가 도구 사용 승인을 물으면 화면에서 직접 한 번 승인합니다. 이 도구는 승인을 대신 누르지 않고, 승인 우회 옵션도 쓰지 않습니다.")
+    steps.append("'붙여넣을 문장'을 붙여 넣습니다. 그림은 그 문장에 적힌 파일만 첨부합니다(준비 때 만들어 작업 JSON 에 올린 것). agy 가 도구 사용 승인을 물으면 화면에서 직접 한 번 승인합니다. 이 도구는 승인을 대신 누르지 않고, 승인 우회 옵션도 쓰지 않습니다.")
     if editing:
         steps.append("결과가 저장되면 명령 'unpad' 로 원래 크기로 복원합니다. 종료코드 3이면 이미지 도구가 비율을 지키지 않은 것이니 finalize 하지 말고 사용자에게 알린 뒤 다시 생성합니다.")
         steps.append("명령 'check' 로 정렬을 확인합니다." + (" 마스크를 썼고 종료코드가 4(정렬 실패)이면 finalize 하지 말고 사용자에게 결과를 보여 주고 다시 생성할지 정합니다." if mask else ""))
@@ -775,6 +853,8 @@ def main() -> int:
                     "native_output_size_guaranteed": False,
                 },
             }
+        elif args.send_copy:
+            result = send_copies(args)
         elif args.check_job:
             if not args.job:
                 raise ValueError("--check-job requires --job")
@@ -782,6 +862,8 @@ def main() -> int:
             if not isinstance(job, dict):
                 raise TypeError("Job file must contain a JSON object")
             builtin_guard.check_job_place(job, args.job)
+            # the last check before the pictures are handed over
+            check_before_handover(job, args.job)
             result = {"ok": True}
         elif args.prepare:
             result = prepare(args)

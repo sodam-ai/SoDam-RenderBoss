@@ -16,6 +16,7 @@ FILES = (
     "hooks/renderboss-hint-core.mjs",
     "scripts/builtin_guard.py",
     "scripts/render_guard.py",
+    "scripts/send_copy.py",
     "scripts/retouch_check.py",
     "scripts/render_gate.py",
     "scripts/cut_compare.py",

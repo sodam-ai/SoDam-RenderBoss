@@ -19,6 +19,17 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
   - 하늘만, 재질만처럼 **일부만 고치는 일**에는 묻지 않고 `--photo-style` 을 빼고 준비합니다. 이때 나오는 `no --photo-style` 알림은 그대로 두고 진행합니다.
 - 영상·CAD·BIM·3D를 만드는 요청이면 이 스킬을 쓰지 말고 사용자에게 알립니다. 영상에 넣을 그림의 검수 기록을 보는 일만 아래 "영상에 넣기 전"을 따릅니다.
 
+## 반드시 지킬 것
+- 원본 파일은 읽기만 합니다. 결과는 새 파일로만 저장하고 기존 파일을 덮어쓰지 않습니다.
+- 원본 그림 파일은 **열어 보거나 첨부하지 않습니다**(PC 경로·위치 같은 숨은 정보가 함께 나갈 수 있습니다). `--prepare` 가 만든 `send_images` 사본을 쓰고, 준비 전에 봐야 하면 `python "<render_guard.py>" --send-copy --image "원본" --out-dir outputs/renderboss --prefix 이름` 으로 만듭니다(같은 `--prefix` 는 다시 못 씁니다). 그림 안에 보이는 글자는 지우지 않습니다. `…_send` 폴더에는 넘기려고 만든 사본만 있으니 검수까지 끝나면 지워도 된다고 알려 줍니다(지운 뒤 다시 넘기려면 새 `--prepare` 가 필요합니다).
+- `agy plugin install` 이나 `agy mcp add` 는 PC 전체 설정을 바꾸므로 절대 실행하지 않습니다.
+- 실패(시간 초과·비율 불일치·정렬 실패·0바이트·스크립트 오류 등)는 숨기지 말고 메시지 그대로 보고합니다.
+- 사용자가 "건물 그대로 둬"처럼 건물 보존을 원했는데 마스크가 없으면, 마스크 없는 편집을 임의로 기본값으로 정하지 않습니다. 전체가 다시 그려져 건물 세부(기둥·창·간판 등)가 바뀔 수 있음을 설명하고 마스크를 만들어 쓰는 쪽을 권한 뒤 사용자가 선택하게 합니다. 무응답은 동의가 아닙니다.
+- Python 3.10 이상과 Pillow가 필요합니다. `python "<render_guard.py>" --init --no-install` 은 환경 확인만 수행하며, Pillow 설치(`python -m pip install --user "Pillow>=10,<13"`)는 사용자가 직접 실행하는 단계입니다.
+- 검수 결과에 미확인(못 본 것·일부만 본 것)이 하나라도 있으면 "전부 통과" 같은 문구를 쓰지 않고 "미확인 N건 남음, 사용 전 확인 필요"로 시작합니다. `render_gate.py review` 의 `unseen` 칸(선택)에 이유 코드를 적을 수 있고, 비어 있다고 모두 봤다는 증거는 아닙니다. 그림 검토 전용이며 영상·소리 검수가 되지는 않습니다. `av_check.py duration` 은 영상·소리 파일의 길이와 영상·소리 줄기 유무만 낼 뿐 영상을 봤다는 뜻이 아니므로, 영상 검수로 쓰지 않습니다.
+- `plan_compare.py` 보고에 `rounded` 가 있으면 그 벽 id 를 알려 주고, 좌표나 두께를 1 mm 에 맞춘 값이니 사람이 확인해야 한다고 말합니다.
+- `plan_compare.py` 보고의 `tables` 에 `units_trust: confirmed` 가 있어도 누가 무엇으로 확인했는지 말하지 않습니다("도면에서 확인됨"도 "사용자가 확인함"도 쓰지 않음). `confirmed` 는 사용자 선언일 수 있고, 표만으로는 확인 근거를 알 수 없습니다(`units_note`). 벽 두께나 치수 한 곳을 도면과 대조하라고 알립니다.
+
 ## 절차 (순서 지키기)
 1. **준비**:
    `python "<render_guard.py>" --prepare --image "원본" [참조…] [--ref-role 용도 …] [--mask "마스크"] --locked-subject "…" --style "…" [--photo-style keep_objects|photo_first] --out-dir outputs/renderboss --prefix 이름`
@@ -27,7 +38,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    **실내면 `--space interior`** 를 붙입니다. 바뀔 수 있는 것은 사진 방식에 따라 다르게 알립니다. `--photo-style` 을 뺐으면: 벽·창·문·기둥·천장, 카메라, 큰 가구 위치만 고정하며 사람의 자세·얼굴, 재질, 작은 소품은 자연스럽게 바뀔 수 있습니다. `keep_objects`: 큰 가구와 작은 물건의 위치·개수·모양·색까지 지키도록 지시합니다. `photo_first`: 가구·붙박이·설비의 모양·구성·색과 물건의 개수·종류를 지키도록 지시하며, 작은 소품의 결·주름·잎 모양·놓인 느낌, 창밖 풍경·유리 반사는 조금 달라질 수 있습니다. 어느 쪽도 그림 AI 가 어길 수 있습니다. 외관은 `--space exterior` 를 쓰거나 생략합니다(`--photo-style` 이 없으면 지시문이 예전과 같음). `--space` 는 `--prepare` 에서만 씁니다.
    **준비 결과의 알림(막지 않음, 문구 규칙)**: job 파일의 `light_conflict` 가 `true` 면 빛 설명이 서로 어긋난 것이므로(예: 늦은 오후와 중립광, 원본을 고칠 때 기본으로 붙는 중립광 문구도 포함) stderr 경고의 두 말을 생성 전에 사용자에게 알리고, `light_check_needed` 가 `true` 면 "빛 설명 확인 필요"라고 알립니다. `reference_roles_missing` 은 재질(`material`)·조명(`lighting`) 참고 사진 중 없는 것입니다. 비어 있지 않으면 준비 결과를 알리는 답에 어느 참고 사진이 없는지 빼지 말고 적습니다(stderr 경고에도 나옵니다). 이 알림 때문에 새로 묻지 않고, 참고 사진을 더 구하거나 내려받지 않습니다.
 2. **비율 맞추기**:
-   - **편집일 때**: `python "<agy_ratio.py>" pad --image "원본" --out "outputs/renderboss/<prefix>_agy_input.png"` 를 실행해 지원 비율 캔버스와 `outputs/renderboss/<prefix>_agy_input.pad.json` 을 만들고, 출력 JSON의 `ratio_name` 을 기록합니다.
+   - **편집일 때**: 따로 실행할 명령이 없습니다. `--prepare` 가 확인한 원본 사본으로 지원 비율 캔버스 `outputs/renderboss/<prefix>_attempt<번호>_send/input_padded.png` 와 `input_padded.pad.json` 을 이미 만들었습니다. 작업 JSON 의 `pad.ratio_name` 을 기록합니다. 원본 파일을 바꿨다면 새 `--attempt` 로 다시 준비합니다. 색·화질을 지켰다고 확인하지 못하는 원본(16비트 PNG, 움직이는 그림, CMYK 등)은 준비가 아무것도 만들지 않고 멈춥니다.
    - **새 이미지일 때**: 7개 지원 비율(`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`)만 사용합니다. 사용자가 다른 비율(예: `21:9`, `4:5`)을 요청하면 지원하지 않음을 알리고 가장 가까운 지원 비율을 사용자가 고르게 합니다.
 3. **확인 (생성 전 1회)**:
    이미지를 그리기 전에 사용자에게 **한 번 확인**합니다:
@@ -38,13 +49,13 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    사용자가 동의한 뒤에만 생성을 시작합니다. 사용자가 "지금 바로 실행해 줘"처럼 실행을 이미 명확히 승인했다면 다시 묻지 않습니다. 무응답은 동의가 아닙니다.(`--prepare`, `pad`, `unpad`, `check`, `--finalize` 는 동의 없이 실행할 수 있습니다.)
 4. **생성**:
    Antigravity 내장 이미지 생성을 호출합니다.
-   - 편집이면 `outputs/renderboss/<prefix>_agy_input.png` 를 **1번 이미지(원본)**로, 참조 이미지는 `--image` 에 준 순서대로 **2번 이후**에 첨부합니다(순서가 바뀌면 `--ref-role` 용도가 엇갈립니다).
-   - **먼저 작업 JSON 확인**: `python "<render_guard.py>" --check-job --job "…_job.json"` 를 실행합니다. 종료코드가 0이 아니면 그 작업의 지시문·그림을 열거나 넘기지 말고, 출력된 안내를 그대로 알립니다(안내에 없는 원인을 덧붙이지 않습니다).
+   - 첨부하는 파일은 **작업 JSON 의 `tool_call.referenced_image_paths` 에 적힌 것만, 그 순서대로**입니다(편집이면 1번이 `input_padded.png`, 2번부터 참조 사본, `--image` 에 준 순서. 순서가 바뀌면 `--ref-role` 용도가 엇갈립니다). 목록에 없는 파일과 원본 파일은 첨부하지 않습니다. 사본이 없거나 만들 수 없다는 안내가 나오면 원본을 대신 붙이지 말고 멈춥니다.
+   - **첨부하기 직전에 작업 JSON 확인**: `python "<render_guard.py>" --check-job --job "…_job.json"` 를 실행합니다. 종료코드가 0이 아니면 그 작업의 지시문·그림을 열거나 넘기지 말고, 출력된 안내를 그대로 알립니다(안내에 없는 원인을 덧붙이지 않습니다). 이 확인은 `send_files` 에 오른 파일 전부가 `--prepare` 가 만든 그대로인지도 해시로 봅니다(이전 버전의 작업 파일, 원본 경로, 목록에 없는 파일, 빠지거나 바뀐 파일은 거절). 편집이면 복원에 쓸 `input_padded.pad.json`(첨부하지 않는 파일)이 있고 이 작업의 것인지도 봅니다.
    - 지시문은 작업 JSON(`…_job.json`)의 `prompt_file`(재시도면 그 시도의 `prompt_file`) 내용을 **그대로** 쓰고(`--ref-role` 을 주었다면 "Reference roles"·"image 1 only" 문장이 들어 있습니다), 아래 조건을 덧붙입니다. 옛 지시문 틀로 바꿔 쓰지 않습니다.
    - 지시문에 반드시 다음 조건을 넣습니다: 같은 구도(same framing), 비율 `<ratio_name>`, 확대·자르기·이동 금지(no zoom, no crop, no shift), 회색 여백 유지(keep the gray borders).
    - 결과는 새 PNG 파일 `outputs/renderboss/<prefix>_agy_raw.png` 로 저장합니다.
 5. **원래 크기로 복원 (편집일 때)**:
-   `python "<agy_ratio.py>" unpad --result "outputs/renderboss/<prefix>_agy_raw.png" --pad-info "outputs/renderboss/<prefix>_agy_input.pad.json" --out "outputs/renderboss/<prefix>_agy_result.png"`
+   `python "<agy_ratio.py>" unpad --result "outputs/renderboss/<prefix>_agy_raw.png" --pad-info "outputs/renderboss/<prefix>_attempt<번호>_send/input_padded.pad.json" --out "outputs/renderboss/<prefix>_agy_result.png"`
    - 종료코드 **3**이면 이미지 도구가 요청한 비율을 유지하지 않아 잘라내면 건물이 왜곡됨을 사용자에게 그대로 알리고 재시도를 제안합니다.
 6. **정렬 확인 (편집일 때)**:
    `python "<agy_ratio.py>" check --original "원본" --candidate "outputs/renderboss/<prefix>_agy_result.png" [--mask "마스크"]`
@@ -56,32 +67,17 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    `python "<render_guard.py>" --finalize --job "outputs/renderboss/<prefix>_attempt1_job.json" --output "outputs/renderboss/<prefix>_agy_result.png"` (새 이미지는 생성된 PNG 경로 사용, 재시도면 해당 attempt의 job 경로 사용). 그림을 그린 도구 이름은 `--engine "도구 이름"`으로 줍니다(안 주면 manifest 의 `engine` 은 `unknown`). 5단계 복원을 거쳤다면 복원에 넣은 생성기 그림을 `--generated-image "outputs/renderboss/<prefix>_agy_raw.png"` 로 함께 줍니다(안 주면 생성 크기는 `unknown`, 비교본 없음. `--generated-size` 만 주면 크기만 기록하고 비교본은 "generated image not provided" 로 생략). manifest 에는 `engine`·`prompt`(지시문 파일 경로와 준비 파일의 SHA-256, 실제 전달 내용의 증거는 아님)·`external_sends`(준비 때의 계획 `planned` 와 항상 `unknown` 인 `actual`, 전송 사실로 보고하지 않습니다)가 남고, 생성기가 낸 크기(`generated_size`)가 원본과 다르면 `source_comparison`(최종 저장 크기 `final_size` 와 구분)과 함께 복원 전 결과를 원본 크기에 맞춘 비교본 `…_compare.png`(비율을 유지해 맞추고 늘리지 않으며 회색 여백·빨간 테두리·글자로 표시, 원본은 덮어쓰지 않음)가 만들어집니다. 원본을 고친 manifest 의 `result_smaller_than_source` 가 `true` 면 결과가 원본보다 작다고 원본 크기·생성 크기와 함께 알리고, `"unknown"` 이면 생성 크기를 확인하지 못해 모른다고 말합니다(새 이미지에는 이 칸이 없습니다).
    - 종료코드가 0이 아니면 `errors` 를 숨기지 말고 그대로 보고합니다.
 8. **검수 (결함 우선, 칭찬 금지)**:
-   원본과 결과를 나란히 열어 항목마다 **Pass / Fail** 과 **위치**를 적습니다.
+   다른 AI 에게 넘길 때는 넘기기 직전에 `--check-job` 을 한 번 더 실행합니다.
+   원본(작업 JSON 의 `send_images` 첫 번째 사본을 엽니다)과 결과(다른 AI 에게 보이거나 다른 도구가 만든 파일이면 `--send-copy --image "결과"` 사본, 마스크는 `send_mask` 사본)를 나란히 열어 항목마다 **Pass / Fail** 과 **위치**를 적습니다.
    - 점검 항목: **층수**, **창 개수·위치**, **출입구**, **지붕 형태**, **건물 외곽선**, **간판 글자**, **보호 영역**
    - `agy_ratio.py check` 의 수치(`shift_px`, `protected_mean_abs_diff`, `protected_edge_iou`)를 함께 보고합니다.
    - 사용자가 결과를 수락하기 전까지는 `semantic_review: pending_visual_inspection` 상태를 유지하며 "건물 형태 보존"을 단정하지 않습니다.
 
 ## 같은 공간의 컷끼리 맞춰 보기 (`cut_compare.py`)
-같은 공간의 결과 컷이 2장 이상이면, 사용자에게 넘기기 전에 서로 맞춰 봅니다. `<cut_compare.py>` 는 `render_guard.py` 와 같은 폴더에 있습니다. 이 도구는 그림을 나란히 붙이고 적은 내용을 표로 만들 뿐, 물건을 보거나 판정하지 않습니다.
-1. `python "<cut_compare.py>" sheet --root "작업 폴더" --cuts out/01.png out/02.png --out side.png` (2~6장, 결과는 작업 폴더의 새 파일). 6장이 넘으면 기준 컷 1장을 매번 넣어 나눠 실행합니다.
-2. 붙인 그림(작으면 원본 컷도)을 열어, 두 컷 이상에 나오는 큰 가구와 소품마다 모양·색·위치를 적습니다. 위치는 방·건물 안에서의 자리를 봅니다(카메라가 다르면 화면 속 자리는 달라도 됩니다). 나온 `record_skeleton` 을 작업 폴더의 `compare.json` 으로 저장하고 `objects` 에 `{"name": "의자", "cuts": ["<컷 1의 id>", "<컷 2의 id>"], "shape": "same", "color": "different", "position": "not_seen", "note": "짧은 설명"}` 형식으로 채웁니다. `cuts` 에는 번호가 아니라 `record_skeleton` 의 각 컷에 적힌 `id` 를 그대로 옮기고, 컷 목록은 순서를 바꾸거나 고치지 않습니다. 값은 `same`·`different`·`not_seen` 이고, 못 봤거나 확실하지 않으면 `not_seen` 입니다. 이름과 설명에는 글자·숫자·공백과 `,.-()%` 만 씁니다.
-3. `python "<cut_compare.py>" table --root "작업 폴더" --record compare.json`. 종료코드 1 = 다르다고 적은 물건 있음, 3 = 다르다고 적은 것은 없지만 못 본 항목이나 맞춰 보지 않은 컷이 있음, 0 = 적은 물건을 모두 맞춰 봤고 다르다고 적은 것 없음, 2 = 판정하지 못함.
-4. `mismatches` 를 사용자 말로 된 표(물건·컷·모양·색·위치)로 보여 주고 `unjudged` 도 함께 말합니다. 종료코드 0이어도 "합격"·"100% 같다"·"사람이 확인함"이라고 하지 않습니다(AI가 눈으로 본 것이고, 목록에서 빠뜨린 물건은 도구가 알지 못합니다). **다시 만들 컷은 사용자가 고르며, 자동으로 다시 만들지 않습니다.**
+같은 공간의 결과 컷이 2장 이상이면, 사용자에게 넘기기 전에 서로 맞춰 봅니다. **시작하기 전에 이 파일이 있는 폴더의 `references/cut-compare.md` 를 읽고 그 순서를 그대로 따릅니다**(읽지 못하면 맞춰 봤다고 말하지 않습니다). 종료코드 0이어도 "합격"·"100% 같다"·"사람이 확인함"이라고 하지 않고, 다시 만들 컷은 사용자가 고르며 자동으로 다시 만들지 않습니다.
 
 ## 영상에 넣기 전 (`video-check`)
-이 스킬은 영상을 만들지 않습니다. 영상 도구에 그림을 넘기기 **전에**, 그 영상에 실제로 넣을 그림을 **빠짐없이** 순서대로 확인합니다. `<render_gate.py>` 는 `render_guard.py` 와 같은 폴더에 있습니다.
-1. 작업 폴더에 `cuts.json` 을 적습니다: `{"version": 1, "cuts": [{"image": "out/01.png", "space": "interior", "representative": true}]}`. `space` 는 사용자가 확인한 종류(`interior`·`exterior`)이고, 종류마다 대표 컷은 사용자가 고른 1개입니다. 선택 칸: 사람이 크게 나오는 대표 그림은 `"representative_people": true`(사용자가 고른 것, "종류마다 대표 1장" 셈에는 넣지 않고 `representative` 처럼 사람의 확인 기록이 있어야 통과), 컷의 `lens_mm`(숫자, 35mm 환산)·`lens_reason`(글), `version`·`cuts` 옆의 `people_none_reason`(글). 렌즈와 이유 글은 받기만 하고 판정하지 않습니다.
-2. 검수 기록(`render_gate.py review` 와 같은 형식)의 각 줄에 그 파일의 `sha256` 을 넣습니다(`check` 와 `video-check` 결과에 나옵니다). `human_confirmed` 는 **사용자가 그 그림을 직접 보고 확인했다고 말한 것만** 옮겨 적습니다. 스스로 만들지 않습니다. 대표 그림(실내·외관·사람)의 확인은 사용자에게 한 번에 모아 받습니다.
-3. `python "<render_gate.py>" video-check --root "작업 폴더" --cuts cuts.json --record reviews.json` 을 실행합니다. **종료코드 0일 때만** 영상 단계로 넘어갑니다. 1이면 컷 번호와 이유, 그리고 `spaces[].problem`(대표 컷이 없거나 2개 이상)을 함께 읽어 알리고 멈춥니다. 컷이 모두 `ready` 여도 대표 지정만으로 1이 됩니다. 2는 판정하지 못한 것이므로 통과가 아닙니다.
-4. 결과를 알릴 때: `ai_only` 에 있는 컷은 **이 파일에 대해 인정된 사람 합격 기록이 없다**고 말합니다(아무도 안 봤다는 뜻으로 넓혀 말하지 않습니다). `user_confirmation_claimed` 는 "기록에 사용자 확인이라고 적혀 있음(작성자와 실제로 봤는지는 확인 못 함)"입니다. 목록에서 빠뜨린 컷과 잘못 적은 종류는 도구가 알아내지 못합니다. 영상 실행 직전에 순서·종류·대표·`sha256` 을 다시 맞춰 봅니다.
-
-## 반드시 지킬 것
-- 원본 파일은 읽기만 합니다. 결과는 새 파일로만 저장하고 기존 파일을 덮어쓰지 않습니다.
-- `agy plugin install` 이나 `agy mcp add` 는 PC 전체 설정을 바꾸므로 절대 실행하지 않습니다.
-- 실패(시간 초과·비율 불일치·정렬 실패·0바이트·스크립트 오류 등)는 숨기지 말고 메시지 그대로 보고합니다.
-- 사용자가 "건물 그대로 둬"처럼 건물 보존을 원했는데 마스크가 없으면, 마스크 없는 편집을 임의로 기본값으로 정하지 않습니다. 전체가 다시 그려져 건물 세부(기둥·창·간판 등)가 바뀔 수 있음을 설명하고 마스크를 만들어 쓰는 쪽을 권한 뒤 사용자가 선택하게 합니다. 무응답은 동의가 아닙니다.
-- Python 3.10 이상과 Pillow가 필요합니다. `python "<render_guard.py>" --init --no-install` 은 환경 확인만 수행하며, Pillow 설치(`python -m pip install --user "Pillow>=10,<13"`)는 사용자가 직접 실행하는 단계입니다.
-- 검수 결과에 미확인(못 본 것·일부만 본 것)이 하나라도 있으면 "전부 통과" 같은 문구를 쓰지 않고 "미확인 N건 남음, 사용 전 확인 필요"로 시작합니다. `render_gate.py review` 의 `unseen` 칸(선택)에 이유 코드를 적을 수 있고, 비어 있다고 모두 봤다는 증거는 아닙니다. 그림 검토 전용이며 영상·소리 검수가 되지는 않습니다. `av_check.py duration` 은 영상·소리 파일의 길이와 영상·소리 줄기 유무만 낼 뿐 영상을 봤다는 뜻이 아니므로, 영상 검수로 쓰지 않습니다.
+이 스킬은 영상을 만들지 않습니다. 영상 도구에 그림을 넘기기 **전에** 이 파일이 있는 폴더의 `references/video-check.md` 를 읽고, 그 영상에 실제로 넣을 그림을 **빠짐없이** 순서대로 확인합니다(읽지 못하면 넘기지 않습니다). `video-check` **종료코드 0일 때만** 영상 단계로 넘어갑니다. `human_confirmed` 는 사용자가 그 그림을 직접 보고 확인했다고 말한 것만 적고 스스로 만들지 않습니다.
 
 ## 알려진 한계 (결과를 보고할 때 솔직히 말할 것)
 - **고정 비율 7종**: Antigravity 내장 이미지 생성은 `1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9` 만 지원합니다.
@@ -98,7 +94,3 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
 - 노란 테두리=빠진 것이 있음.
 - **그림은 합격 판정이 아닙니다.** 폭·두께·방·짝은 그림에 없습니다.
 - 파일로 남길 때는 `>` 로 바로 적지 않고 `docs/plan_compare-contract.md` 의 저장 순서(이 설치본에 없으면 `plan_compare.py --help` 의 "To keep a picture")를 따릅니다.
-
-보고에 `rounded` 가 있으면 그 벽 id 를 알려 주고, 좌표나 두께를 1 mm 에 맞춘 값이니 사람이 확인해야 한다고 말합니다.
-
-보고의 `tables` 에 `units_trust: confirmed` 가 있어도 누가 무엇으로 확인했는지 말하지 않습니다("도면에서 확인됨"도 "사용자가 확인함"도 쓰지 않음). `confirmed` 는 사용자 선언일 수 있고, 표만으로는 확인 근거를 알 수 없습니다(`units_note`). 벽 두께나 치수 한 곳을 도면과 대조하라고 알립니다.

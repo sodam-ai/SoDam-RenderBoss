@@ -49,6 +49,7 @@ PAYLOAD = (
     "scripts/render_gate.py",
     "scripts/render_guard.py",
     "scripts/retouch_check.py",
+    "scripts/send_copy.py",
     "skills/renderboss/SKILL.md",
     "skills/renderboss/generators.md",
     "workflows/qwen-image-2512.api.json",
@@ -266,7 +267,7 @@ class StandAloneTests(unittest.TestCase):
 
     def test_every_script_starts(self) -> None:
         scripts = [name for name in PAYLOAD if name.startswith("scripts/")]
-        self.assertEqual(len(scripts), 8)  # STYLE-PICK-1227 added cut_compare.py
+        self.assertEqual(len(scripts), 9)  # STYLE-PICK-1227 added cut_compare.py, RB-SEND-CLEAN send_copy.py
         for name in scripts:
             with self.subTest(script=name):
                 done = self.python(str(self.plugin / name), "--help")

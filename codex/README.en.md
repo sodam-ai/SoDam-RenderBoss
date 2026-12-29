@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2026-12-28 · Current Release: `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (plugin version `0.16.2+codex.20261228060900`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-30 · Current Release: `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (plugin version `0.16.3+codex.20261230034130`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -121,7 +121,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.16.2+codex.20261228060900`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.16.3+codex.20261230034130`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -240,6 +240,7 @@ Add `--mask 'images/mask.png'` if needed. It must be a **same-width, same-height
 | `--size WIDTHxHEIGHT` | **Checks the raw result after generation** against an explicit size. It does not force the tool to produce that size. Mismatch is recorded as failure. |
 | `--out-dir`, `--prefix`, `--attempt` | Result folder, filename prefix, attempt number. A prefix starts with a letter/digit and contains only letters/digits/`_`/`-`. |
 | `--preview-only --image PATH` | Make input JPEG previews without generating an image. |
+| `--send-copy --image PATH [PATH ...]` (`--mask` optional) | Only make the copies to hand to the drawing tool or to open. Hidden information such as PC paths is removed, they are saved in `<out-dir>/<prefix>_send/` and the originals stay as they are. `--prepare` makes these copies itself and lists them as `send_images`. |
 | `--preview-max-edge`, `--preview-quality`, `--no-preview` | Adjust or skip previews. |
 | `--init --no-install`, `--list-formats` | Local readiness / supported ratios and reference sizes. |
 | `--summarize-sends <folder> [--limit N]` | Read-only: walks the folder for `*manifest*.json`, and prints as JSON the total of planned external sends, how many actual results are "unknown", how many manifests there are and which files could not be read (`complete` is false when the numbers may be partial, for example after a link or an access error; `--limit N`, default 1000; above it only a warning field is added and the exit code stays 0). Only a planned value that is an integer from 0 to 1,000,000 is summed; any other value is counted as unknown. It sends, generates and runs nothing and never touches the original images. With any option other than `--limit` and `--no-install` it exits 2. |
@@ -480,7 +481,7 @@ There are two kinds of checks. **Automatic checks** cover file existence, mask f
 | `tests/` | Automated tests. |
 | `outputs/<job name>/` | Job JSON, prompt, PNG, manifest JSON, and JPEG files in `_previews/`. `outputs/` is Git-ignored. |
 
-The local package builder copies the plugin manifest, skill, hooks, six scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `av_check` and `plan_compare`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
+The local package builder copies the plugin manifest, skill, hooks, seven scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `av_check`, `plan_compare` and `send_copy`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
 
 <a id="security"></a>
 ## 8. Security and data flow
@@ -498,6 +499,7 @@ The local package builder copies the plugin manifest, skill, hooks, six scripts 
 Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.en.md) to document each transfer, check remote copies and rights, and choose AI wording for clients before use and at delivery.
 
 - **Before uploading**, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for [Codex](https://openai.com/policies/terms-of-use/). Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.
+- **Hidden information in pictures you hand over**: the procedure uses copies, not the originals, for `image_gen` and `view_image`. The copies drop information you cannot see, such as PNG text chunks, EXIF, XMP and comments (where PC folder paths or a location can sit). PNG, JPEG and WebP are not recompressed, and the colour profile (ICC) and orientation are kept (text inside the colour profile stays). If a copy cannot be made the work stops instead of using the original. BMP, GIF and TIFF become a PNG copy only for the usual colours of 8 bits or fewer per colour; other formats and colours (16-bit TIFF, a BMP or GIF with a colour profile, TGA, PPM and so on) get no copy and the work stops. Every file that may be attached is listed with its hash in `send_files` of the job JSON, and right before handing over `--check-job` confirms that all of them are exactly what `--prepare` made. A failed prepare removes only the files that run made. The `…_send` folders can be deleted once review is finished. **Not removed:** what is visible in the picture, files attached directly in a chat (attachments without a path), and text written in instructions or chat (including the paths needed to open files).
 - **Before sharing**, inspect the output folder. Job records (`*_job.json`, `*_manifest.json`) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.
 - If you need **C2PA provenance** (a record inside a file saying who made it and with what), keep the original file separately. The record in Antigravity's original JPG was gone after saving as PNG or running `--finalize` (checked 2026-12-17). Pictures made by Codex were not checked.
 - **Before delivery**, confirm the rights to use the original photos and plans for the intended purpose and check consent for identifiable people.
@@ -548,7 +550,8 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
-<p><strong>0.16.2 (2026-12-28, Release v0.16.2)</strong> Less visible seams in masked edits: the original is kept outside the mask; inside, colours are matched to the surroundings and the edge is mixed.</p>
+<p><strong>0.16.3 (2026-12-30, Release v0.16.3)</strong> Pictures handed to the drawing tool are copies without hidden information (text, EXIF and XMP that can hold PC folder paths). The plugin scripts changed: approve the hint hook again only if <code>/hooks</code> shows 'modified'.</p>
+<p><strong>0.16.2 (2026-12-29, Release v0.16.2)</strong> Less visible seams in masked edits: the original is kept outside the mask; inside, colours are matched to the surroundings and the edge is mixed.</p>
 <p><strong>0.16.1 (2026-12-28, Release v0.16.1)</strong> The <code>photo_first</code> wording changed: it asks to keep the design of furniture, built-in pieces and fixtures and to add nothing the original does not show. The <code>keep_objects</code> wording is unchanged. Checked by eye only on 4 real pictures (indoor and outdoor). The plugin scripts changed. If <code>/hooks</code> in a new Codex session shows 'modified', approve only this plugin's hook again.</p>
 <p><strong>0.16.0 (2026-12-27, Release v0.16.0)</strong> Two photo styles (<code>keep_objects</code>, <code>photo_first</code>), asked once per project with no default, and <code>scripts/cut_compare.py</code> to compare cuts of one space. Nothing is made again automatically. Not yet checked on real pictures. The plugin scripts changed. If <code>/hooks</code> in a new Codex session shows 'modified', approve only this plugin's hook again.</p>
 <p><strong>0.15.2 (2026-12-27, Release v0.15.2)</strong> If RenderBoss cannot confirm that the job file is in the folder where <code>--prepare</code> wrote it, it reads no picture or prompt, stops and says what to do (exit code 2). Job files made by earlier versions are checked too. A change of the picture folder alone is not noticed. When an input picture is missing, a folder cannot be written and the like, it now says what to do next. Updating. The reminder hook files did not change. If <code>/hooks</code> in a new Codex session shows 'modified' after the update, approve only this plugin's hook again.</p>

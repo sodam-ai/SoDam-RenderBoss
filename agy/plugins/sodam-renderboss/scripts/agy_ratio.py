@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import io
 import json
 import math
 import os
@@ -41,6 +42,7 @@ SUPPORTED_RATIOS: dict[str, float] = {
     "16:9": 16 / 9,
 }
 GRAY_FILL: tuple[int, int, int] = (128, 128, 128)
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 NO_PAD_TOLERANCE: float = 0.005
 UNPAD_RATIO_TOLERANCE: float = 0.03
 EDGE_THRESHOLD: int = 40
@@ -147,7 +149,25 @@ def _unlink_if_same_file(path: Path, created: os.stat_result) -> None:
         pass
 
 
-def _save_png_exclusive(image: Image.Image, out_path: Path, label: str) -> os.stat_result:
+def _png_colour_chunks(data: bytes, profile_kept: bool) -> bytes:
+    """ICC 프로파일 없이도 PNG 색이 보이는 방식을 정하는 조각(감마·색도·sRGB·cICP·HDR 정보)을 그대로 모읍니다."""
+    with io.BytesIO(data) as handle:
+        if handle.read(8) != PNG_SIGNATURE:
+            return b""
+        kinds = {b"cHRM", b"cICP", b"gAMA", b"mDCv", b"cLLi"} | (set() if profile_kept else {b"sRGB"})  # sRGB 는 ICC 와 함께 못 씁니다
+        found = []
+        while True:
+            head = handle.read(8)
+            if len(head) < 8 or head[4:] in (b"IDAT", b"IEND"):
+                return b"".join(found)
+            length = int.from_bytes(head[:4], "big")
+            if head[4:] in kinds:
+                found.append(head + handle.read(length + 4))
+            else:
+                handle.seek(length + 4, os.SEEK_CUR)
+
+
+def _save_png_exclusive(image: Image.Image, out_path: Path, label: str, colour: bytes = b"") -> os.stat_result:
     """PNG 파일을 배타적 생성("xb")으로 저장하고, 쓰기 실패 시 이 실행이 만든 파일만 삭제합니다."""
     try:
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -169,7 +189,13 @@ def _save_png_exclusive(image: Image.Image, out_path: Path, label: str) -> os.st
     try:
         with handle:
             try:
-                image.save(handle, "PNG")
+                if colour:  # 색 정보 조각은 첫 조각(IHDR, 33바이트) 바로 뒤에 넣습니다
+                    buffer = io.BytesIO()
+                    image.save(buffer, "PNG")
+                    data = buffer.getvalue()
+                    handle.write(data[:33] + colour + data[33:])
+                else:
+                    image.save(handle, "PNG")
             finally:
                 handle.flush()
                 created = os.fstat(handle.fileno())
@@ -207,6 +233,73 @@ def _write_text_exclusive(path: Path, text: str, label: str) -> os.stat_result:
     return created
 
 
+def _depth_confirmed(data: bytes, opened: Image.Image) -> bool:
+    """색과 화질이 그대로라고 확인한 형식만 True: PNG(값마다 8비트 이하, 한 장), JPEG, WebP(한 장).
+
+    Pillow 는 16비트 컬러 PNG 를 말없이 8비트로 읽으므로, 비트 깊이는 파일의 첫 조각(IHDR)에서 직접 읽습니다.
+    """
+    if opened.mode not in {"1", "L", "LA", "P", "RGB", "RGBA"}:
+        return False
+    if data.startswith(PNG_SIGNATURE):
+        return data[12:16] == b"IHDR" and data[24] <= 8 and getattr(opened, "n_frames", 1) == 1
+    if data.startswith(b"\xff\xd8\xff"):
+        return True  # 휴대폰 사진(MPO)의 둘째 그림은 사본에 들어가지 않습니다
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return getattr(opened, "n_frames", 1) == 1
+    return False
+
+
+def _pad_canvas(data: bytes, shown: object) -> tuple[Image.Image, bytes, dict[str, Any]]:
+    """그림 파일 내용을 지원 비율 캔버스에 올립니다: 캔버스, PNG 에 넣을 색 조각, 패딩 정보. 아무것도 쓰지 않습니다.
+
+    `shown` 은 안내에 적을 파일 이름입니다.
+    """
+    try:
+        with Image.open(io.BytesIO(data)) as opened_file:
+            confirmed = _depth_confirmed(data, opened_file)
+            opened = ImageOps.exif_transpose(opened_file)
+            opened.load()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise UsageError(f"이미지를 읽을 수 없습니다({shown}): {exc}") from exc
+    profile = opened.info.get("icc_profile")
+    rgb_profile = bool(profile) and profile[16:20] == b"RGB "
+    if not confirmed or (profile and not rgb_profile):
+        raise UsageError(
+            f"이 그림의 색을 그대로 지킨 첨부 파일을 만들 수 없어 아무것도 만들지 않았습니다({shown}). "
+            "원본 대신 첨부하지 말고, 그림을 RGB 8비트 PNG 나 JPEG 로 다시 저장한 뒤 새로 --prepare 하세요."
+        )
+    source = _flatten_to_rgb(opened)
+    width, height = source.size
+    ratio_name, (padded_w, padded_h), box = compute_pad_layout(width, height)
+
+    if (padded_w, padded_h) == (width, height):
+        canvas = source
+    else:
+        canvas = Image.new("RGB", (padded_w, padded_h), GRAY_FILL)
+        canvas.paste(source, (box[0], box[1]))
+
+    # 이 파일은 생성 도구에 첨부합니다: 원본에 딸린 다른 정보(글자·EXIF)는 빼고, 색이 보이는 방식만 남깁니다.
+    canvas.info = {"icc_profile": profile} if rgb_profile else {}
+    info: dict[str, Any] = {
+        "tool": "agy_ratio",
+        "version": 1,
+        "ratio_name": ratio_name,
+        "padded": [padded_w, padded_h],
+        "box": list(box),
+        "original": [width, height],
+    }
+    return canvas, _png_colour_chunks(data, rgb_profile), info
+
+
+def pad_bytes(data: bytes, shown: object) -> tuple[bytes, dict[str, Any]]:
+    """--prepare 용: 확인한 사본의 내용으로 첨부할 PNG 내용과 패딩 정보를 만듭니다. 아무것도 쓰지 않습니다."""
+    canvas, colour, info = _pad_canvas(data, shown)
+    buffer = io.BytesIO()
+    canvas.save(buffer, "PNG")
+    png = buffer.getvalue()
+    return png[:33] + colour + png[33:], info  # 색 조각은 첫 조각(IHDR, 33바이트) 바로 뒤
+
+
 def pad_image(image_path: Path, out_path: Path) -> dict[str, Any]:
     """원본 이미지를 지원 비율에 맞게 회색 여백으로 패딩하고 .pad.json을 함께 저장합니다."""
     if _is_same_path(image_path, out_path):
@@ -217,26 +310,16 @@ def pad_image(image_path: Path, out_path: Path) -> dict[str, Any]:
     if pad_info_path.exists():
         raise UsageError(f"패딩 정보 파일이 이미 있어 덮어쓰지 않았습니다: {pad_info_path}")
 
-    source = _flatten_to_rgb(_open_image(image_path))
-    width, height = source.size
-    ratio_name, (padded_w, padded_h), box = compute_pad_layout(width, height)
+    if not image_path.is_file():
+        raise UsageError(f"이미지 파일을 찾을 수 없습니다: {image_path}")
+    try:
+        data = image_path.read_bytes()
+    except OSError as exc:
+        raise UsageError(f"이미지를 읽을 수 없습니다({image_path}): {exc}") from exc
+    canvas, colour, info = _pad_canvas(data, image_path)
 
-    if (padded_w, padded_h) == (width, height):
-        canvas = source
-    else:
-        canvas = Image.new("RGB", (padded_w, padded_h), GRAY_FILL)
-        canvas.paste(source, (box[0], box[1]))
+    created_png = _save_png_exclusive(canvas, out_path, "패딩 이미지", colour)
 
-    created_png = _save_png_exclusive(canvas, out_path, "패딩 이미지")
-
-    info: dict[str, Any] = {
-        "tool": "agy_ratio",
-        "version": 1,
-        "ratio_name": ratio_name,
-        "padded": [padded_w, padded_h],
-        "box": list(box),
-        "original": [width, height],
-    }
     try:
         _write_text_exclusive(
             pad_info_path,
@@ -286,6 +369,13 @@ def _load_pad_info(info_path: Path) -> tuple[tuple[int, int], tuple[int, int, in
     if (right - left, bottom - top) != (ow, oh):
         raise UsageError(f"패딩 정보의 box 크기와 original 크기가 일치하지 않습니다. {PAD_PAIR_HINT}")
     return (pw, ph), (left, top, right, bottom), (ow, oh)
+
+
+def check_pad_info(info_path: Path, pad: object) -> None:
+    """생성 전 확인: 복원 정보를 unpad 와 같은 방식으로 읽을 수 있고 작업의 pad 값과 같은지 봅니다. 아무것도 쓰지 않습니다."""
+    found = [list(part) for part in _load_pad_info(info_path)]
+    if not isinstance(pad, dict) or found != [pad.get("padded"), pad.get("box"), pad.get("original")]:
+        raise UsageError(f"패딩 정보가 이 작업의 것과 다릅니다: {info_path}")
 
 
 def unpad_image(result_path: Path, pad_info_path: Path, out_path: Path) -> dict[str, Any]:
