@@ -14,6 +14,9 @@ from pathlib import Path
 
 from PIL import Image
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 SCRIPT = Path(__file__).resolve().parents[1] / "plugins" / "sodam-renderboss" / "scripts" / "render_guard.py"
 DEFAULT_ENGINE = "unknown"
 OUTPUT_FILE_IS_RAW = False  # False in the Antigravity edition: its output file is restored first, so the raw size is unknown
@@ -348,15 +351,12 @@ class ManifestPromptTests(unittest.TestCase):
 
     def test_a_claimed_file_is_written_through_the_same_open_file_and_a_swap_is_refused(self) -> None:
         sys.path.insert(0, str(SCRIPT.parent))
-        kept = sys.modules.pop("builtin_guard", None)  # the script imports this by name: not a copy another edition loaded
         try:
             spec = importlib.util.spec_from_file_location("render_guard_r047_probe", SCRIPT)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
         finally:
             sys.path.remove(str(SCRIPT.parent))
-            if kept is not None:
-                sys.modules["builtin_guard"] = kept
         target = self.root / "claimed.bin"
         with module.claimed_outputs([target]) as claims:
             module.write_claimed(target, claims, b"data")

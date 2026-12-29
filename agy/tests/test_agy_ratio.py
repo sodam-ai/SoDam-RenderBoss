@@ -17,6 +17,9 @@ from unittest import mock
 
 from PIL import Image, ImageChops, ImageDraw
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 AGY_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = AGY_ROOT / "plugins" / "sodam-renderboss" / "scripts"
 SCRIPT = SCRIPTS_DIR / "agy_ratio.py"

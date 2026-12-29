@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import subprocess
 import sys
@@ -11,23 +10,10 @@ from pathlib import Path
 
 from PIL import Image
 
-SCRIPT_DIR = Path(__file__).resolve().parents[1] / "scripts"
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
 
-
-def _own(name: str):
-    """This edition's script <name>, by path, under the name the scripts use for each other."""
-    path = SCRIPT_DIR / f"{name}.py"
-    module = sys.modules.get(name)
-    if module is None or Path(getattr(module, "__file__", None) or "").resolve() != path:
-        spec = importlib.util.spec_from_file_location(name, path)
-        module = sys.modules[name] = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-    return module
-
-
-build_local_marketplace = _own("build_local_marketplace")
-_own("builtin_guard")  # render_guard imports its sibling by this name
-render_guard = _own("render_guard")
+from scripts import build_local_marketplace, render_guard
 
 
 def options(folder: Path, **overrides: object) -> argparse.Namespace:

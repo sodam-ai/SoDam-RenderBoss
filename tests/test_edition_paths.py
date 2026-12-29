@@ -1,8 +1,9 @@
 """The Codex and Antigravity tests must use the helpers and scripts of their own edition.
 
 The repository root has files of the same names, so a load by name can silently pick the root's copy, and then an
-edition looks tested while the root is. Both ways this happens are tried in a fresh process per edition:
-PYTHONPATH naming the repository root, and root modules already loaded before the edition's tests.
+edition looks tested while the root is. Every test file of both editions (found by the folder, not listed here) is
+loaded alone in a fresh process, in both ways this happens: PYTHONPATH naming the repository root, and every root
+script and test module already loaded. tests/edition_isolation.py is what keeps them apart.
 """
 
 from __future__ import annotations
@@ -12,87 +13,114 @@ import os
 import subprocess
 import sys
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from tests.test_edition_drift import SHARED_TESTS
-
 ROOT = Path(__file__).resolve().parents[1]
+EDITIONS = ("codex", "agy")
 
-# Runs in the edition folder: loads all its test modules, then lists every value in them that comes from a file of
-# this repository outside that edition (a helper, a script module, a path, or a function or class from such a file).
+# Runs in the edition folder. argv: repository root, scenario, test file name.
 PROBE = r'''
-import importlib, json, sys, types, unittest
+import importlib, importlib.util, json, sys, types
 from pathlib import Path
 
 root, own = Path(sys.argv[1]).resolve(), Path.cwd().resolve()
-# values that point at the root because the test is about it
-ON_PURPOSE = {"test_plan_compare.py": ("_source",),  # the one shared text of this test
-              "test_plugin_layout.py": ("REPO_ROOT", "CLAUDE_MANIFEST", "CODEX_MANIFEST")}  # compares the editions
-if sys.argv[2] == "preloaded":
+scenario, name = sys.argv[2], sys.argv[3]
+if scenario == "preloaded":
     added = [str(root), str(root / "scripts")]
     sys.path[:0] = added
-    for name in ("builtin_guard", "scripts.builtin_guard", "scripts.render_guard", "tests.test_av_check",
-                 "tests.test_av_check_ffmpeg"):
-        importlib.import_module(name)
+    for file in sorted((root / "scripts").glob("*.py")):
+        importlib.import_module(file.stem)
+        importlib.import_module("scripts." + file.stem)
+    for file in sorted((root / "tests").glob("test_*.py")):
+        sys.modules[file.stem] = importlib.import_module("tests." + file.stem)
     for entry in added:
         sys.path.remove(entry)
 
-loader = unittest.TestLoader()
-loader.discover("tests")
+# the way `unittest discover -s tests` loads one file
+sys.path.insert(0, str(own / "tests"))
+spec = importlib.util.spec_from_file_location(Path(name).stem, own / "tests" / name)
+module = sys.modules[spec.name] = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
 
-def source(value):
+def foreign(file):
+    path = Path(file).resolve()
+    return path.is_relative_to(root) and not path.is_relative_to(own)
+
+# 1) everything the test file holds, and what the edition's own modules in it hold (such as mod.builtin_guard)
+isolation = root / "tests" / "edition_isolation.py"
+wrong, seen = [], set()
+
+def look(value, trail, holder=name):  # holder: the file name of the module that holds the value
     if isinstance(value, types.ModuleType):
-        return getattr(value, "__file__", None)
-    if isinstance(value, types.FunctionType):
-        return value.__globals__.get("__file__")
-    if isinstance(value, type):
-        return getattr(sys.modules.get(value.__module__), "__file__", None)
-    if isinstance(value, Path) or (isinstance(value, str) and "\n" not in value and len(value) < 500):
-        return value if Path(value).is_absolute() else None
-    return None
+        file = value.__dict__.get("__file__")
+        if file and foreign(file):
+            wrong.append(f"{trail} -> {file}")
+        elif file and Path(file).resolve().is_relative_to(own) and id(value) not in seen:
+            seen.add(id(value))
+            for key, item in list(vars(value).items()):
+                if not key.startswith("__"):
+                    look(item, f"{trail}.{key}", Path(file).name)
+    elif isinstance(value, (types.FunctionType, type)):
+        file = value.__globals__.get("__file__") if isinstance(value, types.FunctionType) else \
+            getattr(sys.modules.get(value.__module__), "__file__", None)
+        if file and foreign(file):
+            wrong.append(f"{trail} -> {file}")
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        for item in value:
+            look(item, trail, holder)
+    elif isinstance(value, dict):
+        for item in list(value.values()):
+            look(item, trail, holder)
+    elif isinstance(value, (str, Path)):
+        text = str(value)
+        # an edition loader names the root text of its own file name, and the isolation: both shared on purpose
+        if text.endswith(".py") and "\n" not in text and Path(text).is_absolute() and foreign(text) \
+                and Path(text).resolve() not in (isolation, root / "tests" / holder):
+            wrong.append(f"{trail} -> {text}")
 
-def foreign(value):
-    found = source(value)
-    if found is None:
-        return None
-    path = Path(found).resolve()
-    return str(path) if path.is_relative_to(root) and not path.is_relative_to(own) else None
+look(module, Path(name).stem)
 
-loaded, wrong = [], []
-for name, module in list(sys.modules.items()):
-    file = getattr(module, "__file__", None)
-    if not file or not Path(file).resolve().is_relative_to(own / "tests"):
+# 2) what a later `import` in a test or in a script would get
+scripts = own / "scripts" if (own / "scripts").is_dir() else own / "plugins" / "sodam-renderboss" / "scripts"
+stems = [file.stem for file in scripts.glob("*.py")]
+helpers = [file.stem for file in (own / "tests").glob("test_*.py")]
+for wanted in stems + ["scripts." + stem for stem in stems] + helpers + ["tests." + stem for stem in helpers]:
+    try:
+        found = sys.modules.get(wanted)
+        if found is None:
+            found = importlib.util.find_spec(wanted)
+            file = found.origin if found else None
+        else:
+            file = found.__dict__.get("__file__")
+    except ModuleNotFoundError:
         continue
-    loaded.append(Path(file).stem)
-    for key, value in list(vars(module).items()):
-        if key.startswith("__") or key in ON_PURPOSE.get(Path(file).name, ("_SHARED",)):
-            continue
-        for item in value if isinstance(value, (list, tuple)) else (value,):
-            if foreign(item):
-                wrong.append(f"{Path(file).name}: {key} -> {foreign(item)}")
-# the name under which the scripts import their sibling
-guard = sys.modules.get("builtin_guard")
-if guard is not None and foreign(guard):
-    wrong.append(f"sys.modules['builtin_guard'] -> {foreign(guard)}")
-print(json.dumps({"loaded": sorted(set(loaded)), "wrong": sorted(set(wrong)), "errors": loader.errors}))
+    if file and foreign(file):
+        wrong.append(f"import {wanted} -> {file}")
+print(json.dumps({"wrong": sorted(set(wrong))}))
 '''
+
+
+def probe(scenario: str, edition: str, name: str) -> subprocess.CompletedProcess[str]:
+    env = {key: value for key, value in os.environ.items() if key.upper() != "PYTHONPATH"}
+    if scenario == "pythonpath":
+        env["PYTHONPATH"] = str(ROOT)
+    return subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", PROBE, str(ROOT), scenario, name],
+                          cwd=ROOT / edition, env=env, capture_output=True, text=True, encoding="utf-8",
+                          timeout=600, check=False)
 
 
 class EditionPathTests(unittest.TestCase):
     def check(self, scenario: str) -> None:
-        for edition, shared in SHARED_TESTS.items():
-            with self.subTest(edition=edition):
-                env = {key: value for key, value in os.environ.items() if key.upper() != "PYTHONPATH"}
-                if scenario == "pythonpath":
-                    env["PYTHONPATH"] = str(ROOT)
-                done = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", PROBE, str(ROOT), scenario],
-                                      cwd=ROOT / edition, env=env, capture_output=True, text=True, encoding="utf-8",
-                                      timeout=600, check=False)
+        files = [(edition, path.name) for edition in EDITIONS
+                 for path in sorted((ROOT / edition / "tests").glob("test_*.py"))]
+        self.assertEqual({edition for edition, _ in files}, set(EDITIONS))
+        with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
+            runs = list(pool.map(lambda file: probe(scenario, *file), files))
+        for (edition, name), done in zip(files, runs):
+            with self.subTest(edition=edition, file=name):
                 self.assertEqual(done.returncode, 0, done.stderr[-3000:])
-                found = json.loads(done.stdout.splitlines()[-1])
-                self.assertEqual(found["errors"], [])
-                self.assertEqual({f"test_{name}" for name in shared} - set(found["loaded"]), set())
-                self.assertEqual(found["wrong"], [])
+                self.assertEqual(json.loads(done.stdout.splitlines()[-1])["wrong"], [])
 
     def test_editions_use_their_own_files_when_pythonpath_names_the_repository_root(self) -> None:
         self.check("pythonpath")

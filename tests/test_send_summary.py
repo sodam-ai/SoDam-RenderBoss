@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import importlib.util
 import io
 import json
 import os
@@ -17,23 +16,9 @@ from pathlib import Path
 from typing import ClassVar
 from unittest import mock
 
-SCRIPT_DIR = Path(__file__).resolve().parents[1] / "scripts"
+from scripts import render_guard
 
-
-def _own(name: str):
-    """This edition's script <name>, by path, under the name the scripts use for each other."""
-    path = SCRIPT_DIR / f"{name}.py"
-    module = sys.modules.get(name)
-    if module is None or Path(getattr(module, "__file__", None) or "").resolve() != path:
-        spec = importlib.util.spec_from_file_location(name, path)
-        module = sys.modules[name] = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-    return module
-
-
-_own("builtin_guard")  # render_guard imports its sibling by this name
-render_guard = _own("render_guard")
-SCRIPT = SCRIPT_DIR / "render_guard.py"
+SCRIPT = Path(render_guard.__file__).resolve()
 MISSING = "r051_no_such_module"
 
 

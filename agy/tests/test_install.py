@@ -16,6 +16,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 AGY_ROOT = Path(__file__).resolve().parents[1]
 INSTALLER = AGY_ROOT / "install.py"
 if str(AGY_ROOT) not in sys.path:

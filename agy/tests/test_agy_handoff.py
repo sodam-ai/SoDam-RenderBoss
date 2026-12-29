@@ -18,6 +18,9 @@ from unittest import mock
 
 from PIL import Image
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 SCRIPT = Path(__file__).resolve().parents[1] / "plugins" / "sodam-renderboss" / "scripts" / "render_guard.py"
 FORBIDDEN = ("--dangerously", "skip-permissions", "bypass", "--yolo", "danger-full-access", "approval_policy")
 
@@ -29,7 +32,6 @@ def run(*args: str) -> subprocess.CompletedProcess:
 
 def load_module():
     sys.path.insert(0, str(SCRIPT.parent))
-    kept = sys.modules.pop("builtin_guard", None)  # the script imports this by name: not a copy another edition loaded
     try:
         spec = importlib.util.spec_from_file_location("render_guard_r050_probe", SCRIPT)
         module = importlib.util.module_from_spec(spec)
@@ -37,8 +39,6 @@ def load_module():
         return module
     finally:
         sys.path.remove(str(SCRIPT.parent))
-        if kept is not None:
-            sys.modules["builtin_guard"] = kept
 
 
 class AgyHandoffTests(unittest.TestCase):
