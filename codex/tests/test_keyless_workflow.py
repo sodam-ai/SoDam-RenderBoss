@@ -10,6 +10,9 @@ from pathlib import Path
 
 from PIL import Image
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 from scripts import build_local_marketplace, render_guard
 
 

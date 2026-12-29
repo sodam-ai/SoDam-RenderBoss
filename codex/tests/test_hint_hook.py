@@ -12,6 +12,9 @@ import time
 import unittest
 from pathlib import Path
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 ROOT = Path(__file__).resolve().parents[1]
 HOOKS = ROOT / "hooks"
 ENTRY = HOOKS / "renderboss-hint-codex.mjs"

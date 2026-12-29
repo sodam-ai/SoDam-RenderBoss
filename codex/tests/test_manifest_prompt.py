@@ -14,6 +14,9 @@ from pathlib import Path
 
 from PIL import Image
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "render_guard.py"
 DEFAULT_ENGINE = "Codex built-in image_gen"
 OUTPUT_FILE_IS_RAW = True  # False in the Antigravity edition: its output file is restored first, so the raw size is unknown

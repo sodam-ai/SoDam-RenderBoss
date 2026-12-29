@@ -21,6 +21,9 @@ from unittest import mock
 
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 HERE = Path(__file__).resolve().parents[1]
 SCRIPT_DIR = HERE / "scripts" if (HERE / "scripts" / "retouch_check.py").is_file() else \
     HERE / "plugins" / "sodam-renderboss" / "scripts"

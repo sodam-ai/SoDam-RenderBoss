@@ -18,6 +18,9 @@ from unittest import mock
 
 from PIL import Image
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 SCRIPT = Path(__file__).resolve().parents[1] / "plugins" / "sodam-renderboss" / "scripts" / "render_guard.py"
 FORBIDDEN = ("--dangerously", "skip-permissions", "bypass", "--yolo", "danger-full-access", "approval_policy")
 

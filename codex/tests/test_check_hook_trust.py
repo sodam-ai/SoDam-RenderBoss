@@ -7,6 +7,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 from scripts import check_hook_trust as trust
 
 NEEDS_TOMLLIB = unittest.skipIf(

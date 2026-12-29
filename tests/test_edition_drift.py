@@ -1,12 +1,13 @@
 """Keeps the editions in this repository (Claude Code at the root, Codex in codex/, Antigravity in agy/) from
 drifting apart unnoticed.
 
-Two kinds of checks:
+Three kinds of checks:
 - SAME: files that several editions ship unchanged. They must stay byte-identical (line endings ignored).
   The Antigravity edition reuses the Claude Code edition's guard scripts and the Codex edition's hint core as
   exact copies, so a change to the original fails here until the copy is updated too.
 - PINNED: files that differ on purpose (wording, default folders). Both sides are pinned by fingerprint, so a change
   on either side fails here until someone has looked at the other edition and updated the pin with a reason.
+- SHARED_TESTS: tests that are the same for several editions are kept once in tests/; the editions only load them.
 """
 
 from __future__ import annotations
@@ -50,6 +51,29 @@ SAME = (
     ("scripts/plan_compare.py", "codex/scripts/plan_compare.py", f"{CODEX_PLUGIN}/scripts/plan_compare.py",
      f"{AGY_PLUGIN}/scripts/plan_compare.py"),
 )
+
+# RB-SIZE: a test that is the same for several editions is written once, in tests/. An edition that runs it has a file
+# of the same name that holds only this loader, so every edition still runs all of it and the text is stored once.
+SHARED_TEST_LOADER = '''"""The same tests as tests/<this file name> at the repository root, run against this edition (one text, not three)."""
+from pathlib import Path
+
+_ROOT_TESTS = Path(__file__).resolve().parents[2] / "tests"
+_ISOLATE, _SHARED = _ROOT_TESTS / "edition_isolation.py", _ROOT_TESTS / Path(__file__).name
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+exec(compile(_SHARED.read_bytes(), str(_SHARED), "exec"))  # noqa: S102 (our own file)
+'''
+SHARED_TESTS = {
+    "codex": (
+        "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "mask_blend",
+        "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
+        "review6_notices", "send_summary", "space", "unseen_wording", "video_check",
+    ),
+    "agy": (
+        "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "photo_style",
+        "render_gate", "render_gate_contract", "render_gate_unseen", "review6_notices", "space", "unseen_wording",
+        "video_check",
+    ),
+}
 
 # Differ on purpose. Reason: the Claude edition names "the tool the user chose" and writes to outputs/renderboss,
 # the Codex edition names its built-in image_gen and writes to outputs/architectural-render-guard (2026-12-11 diff:
@@ -181,6 +205,15 @@ class EditionDriftTests(unittest.TestCase):
                 with self.subTest(file=other):
                     self.assertEqual(fingerprint(other), first,
                                      f"{other} differs from {group[0]}; copy the original over it")
+
+    def test_shared_tests_are_loaded_by_the_editions_not_copied(self) -> None:
+        for edition, names in SHARED_TESTS.items():
+            for name in names:
+                relative = f"{edition}/tests/test_{name}.py"
+                with self.subTest(file=relative):
+                    self.assertTrue((ROOT / "tests" / f"test_{name}.py").is_file())
+                    self.assertEqual((ROOT / relative).read_bytes().replace(b"\r\n", b"\n"), SHARED_TEST_LOADER.encode(),
+                                     f"{relative} must stay the loader; change tests/test_{name}.py instead")
 
     def test_intentionally_different_files_are_unchanged_since_last_review(self) -> None:
         for relative, pin in PINNED.items():

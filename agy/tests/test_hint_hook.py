@@ -11,6 +11,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 AGY_ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_ROOT = AGY_ROOT / "plugins" / "sodam-renderboss"
 HOOK_SCRIPT = PLUGIN_ROOT / "hooks" / "renderboss-hint-agy.mjs"

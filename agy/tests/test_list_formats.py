@@ -8,6 +8,9 @@ import sys
 import unittest
 from pathlib import Path
 
+_ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
+exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
+
 SCRIPT = Path(__file__).resolve().parents[1] / "plugins" / "sodam-renderboss" / "scripts" / "render_guard.py"
 SUPPORTED = ["1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]
 UNSUPPORTED_NEAREST = {"21:9": "16:9", "4:5": "3:4", "5:4": "4:3"}
