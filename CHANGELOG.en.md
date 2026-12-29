@@ -4,6 +4,22 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.17.0 (2026-12-30, Release v0.17.0)
+
+<details>
+<summary>What changed in Claude Code 0.17.0</summary>
+
+Codex `0.17.0+codex.20261230062950` · Antigravity 0.16.0 · Current Release: `v0.17.0 — 소품을 실제 제품처럼 바꾸는 사진 방식 (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (2026-12-30)
+
+- **A third photo style, "like real products" (`real_products`).** When turning a 3D view into a photo, the other two styles also ask to keep the shape of furniture, so plain props could stay box-like. The new style keeps the place, size, count, kind and base colour of objects and the positions of the building, windows, camera and large furniture, and asks to redraw only shape, construction and material like real items. No cut-out or pasted-on look.
+- **Unchanged.** The instruction text of `keep_objects` and `photo_first` (pinned to the letter by an automated test). There is still no default.
+- **Result check rules.** The reviewer AI and the Codex and Antigravity procedures now list, per style, which changes to allow and which to reject. In every style a moved building, window, door, camera or large furniture fails.
+- **Not verified.** No real picture was made. Whether the generator follows the instruction, and whether the reviewer AI judges by these rules, is unchecked.
+- **After updating.** The Codex plugin scripts changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
+- **Tests.** 1138, 1007 and 923 tests at the root, in `codex/` and in `agy/`.
+
+</details>
+
 ## Claude Code 0.16.3 (2026-12-30, Release v0.16.3)
 
 <details>

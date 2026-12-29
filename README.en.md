@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> Status: Current Release **v0.16.3** (Claude 0.16.3 · Codex `0.16.3+codex.20261230034130` · Antigravity 0.15.3, 2026-12-30). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.17.0** (Claude 0.17.0 · Codex `0.17.0+codex.20261230062950` · Antigravity 0.16.0, 2026-12-30). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 <details>
 <summary>What changed since earlier versions</summary>
@@ -107,9 +107,9 @@ It does not make videos, and it does not watch a video in your place. It only he
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30, Codex `0.16.3+codex.20261230034130`) |
+| Version | Current Release `v0.17.0 — 소품을 실제 제품처럼 바꾸는 사진 방식 (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (2026-12-30, Codex `0.17.0+codex.20261230062950`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.16.3 has 1130 tests at the repository root, 999 in `codex/` and 915 in `agy/` (GitHub automated run on 2026-12-30, Windows, Python 3.14: 17 · 22 · 22 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.17.0 has 1138 tests at the repository root, 1007 in `codex/` and 923 in `agy/` (GitHub automated run on 2026-12-30, Windows, Python 3.14: 17 · 22 · 22 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -429,11 +429,14 @@ When a 3D screen or draft picture is turned into a photograph, you are asked **o
 |---|---|---|
 | Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
 | Photo feel first (`photo_first`) | Structure and camera; the shape, construction and colour of furniture, built-in pieces and fixtures; the number and kind of objects. No new objects | Small things already in the picture may differ a little in grain, wrinkles, leaf shapes and how they have settled. The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
+| Like real products (`real_products`) | Place, size, count, kind and base colour of objects; building, windows, camera and large furniture positions. No cut-out or pasted-on look | The shape, construction and material of plain or box-like furniture and props change (books get covers, spines and page edges). The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
 
-- If you ask for an object to be added or changed, your request comes first. "Photo feel first" asks to keep the camera and composition of the original.
+- If you ask for an object to be added or changed, your request comes first. "Photo feel first" and "like real products" ask to keep the camera and composition of the original.
+- Choose "like real products" when 3D props or standing books would stay box-like. If shapes must stay as in the original, use one of the other two ways.
 
 - These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. With the v0.16.0 wording, "photo feel first" added new small items or changed a chair back and a ceiling vent in one indoor scene, so it was changed in 0.16.1. With the new wording, one indoor and one outdoor picture were made with each of GPT and Antigravity (4 in all) and compared by eye only. The furniture and building shapes stayed and no new separate object was identified (small items could not be judged). With either way, open the result and compare it with the original.
 - **Limits of "photo feel first".** Lights being on, floor board width, wall colour and material, and panels that look like screens may change. Check side by side with the original. If objects and materials must stay, use "keep the objects" (also a request, not a guarantee).
+- **Limits of "like real products".** It has not been tried with real pictures yet (only the instruction text is tested automatically). Because shapes are redrawn, the place, size, count or colour of objects may change with them, or new objects may appear. Open the result and check it side by side with the original.
 - Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
 - You are not asked for a partial change such as only the sky or only a material.
 
@@ -1210,7 +1213,14 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.16.3.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.17.0.
+
+<details>
+<summary><strong>Claude Code 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0</strong> (2026-12-30, Release v0.17.0) A photo style that redraws props like real products</summary>
+
+- **A third photo style, "like real products" (`real_products`).** It asks to keep the place, size, count and kind of objects and the positions of the building, windows and large furniture, and to redraw plain or box-like furniture and props like real products. The wording of the other two styles is unchanged and there is no default. Not checked with real pictures yet. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3</strong> (2026-12-30, Release v0.16.3) Remove hidden information from pictures handed over</summary>

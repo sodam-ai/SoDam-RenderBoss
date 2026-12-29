@@ -38,13 +38,13 @@
 
 ## 먼저 읽어 주세요
 
-> 상태: 현재 Release **v0.16.3** (Antigravity **0.15.3**, 2026-12-30).
+> 상태: 현재 Release **v0.17.0** (Antigravity **0.16.0**, 2026-12-30).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30) |
-| 이전 Release | `v0.16.2 — 마스크 고침의 네모 경계 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-29) |
-| AGY 매니페스트 버전 | `0.15.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.17.0 — 소품을 실제 제품처럼 바꾸는 사진 방식 (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (2026-12-30) |
+| 이전 Release | `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30) |
+| AGY 매니페스트 버전 | `0.16.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 플러그인**입니다.
 
@@ -194,11 +194,14 @@ git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
 |---|---|---|
 | 물건 그대로 (`keep_objects`) | 큰 가구와 컵·꽃병·책·화분 같은 작은 물건의 개수·위치·모양·색. 새 물건을 넣지 않기 | 사진 느낌이 조금 약할 수 있습니다 |
 | 사진 느낌 우선 (`photo_first`) | 구조·카메라, 가구·붙박이·설비의 모양·구성·색, 물건의 개수·종류. 새 물건을 넣지 않기 | 이미 있는 작은 소품의 결·주름·잎 모양·놓인 느낌이 조금 달라질 수 있습니다. 창밖 풍경·하늘·유리 반사도 달라질 수 있습니다(외관은 배경·반사 제한 유지) |
+| 실제 제품처럼 (`real_products`) | 물건의 자리·크기·개수·종류·바탕색, 건물·창·카메라·큰 가구 자리. 오려 붙인 자국 금지 | 단순하거나 상자 같은 가구·소품의 모양·구조·재질이 달라집니다(책은 표지·책등·낱장 결). 창밖 풍경·하늘·유리 반사도 달라질 수 있습니다(외관은 배경·반사 제한 유지) |
 
-- 직접 물건을 넣거나 바꿔 달라고 하면 그 요청이 먼저입니다. 사진 느낌 우선은 카메라·구도를 원본대로 유지하라고 지시합니다.
+- 직접 물건을 넣거나 바꿔 달라고 하면 그 요청이 먼저입니다. '사진 느낌 우선'과 '실제 제품처럼'은 카메라·구도를 원본대로 유지하라고 지시합니다.
+- 3D 소품이나 선 책이 상자처럼 남는 것이 싫으면 '실제 제품처럼'을 고르세요. 모양까지 원본대로여야 하면 다른 두 방식을 쓰세요.
 
 - 지시일 뿐 결과를 보장하지 않습니다. '물건 그대로' 시험(각 1장면)에서 실내는 21개 중 16개 그대로·5개 바뀜, 외관은 19개 중 18개 그대로·1개 바뀜, 낙엽이 새로 생겼습니다. v0.16.0 문장의 '사진 느낌 우선'은 실내 1장면에서 새 소품이 생기거나 의자 등받이·천장 환기구 모양이 바뀌어 0.16.1 에서 고쳤습니다. 고친 문장은 실내·외관에서 GPT·Antigravity 로 각 1장씩(총 4장) 만들어 눈으로만 비교했습니다. 가구·건물 형태는 유지됐고 새 독립 물건은 식별되지 않았습니다(작은 소품은 판정하지 못함). 어느 방식이든 결과를 열어 원본과 비교하세요.
 - **'사진 느낌 우선'의 한계.** 조명 켜짐, 바닥 널 폭, 벽 색·재질, 화면처럼 보이는 판이 달라질 수 있습니다. 원본과 나란히 놓고 확인하세요. 물건·재료를 지켜야 하면 '물건 그대로'를 쓰세요(이것도 지시일 뿐이라 보장은 아닙니다).
+- **'실제 제품처럼'의 한계.** 아직 실제 그림으로 시험하지 않았습니다(지시 문장만 자동 시험). 모양을 새로 그리게 하므로 물건의 자리·크기·개수·색이 함께 달라지거나 새 물건이 생길 수 있습니다. 결과를 열어 원본과 나란히 확인하세요.
 - 한 번 묻는 것은 AI가 따르는 절차입니다. 코드는 `--photo-style` 없이 `--prepare --image` 를 하면 알림만 내고 계속합니다. 고른 값은 job·manifest 의 `photo_style` 에 남습니다.
 - 하늘이나 재질처럼 일부만 고치는 일에는 묻지 않습니다.
 
@@ -404,7 +407,7 @@ Antigravity 의 그림 생성은 사용자가 agy 화면에서 **한 번 승인*
 |---|---|
 | 결과를 저장할 폴더 | `render_guard.py --prepare --out-dir "폴더"` (기본 `outputs/renderboss`) |
 | 실내·외관 | `--space interior` 또는 `--space exterior` |
-| 사진 방식 | `--photo-style keep_objects` 또는 `--photo-style photo_first` |
+| 사진 방식 | `--photo-style keep_objects` · `--photo-style photo_first` · `--photo-style real_products` |
 | 비율(새 그림) | `--aspect-ratio 16:9` 처럼 지원 비율 7종 중 하나 |
 | ffmpeg 위치(선택) | `--ffmpeg "전체 경로"` 옵션 또는 환경 변수(프로그램에 값을 알려 주는 설정) `RENDERBOSS_FFMPEG`. PowerShell 현재 창: `$env:RENDERBOSS_FFMPEG = "<ffmpeg.exe 전체 경로>"` |
 | 플러그인 잠시 끄기·켜기(전역) | `agy plugin disable sodam-renderboss` · `agy plugin enable sodam-renderboss` |
@@ -683,11 +686,12 @@ python -B -X utf8 -m unittest discover -s tests
 
 ## 업데이트 내용 요약
 
-현재 판은 **Antigravity 0.15.3** 입니다. 판별 자세한 내용은 [변경 기록](../CHANGELOG.md)에 있습니다.
+현재 판은 **Antigravity 0.16.0** 입니다. 판별 자세한 내용은 [변경 기록](../CHANGELOG.md)에 있습니다.
 
 <details>
 <summary>Antigravity판이 들어간 업데이트 목록 (새것부터)</summary>
 
+- Claude Code판 0.17.0 · Codex판 0.17.0 · Antigravity판 0.16.0 (2026-12-30, Release v0.17.0) 소품을 실제 제품처럼 바꾸는 사진 방식
 - Claude Code판 0.16.3 · Codex판 0.16.3 · Antigravity판 0.15.3 (2026-12-30, Release v0.16.3) 넘기는 그림에서 숨은 정보 빼기
 - Claude Code판 0.16.2 · Codex판 0.16.2 · Antigravity판 0.15.2 (2026-12-29, Release v0.16.2) 마스크 고침의 네모 경계 줄이기
 - Claude Code판 0.16.1 · Codex판 0.16.1 · Antigravity판 0.15.1 (2026-12-28, Release v0.16.1) 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기

@@ -172,14 +172,18 @@ PINNED = {
     # 2026-12-30 RB-SEND-CLEAN rework 3, AGY only: --check-job and the handoff stop an edit whose restore note
     # (input_padded.pad.json, read later by unpad) is missing, unreadable or not this job's. The other editions have
     # no padding step, so there is nothing to apply to them.
-    "scripts/render_guard.py": "a06b049cf3beca2fa0a026e2816e6beab45767952f0fc92aa62bf64fee4e9cdd",
-    "codex/scripts/render_guard.py": "43cfecad13945ec625580b66b85c2a42fd639bc4b4076ad2afd5cb730f8fae86",
-    "scripts/builtin_guard.py": "ca11de8a5f06f9fb4deb92ca526f263bada3ef1bb6bfd30ecefe6201a563fecf",
-    "codex/scripts/builtin_guard.py": "9d813f4a2d8ab1924bc4df0a19c6f385203084ed0d942db82ddb2a608192a959",
+    # 2026-12-30 RB-PROPS: builtin_guard.py of every edition, the same hand-applied change (third photo style
+    # real_products; keep_objects and photo_first instructions unchanged to the letter, tests/test_photo_style.py);
+    # render_guard.py of every edition: the --photo-style help text only. The differences between the editions did
+    # not move.
+    "scripts/render_guard.py": "cd51b1d00bf377c16aad489bfdae5e20b8a3386cf091ebc1ef7de30e6a550b7e",
+    "codex/scripts/render_guard.py": "b50cd8c4bad7f6822f7bee64b59aca0da666de8371061396d51f7a37df346bc0",
+    "scripts/builtin_guard.py": "f16bfe740c52a25e11489204b19fc66fad0e2d0b4e3bf7f6a8a1157e5ad42c91",
+    "codex/scripts/builtin_guard.py": "fa928f264411b0d5061e020301d6ef6e3c165820e85f5983e8f876917feedc5b",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "07b6e431526e8aea72d13682aa6191242bf8782108b8fd47b136afa332272f47",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "6818e3f2675ac34167ed1d125f86f534bad8bd62daeb5fa0604d03f00cfa3946",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "77adc92a0a0c065b3975fa648a441c28920d29a356c17473eb197fdacfbf45af",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "c0d7da97ba299011d3871bf28c879e564a20414bfa569c10ff9e20f17bec1ba2",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

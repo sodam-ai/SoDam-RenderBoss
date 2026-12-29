@@ -1,13 +1,15 @@
-"""STYLE-PICK-1227: --photo-style keep_objects|photo_first on --prepare (the same file in tests/, codex/tests/, agy/tests/).
+"""STYLE-PICK-1227, RB-PROPS: --photo-style keep_objects|photo_first|real_products on --prepare (the same file in tests/, codex/tests/, agy/tests/).
 
 There is no default. Leaving it out keeps the old instruction (test_space.py holds those bytes), records nothing and
 says on stderr that the user was not asked yet. Job files of earlier versions have no "photo_style" and still finalize.
-Only small flat pictures drawn here are used.
+Only small flat pictures drawn here are used. No picture is generated, so what is held here is the instruction text and
+the written review rules, not what a generator or a reviewing AI does with them.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -22,7 +24,7 @@ SCRIPT_DIRS = [path for path in (HERE / "scripts", HERE / "claude" / "plugins" /
                                  HERE / "plugins" / "sodam-renderboss" / "scripts")
                if (path / "builtin_guard.py").is_file()]
 ENTRIES = ("builtin_guard.py", "render_guard.py")
-STYLES = ("keep_objects", "photo_first")
+STYLES = ("keep_objects", "photo_first", "real_products")
 ASK = "--photo-style"
 
 # photo_first: furniture and fixtures keep their design, nothing is added, only fine details of what is there may differ
@@ -93,6 +95,64 @@ KEEP_V0160 = {
         + KEEP_TAIL),
 }
 
+# The whole photo_first instruction as v0.16.3 (main 7353164) wrote it: RB-PROPS adds a style and changes neither old one.
+FIRST_RULES = (
+    "Photo style: photo feel first. Do not merely retouch image 1: show every simple or computer-looking surface as its real material, as in a photograph, without changing the design of the thing it belongs to.\n"
+    "Keep the shape of the building or room, the position and number of doors and windows, the camera position, height, angle and framing, and the position and type of the large furniture or large street elements as in image 1.\n"
+    + FURNITURE + "\n" + NOTHING_NEW + "\n"
+    "Make the photographic feel with real materials, light, shadows, the lens and natural traces of use on surfaces, not with new or redesigned objects.\n"
+    + SMALL + "\n")
+PHOTO_ONE = "Make it an unretouched photograph of the real, built place, taken from exactly the same camera position. Redraw every computer-looking surface as its real material.\n"
+OUTSIDE_THREE = (
+    "The sky, the reflections in glass and the view through windows may change to look real, but do not add a background, skyline, distant buildings, water or waterfront, or forest or tree reflections that image 1 does not already show, unless requested above.\n"
+    "Keep fixed: building form, proportions, floor count, the number, size and position of the windows, and the camera view of image 1.\n"
+    + STREET + "\n")
+PHOTO_FIRST_V0163 = {
+    "interior": (
+        KEEP_HEAD
+        + "Edit image 1. Images 2+ are references for style, material, environment, interior details, or requested composition only.\n"
+        "Locked interior subject: the room of image 1\n"
+        "Requested style and allowed changes: warm natural photograph\n"
+        + REQUESTS_FIRST + "\n"
+        "Preserve the shape and position of the walls, windows, doors, columns and ceiling, the camera view, and the position of the large furniture of image 1.\n"
+        + FIRST_RULES + VIEW_INSIDE + "\n" + PHOTO_ONE + CAMERA + "\n"
+        + "Real places are never spotless or evenly lit: faint scuffs on the floor, smudges on glass and dark surfaces, slight creases in fabric, small irregularities in paint and joints.\n"
+        + KEEP_LIGHT
+        + "Avoid: different room shape, moved, extra or missing walls, windows, doors or columns, changed ceiling shape, changed camera view, moved large furniture, cartoon style, distorted perspective" + UNREQUESTED + "\n"
+        + KEEP_TAIL),
+    "exterior": (
+        KEEP_HEAD
+        + "Edit image 1. Images 2+ are references for style, material, environment, facade details, or requested composition only.\n"
+        "Locked building subject: the room of image 1\n"
+        "Requested style and allowed changes: warm natural photograph\n"
+        + REQUESTS_FIRST + "\n"
+        "Preserve the building massing, footprint, floor count, roofline, camera view, facade proportions, door and window count, size, and position.\n"
+        "Preserve stairs, ramps, platforms, railings, columns, canopy, balconies, terraces, entrances, and signage unless explicitly requested otherwise.\n"
+        + FIRST_RULES + PHOTO_ONE + CAMERA + "\n"
+        + "Real places are never spotless or evenly lit: rain streaks under sills, dirt at the base of walls, slightly uneven joints and weathered surfaces, dust on glass.\n"
+        + KEEP_LIGHT + OUTSIDE_THREE
+        + "Avoid: different building, extra floors, extra or missing windows, changed entrance, changed sign text, new signboards, cartoon style, distorted perspective" + UNREQUESTED + "\n"
+        + KEEP_TAIL),
+}
+
+# real_products: where things stand, how big and how many are kept; only how plainly they are drawn may change
+REAL_HEAD = ("Photo style: real products. Image 1 fixes what stands where, how big it is and how many there are, not how "
+             "simply it is drawn: show every plain or box-like piece of furniture, fitting and small object as the real "
+             "manufactured item of that same kind, as in a photograph.")
+REAL_STAYS = ("Keep the shape of the building or room, the position, size and number of doors and windows, the camera "
+              "position, height, angle and framing, and the position and size of the large furniture or large street "
+              "elements as in image 1.")
+REAL_COUNT = ("Keep the kind, count, place, overall size, facing direction and base colour of every object in image 1, "
+              "unless requested above: add none, remove none, move none and turn none into another kind of thing.")
+REAL_SHAPE = ("Only its shape, construction, parts and material may change, as far as a real item of that kind and size "
+              "has them, within the same footprint and height: thickness, rounded edges, seams, joints, legs, handles, "
+              "and for books their covers, spines and page edges.")
+REAL_NOT_PASTED = ("Draw each one inside the scene with the perspective, light and contact shadows of image 1: no cut-out "
+                   "or pasted-on look, no product-catalogue lighting and nothing floating.")
+REAL_LINES = (REAL_HEAD, REAL_STAYS, REAL_COUNT, REAL_SHAPE, REAL_NOT_PASTED)
+REAL_AVOID = (", unrequested added, removed, moved or resized objects, objects turned into another kind, cut-out or "
+              "pasted-on objects")
+
 
 class Base(unittest.TestCase):
     def setUp(self) -> None:
@@ -132,7 +192,7 @@ class TwoWordings(Base):
                 with self.subTest(script=script, space=space):
                     keep, keep_job, _, _ = self.prepare(script, *self.edit_arguments(*space, ASK, "keep_objects"))
                     photo, photo_job, _, _ = self.prepare(script, *self.edit_arguments(*space, ASK, "photo_first"))
-                    self.assertEqual((keep_job["photo_style"], photo_job["photo_style"]), STYLES)
+                    self.assertEqual((keep_job["photo_style"], photo_job["photo_style"]), STYLES[:2])
                     self.assertIn("Photo style: keep the objects.", keep)
                     self.assertIn("count, silhouette and base colour of every object", keep)
                     self.assertIn("cups, vases, books, pots", keep)
@@ -214,6 +274,150 @@ class KeepObjectsUnchanged(Base):
                     self.assertEqual(text, KEEP_V0160[name])
 
 
+class PhotoFirstUnchanged(Base):
+    def test_the_instruction_is_the_one_of_v0163_to_the_letter(self) -> None:
+        for script in self.every():
+            for name, space in (("interior", ("--space", "interior")), ("exterior", ("--space", "exterior")),
+                                ("exterior", ())):
+                with self.subTest(script=script, space=space):
+                    text = self.prepare(script, *self.edit_arguments(*space, ASK, "photo_first"))[0]
+                    self.assertEqual(text, PHOTO_FIRST_V0163[name])
+
+
+class RealProducts(Base):
+    """RB-PROPS: place, size, count and kind stay; a plain shape may become the shape of the real product."""
+
+    SPACES = (("--space", "interior"), ())
+
+    def test_things_are_held_and_only_their_look_may_change(self) -> None:
+        for script in self.every():
+            for space in self.SPACES:
+                with self.subTest(script=script, space=space):
+                    text, job, errors, _ = self.prepare(script, *self.edit_arguments(*space, ASK, "real_products"))
+                    self.assertEqual(job["photo_style"], "real_products")
+                    self.assertNotIn("--photo-style", errors)
+                    lines = text.splitlines()
+                    start = lines.index(REAL_HEAD)
+                    self.assertEqual(lines[start:start + len(REAL_LINES)], list(REAL_LINES))
+                    for line in (CAMERA, NO_EXTRAS, REQUESTS_FIRST):
+                        self.assertEqual(lines.count(line), 1, line)
+                    self.assertLess(lines.index(REQUESTS_FIRST), start)
+                    avoid = next(line for line in lines if line.startswith("Avoid: "))
+                    self.assertTrue(avoid.endswith(REAL_AVOID), avoid)
+                    # nothing of the two old styles, which hold the shapes, and no line that lets things change freely
+                    for other in ("keep the objects", "photo feel first", FURNITURE, "silhouette", NOTHING_NEW, SMALL,
+                                  "small objects, and people's poses and faces may change", "24-35 mm"):
+                        self.assertNotIn(other, text)
+
+    def test_inside_and_outside_keep_the_building(self) -> None:
+        for script in self.every():
+            with self.subTest(script=script):
+                inside = self.prepare(script, *self.edit_arguments("--space", "interior", ASK, "real_products"))[0]
+                self.assertIn(VIEW_INSIDE, inside.splitlines())
+                self.assertIn("position of the large furniture of image 1", inside)
+                self.assertNotIn("Outside,", inside)
+                self.assertNotIn("Do not add a background", inside)
+                outside = self.prepare(script, *self.edit_arguments(ASK, "real_products"))[0]
+                self.assertIn(OUTSIDE_THREE, outside)
+                self.assertIn("Preserve the building massing", outside)
+                self.assertNotIn(VIEW_INSIDE, outside.splitlines())
+                self.assertNotIn("Do not change the buildings or windows", outside)
+
+    def test_what_the_user_asks_for_comes_first(self) -> None:
+        for script in self.every():
+            for space in self.SPACES:
+                with self.subTest(script=script, space=space):
+                    lines = self.prepare(script, *self.edit_arguments(
+                        *space, "--prompt", "put a red door on the left", "--extra", DIRECT, ASK,
+                        "real_products"))[0].splitlines()
+                    said = lines.index(REQUESTS_FIRST)
+                    for asked in ("Also requested: put a red door on the left", "Additional requirements: " + DIRECT):
+                        self.assertEqual(lines.count(asked), 1)
+                        self.assertLess(lines.index(asked), said)
+                    self.assertLess(said, lines.index(REAL_COUNT))
+
+    def test_the_question_and_the_help_name_it_without_a_promise(self) -> None:
+        for script in self.every():
+            with self.subTest(script=script):
+                asked = self.prepare(script, *self.edit_arguments())[2]
+                self.assertIn("real_products (only place, size and count are kept", asked)
+                done = self.run_script(script, "--help")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                said = " ".join(done.stdout.split())
+                self.assertIn("real_products: place, size, count and kind of things are kept", said)
+
+    def test_every_skill_offers_it(self) -> None:
+        skills = [path for pattern in ("skills/*/SKILL.md", "claude/plugins/*/skills/*/SKILL.md",
+                                       "plugins/*/skills/*/SKILL.md") for path in HERE.glob(pattern)]
+        self.assertTrue(skills)
+        for path in skills:
+            with self.subTest(skill=path):
+                text = path.read_text(encoding="utf-8")
+                said = [line for line in text.splitlines() if "(`real_products`" in line
+                        or line.lstrip().startswith("- `real_products`")]
+                self.assertEqual(len(said), 1)
+                korean = "실제 제품처럼" in said[0]
+                for word in (("자리", "크기", "개수", "오려 붙인") if korean else ("place", "size", "count", "cut-out")):
+                    self.assertIn(word, said[0])
+                self.assertIn("[--photo-style keep_objects|photo_first|real_products]" if "--photo-style keep_objects|"
+                              in text else "real_products", text)
+
+
+class ReviewRules(unittest.TestCase):
+    """The review of a result is done by an AI that reads these rules: what is held here is what each style tells it to
+    accept and to reject, one line per style, in every review document of this edition."""
+
+    DOCS = ("agents/renderboss-reviewer.md", "claude/plugins/*/agents/renderboss-reviewer.md",
+            "skills/architectural-render-guard/SKILL.md", "plugins/architectural-render-guard/skills/*/SKILL.md",
+            "plugins/sodam-renderboss/skills/*/SKILL.md")
+
+    def rules(self) -> list[tuple[Path, str, str, str]]:
+        found = []
+        for path in [path for pattern in self.DOCS for path in HERE.glob(pattern)]:
+            text = path.read_text(encoding="utf-8")
+            korean = "결과 판정 `" in text
+            for style in STYLES:
+                pattern = (rf"결과 판정 `{style}`: 허용 = (.+?) 실패 = (.+)$" if korean
+                           else rf"Result check `{style}`: allow (.+?); reject (.+)$")
+                lines = re.findall(pattern, text, re.MULTILINE)
+                self.assertEqual(len(lines), 1, (path, style))
+                found.append((path, style, *lines[0]))
+        self.assertTrue(found)
+        return found
+
+    def test_each_style_says_what_is_allowed_and_what_is_rejected(self) -> None:
+        wanted = {  # style: (in what is allowed, in what is rejected), Korean then English
+            "keep_objects": ((("재질",), ("위치", "개수", "윤곽", "색", "추가", "삭제")),
+                             (("material",), ("position", "count", "outline", "colour", "added", "removed"))),
+            "photo_first": ((("결", "주름"), ("모양", "구성", "색", "추가", "삭제", "종류")),
+                            (("grain", "wrinkles"), ("shape", "construction", "colour", "added", "removed"))),
+            "real_products": ((("윤곽", "구조", "부품", "재질"),
+                               ("추가", "삭제", "이동", "종류", "개수", "크기", "방향", "색", "오려 붙인", "떠 있")),
+                              (("outline", "construction", "parts", "material"),
+                               ("added", "removed", "moved", "kind", "count", "size", "facing", "colour", "cut-out",
+                                "floating"))),
+        }
+        for path, style, allowed, rejected in self.rules():
+            korean = re.search("[가-힣]", allowed) is not None
+            may, must_not = wanted[style][0 if korean else 1]
+            with self.subTest(path=path, style=style):
+                for word in may:
+                    self.assertIn(word, allowed)
+                for word in must_not:
+                    self.assertIn(word, rejected)
+                for never in (("개수", "크기", "추가", "삭제", "이동", "위치") if korean
+                              else ("count", "size", "added", "removed", "moved", "position")):
+                    self.assertNotIn(never, allowed)
+
+    def test_no_style_lets_the_building_or_the_large_furniture_move(self) -> None:
+        docs = {path for path, *_ in self.rules()}
+        for path in docs:
+            with self.subTest(path=path):
+                text = path.read_text(encoding="utf-8")
+                self.assertTrue("어느 방식이든 건물·창·문·카메라·큰 가구 자리가 바뀌면 실패" in text
+                                or "In every style reject a moved window, door, camera or large furniture" in text)
+
+
 class PhotoFirstKeepsThings(Base):
     def test_furniture_fixtures_and_the_set_of_objects_are_held(self) -> None:
         for script in self.every():
@@ -254,7 +458,7 @@ class PhotoFirstKeepsThings(Base):
             with self.subTest(script=script):
                 asked = self.prepare(script, *self.edit_arguments())[2]
                 self.assertIn("furniture and fixtures keep their design and nothing is added", asked)
-                self.assertIn("may not follow either", asked)
+                self.assertIn("may not follow any of them", asked)
                 self.assertNotIn("small things may change", asked)
                 done = self.run_script(script, "--help")
                 self.assertEqual(done.returncode, 0, done.stderr)
@@ -281,7 +485,7 @@ class PhotoFirstKeepsThings(Base):
                 # what may change inside and outside is said per photo style, not as one blanket sentence
                 guide = [line for line in lines if "`--space interior`" in line]
                 self.assertEqual(len(guide), 1)
-                for word in ("`keep_objects`", "`photo_first`", "`--photo-style`"):
+                for word in ("`keep_objects`", "`photo_first`", "`real_products`", "`--photo-style`"):
                     self.assertIn(word, guide[0])
 
 
