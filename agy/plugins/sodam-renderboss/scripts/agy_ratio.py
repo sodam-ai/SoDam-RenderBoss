@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import io
 import json
 import math
 import os
@@ -147,7 +148,25 @@ def _unlink_if_same_file(path: Path, created: os.stat_result) -> None:
         pass
 
 
-def _save_png_exclusive(image: Image.Image, out_path: Path, label: str) -> os.stat_result:
+def _png_colour_chunks(path: Path, profile_kept: bool) -> bytes:
+    """ICC 프로파일 없이도 PNG 색이 보이는 방식을 정하는 조각(감마·색도·sRGB·cICP)을 그대로 모읍니다."""
+    with path.open("rb") as handle:
+        if handle.read(8) != b"\x89PNG\r\n\x1a\n":
+            return b""
+        kinds = {b"cHRM", b"cICP", b"gAMA"} | (set() if profile_kept else {b"sRGB"})  # sRGB 는 ICC 와 함께 못 씁니다
+        found = []
+        while True:
+            head = handle.read(8)
+            if len(head) < 8 or head[4:] in (b"IDAT", b"IEND"):
+                return b"".join(found)
+            length = int.from_bytes(head[:4], "big")
+            if head[4:] in kinds:
+                found.append(head + handle.read(length + 4))
+            else:
+                handle.seek(length + 4, os.SEEK_CUR)
+
+
+def _save_png_exclusive(image: Image.Image, out_path: Path, label: str, colour: bytes = b"") -> os.stat_result:
     """PNG 파일을 배타적 생성("xb")으로 저장하고, 쓰기 실패 시 이 실행이 만든 파일만 삭제합니다."""
     try:
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -169,7 +188,13 @@ def _save_png_exclusive(image: Image.Image, out_path: Path, label: str) -> os.st
     try:
         with handle:
             try:
-                image.save(handle, "PNG")
+                if colour:  # 색 정보 조각은 첫 조각(IHDR, 33바이트) 바로 뒤에 넣습니다
+                    buffer = io.BytesIO()
+                    image.save(buffer, "PNG")
+                    data = buffer.getvalue()
+                    handle.write(data[:33] + colour + data[33:])
+                else:
+                    image.save(handle, "PNG")
             finally:
                 handle.flush()
                 created = os.fstat(handle.fileno())
@@ -219,6 +244,12 @@ def pad_image(image_path: Path, out_path: Path) -> dict[str, Any]:
 
     opened = _open_image(image_path)
     profile = opened.info.get("icc_profile")
+    rgb_profile = bool(profile) and profile[16:20] == b"RGB "
+    if (profile and not rgb_profile) or opened.mode.startswith(("I", "F")):
+        raise UsageError(
+            f"이 그림의 색을 그대로 지킨 첨부 파일을 만들 수 없어 아무것도 만들지 않았습니다({image_path}). "
+            "원본 대신 첨부하지 말고, 그림을 RGB 8비트 PNG 나 JPEG 로 다시 저장한 뒤 새로 --prepare 하세요."
+        )
     source = _flatten_to_rgb(opened)
     width, height = source.size
     ratio_name, (padded_w, padded_h), box = compute_pad_layout(width, height)
@@ -229,10 +260,14 @@ def pad_image(image_path: Path, out_path: Path) -> dict[str, Any]:
         canvas = Image.new("RGB", (padded_w, padded_h), GRAY_FILL)
         canvas.paste(source, (box[0], box[1]))
 
-    # 이 파일은 생성 도구에 첨부합니다: 원본에 딸린 다른 정보(글자·EXIF)는 빼고, RGB 색 정보만 남깁니다.
-    canvas.info = {"icc_profile": profile} if profile and profile[16:20] == b"RGB " else {}
+    # 이 파일은 생성 도구에 첨부합니다: 원본에 딸린 다른 정보(글자·EXIF)는 빼고, 색이 보이는 방식만 남깁니다.
+    canvas.info = {"icc_profile": profile} if rgb_profile else {}
+    try:
+        colour = _png_colour_chunks(image_path, rgb_profile)
+    except OSError as exc:
+        raise UsageError(f"이미지를 읽을 수 없습니다({image_path}): {exc}") from exc
 
-    created_png = _save_png_exclusive(canvas, out_path, "패딩 이미지")
+    created_png = _save_png_exclusive(canvas, out_path, "패딩 이미지", colour)
 
     info: dict[str, Any] = {
         "tool": "agy_ratio",

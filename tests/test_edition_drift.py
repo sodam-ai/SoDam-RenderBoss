@@ -161,14 +161,18 @@ PINNED = {
     # masked edit matches the colours to the surroundings and mixes the outermost pixels (tests/test_mask_blend.py).
     # Protected pixels stay as they were. The differences between the editions did not move.
     # Rework: a thin part joined to a wide area is not mixed either, and a skipped share is rounded down.
-    "scripts/render_guard.py": "dd73bbf24512c778f516c8111454b357bd4e5c2482e7e899c67ac814b3a01430",
-    "codex/scripts/render_guard.py": "095acec405a0e8efde65b440793226d15267dade63969d64ec365a8b06fc9d39",
+    # 2026-12-29 RB-SEND-CLEAN rework 1: the same hand-applied change in all three editions: --check-job refuses
+    # anything but the copies --prepare made, --send-copy takes --mask, and a --prepare that fails late removes
+    # what it made. AGY: the handoff uses the same check and pads into the folder of copies. The differences
+    # between the editions did not move.
+    "scripts/render_guard.py": "214eaebb24be702c3fdc99d50596978bcd0e3b9589e8dffa6b59c051485bd21d",
+    "codex/scripts/render_guard.py": "e8cc5f0a93ccf49298147847e5b5a0f44fa31155c0c84b3a4fd423e424081867",
     "scripts/builtin_guard.py": "ca11de8a5f06f9fb4deb92ca526f263bada3ef1bb6bfd30ecefe6201a563fecf",
     "codex/scripts/builtin_guard.py": "9d813f4a2d8ab1924bc4df0a19c6f385203084ed0d942db82ddb2a608192a959",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "07b6e431526e8aea72d13682aa6191242bf8782108b8fd47b136afa332272f47",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "7f0728b5c0d8d0432b740ec44444b12fde4ab2bae8857c7cf61186f0a468f545",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "42e476f459eb8675c850ca59468fd1489551f0532f183ca2ccb51a322c509d3f",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

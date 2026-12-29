@@ -602,7 +602,12 @@ def send_copies(args: argparse.Namespace) -> dict:
         raise ValueError("--prefix must contain only letters, digits, underscores, or hyphens")
     folder = args.out_dir / f"{args.prefix}_send"
     send_copy.refuse_existing(folder)
-    return {"send_images": send_copy.write_copies(folder, send_copy.make_copies(args.image)), "ok": True}
+    copies = send_copy.make_copies(args.image, args.mask)
+    if args.mask:
+        validate_mask(args.mask, args.image[0])
+    sent = send_copy.write_copies(folder, copies)
+    count = len(args.image)
+    return {"send_images": sent[:count], "send_mask": sent[count] if args.mask else None, "ok": True}
 
 
 def prepare(args: argparse.Namespace) -> dict:
@@ -638,28 +643,33 @@ def prepare(args: argparse.Namespace) -> dict:
         args.prefix = original_prefix
     job_path = Path(result["job_file"])
     job = json.loads(job_path.read_text(encoding="utf-8"))
+    sent, previews = [], []
     try:
         sent = send_copy.write_copies(send_dir, copies)
-    except BaseException:
-        for made in (job_path, Path(job["prompt_file"])):  # this run made them
-            made.unlink(missing_ok=True)
+        job["send_images"] = sent[:len(args.image)]
+        job["send_mask"] = sent[len(args.image)] if args.mask else None
+        job["send_sha256"] = send_copy.fingerprints(copies)
+        job["attempt"] = args.attempt
+        job["input_previews"] = {}
+        if not args.no_preview:
+            for index, path in enumerate(args.image, 1):
+                name = f"{original_prefix}_attempt{args.attempt}_input{index}"
+                previews.append(args.out_dir / "_previews" / f"{name}_preview.jpg")  # none was there when this run began
+                item = preview(path, args.out_dir, name, args.preview_max_edge, args.preview_quality)
+                job["input_previews"][f"image_{index}"] = str(item)
+        job["tool_call"] = {
+            "tool": "Codex built-in image_gen",
+            "prompt_file": job["prompt_file"],
+            "referenced_image_paths": sent,  # copies without hidden information, never the originals
+            "transparent_background": False,
+        }
+        job_path.write_text(json.dumps(job, ensure_ascii=False, indent=2), encoding="utf-8")
+    except BaseException:  # nothing half made stays, and the same --attempt can be used again
+        for made in (job_path, Path(job["prompt_file"]), *previews):  # this run made them
+            with contextlib.suppress(OSError):
+                made.unlink(missing_ok=True)
+        send_copy.remove_copies(sent)
         raise
-    job["send_images"] = sent[:len(args.image)]
-    job["send_mask"] = sent[len(args.image)] if args.mask else None
-    job["attempt"] = args.attempt
-    job["input_previews"] = {}
-    if not args.no_preview:
-        for index, path in enumerate(args.image, 1):
-            item = preview(path, args.out_dir, f"{original_prefix}_attempt{args.attempt}_input{index}",
-                           args.preview_max_edge, args.preview_quality)
-            job["input_previews"][f"image_{index}"] = str(item)
-    job["tool_call"] = {
-        "tool": "Codex built-in image_gen",
-        "prompt_file": job["prompt_file"],
-        "referenced_image_paths": sent,  # copies without hidden information, never the originals
-        "transparent_background": False,
-    }
-    job_path.write_text(json.dumps(job, ensure_ascii=False, indent=2), encoding="utf-8")
     return {"job_file": str(job_path), **job}
 
 
@@ -1016,6 +1026,7 @@ def main() -> int:
             if not isinstance(job, dict):
                 raise TypeError("Job file must contain a JSON object")
             builtin_guard.check_job_place(job, args.job)
+            send_copy.check_job_copies(job, args.job)  # the last check before the pictures are handed over
             result = {"ok": True}
         elif args.prepare:
             result = prepare(args)

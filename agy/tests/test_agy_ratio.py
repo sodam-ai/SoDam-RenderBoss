@@ -174,6 +174,42 @@ class AgyRatioTests(unittest.TestCase):
                     with Image.open(out) as attached:
                         self.assertEqual(attached.info.get("icc_profile"), profile)
 
+    def test_the_picture_to_attach_keeps_how_a_png_without_a_profile_is_shown(self) -> None:
+        chunks = {b"gAMA": (45455).to_bytes(4, "big"),
+                  b"cHRM": b"".join(value.to_bytes(4, "big") for value in
+                                    (31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000)),
+                  b"sRGB": b"\0"}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, kinds, size in (("gamma", (b"gAMA", b"cHRM"), (400, 283)), ("srgb", (b"sRGB", b"gAMA"), (400, 283)),
+                                      ("as_it_is", (b"gAMA",), (1600, 900)), ("plain", (), (400, 283))):
+                with self.subTest(picture=name):
+                    source, out = Path(folder) / f"{name}.png", Path(folder) / f"{name}_input.png"
+                    info = PngImagePlugin.PngInfo()
+                    for kind in kinds:
+                        info.add(kind, chunks[kind])
+                    Image.new("RGB", size, "gray").save(source, pnginfo=info)
+                    code, _, error = run_ratio("pad", "--image", str(source), "--out", str(out))
+                    self.assertEqual(code, 0, error)
+                    data = out.read_bytes()
+                    for kind, body in chunks.items():
+                        self.assertEqual(len(body).to_bytes(4, "big") + kind + body in data, kind in kinds, kind)
+                    with Image.open(out) as attached:
+                        attached.load()
+
+    def test_no_picture_to_attach_when_its_colours_cannot_be_kept(self) -> None:
+        gray_profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        gray_profile = gray_profile[:16] + b"GRAY" + gray_profile[20:]  # only the colour space name is read
+        with tempfile.TemporaryDirectory() as folder:
+            for name, image, options in (("gray_profile", Image.new("L", (400, 283), 90), {"icc_profile": gray_profile}),
+                                         ("deep_gray", Image.new("I;16", (400, 283), 3000), {})):
+                with self.subTest(picture=name):
+                    source, out = Path(folder) / f"{name}.png", Path(folder) / f"{name}_input.png"
+                    image.save(source, **options)
+                    code, _, error = run_ratio("pad", "--image", str(source), "--out", str(out))
+                    self.assertEqual(code, 2, error)
+                    self.assertFalse(out.exists())
+                    self.assertFalse(out.with_suffix(".pad.json").exists())
+
     def test_nearest_ratio_choice_and_no_padding_within_tolerance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

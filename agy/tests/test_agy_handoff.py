@@ -70,7 +70,7 @@ class AgyHandoffTests(unittest.TestCase):
         folder = job.resolve().parent
         self.assertEqual(info["work_folder"], str(folder))
         self.assertIn(f'"{prompt_file}"', info["paste_text"])
-        self.assertIn(f'1번 이미지는 패딩한 원본 "{folder / "t_attempt1_agy_input.png"}"', info["paste_text"])
+        self.assertIn(f'1번 이미지는 패딩한 원본 "{folder / "t_attempt1_send" / "input_padded.png"}"', info["paste_text"])
         self.assertIn(f'2번 이미지는 참고 "{folder / "t_attempt1_send" / "ref1.png"}"', info["paste_text"])
         self.assertNotIn("참고 1.png", info["paste_text"])
         raw = folder / "t_attempt1_agy_raw.png"
@@ -154,6 +154,34 @@ class AgyHandoffTests(unittest.TestCase):
                 self.assertIn("Run --prepare again", done.stderr)
                 self.assertEqual(done.stdout, "")
 
+    def test_a_single_picture_job_is_handed_over_only_with_its_copy(self) -> None:
+        job = self.prepare("원본 사진.png")  # no reference picture: the copy is still checked
+        copy = Path(json.loads(job.read_text(encoding="utf-8"))["send_images"][0])
+        made = copy.read_bytes()
+        for name, data in (("gone", None), ("changed", (self.root / "참고 1.png").read_bytes())):
+            with self.subTest(copy=name):
+                if data is None:
+                    copy.unlink()
+                else:
+                    copy.write_bytes(data)
+                done, _ = self.handoff(job)
+                self.assertEqual(done.returncode, 2, done.stdout)
+                self.assertEqual(done.stdout, "")
+                self.assertIn("Run --prepare again", done.stderr)
+                copy.write_bytes(made)
+
+    def test_no_attached_picture_carries_the_name_of_the_work(self) -> None:
+        done = run("--prepare", "--image", str(self.root / "원본 사진.png"), str(self.root / "참고 1.png"), "--ref-role",
+                   "mood", "--locked-subject", "x", "--style", "y", "--no-preview", "--out-dir", str(self.root / "o"),
+                   "--prefix", "workname")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        job = self.root / "o" / "workname_attempt1_job.json"
+        done, info = self.handoff(job)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        sent = json.loads(job.read_text(encoding="utf-8"))["send_images"]
+        for attached in [info["input_file"], *sent[1:]]:
+            self.assertNotIn("workname", Path(attached).name)
+
     def test_an_edit_handoff_follows_the_padding_flow_of_the_skill(self) -> None:
         job = self.prepare("원본 사진.png", "참고 1.png")
         done, info = self.handoff(job)
@@ -169,13 +197,13 @@ class AgyHandoffTests(unittest.TestCase):
         self.assertIn(f"비율은 {ratio}", paste)
         for phrase in ("same framing", "no zoom", "no crop", "no shift", "keep the gray borders"):
             self.assertIn(phrase, paste)
-        self.assertEqual(info["input_file"], str(job.resolve().parent / "t_attempt1_agy_input.png"))
+        self.assertEqual(info["input_file"], str(job.resolve().parent / "t_attempt1_send" / "input_padded.png"))
         self.assertTrue(paste.index("1번 이미지는 패딩한 원본") < paste.index("2번 이미지는 참고"))
         pad, unpad, check, finalize = (item["argv"] for item in info["commands"])
         original = str((self.root / "원본 사진.png").resolve())
         self.assertEqual(pad[2:], ["pad", "--image", original, "--out", info["input_file"]])
         self.assertEqual(unpad[2:], ["unpad", "--result", info["generated_file"], "--pad-info",
-                                     str(job.resolve().parent / "t_attempt1_agy_input.pad.json"), "--out", info["final_file"]])
+                                     str(job.resolve().parent / "t_attempt1_send" / "input_padded.pad.json"), "--out", info["final_file"]])
         self.assertEqual(check[2:], ["check", "--original", original, "--candidate", info["final_file"]])
         self.assertEqual(finalize[-2:], ["--generated-image", info["generated_file"]])
         joined = " ".join(steps)

@@ -11,6 +11,7 @@ never sends anything.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import os
 import re
@@ -281,6 +282,55 @@ def remove_copies(paths: list) -> None:
     if paths:
         with contextlib.suppress(OSError):
             Path(paths[0]).parent.rmdir()
+
+
+def fingerprints(copies: list[tuple[str, bytes]]) -> list[str]:
+    """What --prepare notes in the job about each copy, so that a later change is seen."""
+    return [hashlib.sha256(data).hexdigest() for _, data in copies]
+
+
+def check_job_copies(job: dict, job_path: Path) -> list[str]:
+    """Right before pictures are handed over: stop unless the job hands over exactly the copies --prepare made.
+
+    Returns them in order (the pictures, then the mask), or an empty list for a job without pictures. A job of an
+    older version, an original path, a missing copy and a copy changed after --prepare all stop here.
+    """
+    images, mask, sent_mask = job.get("images"), job.get("mask_reference"), job.get("send_mask")
+    tool = job.get("tool_call") if isinstance(job.get("tool_call"), dict) else {}
+    listed, sent, made = tool.get("referenced_image_paths"), job.get("send_images"), job.get("send_sha256")
+    if not (images or mask or listed or sent or sent_mask):
+        return []
+    problem, copies = "", []
+    if not (isinstance(images, list) and isinstance(sent, list) and len(sent) == len(images)
+            and bool(mask) == bool(sent_mask)):
+        problem = "it does not list a copy for every picture"
+    else:
+        copies = [*sent, *([sent_mask] if mask else [])]
+        if listed != copies:
+            problem = "its list to hand over is not its list of copies"
+        elif not (isinstance(made, list) and len(made) == len(copies)):
+            problem = "it has no record of what the copies held"
+    if not problem:
+        name = job_path.name
+        base = name[:-len("_job.json")] if name.endswith("_job.json") else job_path.stem
+        folder = os.path.realpath(job_path.parent / f"{base}_send")
+        for item, digest in zip(copies, made):
+            if not isinstance(item, str) or os.path.dirname(os.path.realpath(item)) != folder:
+                problem = "a path to hand over is not in this job's own folder of copies"
+                break
+            try:
+                data = _read(Path(item))
+            except (OSError, ValueError):
+                problem = f"the copy {Path(item).name} cannot be read"
+                break
+            if hashlib.sha256(data).hexdigest() != digest:
+                problem = f"the copy {Path(item).name} changed after --prepare"
+                break
+    if problem:
+        raise ValueError(f"The pictures of this job cannot be handed over: {problem}. Do not open or pass a picture "
+                         "of this job, and do not send the originals instead. Run --prepare again with a new --attempt "
+                         "(or --prefix) and use the new --job.")
+    return copies
 
 
 def is_clean(path: Path) -> bool:

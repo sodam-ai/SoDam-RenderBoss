@@ -171,7 +171,9 @@ class CopyTests(unittest.TestCase):
                     self.assertFalse(self.mod.is_clean(path))
 
 
-class RunTests(unittest.TestCase):
+class Guard(unittest.TestCase):
+    """Drawn pictures in their own folder, and the way to run this edition's render_guard on them."""
+
     def setUp(self) -> None:
         holder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(holder.cleanup)
@@ -202,6 +204,8 @@ class RunTests(unittest.TestCase):
     def originals(self) -> list[bytes]:
         return [path.read_bytes() for path in (self.photo, self.reference, self.mask)]
 
+
+class RunTests(Guard):
     def test_prepare_hands_over_only_clean_copies(self) -> None:
         before = self.originals()
         done = self.prepare(self.photo, self.reference, extra=("--mask", self.mask))
@@ -258,16 +262,140 @@ class RunTests(unittest.TestCase):
         self.assertFalse(self.out.exists())
 
 
-class ProcedureTests(unittest.TestCase):
-    def test_every_procedure_of_this_edition_names_the_copies(self) -> None:
+class GateTests(Guard):
+    """Right before pictures are handed over, --check-job takes only the copies this --prepare made."""
+
+    def job(self, attempt: int = 1) -> tuple[Path, dict]:
+        done = self.prepare(self.photo, self.reference, extra=("--mask", self.mask, "--attempt", attempt))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        job = json.loads(done.stdout)
+        return Path(job.pop("job_file")), job
+
+    def check(self, path: Path) -> subprocess.CompletedProcess:
+        return self.run_guard("--check-job", "--job", path)
+
+    def refused(self, path: Path) -> None:
+        done = self.check(path)
+        self.assertEqual(done.returncode, 2, done.stdout)
+        self.assertEqual(done.stdout, "")
+        self.assertIn("Run --prepare again", done.stderr)
+
+    def test_the_copies_of_this_prepare_pass(self) -> None:
+        path, _ = self.job()
+        done = self.check(path)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_job_that_names_anything_else_is_refused(self) -> None:
+        path, job = self.job()
+        _, other = self.job(2)
+        listed = job["tool_call"]["referenced_image_paths"]
+        originals = [str(self.photo), str(self.reference), str(self.mask)]
+        older = {key: value for key, value in job.items()
+                 if key not in ("send_images", "send_mask", "send_sha256")}
+        older["tool_call"] = {**job["tool_call"], "referenced_image_paths": originals}
+        changes = {
+            "a job from before there were copies": older,
+            "originals in the list to hand over": {**job, "tool_call": {**job["tool_call"],
+                                                                        "referenced_image_paths": originals}},
+            "originals everywhere": {**job, "send_images": originals[:2], "send_mask": originals[2],
+                                     "tool_call": {**job["tool_call"], "referenced_image_paths": originals}},
+            "a picture missing from the list": {**job, "send_images": job["send_images"][:1]},
+            "no list to hand over": {key: value for key, value in job.items() if key != "tool_call"},
+            "no mask copy": {**job, "send_mask": None,
+                             "tool_call": {**job["tool_call"], "referenced_image_paths": listed[:2]}},
+            "the copies of another attempt": {**job, "send_images": other["send_images"],
+                                              "send_mask": other["send_mask"], "send_sha256": other.get("send_sha256"),
+                                              "tool_call": other["tool_call"]},
+        }
+        for name, changed in changes.items():
+            with self.subTest(job=name):
+                path.write_text(json.dumps(changed), encoding="utf-8")
+                self.refused(path)
+
+    def test_a_copy_that_is_gone_or_changed_after_prepare_is_refused(self) -> None:
+        path, job = self.job()
+        for index, copy in enumerate(map(Path, job["send_images"] + [job["send_mask"]])):
+            made = copy.read_bytes()
+            other = saved(drawing().rotate(180), "PNG")  # clean, but not the picture that was prepared
+            for name, data in (("gone", None), ("the original", self.originals()[index]), ("another picture", other)):
+                with self.subTest(copy=copy.name, now=name):
+                    if data is None:
+                        copy.unlink()
+                    else:
+                        copy.write_bytes(data)
+                    self.refused(path)
+                    copy.write_bytes(made)
+        self.assertEqual(self.check(path).returncode, 0)
+
+    def test_a_job_without_pictures_needs_no_copies(self) -> None:
+        done = self.run_guard("--prepare", "--prompt", "a house", "--out-dir", self.out, "--prefix", "n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        done = self.check(Path(json.loads(done.stdout)["job_file"]))
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_prepare_that_fails_late_leaves_nothing_behind(self) -> None:
+        self.out.mkdir()
+        (self.out / "_previews").write_text("in the way", encoding="utf-8")
+        done = self.prepare(self.photo, self.reference)
+        self.assertEqual(done.returncode, 2, done.stdout)
+        self.assertEqual([path.name for path in self.out.rglob("*")], ["_previews"])
+
+
+class ProcedureTests(Guard):
+    def documents(self) -> list[Path]:
         folders = [path for path in (HERE / "skills", HERE / "plugins",
                                      HERE / "claude" / "plugins" / "sodam-renderboss" / "skills") if path.is_dir()]
-        documents = sorted(path for folder in folders for path in folder.rglob("*.md")
-                           if path.name in ("SKILL.md", "generators.md"))
+        return sorted(path for folder in folders for path in folder.rglob("*.md")
+                      if path.name in ("SKILL.md", "generators.md"))
+
+    def test_every_procedure_of_this_edition_names_the_copies(self) -> None:
+        documents = self.documents()
         self.assertTrue(documents)
         for path in documents:
             with self.subTest(document=path.relative_to(HERE).as_posix()):
                 self.assertIn("send_images", path.read_text(encoding="utf-8"))
+
+    def copies_of(self, masked: bool, prefix: str) -> None:
+        """Run --send-copy and look at what it wrote: a clean copy of every picture it was given."""
+        done = self.run_guard("--send-copy", "--image", self.photo, *(["--mask", self.mask] if masked else []),
+                              "--out-dir", self.out, "--prefix", prefix)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        copies = result["send_images"] + ([result.get("send_mask")] if masked else [])
+        self.assertEqual(len(copies), 2 if masked else 1, result)
+        self.assertNotIn(None, copies, result)
+        for copy, original in zip(map(Path, copies), (self.photo, self.mask)):
+            self.assertEqual(hidden(copy.read_bytes()), [])
+            self.assertEqual(pixels(copy.read_bytes()), pixels(original.read_bytes()))
+
+    def test_send_copy_with_a_mask_gives_a_mask_copy(self) -> None:
+        self.copies_of(True, "with_mask")
+
+    def test_every_documented_send_copy_command_does_what_it_shows(self) -> None:
+        documents = self.documents() + sorted(HERE.glob("README*.md"))
+        forms = {"--mask" in line for path in documents for line in path.read_text(encoding="utf-8").splitlines()
+                 if "--send-copy" in line and "--image" in line}
+        self.assertTrue(forms, "no document shows the command")
+        for number, masked in enumerate(sorted(forms)):
+            with self.subTest(mask=masked):
+                self.copies_of(masked, f"doc{number}")
+
+    def test_send_copy_refuses_a_mask_that_does_not_fit(self) -> None:
+        small = self.write("small.png", saved(drawing("RGBA", (10, 10)), "PNG"))
+        done = self.run_guard("--send-copy", "--image", self.photo, "--mask", small,
+                              "--out-dir", self.out, "--prefix", "m")
+        self.assertEqual(done.returncode, 2, done.stdout)
+        self.assertFalse(self.out.exists())
+
+    def test_the_reviewer_gets_the_mask_copy_and_copies_of_the_results(self) -> None:
+        reviewers = [path for path in (HERE / "agents" / "renderboss-reviewer.md",
+                                       HERE / "claude" / "plugins" / "sodam-renderboss" / "agents" /
+                                       "renderboss-reviewer.md") if path.is_file()]
+        for path in reviewers:  # only the Claude edition has a reviewer agent
+            with self.subTest(document=path.relative_to(HERE).as_posix()):
+                inputs = path.read_text(encoding="utf-8").split("## 검수 순서")[0]
+                for word in ("send_mask", "_raw.png", "--send-copy"):
+                    self.assertIn(word, inputs)
 
 
 if __name__ == "__main__":
