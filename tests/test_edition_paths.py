@@ -43,12 +43,15 @@ spec = importlib.util.spec_from_file_location(Path(name).stem, own / "tests" / n
 module = sys.modules[spec.name] = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
+isolation = root / "tests" / "edition_isolation.py"
+spec = importlib.util.spec_from_file_location("edition_isolation", isolation)
+rules = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rules)
+
 def foreign(file):
-    path = Path(file).resolve()
-    return path.is_relative_to(root) and not path.is_relative_to(own)
+    return rules.other_edition(file, own)  # the same judgement as the isolation itself
 
 # 1) everything the test file holds, and what the edition's own modules in it hold (such as mod.builtin_guard)
-isolation = root / "tests" / "edition_isolation.py"
 wrong, seen = [], set()
 
 def look(value, trail, holder=name):  # holder: the file name of the module that holds the value
@@ -111,6 +114,26 @@ def probe(scenario: str, edition: str, name: str) -> subprocess.CompletedProcess
 
 
 class EditionPathTests(unittest.TestCase):
+    def test_only_the_code_folders_of_the_repository_count_as_another_edition(self) -> None:
+        rules: dict[str, object] = {"__file__": str(ROOT / "tests" / "edition_isolation.py")}
+        source = (ROOT / "tests" / "edition_isolation.py").read_bytes()
+        exec(compile(source, rules["__file__"], "exec"), rules)  # noqa: S102 (our own file)
+        other_edition = rules["other_edition"]
+        packages = ".venv/Lib/site-packages/PIL/Image.py"  # where the README's .venv puts Pillow; not created here
+        for edition in EDITIONS:
+            for path in (packages, f"{edition}/{packages}", ".venv/Lib/site-packages", f"{edition}/scripts/x.py",
+                         f"{edition}/tests/test_x.py", f"{edition}/plugins/p/scripts/x.py"):
+                with self.subTest(edition=edition, kept=path):
+                    self.assertFalse(other_edition(str(ROOT / path), ROOT / edition))
+            with self.subTest(edition=edition, kept="outside the repository"):
+                self.assertFalse(other_edition(str(ROOT.parent / "scripts" / "x.py"), ROOT / edition))
+            other = "agy" if edition == "codex" else "codex"
+            for path in ("", "scripts", "scripts/builtin_guard.py", "tests/test_av_check.py",
+                         "claude/plugins/p/scripts/x.py", f"{other}/scripts/x.py", f"{other}/tests/test_x.py",
+                         f"{other}/plugins/p/scripts/x.py"):
+                with self.subTest(edition=edition, refused=path):
+                    self.assertTrue(other_edition(str(ROOT / path), ROOT / edition))
+
     def check(self, scenario: str) -> None:
         files = [(edition, path.name) for edition in EDITIONS
                  for path in sorted((ROOT / edition / "tests").glob("test_*.py"))]
