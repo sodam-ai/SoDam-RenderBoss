@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2026-12-28 · Current Release: `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (plugin version `0.16.2+codex.20261228060900`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-30 · Current Release: `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (plugin version `0.16.3+codex.20261230034130`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -121,7 +121,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.16.2+codex.20261228060900`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.16.3+codex.20261230034130`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -550,6 +550,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.16.3 (2026-12-30, Release v0.16.3)</strong> Pictures handed to the drawing tool are copies without hidden information (text, EXIF and XMP that can hold PC folder paths). The plugin scripts changed: approve the hint hook again only if <code>/hooks</code> shows 'modified'.</p>
 <p><strong>0.16.2 (2026-12-28, Release v0.16.2)</strong> Less visible seams in masked edits: the original is kept outside the mask; inside, colours are matched to the surroundings and the edge is mixed.</p>
 <p><strong>0.16.1 (2026-12-28, Release v0.16.1)</strong> The <code>photo_first</code> wording changed: it asks to keep the design of furniture, built-in pieces and fixtures and to add nothing the original does not show. The <code>keep_objects</code> wording is unchanged. Checked by eye only on 4 real pictures (indoor and outdoor). The plugin scripts changed. If <code>/hooks</code> in a new Codex session shows 'modified', approve only this plugin's hook again.</p>
 <p><strong>0.16.0 (2026-12-27, Release v0.16.0)</strong> Two photo styles (<code>keep_objects</code>, <code>photo_first</code>), asked once per project with no default, and <code>scripts/cut_compare.py</code> to compare cuts of one space. Nothing is made again automatically. Not yet checked on real pictures. The plugin scripts changed. If <code>/hooks</code> in a new Codex session shows 'modified', approve only this plugin's hook again.</p>

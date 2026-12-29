@@ -4,9 +4,12 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
-## Changes for the next Release (Unreleased)
+## Claude Code 0.16.3 (2026-12-30, Release v0.16.3)
 
-The version numbers have not been raised yet. The change below is not yet in a Release.
+<details>
+<summary>What changed in Claude Code 0.16.3</summary>
+
+Codex `0.16.3+codex.20261230034130` · Antigravity 0.15.3 · Current Release: `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30)
 
 - **Hidden information is removed from pictures handed to another AI.** Before, a picture with a PC folder path in a PNG text chunk, EXIF or XMP could reach the drawing tool as it was. Now `--prepare` makes copies without it and hands them over as `send_images`, and the procedures of all three editions use these copies instead of the originals. `render_guard.py --send-copy` makes the copies on their own (with `--mask` it also makes the mask copy, `send_mask`).
 - **The copies are checked right before they are handed over.** `--check-job` (and `--print-agy-handoff` for Antigravity) refuses an older job file, an original path, and a missing or changed copy, and asks for a new `--prepare`. The reviewer gets copies of the mask and the result too.
@@ -17,7 +20,10 @@ The version numbers have not been raised yet. The change below is not yet in a R
 - **Also fixed.** A JPEG comment staying in the preview, and the AGY ratio padding (`agy_ratio.py pad`) dropping the colour profile (ICC).
 - **Not removed.** What is visible in the picture, files attached directly in a chat, text written in instructions (including the paths needed to open files), and text inside the colour profile.
 - **After updating.** The Codex plugin scripts changed. Check the hint hook under `/hooks` in a new Codex session and approve it again only if it shows 'modified' (review needed).
-- **Tests.** The root, codex and agy test counts are 1128, 999 and 915.
+- **Length of the Antigravity procedure.** Antigravity reads only the first 24,000 bytes of a procedure body. The detailed steps for comparing cuts and for the check before video moved to `references/`, and the rules that must be kept moved to the front, so all of it is read. A test now measures the procedures of all three editions.
+- **Tests.** The root, codex and agy test counts are 1130, 999 and 915.
+
+</details>
 
 ## Claude Code 0.16.2 (2026-12-28, Release v0.16.2)
 

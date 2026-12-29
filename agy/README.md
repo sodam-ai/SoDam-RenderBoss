@@ -38,13 +38,13 @@
 
 ## 먼저 읽어 주세요
 
-> 상태: 현재 Release **v0.16.2** (Antigravity **0.15.2**, 2026-12-28).
+> 상태: 현재 Release **v0.16.3** (Antigravity **0.15.3**, 2026-12-30).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28) |
-| 이전 Release | `v0.16.1 — '사진 느낌 우선'에서 가구·설비 지키기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28) |
-| AGY 매니페스트 버전 | `0.15.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30) |
+| 이전 Release | `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28) |
+| AGY 매니페스트 버전 | `0.15.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 플러그인**입니다.
 
@@ -492,7 +492,7 @@ flowchart LR
 | 부품 | 하는 일 |
 |---|---|
 | 훅 `hooks/` | 건축 이미지 말에 안내 한 줄을 붙입니다. |
-| 절차서 `skills/renderboss/SKILL.md` | AI 가 따를 순서와 약속입니다. |
+| 절차서 `skills/renderboss/SKILL.md` | AI 가 따를 순서와 약속입니다. 컷 비교와 영상 전 확인의 자세한 순서는 옆의 `references/` 에 있습니다. |
 | 코드 `scripts/` | 작업 파일 준비, 비율 맞추기, 검증, 비교 도구입니다. |
 | 내장 이미지 생성 | 실제 그림을 그립니다. 이 플러그인 밖의 서비스입니다. |
 | 작업 폴더 | 원본을 읽고 결과와 기록을 새 파일로 저장합니다. |
@@ -683,11 +683,12 @@ python -B -X utf8 -m unittest discover -s tests
 
 ## 업데이트 내용 요약
 
-현재 판은 **Antigravity 0.15.2** 입니다. 판별 자세한 내용은 [변경 기록](../CHANGELOG.md)에 있습니다.
+현재 판은 **Antigravity 0.15.3** 입니다. 판별 자세한 내용은 [변경 기록](../CHANGELOG.md)에 있습니다.
 
 <details>
 <summary>Antigravity판이 들어간 업데이트 목록 (새것부터)</summary>
 
+- Claude Code판 0.16.3 · Codex판 0.16.3 · Antigravity판 0.15.3 (2026-12-30, Release v0.16.3) 넘기는 그림에서 숨은 정보 빼기
 - Claude Code판 0.16.2 · Codex판 0.16.2 · Antigravity판 0.15.2 (2026-12-28, Release v0.16.2) 마스크 고침의 경계 자국 줄이기
 - Claude Code판 0.16.1 · Codex판 0.16.1 · Antigravity판 0.15.1 (2026-12-28, Release v0.16.1) 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기
 - Claude Code판 0.16.0 · Codex판 0.16.0 · Antigravity판 0.15.0 (2026-12-27, Release v0.16.0) 사진 방식 고르기와 컷 나란히 비교

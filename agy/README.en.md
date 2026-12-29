@@ -38,13 +38,13 @@
 
 ## Read this first
 
-> Status: Current Release **v0.16.2** (Antigravity **0.15.2**, 2026-12-28).
+> Status: Current Release **v0.16.3** (Antigravity **0.15.3**, 2026-12-30).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.16.2 — Reduce the seams of masked edits (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28) |
-| Previous Release | `v0.16.1` (2026-12-28). Title translated into English (published in Korean): Keep furniture and fixtures in photo feel first (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1) |
-| AGY manifest version | `0.15.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.16.3 — Remove hidden information from pictures handed over (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30) |
+| Previous Release | `v0.16.2` (2026-12-28). Title translated into English (published in Korean): Reduce the seams of masked edits (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2) |
+| AGY manifest version | `0.15.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
 
@@ -494,7 +494,7 @@ flowchart LR
 | Part | What it does |
 |---|---|
 | Hook `hooks/` | Adds a one-line hint to building picture requests. |
-| Procedure `skills/renderboss/SKILL.md` | The order and promises the AI follows. |
+| Procedure `skills/renderboss/SKILL.md` | The order and promises the AI follows. The detailed steps for comparing cuts and for the check before video are in `references/` next to it. |
 | Code `scripts/` | Job preparation, ratio fitting, verification and comparison tools. |
 | Built-in image generation | Draws the picture. It is a service outside this plugin. |
 | Work folder | Originals are only read; results and records are saved as new files. |
@@ -685,11 +685,12 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 ## Update summary
 
-The current edition is **Antigravity 0.15.2**. Details for each version are in the [changelog](../CHANGELOG.en.md).
+The current edition is **Antigravity 0.15.3**. Details for each version are in the [changelog](../CHANGELOG.en.md).
 
 <details>
 <summary>Updates that include the Antigravity edition (newest first)</summary>
 
+- Claude Code 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3 (2026-12-30, Release v0.16.3) Remove hidden information from pictures handed over
 - Claude Code 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2 (2026-12-28, Release v0.16.2) Reduce the seams of masked edits
 - Claude Code 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1 (2026-12-28, Release v0.16.1) Photo feel first keeps the furniture and adds no new objects
 - Claude Code 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0 (2026-12-27, Release v0.16.0) Choose the photo style and compare cuts side by side

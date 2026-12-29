@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2026-12-28 · 현재 Release: `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (플러그인 버전 `0.16.2+codex.20261228060900`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-30 · 현재 Release: `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (플러그인 버전 `0.16.3+codex.20261230034130`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -121,7 +121,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.16.2+codex.20261228060900`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.16.3+codex.20261230034130`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -550,6 +550,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.16.3 (2026-12-30, Release v0.16.3)</strong> 그림 도구에 넘기는 그림에서 숨은 정보(PC 폴더 경로가 들어 있을 수 있는 글자·EXIF·XMP)를 뺀 사본을 씁니다. 플러그인 스크립트가 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.16.2 (2026-12-28, Release v0.16.2)</strong> 마스크 고침의 경계 자국을 줄입니다. 마스크 밖은 원본 그대로, 안쪽은 색을 둘레에 맞추고 가장자리를 섞습니다.</p>
 <p><strong>0.16.1 (2026-12-28, Release v0.16.1)</strong> <code>photo_first</code> 지시 문장을 고쳤습니다. 가구·붙박이·설비의 모양·구성·색을 지키고 원본에 없는 물건을 넣지 않게 지시합니다. <code>keep_objects</code> 문장은 그대로입니다. 실제 그림은 실내·외관 4장을 눈으로만 보았습니다. 플러그인 스크립트가 바뀌었습니다. 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'이 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.16.0 (2026-12-27, Release v0.16.0)</strong> 사진 방식 두 가지(<code>keep_objects</code>·<code>photo_first</code>)를 작품마다 한 번 묻고(기본값 없음), <code>scripts/cut_compare.py</code> 로 같은 공간의 컷을 나란히 비교합니다. 자동으로 다시 만들지 않습니다. 실제 그림으로는 미확인입니다. 플러그인 스크립트가 바뀌었습니다. 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'이 뜨면 이 플러그인 것만 다시 승인하세요.</p>
