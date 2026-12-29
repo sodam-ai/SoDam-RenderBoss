@@ -373,7 +373,7 @@ class ReviewRules(unittest.TestCase):
 
     def rules(self) -> list[tuple[Path, str, str, str]]:
         found = []
-        for path in [path for pattern in self.DOCS for path in HERE.glob(pattern)]:
+        for path in [path for pattern in ReviewRules.DOCS for path in HERE.glob(pattern)]:
             text = path.read_text(encoding="utf-8")
             korean = "결과 판정 `" in text
             for style in STYLES:
@@ -416,6 +416,72 @@ class ReviewRules(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
                 self.assertTrue("어느 방식이든 건물·창·문·카메라·큰 가구 자리가 바뀌면 실패" in text
                                 or "In every style reject a moved window, door, camera or large furniture" in text)
+
+
+class ReviewMatchesInstruction(Base):
+    """RB-PROPS-1 (verifier): the review must reject what the instruction forbids outside and must not reject what the
+    user asked for, and whoever calls a reviewer has to hand over what these rules depend on."""
+
+    def prompts(self, style: str, *extra: str):
+        for script in self.every():
+            yield self.prepare(script, *self.edit_arguments(*extra, ASK, style))[0]
+
+    def test_outside_a_reflection_the_instruction_bans_fails_the_review(self) -> None:
+        for text in self.prompts("keep_objects"):
+            self.assertIn("or any reflection that image 1 does not already show", text)
+        for style in STYLES[1:]:
+            for text in self.prompts(style):
+                self.assertIn("forest or tree reflections that image 1 does not already show", text)
+        for path, style, allowed, rejected in ReviewRules.rules(self):
+            korean = re.search("[가-힣]", allowed) is not None
+            with self.subTest(path=path, style=style):
+                if style == "keep_objects":  # an old glass reflection is fine, a new one is not: outside none is allowed
+                    self.assertIn("외관의 없던 반사(유리 포함)" if korean
+                                  else "outside, any reflection image 1 does not show", rejected)
+                    word, inside = ("반사", "실내 반사") if korean else ("reflection", "reflections inside")
+                    self.assertEqual(allowed.count(word), allowed.count(inside), allowed)
+                else:
+                    self.assertIn("외관의 없던 숲·나무 반사" if korean
+                                  else "outside, new forest or tree reflections", rejected)
+
+    def test_what_the_user_asked_for_is_not_a_failure(self) -> None:
+        wanted = "add a distant mountain background"
+        for text in self.prompts("real_products", "--extra", wanted):
+            self.assertLess(text.index(wanted), text.index(REQUESTS_FIRST))
+        for path in {path for path, *_ in ReviewRules.rules(self)}:
+            text = path.read_text(encoding="utf-8")
+            korean = "결과 판정 `" in text
+            request, moved, outside = (
+                ("사용자가 직접 요청한 변경은 실패가 아닙니다", "어느 방식이든 건물·창·문·카메라·큰 가구 자리가 바뀌면 실패",
+                 "외관(`…_job.json` 에 `space: interior` 없음)은 원본에 없던 배경") if korean else
+                ("A change the user asked for by name is never a failure",
+                 "In every style reject a moved window, door, camera or large furniture",
+                 "Outside (no `space: interior` in the job file) also reject an added background"))
+            with self.subTest(path=path):
+                for sentence in (request, moved, outside):
+                    self.assertIn(sentence, text)
+                self.assertLess(text.index(request), text.index(moved))
+                # the sentences that failed every added background, requested or not, inside or outside
+                for old in ("원본에 없는 바깥 배경이 생겨도 실패", "and an added outside background"):
+                    self.assertNotIn(old, text)
+
+    def test_every_caller_hands_the_reviewer_the_style_the_space_and_the_request(self) -> None:
+        found = 0
+        for pattern, start, request in (
+                ("skills/renderboss/SKILL.md", "5. **검수**", "사용자 요청 원문"),
+                ("claude/plugins/*/skills/renderboss/SKILL.md", "5. **검수**", "사용자 요청 원문"),
+                ("skills/architectural-render-guard/SKILL.md", "6. Check `aspect_ratio_pass`", "the user's request verbatim"),
+                ("plugins/architectural-render-guard/skills/*/SKILL.md", "6. Check `aspect_ratio_pass`",
+                 "the user's request verbatim"),
+                ("plugins/sodam-renderboss/skills/*/SKILL.md", "   다른 AI 에게 넘길 때는", "사용자 요청 원문")):
+            for path in HERE.glob(pattern):
+                lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.startswith(start)]
+                with self.subTest(path=path):
+                    self.assertEqual(len(lines), 1)
+                    for word in ("`photo_style`", "`space`", request):
+                        self.assertIn(word, lines[0])
+                found += 1
+        self.assertTrue(found)
 
 
 class PhotoFirstKeepsThings(Base):
