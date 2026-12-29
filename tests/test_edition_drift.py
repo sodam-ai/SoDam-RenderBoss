@@ -126,14 +126,18 @@ PINNED = {
     # PHOTO-FIRST-FIX-1228 rework 1: the same hand-applied change in all three editions (photo_first prints every direct
     # request above the standard rules and says once that it wins; its own camera line keeps the framing; --space help
     # points at the photo style rules). keep_objects is unchanged to the letter.
-    "scripts/render_guard.py": "5852202f9b4dbf0d34cef63c24d5a520d3c133c24054747fbc41da0b99450e0f",
-    "codex/scripts/render_guard.py": "b6c8f4c1d5c215a861e60fd543f1f62503314d8c802a364e7b15b9a7d610c338",
+    # 2026-12-28 MASK-BLEND-1228: render_guard.py of every edition, the same hand-applied change: the local merge of a
+    # masked edit matches the colours to the surroundings and mixes the outermost pixels (tests/test_mask_blend.py).
+    # Protected pixels stay as they were. The differences between the editions did not move.
+    # Rework: a thin part joined to a wide area is not mixed either, and a skipped share is rounded down.
+    "scripts/render_guard.py": "0df10058e375dbf2022d33347cef7142a257c3bc396fe73ab78b601b2c8320af",
+    "codex/scripts/render_guard.py": "663ff1f02f3b204e85581b85273ca131e7653ad6ce851277d3818aa4b53add00",
     "scripts/builtin_guard.py": "ca11de8a5f06f9fb4deb92ca526f263bada3ef1bb6bfd30ecefe6201a563fecf",
     "codex/scripts/builtin_guard.py": "9d813f4a2d8ab1924bc4df0a19c6f385203084ed0d942db82ddb2a608192a959",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "07b6e431526e8aea72d13682aa6191242bf8782108b8fd47b136afa332272f47",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "32b42966d6ee481618ee500132d872d2d70fdb059e2ef3b2720932227d5d00d8",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "86006867ab329885e606605323bda9bba739277b5edd6a7adcc08135516d8a7f",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

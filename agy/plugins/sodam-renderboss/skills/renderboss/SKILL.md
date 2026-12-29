@@ -52,6 +52,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
      - (a) 다시 생성(`--attempt 2`)
      - (b) 마스크 없는 새 작업을 준비해 그 작업을 마무리(전체 재그리기 결과, 눈 검수 전용)
 7. **마무리**:
+   - 마스크 편집은 마스크 밖(불투명)을 원본 픽셀 그대로 두고, 안쪽 색을 둘레에 맞추며 가장자리 2~12px 은 원본과 섞습니다. 안쪽은 생성 그림 픽셀 그대로가 아니고, 모양이 어긋난 자국은 남을 수 있습니다. 색 맞춤을 건너뛴다는 경고가 나오면 그대로 알리고, 마스크는 고칠 것보다 조금 넉넉히 그리게 안내합니다.
    `python "<render_guard.py>" --finalize --job "outputs/renderboss/<prefix>_attempt1_job.json" --output "outputs/renderboss/<prefix>_agy_result.png"` (새 이미지는 생성된 PNG 경로 사용, 재시도면 해당 attempt의 job 경로 사용). 그림을 그린 도구 이름은 `--engine "도구 이름"`으로 줍니다(안 주면 manifest 의 `engine` 은 `unknown`). 5단계 복원을 거쳤다면 복원에 넣은 생성기 그림을 `--generated-image "outputs/renderboss/<prefix>_agy_raw.png"` 로 함께 줍니다(안 주면 생성 크기는 `unknown`, 비교본 없음. `--generated-size` 만 주면 크기만 기록하고 비교본은 "generated image not provided" 로 생략). manifest 에는 `engine`·`prompt`(지시문 파일 경로와 준비 파일의 SHA-256, 실제 전달 내용의 증거는 아님)·`external_sends`(준비 때의 계획 `planned` 와 항상 `unknown` 인 `actual`, 전송 사실로 보고하지 않습니다)가 남고, 생성기가 낸 크기(`generated_size`)가 원본과 다르면 `source_comparison`(최종 저장 크기 `final_size` 와 구분)과 함께 복원 전 결과를 원본 크기에 맞춘 비교본 `…_compare.png`(비율을 유지해 맞추고 늘리지 않으며 회색 여백·빨간 테두리·글자로 표시, 원본은 덮어쓰지 않음)가 만들어집니다. 원본을 고친 manifest 의 `result_smaller_than_source` 가 `true` 면 결과가 원본보다 작다고 원본 크기·생성 크기와 함께 알리고, `"unknown"` 이면 생성 크기를 확인하지 못해 모른다고 말합니다(새 이미지에는 이 칸이 없습니다).
    - 종료코드가 0이 아니면 `errors` 를 숨기지 말고 그대로 보고합니다.
 8. **검수 (결함 우선, 칭찬 금지)**:

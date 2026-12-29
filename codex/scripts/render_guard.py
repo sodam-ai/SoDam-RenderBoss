@@ -8,6 +8,7 @@ contacts an image API, reads API keys, or invokes Gemini.
 from __future__ import annotations
 
 import argparse
+import array
 import contextlib
 import importlib.util
 import io
@@ -361,7 +362,7 @@ def ensure_pillow(argv: list[str] | None = None, module: str = "PIL") -> None:
 
 
 ensure_pillow()
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 try:
     from . import builtin_guard
@@ -471,6 +472,124 @@ def validate_mask(mask: Path, primary: Path) -> None:
             raise ValueError("Mask must be RGBA: transparent pixels are editable")
         if file.size != builtin_guard.dimensions(primary):
             raise ValueError("Mask dimensions must match the primary image")
+
+
+MASK_RING_PX = 12  # protected pixels this close to the editable area are the colour samples
+MASK_MAX_OFFSET = 32  # a sample that differs more in any channel is a moved or new thing, not a colour shift
+MASK_MIN_USABLE = 0.5  # with a smaller share of usable samples the colours are left as generated
+
+
+def grown(lit: Image.Image, radius: int) -> Image.Image:
+    """A 0/255 picture grown by `radius` pixels: small box blurs, so any lit pixel in a window lights its centre."""
+    for step in [3] * (radius // 3) + [radius % 3]:
+        if step:
+            lit = lit.filter(ImageFilter.BoxBlur(step)).point(lambda value: 255 if value else 0)
+    return lit
+
+
+def colour_shift(original: Image.Image, generated: Image.Image, sample: Image.Image) -> list:
+    """Per RGB band, what to add to and subtract from `generated` so it matches `original` at the sample pixels:
+    means over small cells, cells with few or no samples filled smoothly from coarser levels, then enlarged.
+    Every value is a weighted mean of sample differences, so it stays within MASK_MAX_OFFSET."""
+    width, height = original.size
+    cell = max(4, math.ceil(max(width, height) / 512))
+    grid = ((width + cell - 1) // cell, (height + cell - 1) // cell)
+    areas = [min(cell, width - x * cell) * min(cell, height - y * cell) for y in range(grid[1]) for x in range(grid[0])]
+    nothing = Image.new("L", original.size)
+
+    def cell_sums(layer: Image.Image) -> list[float]:
+        means = array.array("f")
+        for top in range(0, height, cell * 16):  # in strips: a float copy of the whole picture is four times its size
+            strip = layer.crop((0, top, width, min(height, top + cell * 16)))
+            means.frombytes(strip.convert("F").reduce(cell).tobytes())
+        return [mean * area for mean, area in zip(means, areas)]
+
+    counts = [total / 255 for total in cell_sums(sample)]
+    shifts = []
+    for first, second in zip(original.split(), generated.split()):
+        more, less = (cell_sums(Image.composite(ImageChops.subtract(a, b), nothing, sample))
+                      for a, b in ((first, second), (second, first)))
+        levels = [(grid, counts, [plus - minus for plus, minus in zip(more, less)])]
+        while levels[-1][0] != (1, 1):
+            (wide, high), count, total = levels[-1]
+            size = ((wide + 1) // 2, (high + 1) // 2)
+            joined = [[0.0] * (size[0] * size[1]) for _ in range(2)]
+            for index, (number, value) in enumerate(zip(count, total)):
+                target = index // wide // 2 * size[0] + index % wide // 2
+                joined[0][target] += number
+                joined[1][target] += value
+            levels.append((size, joined[0], joined[1]))
+        values, previous = [0.0], (1, 1)
+        for size, count, total in reversed(levels):
+            coarse = Image.frombytes("F", previous, array.array("f", values).tobytes())
+            filled = array.array("f", coarse.resize(size, Image.Resampling.BILINEAR).tobytes())
+            values = [value + min(1.0, number / (cell * 2)) * (summed / number - value) if number else value
+                      for value, number, summed in zip(filled, count, total)]
+            previous = size
+        shifts.append(tuple(
+            Image.frombytes("L", grid, bytes(int(max(0.0, sign * value) + 0.5) for value in values))
+            .resize((grid[0] * cell, grid[1] * cell), Image.Resampling.BILINEAR).crop((0, 0, width, height))
+            for sign in (1, -1)))
+    return shifts
+
+
+def blend_masked(primary: Image.Image, generated: Image.Image, alpha: Image.Image) -> tuple[Image.Image, dict]:
+    """Put the editable area of `generated` into `primary` (RGBA pictures of one size; mask alpha 255 = protected).
+
+    Fully protected pixels keep the original bytes. Inside the editable area the generated colours are first shifted
+    to match the protected pixels around it, and the outermost few pixels are mixed with the original."""
+    report = {"color_match": "skipped", "usable_share": None, "max_correction": 0, "inward_px": 0}
+    editable = alpha.point(lambda value: 0 if value == 255 else 255)
+    area = editable.getbbox()
+    if not area or alpha.getextrema()[1] < 255:  # no edit, or nothing around it to match or to mix with
+        return Image.composite(generated, primary, ImageOps.invert(alpha)), report
+
+    # Only the editable area and a margin around it can change, so only that part is worked on.
+    width = max(2, min(12, round(max(primary.size) / 500)))  # of the inward ramp, from the whole picture
+    margin = MASK_RING_PX + 1  # holds the sample band and is wider than the ramp
+    box = (max(0, area[0] - margin), max(0, area[1] - margin),
+           min(primary.width, area[2] + margin), min(primary.height, area[3] + margin))
+    result = primary.copy()
+    result.paste(blend_part(primary.crop(box), generated.crop(box), alpha.crop(box), width, report), box[:2])
+    return result, report
+
+
+def blend_part(primary: Image.Image, generated: Image.Image, alpha: Image.Image, width: int, report: dict) -> Image.Image:
+    """The colour match and the inward ramp on a part that has both protected and editable pixels; fills `report`."""
+    weight = ImageOps.invert(alpha)
+    protected = alpha.point(lambda value: 255 if value == 255 else 0)
+    editable = ImageOps.invert(protected)
+    original_rgb, generated_rgb = primary.convert("RGB"), generated.convert("RGB")
+    ring = ImageChops.darker(grown(editable, MASK_RING_PX), protected)
+    red, green, blue = ImageChops.difference(original_rgb, generated_rgb).split()
+    close = ImageChops.lighter(ImageChops.lighter(red, green), blue).point(
+        lambda value: 255 if value <= MASK_MAX_OFFSET else 0)
+    sample = ImageChops.darker(ring, close)
+    usable = sample.histogram()[255] / ring.histogram()[255]
+    report["usable_share"] = int(usable * 1000) / 1000  # rounded down: a skipped share never reads as the limit
+    if usable >= MASK_MIN_USABLE:
+        bands = list(generated.split())
+        nothing = Image.new("L", primary.size)
+        for index, (up, down) in enumerate(colour_shift(original_rgb, generated_rgb, sample)):
+            bands[index] = ImageChops.subtract(ImageChops.add(bands[index], up), down)
+            report["max_correction"] = max(report["max_correction"], *(
+                Image.composite(layer, nothing, editable).getextrema()[1] for layer in (up, down)))
+        generated = Image.merge("RGBA", bands)
+        report["color_match"] = "applied"
+
+    # Inward ramp: an editable pixel d pixels from the protected area takes d/(width+1) of the generated picture.
+    # A part thinner than twice the width has no inside left, so it is not mixed at all, also where it joins a wide part.
+    ramp = Image.new("L", primary.size, 255)
+    ramp.paste(0, mask=protected)
+    reached = protected
+    for distance in range(1, width + 1):
+        wider = grown(reached, 1)
+        ramp.paste(round(255 * distance / (width + 1)), mask=ImageChops.subtract(wider, reached))
+        reached = wider
+    inside = grown(ImageOps.invert(reached), width)  # not wider: it would reach into a thin part next to the inside
+    ramp.paste(255, mask=ImageOps.invert(inside))
+    report["inward_px"] = width
+    return Image.composite(generated, primary, ImageChops.darker(weight, ramp))
 
 
 def prepare(args: argparse.Namespace) -> dict:
@@ -653,8 +772,11 @@ def finalize(args: argparse.Namespace) -> dict:
         with Image.open(mask_path) as file:
             alpha = file.getchannel("A")
         generated = generated.resize(primary.size, Image.Resampling.LANCZOS)
-        generated = Image.composite(generated, primary, ImageOps.invert(alpha))
+        generated, mask_blend = blend_masked(primary, generated, alpha)
         mask_applied = True
+        if mask_blend["color_match"] == "skipped" and mask_blend["usable_share"] is not None:
+            print(f"Warning: colour matching skipped: only {round(mask_blend['usable_share'] * 1000) // 10}% of the pixels around the "
+                  "mask are close to the original. Look at the edit boundary.", file=sys.stderr)
     comparison = source_comparison(job, generated_size, generated.size, size_basis)
     if comparison and generated_image is not None:
         comparison["generated_image"] = str(generated_image.resolve())
@@ -715,6 +837,7 @@ def finalize(args: argparse.Namespace) -> dict:
             "aspect_ratio_pass": ratio_pass,
             "requested_size_pass": size_pass,
             "mask_applied_locally": mask_applied,
+            **({"mask_blend": mask_blend} if mask_applied else {}),
             "prompt_file": job["prompt_file"],
             "prompt": builtin_guard.prompt_record(job["prompt_file"], args.job.parent),
             "external_sends": builtin_guard.external_sends_record(job),

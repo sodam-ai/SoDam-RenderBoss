@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2026-12-28 · 현재 Release: `v0.16.1 — 사진 느낌 우선에서 가구 지키고 새 물건 넣지 않기 (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (플러그인 버전 `0.16.1+codex.20261228011041`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-28 · 현재 Release: `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (플러그인 버전 `0.16.2+codex.20261228060900`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -121,7 +121,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.16.1+codex.20261228011041`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.16.2+codex.20261228060900`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -222,7 +222,7 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 
 ### 부분 편집과 여러 번 시도하기
 
-`--mask 'images/mask.png'`를 추가할 수 있습니다. 마스크는 **원본과 같은 가로·세로 크기의 RGBA PNG**여야 하며, 투명 영역은 편집 가능, 불투명 영역은 원본 픽셀을 유지합니다. 반투명 영역의 결과와 경계 이음새는 직접 확인하세요. 기존 시도를 덮어쓰지 않고 다시 만들려면 `--attempt 2`, 다음은 `--attempt 3`을 지정합니다. 생성된 결과를 마무리할 때는 해당 시도의 `*_job.json`을 사용합니다.
+`--mask 'images/mask.png'`를 추가할 수 있습니다. 마스크는 **원본과 같은 가로·세로 크기의 RGBA PNG**여야 하며, 투명 영역은 편집 가능, 불투명 영역은 원본 픽셀을 유지합니다. 0.16.2부터는 경계 자국을 줄이려고 마스크 안쪽의 색을 둘레에 맞추고 가장자리 몇 픽셀(2~12)은 원본과 섞으므로, 안쪽은 생성된 그림의 픽셀 그대로가 아닙니다(받은 그림 파일은 남음). 고칠 것보다 마스크를 조금 넉넉히 그리세요. 모양이 어긋나 생긴 자국은 남을 수 있습니다. 둘레에서 원본과 비슷한 픽셀이 절반이 안 되면 색 맞춤은 건너뛰고 경고합니다. 반투명 영역의 결과와 경계 이음새는 직접 확인하세요. 기존 시도를 덮어쓰지 않고 다시 만들려면 `--attempt 2`, 다음은 `--attempt 3`을 지정합니다. 생성된 결과를 마무리할 때는 해당 시도의 `*_job.json`을 사용합니다.
 
 ### 주요 옵션
 
@@ -548,6 +548,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.16.2 (2026-12-28, Release v0.16.2)</strong> 마스크 고침의 경계 자국을 줄입니다. 마스크 밖은 원본 그대로, 안쪽은 색을 둘레에 맞추고 가장자리를 섞습니다.</p>
 <p><strong>0.16.1 (2026-12-28, Release v0.16.1)</strong> <code>photo_first</code> 지시 문장을 고쳤습니다. 가구·붙박이·설비의 모양·구성·색을 지키고 원본에 없는 물건을 넣지 않게 지시합니다. <code>keep_objects</code> 문장은 그대로입니다. 실제 그림은 실내·외관 4장을 눈으로만 보았습니다. 플러그인 스크립트가 바뀌었습니다. 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'이 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.16.0 (2026-12-27, Release v0.16.0)</strong> 사진 방식 두 가지(<code>keep_objects</code>·<code>photo_first</code>)를 작품마다 한 번 묻고(기본값 없음), <code>scripts/cut_compare.py</code> 로 같은 공간의 컷을 나란히 비교합니다. 자동으로 다시 만들지 않습니다. 실제 그림으로는 미확인입니다. 플러그인 스크립트가 바뀌었습니다. 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'이 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.15.2 (2026-12-27, Release v0.15.2)</strong> 작업 파일이 준비(<code>--prepare</code>)한 폴더에 있다고 확인되지 않으면, 그림·지시문을 읽지 않고 멈추며 할 일을 알려 줍니다(종료 코드 2). 예전 판이 만든 작업 파일도 확인합니다. 작업 폴더는 두고 그림 폴더만 바꾼 경우는 알아채지 못합니다. 입력 그림이 없거나 폴더에 쓸 수 없을 때 등에는 다음에 할 일을 적습니다. 갱신 방법. 안내 훅 파일은 바뀌지 않았습니다. 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>

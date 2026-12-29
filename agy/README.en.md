@@ -38,13 +38,13 @@
 
 ## Read this first
 
-> Status: Current Release **v0.16.1** (Antigravity **0.15.1**, 2026-12-28).
+> Status: Current Release **v0.16.2** (Antigravity **0.15.2**, 2026-12-28).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.16.1 — Photo feel first keeps the furniture and adds no new objects (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1)` (2026-12-28) |
-| Previous Release | `v0.16.0` (2026-12-27). Title translated into English (published in Korean): Choose the photo style and compare cuts side by side (Claude 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0) |
-| AGY manifest version | `0.15.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.16.2 — Reduce the seams of masked edits (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28) |
+| Previous Release | `v0.16.1` (2026-12-28). Title translated into English (published in Korean): Keep furniture and fixtures in photo feel first (Claude 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1) |
+| AGY manifest version | `0.15.2` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
 
@@ -54,7 +54,7 @@ An **Antigravity plugin** for creating or editing building, architectural, and i
 
 - **Automatic hint hook (`PreInvocation`)**: Adds a single procedure reminder at the start of a turn (`invocationNum === 0`) when the prompt looks like architectural image work. Adds nothing for video/CAD/BIM/3D requests or unrelated tasks. There is one exception: when the work now is a picture, the video is only a later use and there is a real-photo phrase, the video wording is set aside (for example "make the living room look like a real photo, I will put it in a video later" gets the hint). When a message that mentions a video also names video work such as subtitles, editing or shorts, the exception does not apply and nothing is added (this does not concern a "photo editing" request that mentions no video).
 - **Fixed-ratio pad & crop-back (`agy_ratio.py`)**: Antigravity's built-in image tool supports only 7 fixed ratios (`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`). For edits, the photo is centered on a neutral gray canvas of the nearest supported ratio and cropped back to its original size after generation.
-- **Alignment check & mask protection**: Measures pixel shift (`shift_px`) and protected-region differences between the original and cropped result. For masked jobs, `render_guard.py --finalize` composites original pixels outside the mask only after the alignment check passes.
+- **Alignment check & mask protection**: Measures pixel shift (`shift_px`) and protected-region differences between the original and cropped result. For masked jobs, `render_guard.py --finalize` composites original pixels outside the mask only after the alignment check passes. From 0.16.2, to reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original, so the inside is not pixel-for-pixel the generated picture (the received picture file is left as it was). Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain. If fewer than half of the surrounding pixels are close to the original, colour matching is skipped with a warning.
 - **Defect-first inspection**: Compares the original and result side by side and checks floors, windows, entrances, roofline, silhouette, signage text, and protected regions first.
 
 ## Requirements
@@ -684,11 +684,12 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 ## Update summary
 
-The current edition is **Antigravity 0.15.1**. Details for each version are in the [changelog](../CHANGELOG.en.md).
+The current edition is **Antigravity 0.15.2**. Details for each version are in the [changelog](../CHANGELOG.en.md).
 
 <details>
 <summary>Updates that include the Antigravity edition (newest first)</summary>
 
+- Claude Code 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2 (2026-12-28, Release v0.16.2) Reduce the seams of masked edits
 - Claude Code 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1 (2026-12-28, Release v0.16.1) Photo feel first keeps the furniture and adds no new objects
 - Claude Code 0.16.0 · Codex 0.16.0 · Antigravity 0.15.0 (2026-12-27, Release v0.16.0) Choose the photo style and compare cuts side by side
 - Claude Code 0.15.2 · Codex 0.15.2 · Antigravity 0.14.2 (2026-12-27, Release v0.15.2) Stop when the job file's folder cannot be confirmed
