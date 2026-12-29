@@ -29,6 +29,7 @@ def run(*args: str) -> subprocess.CompletedProcess:
 
 def load_module():
     sys.path.insert(0, str(SCRIPT.parent))
+    kept = sys.modules.pop("builtin_guard", None)  # the script imports this by name: not a copy another edition loaded
     try:
         spec = importlib.util.spec_from_file_location("render_guard_r050_probe", SCRIPT)
         module = importlib.util.module_from_spec(spec)
@@ -36,6 +37,8 @@ def load_module():
         return module
     finally:
         sys.path.remove(str(SCRIPT.parent))
+        if kept is not None:
+            sys.modules["builtin_guard"] = kept
 
 
 class AgyHandoffTests(unittest.TestCase):

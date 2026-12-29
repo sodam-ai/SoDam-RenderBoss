@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import argparse
 import errno
+import importlib.util
 import json
 import os
+import sys
 import tempfile
 import threading
 import unittest
@@ -13,7 +15,21 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from scripts import builtin_guard
+SCRIPT_DIR = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def _own(name: str):
+    """This edition's script <name>, by path, under the name the scripts use for each other."""
+    path = SCRIPT_DIR / f"{name}.py"
+    module = sys.modules.get(name)
+    if module is None or Path(getattr(module, "__file__", None) or "").resolve() != path:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = sys.modules[name] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return module
+
+
+builtin_guard = _own("builtin_guard")
 
 # The only reasons to skip a link test: this PC or account cannot make links. Windows numbers: 1 and 50
 # come from a drive that cannot hold links, 5 and 1314 from an account denied the right to make them.

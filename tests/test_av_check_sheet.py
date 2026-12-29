@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import base64
 import contextlib
+import importlib.util
 import io
 import itertools
 import json
@@ -30,12 +31,22 @@ import zlib
 from pathlib import Path
 from unittest import mock
 
-try:
-    from tests.test_av_check import FORBIDDEN_WORDS, SCRIPT, mod, words_of
-    from tests.test_av_check_ffmpeg import EXE, HEADER, MP4, NT, Fake
-except ImportError:  # the Codex and Antigravity editions run their tests from the tests folder itself
-    from test_av_check import FORBIDDEN_WORDS, SCRIPT, mod, words_of
-    from test_av_check_ffmpeg import EXE, HEADER, MP4, NT, Fake
+
+def _sibling(name: str):
+    """The helper test file of the same edition, by path: `tests.<name>` or `<name>` can be another edition's."""
+    path = Path(__file__).resolve().with_name(f"{name}.py")
+    key = f"own_{name}_{abs(hash(path))}"
+    if key not in sys.modules:
+        spec = importlib.util.spec_from_file_location(key, path)
+        sys.modules[key] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules[key])
+    return sys.modules[key]
+
+
+_av = _sibling("test_av_check")
+FORBIDDEN_WORDS, SCRIPT, mod, words_of = _av.FORBIDDEN_WORDS, _av.SCRIPT, _av.mod, _av.words_of
+_ffmpeg = _sibling("test_av_check_ffmpeg")
+EXE, HEADER, MP4, NT, Fake = _ffmpeg.EXE, _ffmpeg.HEADER, _ffmpeg.MP4, _ffmpeg.NT, _ffmpeg.Fake
 
 FOUR_SECONDS = HEADER.replace("00:01:40.50", "00:00:04.00")
 AUDIO_ONLY = FOUR_SECONDS.replace("  Stream #0:0[0x1](und): Video: h264 (High), yuv420p, 1920x1080, 900 kb/s\n", "")

@@ -12,6 +12,7 @@ caught, not that a harmful ffmpeg is stopped.
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import io
 import json
 import os
@@ -24,10 +25,20 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-try:
-    from tests.test_av_check import FORBIDDEN_WORDS, make_wav, mod, run, words_of
-except ImportError:  # the Codex and Antigravity editions run their tests from the tests folder itself
-    from test_av_check import FORBIDDEN_WORDS, make_wav, mod, run, words_of
+
+def _sibling(name: str):
+    """The helper test file of the same edition, by path: `tests.<name>` or `<name>` can be another edition's."""
+    path = Path(__file__).resolve().with_name(f"{name}.py")
+    key = f"own_{name}_{abs(hash(path))}"
+    if key not in sys.modules:
+        spec = importlib.util.spec_from_file_location(key, path)
+        sys.modules[key] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules[key])
+    return sys.modules[key]
+
+
+_av = _sibling("test_av_check")
+FORBIDDEN_WORDS, make_wav, mod, run, words_of = _av.FORBIDDEN_WORDS, _av.make_wav, _av.mod, _av.run, _av.words_of
 
 NT = os.name == "nt"
 EXE = mod.FFMPEG_FILE_NAME

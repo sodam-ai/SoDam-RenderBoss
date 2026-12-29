@@ -26,10 +26,23 @@ SCRIPT_DIR = HERE / "scripts" if (HERE / "scripts" / "retouch_check.py").is_file
     HERE / "plugins" / "sodam-renderboss" / "scripts"
 SCRIPT = SCRIPT_DIR / "retouch_check.py"
 sys.path.insert(0, str(SCRIPT_DIR))
+
+
+def _own(name: str):
+    """This edition's script <name>, by path, under the name the scripts use for each other."""
+    path = SCRIPT_DIR / f"{name}.py"
+    module = sys.modules.get(name)
+    if module is None or Path(getattr(module, "__file__", None) or "").resolve() != path:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = sys.modules[name] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return module
+
+
 _spec = importlib.util.spec_from_file_location("retouch_check_under_test", SCRIPT)
 mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)
-import builtin_guard  # the sibling of the script, found through SCRIPT_DIR
+builtin_guard = _own("builtin_guard")  # the script imports its sibling by this name
 
 SECRET = "SECRETNAME"
 

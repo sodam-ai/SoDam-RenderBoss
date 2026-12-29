@@ -23,6 +23,20 @@ SCRIPT = SCRIPT_DIR / "render_guard.py"
 sys.path.insert(0, str(SCRIPT_DIR))
 
 
+def _own(name: str):
+    """This edition's script <name>, by path, under the name the scripts use for each other."""
+    path = SCRIPT_DIR / f"{name}.py"
+    module = sys.modules.get(name)
+    if module is None or Path(getattr(module, "__file__", None) or "").resolve() != path:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = sys.modules[name] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return module
+
+
+_own("builtin_guard")  # render_guard imports its sibling by this name
+
+
 def load(name: str):
     spec = importlib.util.spec_from_file_location(f"{name}_notices_under_test", SCRIPT_DIR / f"{name}.py")
     module = importlib.util.module_from_spec(spec)

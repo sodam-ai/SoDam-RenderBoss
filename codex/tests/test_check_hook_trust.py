@@ -1,13 +1,29 @@
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import io
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from scripts import check_hook_trust as trust
+SCRIPT_DIR = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def _own(name: str):
+    """This edition's script <name>, by path, under the name the scripts use for each other."""
+    path = SCRIPT_DIR / f"{name}.py"
+    module = sys.modules.get(name)
+    if module is None or Path(getattr(module, "__file__", None) or "").resolve() != path:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = sys.modules[name] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return module
+
+
+trust = _own("check_hook_trust")
 
 NEEDS_TOMLLIB = unittest.skipIf(
     trust.tomllib is None,
