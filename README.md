@@ -1220,7 +1220,7 @@ Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitH
 </details>
 
 <details>
-<summary><strong>Claude Code판 0.16.2 · Codex판 0.16.2 · Antigravity판 0.15.2</strong> (2026-12-28, Release v0.16.2) 마스크 고침의 경계 자국 줄이기</summary>
+<summary><strong>Claude Code판 0.16.2 · Codex판 0.16.2 · Antigravity판 0.15.2</strong> (2026-12-29, Release v0.16.2) 마스크 고침의 네모 경계 줄이기</summary>
 
 - **마스크 고침의 경계 자국 줄이기.** 마스크 밖은 원본 그대로 두고, 안쪽 색을 둘레에 맞추며 가장자리를 섞습니다. 자세한 내용은 [변경 이력](CHANGELOG.md)에 있습니다.
 

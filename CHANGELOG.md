@@ -25,12 +25,12 @@ Codex `0.16.3+codex.20261230034130` · Antigravity 0.15.3 · 현재 Release: `v0
 
 </details>
 
-## Claude Code 0.16.2 (2026-12-28, Release v0.16.2)
+## Claude Code 0.16.2 (2026-12-29, Release v0.16.2)
 
 <details>
 <summary>Claude Code 0.16.2 바뀐 내용</summary>
 
-Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2 · 현재 Release: `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28)
+Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2 · 현재 Release: `v0.16.2 — 마스크 고침의 네모 경계 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-29)
 
 - **마스크 고침의 경계 자국 줄이기.** 마스크 밖(불투명)은 원본 픽셀 그대로입니다. 경계 자국을 줄이려고 마스크 안쪽의 색을 둘레에 맞추고, 가장자리 몇 픽셀(2~12)은 원본과 섞습니다. 그래서 안쪽은 생성된 그림의 픽셀 그대로가 아닙니다(받은 그림 파일은 남음). 고칠 것보다 마스크를 조금 넉넉히 그리세요. 모양이 어긋나 생긴 자국은 남을 수 있습니다.
 - **색을 맞추지 않는 때.** 둘레에서 원본과 비슷한 픽셀이 절반이 안 되면 색은 그대로 두고 경고를 냅니다(가장자리 섞기는 합니다). 한 일은 결과 기록(manifest)의 `mask_blend` 에 남습니다.
@@ -257,7 +257,7 @@ Codex `0.12.0+codex.20261223141530` · Antigravity 0.11.0 · 현재 Release: `v0
 <details>
 <summary>Claude Code 0.11.0 바뀐 내용</summary>
 
-Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · 현재 Release: `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23)
+Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · 현재 Release: `v0.11.0 — 도면·3D 표 겹침 그림 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23)
 
 - **`plan_compare.py --picture` (겹친 그림).** 도면 표(빨강)와 3D 표(파랑)를 겹친 SVG 그림을 화면 출력으로 냅니다. 선=벽, 동그라미=문, 네모=창이고, 왼쪽 위 네모 4개와 노란 테두리로 못 읽은 것을 알립니다([그림 읽는 법](README.md#그림-읽는-법)). 그림은 합격 판정이 아니며 짝을 짓지 않습니다. 파일은 쓰지 않습니다. 저장 순서는 [계약 문서](docs/plan_compare-contract.md#겹친-그림---picture)에 있습니다.
 - **끊긴 출력 뒤에는 아무것도 덧붙지 않습니다.** 그림·보고·거절 한 줄이 보내다가 끊기면 종료 2 이고 뒤에 다른 글이 붙지 않습니다.

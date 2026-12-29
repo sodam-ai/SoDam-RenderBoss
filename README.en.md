@@ -1220,7 +1220,7 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.16.
 </details>
 
 <details>
-<summary><strong>Claude Code 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2</strong> (2026-12-28, Release v0.16.2) Reduce the seams of masked edits</summary>
+<summary><strong>Claude Code 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2</strong> (2026-12-29, Release v0.16.2) Reduce the square seams of masked edits</summary>
 
 - **Less visible seams in masked edits.** Outside the mask the original is kept; inside, colours are matched to the surroundings and the edge is mixed. Details are in the [changelog](CHANGELOG.en.md).
 

@@ -25,12 +25,12 @@ Codex `0.16.3+codex.20261230034130` · Antigravity 0.15.3 · Current Release: `v
 
 </details>
 
-## Claude Code 0.16.2 (2026-12-28, Release v0.16.2)
+## Claude Code 0.16.2 (2026-12-29, Release v0.16.2)
 
 <details>
 <summary>What changed in Claude Code 0.16.2</summary>
 
-Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2 · Current Release: `v0.16.2 — 마스크 고침의 경계 자국 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-28)
+Codex `0.16.2+codex.20261228060900` · Antigravity 0.15.2 · Current Release: `v0.16.2 — 마스크 고침의 네모 경계 줄이기 (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2)` (2026-12-29)
 
 - **Less visible seams in masked edits.** Outside the mask (opaque), the original pixels are kept as they are. To reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original. So the inside is not pixel-for-pixel the generated picture (the received picture file is left as it was). Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain.
 - **When colours are not matched.** If fewer than half of the surrounding pixels are close to the original, the colours are left as generated and a warning is printed (the edge is still mixed). The result record (manifest) notes what was done under `mask_blend`.
@@ -257,7 +257,7 @@ Codex `0.12.0+codex.20261223141530` · Antigravity 0.11.0 · Current Release: `v
 <details>
 <summary>What changed in Claude Code 0.11.0</summary>
 
-Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · Current Release: `v0.11.0 — 도면·3D 표를 겹친 그림으로 보기 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23)
+Codex `0.11.0+codex.20261223114107` · Antigravity 0.10.0 · Current Release: `v0.11.0 — 도면·3D 표 겹침 그림 (Claude 0.11.0 · Codex 0.11.0 · Antigravity 0.10.0)` (2026-12-23)
 
 - **`plan_compare.py --picture` (overlay picture).** Prints on the standard output an SVG picture of the drawing table (red) and the 3D table (blue) laid over each other. Lines are walls, circles doors, squares windows; the four boxes at the top left and a yellow frame tell what was not read ([how to read the picture](README.en.md#how-to-read-the-picture)). The picture is not a pass and pairs nothing. No file is written. The keeping steps are in [the contract](docs/plan_compare-contract.en.md#the-overlay-picture---picture).
 - **Nothing follows a cut-off answer.** If a picture, a report or a refusal line is cut off while it is sent, the exit code is 2 and no other text is added.
