@@ -78,8 +78,10 @@ class KeylessWorkflowTests(unittest.TestCase):
                 prompt="", style="warm stone", locked_subject="Two floors", attempt=2))
             self.assertEqual(job["target_aspect_ratio"], "3:2")
             self.assertEqual(len(job["input_previews"]), 2)
+            sent = (root / "trial_attempt2_send").resolve()  # copies without hidden information, not the originals
             self.assertEqual(job["tool_call"]["referenced_image_paths"],
-                             [str(primary.resolve()), str(reference.resolve())])
+                             [str(sent / "input.png"), str(sent / "ref1.png")])
+            self.assertEqual(job["images"], [str(primary.resolve()), str(reference.resolve())])
             self.assertIn("attempt2", job["job_file"])
             self.assertIn("Two floors", Path(job["prompt_file"]).read_text())
 
@@ -311,6 +313,7 @@ class KeylessWorkflowTests(unittest.TestCase):
         self.assertIn("render_gate.py", listed)  # R-057
         self.assertIn("av_check.py", listed)  # AV-CHECK-A
         self.assertIn("plan_compare.py", listed)  # RECOG-R1 PR1
+        self.assertIn("send_copy.py", listed)  # RB-SEND-CLEAN
 
     def test_plugin_folder_ships_no_readme_copies(self) -> None:
         # Codex hashes the whole installed plugin folder and compares it with the approved hook hash on every run,

@@ -38,7 +38,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    사용자가 동의한 뒤에만 생성을 시작합니다. 사용자가 "지금 바로 실행해 줘"처럼 실행을 이미 명확히 승인했다면 다시 묻지 않습니다. 무응답은 동의가 아닙니다.(`--prepare`, `pad`, `unpad`, `check`, `--finalize` 는 동의 없이 실행할 수 있습니다.)
 4. **생성**:
    Antigravity 내장 이미지 생성을 호출합니다.
-   - 편집이면 `outputs/renderboss/<prefix>_agy_input.png` 를 **1번 이미지(원본)**로, 참조 이미지는 `--image` 에 준 순서대로 **2번 이후**에 첨부합니다(순서가 바뀌면 `--ref-role` 용도가 엇갈립니다).
+   - 편집이면 `outputs/renderboss/<prefix>_agy_input.png` 를 **1번 이미지(원본)**로, 참조 이미지는 **원본 파일 말고 작업 JSON 의 `send_images` 두 번째부터**(PC 경로 같은 숨은 정보를 뺀 사본, `--image` 에 준 순서)를 **2번 이후**에 첨부합니다(순서가 바뀌면 `--ref-role` 용도가 엇갈립니다). 사본이 없거나 만들 수 없다는 안내가 나오면 원본을 대신 붙이지 말고 멈춥니다.
    - **먼저 작업 JSON 확인**: `python "<render_guard.py>" --check-job --job "…_job.json"` 를 실행합니다. 종료코드가 0이 아니면 그 작업의 지시문·그림을 열거나 넘기지 말고, 출력된 안내를 그대로 알립니다(안내에 없는 원인을 덧붙이지 않습니다).
    - 지시문은 작업 JSON(`…_job.json`)의 `prompt_file`(재시도면 그 시도의 `prompt_file`) 내용을 **그대로** 쓰고(`--ref-role` 을 주었다면 "Reference roles"·"image 1 only" 문장이 들어 있습니다), 아래 조건을 덧붙입니다. 옛 지시문 틀로 바꿔 쓰지 않습니다.
    - 지시문에 반드시 다음 조건을 넣습니다: 같은 구도(same framing), 비율 `<ratio_name>`, 확대·자르기·이동 금지(no zoom, no crop, no shift), 회색 여백 유지(keep the gray borders).
@@ -56,7 +56,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    `python "<render_guard.py>" --finalize --job "outputs/renderboss/<prefix>_attempt1_job.json" --output "outputs/renderboss/<prefix>_agy_result.png"` (새 이미지는 생성된 PNG 경로 사용, 재시도면 해당 attempt의 job 경로 사용). 그림을 그린 도구 이름은 `--engine "도구 이름"`으로 줍니다(안 주면 manifest 의 `engine` 은 `unknown`). 5단계 복원을 거쳤다면 복원에 넣은 생성기 그림을 `--generated-image "outputs/renderboss/<prefix>_agy_raw.png"` 로 함께 줍니다(안 주면 생성 크기는 `unknown`, 비교본 없음. `--generated-size` 만 주면 크기만 기록하고 비교본은 "generated image not provided" 로 생략). manifest 에는 `engine`·`prompt`(지시문 파일 경로와 준비 파일의 SHA-256, 실제 전달 내용의 증거는 아님)·`external_sends`(준비 때의 계획 `planned` 와 항상 `unknown` 인 `actual`, 전송 사실로 보고하지 않습니다)가 남고, 생성기가 낸 크기(`generated_size`)가 원본과 다르면 `source_comparison`(최종 저장 크기 `final_size` 와 구분)과 함께 복원 전 결과를 원본 크기에 맞춘 비교본 `…_compare.png`(비율을 유지해 맞추고 늘리지 않으며 회색 여백·빨간 테두리·글자로 표시, 원본은 덮어쓰지 않음)가 만들어집니다. 원본을 고친 manifest 의 `result_smaller_than_source` 가 `true` 면 결과가 원본보다 작다고 원본 크기·생성 크기와 함께 알리고, `"unknown"` 이면 생성 크기를 확인하지 못해 모른다고 말합니다(새 이미지에는 이 칸이 없습니다).
    - 종료코드가 0이 아니면 `errors` 를 숨기지 말고 그대로 보고합니다.
 8. **검수 (결함 우선, 칭찬 금지)**:
-   원본과 결과를 나란히 열어 항목마다 **Pass / Fail** 과 **위치**를 적습니다.
+   원본(작업 JSON 의 `send_images` 첫 번째 사본을 엽니다)과 결과를 나란히 열어 항목마다 **Pass / Fail** 과 **위치**를 적습니다.
    - 점검 항목: **층수**, **창 개수·위치**, **출입구**, **지붕 형태**, **건물 외곽선**, **간판 글자**, **보호 영역**
    - `agy_ratio.py check` 의 수치(`shift_px`, `protected_mean_abs_diff`, `protected_edge_iou`)를 함께 보고합니다.
    - 사용자가 결과를 수락하기 전까지는 `semantic_review: pending_visual_inspection` 상태를 유지하며 "건물 형태 보존"을 단정하지 않습니다.
@@ -77,6 +77,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
 
 ## 반드시 지킬 것
 - 원본 파일은 읽기만 합니다. 결과는 새 파일로만 저장하고 기존 파일을 덮어쓰지 않습니다.
+- 원본 그림 파일은 **열어 보거나 첨부하지 않습니다**(PC 경로·위치 같은 숨은 정보가 함께 나갈 수 있습니다). `--prepare` 가 만든 `send_images` 사본을 쓰고, 준비 전에 봐야 하면 `python "<render_guard.py>" --send-copy --image "원본" --out-dir outputs/renderboss --prefix 이름` 으로 만듭니다(같은 `--prefix` 는 다시 못 씁니다). 그림 안에 보이는 글자는 지우지 않습니다.
 - `agy plugin install` 이나 `agy mcp add` 는 PC 전체 설정을 바꾸므로 절대 실행하지 않습니다.
 - 실패(시간 초과·비율 불일치·정렬 실패·0바이트·스크립트 오류 등)는 숨기지 말고 메시지 그대로 보고합니다.
 - 사용자가 "건물 그대로 둬"처럼 건물 보존을 원했는데 마스크가 없으면, 마스크 없는 편집을 임의로 기본값으로 정하지 않습니다. 전체가 다시 그려져 건물 세부(기둥·창·간판 등)가 바뀔 수 있음을 설명하고 마스크를 만들어 쓰는 쪽을 권한 뒤 사용자가 선택하게 합니다. 무응답은 동의가 아닙니다.

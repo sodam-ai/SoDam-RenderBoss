@@ -417,7 +417,7 @@ In a conversation you ask in plain words and the AI runs the commands. To run th
 
 | File | Commands | What they do |
 |---|---|---|
-| `render_guard.py` | `--init` `--list-formats` `--preview-only` `--prepare` `--print-agy-handoff` `--check-job` `--finalize` | Check the environment, list ratios, preview, prepare the job file, print the sentence to paste, check the job file, verify the result |
+| `render_guard.py` | `--init` `--list-formats` `--preview-only` `--prepare` `--print-agy-handoff` `--check-job` `--finalize` `--send-copy` | Check the environment, list ratios, preview, make copies without hidden information, prepare the job file, print the sentence to paste, check the job file, verify the result |
 | `agy_ratio.py` | `pad` `unpad` `check` | Fit the ratio, restore the original size, check alignment |
 | `cut_compare.py` | `sheet` `table` | Put cuts side by side, table of differences |
 | `retouch_check.py` | `compare` `preflight` `run` | Retouch check |
@@ -636,7 +636,7 @@ The code check is `python -m ruff check --no-cache scripts tests agy` from the r
 - **The check before a video (`video-check`) only compares records**: a made-up record, a cut left out or a wrongly named kind is not noticed, and nothing is blocked if the video tool does not run it.
 - **A real generation with the interior instruction is unverified.**
 - **C2PA provenance is lost**: the C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). Keep the original JPG separately if you need it.
-- **Internal storage**: Input images and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
+- **Internal storage**: Input image copies and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
 - **Local paths** can appear in the command output. The `*.pad.json` file records the dimensions and crop area.
 - **Tested environment**: Measured and tested on Windows with Antigravity CLI `1.5.28`. On `1.5.29` (2026-12-11), a live workspace install was also checked: the hint arrives in a new conversation for an architectural request, nothing is added for an unrelated request, and install, update, and uninstall all completed.
 
@@ -647,6 +647,7 @@ The code check is `python -m ruff check --no-cache scripts tests agy` from the r
 Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.en.md) to document each transfer, check remote copies and rights, and choose AI wording for clients before use and at delivery.
 
 - **Before uploading**, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for [Antigravity](https://antigravity.google/terms/). Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.
+- **Hidden information in pictures you hand over**: the procedure attaches and opens copies, not the originals. The copies drop information you cannot see, such as PNG text chunks, EXIF, XMP and comments (where PC folder paths or a location can sit). PNG, JPEG and WebP are not recompressed, and the colour profile (ICC) and orientation are kept (text inside the colour profile stays). If a copy cannot be made the work stops instead of using the original. **Not removed:** what is visible in the picture, files you attach directly in a chat, and text written in instructions or chat (including the paths needed to open files).
 - **Before sharing**, inspect the output folder. Job records (`*_job.json`, `*_manifest.json`) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.
 - **Before delivery**, confirm the rights to use the original photos and plans for the intended purpose and check consent for identifiable people.
 

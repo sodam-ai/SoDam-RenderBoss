@@ -217,7 +217,9 @@ def pad_image(image_path: Path, out_path: Path) -> dict[str, Any]:
     if pad_info_path.exists():
         raise UsageError(f"패딩 정보 파일이 이미 있어 덮어쓰지 않았습니다: {pad_info_path}")
 
-    source = _flatten_to_rgb(_open_image(image_path))
+    opened = _open_image(image_path)
+    profile = opened.info.get("icc_profile")
+    source = _flatten_to_rgb(opened)
     width, height = source.size
     ratio_name, (padded_w, padded_h), box = compute_pad_layout(width, height)
 
@@ -226,6 +228,9 @@ def pad_image(image_path: Path, out_path: Path) -> dict[str, Any]:
     else:
         canvas = Image.new("RGB", (padded_w, padded_h), GRAY_FILL)
         canvas.paste(source, (box[0], box[1]))
+
+    # 이 파일은 생성 도구에 첨부합니다: 원본에 딸린 다른 정보(글자·EXIF)는 빼고, RGB 색 정보만 남깁니다.
+    canvas.info = {"icc_profile": profile} if profile and profile[16:20] == b"RGB " else {}
 
     created_png = _save_png_exclusive(canvas, out_path, "패딩 이미지")
 

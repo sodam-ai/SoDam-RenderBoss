@@ -6,14 +6,14 @@ RenderBoss는 그림을 직접 그리지 않습니다. Claude Code는 **지시�
 - **시작 전에 사용자에게 한 번 확인합니다.** "어떤 도구로, 대략 몇 분, 모델 호출 1회(사용자 구독 사용량을 씁니다)"를 말하고 **동의한 뒤에만** 실행합니다. 사용자가 "지금 돌려 줘"처럼 실행을 이미 명확히 승인했다면 다시 묻지 않습니다. 무응답은 동의가 아닙니다.
 - 도구는 **새로 실행**합니다. 이미 열려 있는 다른 대화창(검증·조언 등 다른 역할의 창)에는 보내지 않습니다.
 - 각 도구가 공식으로 제공하는 명령줄만 그대로 씁니다. 그 도구의 이용 약관 밖에서 동작하는 비공식 변환 도구나 중개 프로그램은 쓰지 않습니다.
-- **작업 폴더는 새 빈 폴더**로 하고, 원본은 읽기 전용으로 둡니다. **원본은 그 폴더 안에 사본(`input.jpg` 등)으로 복사해 두고 도구에는 사본만 보여 줍니다.** 참조 이미지가 있으면 참조도 사본(`ref1.jpg`, `ref2.jpg` …)으로 두며, 번호는 `--image` 에 준 순서(원본 1번, 참조 2번~)와 같게 합니다. 도구는 그 폴더 밖을 건드리지 않게 지시합니다.
+- **작업 폴더는 새 빈 폴더**로 하고, 원본은 읽기 전용으로 둡니다. **원본을 직접 복사하지 않습니다. 작업 JSON 의 `send_images` 파일(PC 경로·위치 같은 숨은 정보를 뺀 사본 `input`, `ref1`, `ref2` …)을 그 폴더에 복사해 도구에는 그것만 보여 줍니다.** 번호는 `--image` 에 준 순서(원본 1번, 참조 2번~)와 같습니다. 확장자는 원본 형식을 따르므로 아래 예시의 `input.jpg`·`ref1.jpg` 는 실제 파일 이름으로 바꿉니다(PNG 면 `input.png`). 사본이 없으면 원본을 대신 넘기지 말고 멈춥니다. 도구는 그 폴더 밖을 건드리지 않게 지시합니다.
 - **지시문은 파일로 넘깁니다.** `--prepare` 가 만든 작업 JSON 의 `prompt_file` 내용을 **그대로** 작업 폴더의 `prompt.txt`에 저장하고(옛 지시문 틀로 바꿔 쓰지 않습니다. 틀은 JSON 없이 손으로 쓸 때만), 아래 "받을 파일" 문장과 이미지 순서 문장(`Image 1 = input.jpg, image 2 = ref1.jpg, …`)만 끝에 덧붙입니다. 명령에는 따옴표·특수문자가 없는 짧은 고정 문장(`Read prompt.txt in the current folder and follow it exactly.`)만 줍니다. 지시문 안의 따옴표나 셸 확장 문자 때문에 내용이 바뀌는 것을 막습니다. 경로는 항상 큰따옴표로 감싸 공백이 있어도 한 인자로 넘깁니다.
 - 도구마다 결과를 저장하는 위치가 다릅니다. 그래서 지시문에 **"만든 뒤 `<받을 파일 경로>`로 복사하고, 원래 저장된 경로와 최종 경로를 알려 달라"**를 항상 넣습니다.
 - 받은 그림은 `render_guard.py --finalize --job "<job.json>" --output "<받은 파일>"` 로 검증하고(경로는 큰따옴표로 감쌉니다. 그림을 그린 도구 이름은 `--engine "Codex"`처럼 함께 주면 manifest 에 남습니다), `renderboss-reviewer`로 분리 검수합니다. 만든 도구에게 검수를 맡기지 않습니다.
 - 실패(시간 초과, 파일 없음, 0바이트)는 숨기지 말고 그대로 알립니다.
 
 ## 지시문 틀 (작업 JSON 없이 손으로 쓸 때만)
-작업 JSON 이 있으면 이 절을 쓰지 않고 위 공통 규칙대로 `prompt_file` 을 씁니다. 아래는 JSON 없이 원본 한 장만 다룰 때의 예시이며 참조 이미지 문장을 포함하지 않습니다(영어로 보내면 두 도구 모두 안정적으로 동작했습니다).
+작업 JSON 이 있으면 이 절을 쓰지 않고 위 공통 규칙대로 `prompt_file` 을 씁니다. 편집이면 먼저 `render_guard.py --send-copy --image "원본" --out-dir outputs/renderboss --prefix 이름` 을 실행해 결과의 `send_images` 파일을 작업 폴더에 둡니다. 아래는 JSON 없이 원본 한 장만 다룰 때의 예시이며 참조 이미지 문장을 포함하지 않습니다(영어로 보내면 두 도구 모두 안정적으로 동작했습니다).
 편집: `The photo <작업 폴더의 원본 사본 파일명, 예: input.jpg> in the current folder is an architectural exterior. EDIT it with your image generation/editing tool, using the photo as the reference image: change ONLY <바꿀 것>. Keep <locked-subject> exactly the same: same shape, roof lines, windows, railings, wall texture, perspective, camera framing and position; do not crop, reframe, add or remove anything else. Keep the same aspect ratio as the input. Then save the result as <받을 파일명>.png in the current folder and tell me (1) the original path where the tool saved it, (2) the final path, (3) whether the photo was used as a true edit reference. Do not touch any other folder and do not modify the input photo.`
 
 새 그림: `Use your image generation tool to create ONE image: <내용>, <비율> landscape. Then save it as <받을 파일명>.png in the current folder and tell me (1) the original path where the tool saved it, (2) the final path. Do not touch any other folder.`

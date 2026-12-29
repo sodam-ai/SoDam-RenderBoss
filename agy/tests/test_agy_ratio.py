@@ -15,7 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageCms, ImageDraw, PngImagePlugin
 
 _ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
 exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
@@ -153,6 +153,26 @@ class AgyRatioTests(unittest.TestCase):
                 self.assertEqual(restored.size, orig.size)
                 diff = ImageChops.difference(orig, restored.convert("RGB"))
                 self.assertIsNone(diff.getbbox(), "pad/unpad 왕복 후 픽셀이 완전히 일치해야 합니다.")
+
+    def test_the_picture_to_attach_keeps_the_colour_profile_and_nothing_hidden(self) -> None:
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        tags = Image.Exif()
+        tags[0x010E] = "Z:\\RB-FAKE\\draft.skp"
+        note = PngImagePlugin.PngInfo()
+        note.add_text("Source", "Z:\\RB-FAKE\\draft.skp")
+        with tempfile.TemporaryDirectory() as folder:
+            for name, mode, size in (("padded", "RGB", (400, 283)), ("see_through", "RGBA", (400, 283)),
+                                     ("as_it_is", "RGB", (1600, 900))):
+                with self.subTest(picture=name):
+                    source, out = Path(folder) / f"{name}.png", Path(folder) / f"{name}_input.png"
+                    Image.new(mode, size, "white").save(source, pnginfo=note, exif=tags.tobytes(), icc_profile=profile)
+                    code, _, error = run_ratio("pad", "--image", str(source), "--out", str(out))
+                    self.assertEqual(code, 0, error)
+                    data = out.read_bytes()
+                    for hidden in (b"RB-FAKE", b"tEXt", b"eXIf"):
+                        self.assertNotIn(hidden, data)
+                    with Image.open(out) as attached:
+                        self.assertEqual(attached.info.get("icc_profile"), profile)
 
     def test_nearest_ratio_choice_and_no_padding_within_tolerance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -83,7 +83,7 @@ class PluginManifestTests(unittest.TestCase):
                          "agents/renderboss-reviewer.md", "scripts/render_guard.py", "scripts/builtin_guard.py",
                          "scripts/retouch_check.py", "scripts/render_gate.py", "scripts/av_check.py", "scripts/plan_compare.py",
                          "scripts/cut_compare.py",
-                         "scripts/comfy_connector.py", "workflows/qwen-image-edit-2511.api.json",
+                         "scripts/send_copy.py", "scripts/comfy_connector.py", "workflows/qwen-image-edit-2511.api.json",
                          "workflows/qwen-image-2512.api.json", "LICENSE", "NOTICE", "requirements.txt"):
             with self.subTest(path=relative):
                 self.assertTrue((ROOT / relative).is_file())

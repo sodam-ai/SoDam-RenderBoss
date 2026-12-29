@@ -240,6 +240,7 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 | `--size WIDTHxHEIGHT` | 명시 크기를 **생성 후 실제 원본 출력과 대조**합니다. 도구가 그 크기로 생성하도록 강제하지 않습니다. 다르면 실패 상태로 기록합니다. |
 | `--out-dir`, `--prefix`, `--attempt` | 결과 폴더·파일 앞부분·시도 번호. `prefix`는 영문/숫자로 시작하고 영문/숫자/`_`/`-`만 허용합니다. |
 | `--preview-only --image PATH` | 생성 없이 입력 JPEG 미리보기만 만듭니다. |
+| `--send-copy --image PATH [PATH ...]` (`--mask` 선택) | 그림 도구에 넘기거나 열어 볼 사본만 만듭니다. PC 경로 같은 숨은 정보를 빼고 `<out-dir>/<prefix>_send/` 에 저장하며 원본은 그대로입니다. `--prepare` 는 이 사본을 자동으로 만들어 `send_images` 에 적습니다. |
 | `--preview-max-edge`, `--preview-quality`, `--no-preview` | 미리보기 크기·품질 조정 또는 생략. |
 | `--init --no-install`, `--list-formats` | 로컬 준비 상태 / 지원 비율과 참고 크기 확인. |
 | `--summarize-sends <폴더> [--limit N]` | 폴더 아래의 `*manifest*.json` 을 재귀로 읽기만 해 외부 전송 계획(planned) 합계, 전송 결과가 "unknown" 인 개수, manifest 개수, 읽지 못한 파일 목록을 JSON 으로 출력하고, 폴더 링크·접근 거부 등으로 일부만 집계됐으면 `complete` 가 false 입니다(`--limit N` 기본 1000, 넘으면 경고 필드만 더하고 종료 코드는 0). planned 는 0 이상 1,000,000 이하 정수만 합산하고 그 밖의 값은 미확인 수로 셉니다. 아무것도 전송·생성·실행하지 않고 원본 이미지도 건드리지 않으며, `--limit`·`--no-install` 외 옵션과 함께 쓰면 종료 2입니다. |
@@ -480,7 +481,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 | `tests/` | 자동 테스트. |
 | `outputs/<작업 이름>/` | 작업 JSON, 프롬프트, 결과 PNG, manifest JSON, `_previews/` JPEG. `outputs/`는 Git에서 제외됩니다. |
 
-로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 6개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`av_check`·`plan_compare`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 2개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
+로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 7개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`av_check`·`plan_compare`·`send_copy`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 2개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
 
 <a id="security"></a>
 ## 8. 보안과 데이터 흐름
@@ -498,6 +499,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 [전송별 고지와 납품 확인표](../docs/transfer-and-delivery.md)에서 전송 내역, 원격 사본 관리, 권리 확인 항목과 이용 전·납품 시 AI 표시 문안을 확인하세요.
 
 - **전송 전**에 고객이 외부 처리를 허용했는지 확인하세요. 외부 서비스에 생성이나 검수를 맡기면 제출한 사진·지시문·결과물이 해당 서비스로 전송됩니다. [Codex](https://openai.com/policies/terms-of-use/)의 약관과 계정별 보관·학습 이용·삭제 설정을 확인하세요. 반출이 금지된 자료는 대화창에도 올리지 마세요. 불필요한 얼굴·주소·차량 번호판·도면 표제란을 가리고 사진 위치 정보도 지우세요.
+- **그림을 넘길 때의 숨은 정보**: 절차서는 `image_gen`·`view_image` 에 원본이 아니라 사본을 쓰게 되어 있습니다. 사본에서는 PNG 글자 조각, EXIF, XMP, 주석처럼 눈에 보이지 않는 정보(PC 폴더 경로나 위치가 들어갈 수 있는 곳)를 뺍니다. PNG·JPEG·WebP 는 다시 압축하지 않고 색 정보(ICC)와 방향 값은 남깁니다(색 정보 안의 글자는 그대로입니다). 사본을 못 만들면 원본을 대신 쓰지 않고 멈춥니다. **빠지지 않는 것:** 그림에 보이는 내용, 대화창에 직접 붙인 파일(경로를 알 수 없는 첨부), 지시문·대화에 적은 글(파일을 여는 데 필요한 경로 포함).
 - **공유 전**에 결과 폴더를 확인하세요. 작업 기록(`*_job.json`, `*_manifest.json`)에 PC의 전체 경로가 들어갈 수 있습니다. 사진에 저장된 정보도 확인한 뒤 필요한 파일만 공유하세요. PC에서 지워도 서버 사본이나 백업은 남을 수 있습니다.
 - **C2PA 출처 증명**(누가, 무엇으로 만들었는지를 파일 안에 적는 기록)이 필요하면 원본 파일을 따로 보관하세요. Antigravity 원본 JPG에 있던 증명은 PNG 저장·`--finalize` 뒤 사라지는 것을 확인했습니다(2026-12-17). Codex가 만든 그림은 확인하지 않았습니다.
 - **납품 전**에 원본 사진과 설계도를 해당 용도로 사용할 권리와 사진 속 인물의 초상 이용 동의를 확인하세요.

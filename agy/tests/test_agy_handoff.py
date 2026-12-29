@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from PIL import Image
+from PIL import Image, PngImagePlugin
 
 _ISOLATE = Path(__file__).resolve().parents[2] / "tests" / "edition_isolation.py"
 exec(compile(_ISOLATE.read_bytes(), str(_ISOLATE), "exec"))  # noqa: S102 (our own file)
@@ -71,7 +71,8 @@ class AgyHandoffTests(unittest.TestCase):
         self.assertEqual(info["work_folder"], str(folder))
         self.assertIn(f'"{prompt_file}"', info["paste_text"])
         self.assertIn(f'1번 이미지는 패딩한 원본 "{folder / "t_attempt1_agy_input.png"}"', info["paste_text"])
-        self.assertIn(f'2번 이미지는 참고 "{(self.root / "참고 1.png").resolve()}"', info["paste_text"])
+        self.assertIn(f'2번 이미지는 참고 "{folder / "t_attempt1_send" / "ref1.png"}"', info["paste_text"])
+        self.assertNotIn("참고 1.png", info["paste_text"])
         raw = folder / "t_attempt1_agy_raw.png"
         self.assertIn('저장해 주세요', info["paste_text"])
         self.assertIn(f'"{raw}"', info["paste_text"])
@@ -130,6 +131,28 @@ class AgyHandoffTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 module.quoted(bad)
         self.assertEqual(module.quoted("한글 경로/파일.png"), '"한글 경로/파일.png"')
+
+    def test_a_reference_is_never_handed_over_as_the_original(self) -> None:
+        """Without a usable copy (an older job, or a changed one) nothing is handed over."""
+        job = self.prepare("원본 사진.png", "참고 1.png")
+        written = json.loads(job.read_text(encoding="utf-8"))
+        self.assertEqual(len(written["send_images"]), 2)
+        note = PngImagePlugin.PngInfo()
+        note.add_text("Source", "Z:\\RB-FAKE\\draft.skp")
+        noted = job.parent / "noted.png"
+        Image.new("RGB", (8, 8)).save(noted, pnginfo=note)
+        copies = written["send_images"]
+        older = {key: value for key, value in written.items() if key != "send_images"}
+        cases = {"an older job": older,
+                 "a file with words in it": {**written, "send_images": [copies[0], str(noted)]},
+                 "a copy that is gone": {**written, "send_images": [copies[0], str(noted.with_name("gone.png"))]}}
+        for name, changed in cases.items():
+            with self.subTest(case=name):
+                job.write_text(json.dumps(changed), encoding="utf-8")
+                done, _ = self.handoff(job)
+                self.assertEqual(done.returncode, 2, done.stdout)
+                self.assertIn("Run --prepare again", done.stderr)
+                self.assertEqual(done.stdout, "")
 
     def test_an_edit_handoff_follows_the_padding_flow_of_the_skill(self) -> None:
         job = self.prepare("원본 사진.png", "참고 1.png")

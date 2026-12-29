@@ -4,6 +4,17 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Changes for the next Release (Unreleased)
+
+The version numbers have not been raised yet. The change below is not yet in a Release.
+
+- **Hidden information is removed from pictures handed to another AI.** Before, a picture with a PC folder path in a PNG text chunk, EXIF or XMP could reach the drawing tool as it was. Now `--prepare` makes copies without it and hands them over as `send_images`, and the procedures of all three editions use these copies instead of the originals. `render_guard.py --send-copy` makes the copies on their own.
+- **What stays the same.** The original files and the picture size. PNG, JPEG and WebP are not recompressed and keep the colour profile (ICC) and orientation. Other still picture formats become a PNG copy. If a copy cannot be made, the original is not handed over and the work stops.
+- **Also fixed.** A JPEG comment staying in the preview, and the AGY ratio padding (`agy_ratio.py pad`) dropping the colour profile (ICC).
+- **Not removed.** What is visible in the picture, files attached directly in a chat, text written in instructions (including the paths needed to open files), and text inside the colour profile.
+- **After updating.** The Codex plugin scripts changed. Check the hint hook under `/hooks` in a new Codex session and approve it again only if it shows 'modified' (review needed).
+- **Tests.** The root, codex and agy test counts are 1117, 988 and 895.
+
 ## Claude Code 0.16.2 (2026-12-28, Release v0.16.2)
 
 <details>

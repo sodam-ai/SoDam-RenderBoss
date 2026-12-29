@@ -152,7 +152,7 @@ It does not make videos, and it does not watch a video in your place. It only he
 | Antigravity (Gemini) | Takes the original as a reference, fixed aspect ratios only, redraws the whole picture, which may not line up with the original, so mask compositing is not recommended (the Antigravity edition composites only after its alignment check passes) | New image about 3 min (1376×768), edit of the original about 5.5 min (1200×896, about 5 % off the original proportions) |
 | ComfyUI on this PC | Uses this PC's graphics card, supports mask compositing | See "Measured results" in [chapter 12](#12-limits-and-cautions) (2026-11-20) |
 
-Before starting any tool, Claude asks you to confirm once and only runs it as a new process after you agree (it uses your own subscription quota). Each tool saves its result in a different place, so the job tells it which file path to deliver to. The numbers are one measurement and depend on the tool version and your account, so this table alone cannot say which tool is better. The original and the result you hand over may stay in each tool's own history folder. Commands and the instruction template are in [`skills/renderboss/generators.md`](skills/renderboss/generators.md).
+Before starting any tool, Claude asks you to confirm once and only runs it as a new process after you agree (it uses your own subscription quota). Each tool saves its result in a different place, so the job tells it which file path to deliver to. The numbers are one measurement and depend on the tool version and your account, so this table alone cannot say which tool is better. Drawing tools are given a copy without hidden information such as PC paths, not the original ([Privacy and external transfers](#privacy-and-external-transfers)). The copy you hand over and the result may stay in each tool's own history folder. Commands and the instruction template are in [`skills/renderboss/generators.md`](skills/renderboss/generators.md).
 
 ## 3. Requirements and required software
 
@@ -263,7 +263,7 @@ This method **reads that folder in place** ([official Claude Code docs](https://
 
 To fix it, run `claude plugin marketplace add "<new folder path>"` and open Claude Code again. Restoring the old name or location also works. If neither helps, run `claude plugin marketplace remove sodam-renderboss-marketplace` (this also uninstalls the plugins installed from it), then run the two commands above with the new folder path.
 
-**What gets installed (since v0.13.1).** The methods above install only the `claude/plugins/sodam-renderboss/` folder of the repository as the plugin (the 21 files it needs to run, about 470KB). Up to v0.13.0 the whole repository was copied (tests, documents and the other two editions, about 4.7MB). The copy of the repository that holds the marketplace list is still downloaded in full. README and `docs/` are not in the installed folder; read them on GitHub or in a downloaded folder.
+**What gets installed (since v0.13.1).** The methods above install only the `claude/plugins/sodam-renderboss/` folder of the repository as the plugin (the 22 files it needs to run, about 550KB). Up to v0.13.0 the whole repository was copied (tests, documents and the other two editions, about 4.7MB). The copy of the repository that holds the marketplace list is still downloaded in full. README and `docs/` are not in the installed folder; read them on GitHub or in a downloaded folder.
 
 Then close any Claude Code that is open and **open it again** (a new session; see [step 6 of chapter 5](#5-quick-start) for how). Windows that were already open are not affected.
 
@@ -544,6 +544,7 @@ To keep it, create a user variable `RENDERBOSS_COMFY_URL` in the Windows "Enviro
 | `--generated-size WIDTHxHEIGHT` for `--finalize` | When that PNG is not available, gives only the size the tool made. Two values that do not match are rejected |
 | `python scripts/render_guard.py --finalize --job "…_job.json" --output "received_picture"` | Verify the result, composite the mask (original outside; colour match and edge mix inside) and write the record file |
 | `python scripts/render_guard.py --preview-only --image "picture"` | Make only a preview |
+| `python scripts/render_guard.py --send-copy --image "picture" [references…] [--mask "mask"] --out-dir folder --prefix name` | Make copies to hand to or show another AI (hidden information removed, originals untouched). Saved in `folder/name_send/`; a name is never reused. `--prepare` makes these copies itself and lists them as `send_images` in the job JSON |
 
 ### 8.2 comfy_connector.py (ComfyUI connection)
 
@@ -994,7 +995,7 @@ SoDam-RenderBoss/
   agents/            renderboss-reviewer.md            read-only reviewer
   hooks/             hooks.json, renderboss-hint.mjs   hint-line hook (Node.js)
   skills/renderboss/ SKILL.md, generators.md           procedure, per-tool commands and instruction templates
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py, send_copy.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI job templates
   tests/             unit tests (unittest)
   docs/              transfer-and-delivery, platform-notes, av_check-contract, render_gate-contract,
@@ -1004,7 +1005,7 @@ SoDam-RenderBoss/
   requirements.txt   Pillow 10 or newer, below 13
   requirements-test.txt   PyYAML for tests
   README.md, README.en.md
-  claude/plugins/sodam-renderboss/   the folder Claude Code installs (exact copies of 21 root files)
+  claude/plugins/sodam-renderboss/   the folder Claude Code installs (exact copies of 22 root files)
   codex/             the Codex edition (guide: codex/README.md)
   agy/               the Antigravity edition (installer install.py, plugin plugins/sodam-renderboss/)
   .agents/plugins/   marketplace.json   the Codex edition's marketplace (points at the plugin inside codex/)
@@ -1089,9 +1090,9 @@ What stays where is in the table below.
 | Data | Where it goes | Where it stays | Good to know |
 |---|---|---|---|
 | Original photo | Only read (never modified or deleted) | Where it already is | The original photo and result files are never overwritten (results are saved only as new files). Only the job sheet (`…_job.json`) is updated during `--prepare` and `--run`. |
-| Photo and instructions → Codex / Antigravity | The tool is started as a new process and shown the copy in the work folder | May stay in each tool's own history folder | Uses your own subscription quota. Claude tells you if the photo may be sensitive. |
+| Photo and instructions → Codex / Antigravity | The tool is started as a new process and shown the copy in the work folder (without hidden information such as PC paths) | May stay in each tool's own history folder | Uses your own subscription quota. Claude tells you if the photo may be sensitive. |
 | Photo → ComfyUI | This PC by default, another server only with `--allow-remote` | The server keeps a copy under a random name in `input/renderboss/` | Check the server after use. The connector does not delete uploads. |
-| Photo → review (Claude Code) | Claude Code processes the original and result you submit for comparison | Retention depends on the service and account | Confirm permission to send both images before review. |
+| Photo → review (Claude Code) | Claude Code processes a copy of the original (hidden information removed) and the result submitted for comparison | Retention depends on the service and account | Confirm permission to send both images before review. |
 | Job and record files | `--out-dir` (default `outputs/renderboss`) | The same folder | **They contain this PC's folder paths.** Check before sending them to anyone. Do not commit `outputs/` to git (it is excluded by `.gitignore`). |
 | API keys | The plugin does not handle them | - | It neither reads nor asks for an image-generation API key. |
 | Hook | The start of your message gets a text check (in memory). If it looks architectural, a read-only check tells whether the current folder is the plugin's own folder | Nothing is kept | It writes no files, uses no network and always ends normally. |
@@ -1106,6 +1107,7 @@ Other promises: it never starts or stops ComfyUI, never uses the command that st
 Use the [transfer notice and delivery checklist](docs/transfer-and-delivery.en.md) to document each transfer, check remote copies and rights, and choose AI wording for clients before use and at delivery.
 
 - **Before uploading**, confirm that the client permits external processing. External generation or review sends the photos, instructions and any results you submit to the service. Check retention, training and deletion settings for your account and the applicable terms for [Claude Code](https://code.claude.com/docs/en/legal-and-compliance), [Codex](https://openai.com/policies/terms-of-use/), [Antigravity](https://antigravity.google/terms/). Keep restricted material out of chats. Remove unnecessary faces, addresses, licence plates, drawing title blocks and image location data.
+- **Hidden information in pictures you hand over**: Codex, Antigravity and the reviewer are given copies, not the originals. The copies drop information you cannot see, such as PNG text chunks, EXIF, XMP and comments (where PC folder paths or a location can sit). PNG, JPEG and WebP are not recompressed, and the colour profile (ICC) and orientation are kept (text inside the colour profile stays). Originals are not changed, and if a copy cannot be made the work stops instead of handing over the original. **Not removed:** what is visible in the picture, files you attach directly in a chat, originals that Claude Code opens itself, and text written in instructions or chat (including the paths needed to open files).
 - **Before sharing**, inspect the output folder. Job records (`*_job.json`, `*_manifest.json`) can contain full paths on your PC. Check image metadata and share only the intended files. Deleting local files does not remove server copies or backups.
 - **Before delivery**, confirm the rights to use the original photos and plans for the intended purpose and check consent for identifiable people.
 

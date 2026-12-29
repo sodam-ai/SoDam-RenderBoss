@@ -33,7 +33,7 @@ def build_parser(guard: object = None) -> argparse.ArgumentParser:
     ratios = guard.RATIOS if guard else None
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_mutually_exclusive_group(required=True)
-    for name in ("init", "list-formats", "preview-only", "prepare", "finalize", "print-agy-handoff", "check-job"):
+    for name in ("init", "list-formats", "preview-only", "prepare", "finalize", "print-agy-handoff", "check-job", "send-copy"):
         actions.add_argument(f"--{name}", action="store_true")
     parser.add_argument("--image", type=Path, nargs="+", default=[])
     parser.add_argument("--mask", type=Path)
@@ -125,9 +125,10 @@ ensure_pillow()
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 try:
-    from . import builtin_guard
+    from . import builtin_guard, send_copy
 except ImportError:
     import builtin_guard
+    import send_copy
 
 
 
@@ -189,6 +190,7 @@ def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claim
             ).convert("RGB")
         else:
             image = image.convert("RGB")
+        image.info.clear()  # a JPEG comment would go into the preview with its words
         if claimed is None:
             image.save(destination, "JPEG", quality=quality, optimize=True)
         else:
@@ -350,6 +352,17 @@ def blend_part(primary: Image.Image, generated: Image.Image, alpha: Image.Image,
     return Image.composite(generated, primary, ImageChops.darker(weight, ramp))
 
 
+def send_copies(args: argparse.Namespace) -> dict:
+    """--send-copy: copies to look at or attach before --prepare. Only writes files; nothing is sent."""
+    if not args.image:
+        raise ValueError("--send-copy requires --image")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", args.prefix):
+        raise ValueError("--prefix must contain only letters, digits, underscores, or hyphens")
+    folder = args.out_dir / f"{args.prefix}_send"
+    send_copy.refuse_existing(folder)
+    return {"send_images": send_copy.write_copies(folder, send_copy.make_copies(args.image)), "ok": True}
+
+
 def prepare(args: argparse.Namespace) -> dict:
     if args.attempt < 1:
         raise ValueError("--attempt must be >= 1")
@@ -371,6 +384,11 @@ def prepare(args: argparse.Namespace) -> dict:
                 raise ValueError(
                     f"Preview already exists: {path}; use a new --attempt or --prefix"
                 )
+    # made in memory first: when a picture cannot be copied without its hidden information, nothing is written
+    send_dir = args.out_dir / f"{original_prefix}_attempt{args.attempt}_send"
+    send_copy.refuse_existing(send_dir)
+    given = [*args.image, *([args.mask] if args.mask else [])]
+    copies = send_copy.make_copies(args.image, args.mask) if all(path.is_file() for path in given) else []
     args.prefix = f"{original_prefix}_attempt{args.attempt}"
     try:
         result = builtin_guard.prepare(args)
@@ -378,6 +396,14 @@ def prepare(args: argparse.Namespace) -> dict:
         args.prefix = original_prefix
     job_path = Path(result["job_file"])
     job = json.loads(job_path.read_text(encoding="utf-8"))
+    try:
+        sent = send_copy.write_copies(send_dir, copies)
+    except BaseException:
+        for made in (job_path, Path(job["prompt_file"])):  # this run made them
+            made.unlink(missing_ok=True)
+        raise
+    job["send_images"] = sent[:len(args.image)]
+    job["send_mask"] = sent[len(args.image)] if args.mask else None
     job["attempt"] = args.attempt
     job["input_previews"] = {}
     if not args.no_preview:
@@ -388,8 +414,7 @@ def prepare(args: argparse.Namespace) -> dict:
     job["tool_call"] = {
         "tool": "SoDam RenderBoss image job (drawn by the tool the user chose)",
         "prompt_file": job["prompt_file"],
-        "referenced_image_paths": job["images"] +
-            ([job["mask_reference"]] if job["mask_reference"] else []),
+        "referenced_image_paths": sent,  # copies without hidden information, never the originals
         "transparent_background": False,
     }
     job_path.write_text(json.dumps(job, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -655,6 +680,14 @@ def agy_handoff(args: argparse.Namespace) -> dict:
     me = Path(__file__).resolve()
     ratio_tool = me.with_name("agy_ratio.py")
     mask = job.get("mask_reference")
+    references = images[1:]
+    if references:  # attached in the agy chat: only the copies --prepare made, never the originals
+        sent = job.get("send_images")
+        if not (isinstance(sent, list) and len(sent) == len(images)
+                and all(isinstance(item, str) and send_copy.is_clean(Path(item)) for item in sent)):
+            raise ValueError("This job has no usable copies of the reference pictures without hidden information, "
+                             "so nothing is handed over. Run --prepare again with a new --attempt and use the new --job.")
+        references = sent[1:]
     # Every command is given twice: as one Windows PowerShell line (single quotes, literal) and as an argument list.
     commands: list[dict] = []
 
@@ -669,7 +702,7 @@ def agy_handoff(args: argparse.Namespace) -> dict:
                       *(["--mask", mask] if isinstance(mask, str) else [])])
         add("finalize", ["python", str(me), "--finalize", "--job", str(job_path), "--output", str(result), "--generated-image", str(raw)])
         sources = (f"1번 이미지는 패딩한 원본 {quoted(padded)}" +
-                   "".join(f", {number}번 이미지는 참고 {quoted(path)}" for number, path in enumerate(images[1:], 2)))
+                   "".join(f", {number}번 이미지는 참고 {quoted(path)}" for number, path in enumerate(references, 2)))
         conditions = (f"비율은 {ratio}, same framing, no zoom, no crop, no shift, keep the gray borders "
                       "(같은 구도, 확대·자르기·이동 금지, 회색 여백 유지).")
     else:
@@ -775,6 +808,8 @@ def main() -> int:
                     "native_output_size_guaranteed": False,
                 },
             }
+        elif args.send_copy:
+            result = send_copies(args)
         elif args.check_job:
             if not args.job:
                 raise ValueError("--check-job requires --job")

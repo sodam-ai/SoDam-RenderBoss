@@ -104,7 +104,9 @@ class MovedJobTests(unittest.TestCase):
             self.assert_no_cause(done.stderr)
         for folder in folders:
             self.assertEqual(sorted(path.name for path in folder.iterdir()),
-                             ["t_attempt1_job.json", "t_attempt1_prompt.txt"])
+                             ["t_attempt1_job.json", "t_attempt1_prompt.txt", "t_attempt1_send"])
+            # the copy to send that --prepare made; the refused command added nothing to it either
+            self.assertEqual([path.name for path in (folder / "t_attempt1_send").iterdir()], ["input.png"])
 
     def test_new_job_records_its_folder(self) -> None:
         self.assertEqual(self.job()["job_dir"], str((self.work / "out").resolve()))
@@ -254,7 +256,7 @@ class MovedJobTests(unittest.TestCase):
             connector.run_job(copy, client)
         self.assertEqual(client.mock_calls, [])
         self.assertEqual(sorted(path.name for path in copy.parent.iterdir()),
-                         ["t_attempt1_job.json", "t_attempt1_prompt.txt"])
+                         ["t_attempt1_job.json", "t_attempt1_prompt.txt", "t_attempt1_send"])
 
     def test_comfy_run_refuses_a_copied_mixed_job_without_touching_the_server(self) -> None:
         self.rewrite(self.job_path, job_dir=None, prompt_file="t_attempt1_prompt.txt")
@@ -265,7 +267,7 @@ class MovedJobTests(unittest.TestCase):
             connector.run_job(copy, client)
         self.assertEqual(client.mock_calls, [])
         self.assertEqual(sorted(path.name for path in copy.parent.iterdir()),
-                         ["t_attempt1_job.json", "t_attempt1_prompt.txt"])
+                         ["t_attempt1_job.json", "t_attempt1_prompt.txt", "t_attempt1_send"])
 
 
 if __name__ == "__main__":

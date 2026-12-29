@@ -50,6 +50,10 @@ SAME = (
     # input and opens no file: the four copies are byte-identical.
     ("scripts/plan_compare.py", "codex/scripts/plan_compare.py", f"{CODEX_PLUGIN}/scripts/plan_compare.py",
      f"{AGY_PLUGIN}/scripts/plan_compare.py"),
+    # RB-SEND-CLEAN: send_copy.py (copies of pictures without hidden information) has no edition wording:
+    # the four copies are byte-identical.
+    ("scripts/send_copy.py", "codex/scripts/send_copy.py", f"{CODEX_PLUGIN}/scripts/send_copy.py",
+     f"{AGY_PLUGIN}/scripts/send_copy.py"),
 )
 
 # RB-SIZE: a test that is the same for several editions is written once, in tests/. An edition that runs it has a file
@@ -66,12 +70,12 @@ SHARED_TESTS = {
     "codex": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "mask_blend",
         "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
-        "review6_notices", "send_summary", "space", "unseen_wording", "video_check",
+        "review6_notices", "send_copy", "send_summary", "space", "unseen_wording", "video_check",
     ),
     "agy": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "photo_style",
-        "render_gate", "render_gate_contract", "render_gate_unseen", "review6_notices", "space", "unseen_wording",
-        "video_check",
+        "render_gate", "render_gate_contract", "render_gate_unseen", "review6_notices", "send_copy", "space",
+        "unseen_wording", "video_check",
     ),
 }
 
@@ -137,6 +141,9 @@ SHARED_TESTS = {
 # 2026-12-27: MOVE-1227-FIX2: same change in all three builtin_guard.py (one message for a job folder that is not
 # confirmed, with no cause named); only the pins moved.
 PINNED = {
+    # 2026-12-29 RB-SEND-CLEAN: render_guard.py of every edition, the same hand-applied change: --prepare hands over
+    # only copies without hidden information (send_copy.py), --send-copy makes them without a job, previews drop a
+    # JPEG comment. Antigravity also refuses to hand over a reference that is not such a copy. Only the pins moved.
     # 2026-12-27 STYLE-PICK-1227: builtin_guard.py and render_guard.py of every edition got the same hand-applied
     # change (--photo-style: two wordings, a notice to ask the user when it is missing, the value in the job and
     # manifest). Hook files did not change.
@@ -154,14 +161,14 @@ PINNED = {
     # masked edit matches the colours to the surroundings and mixes the outermost pixels (tests/test_mask_blend.py).
     # Protected pixels stay as they were. The differences between the editions did not move.
     # Rework: a thin part joined to a wide area is not mixed either, and a skipped share is rounded down.
-    "scripts/render_guard.py": "0df10058e375dbf2022d33347cef7142a257c3bc396fe73ab78b601b2c8320af",
-    "codex/scripts/render_guard.py": "663ff1f02f3b204e85581b85273ca131e7653ad6ce851277d3818aa4b53add00",
+    "scripts/render_guard.py": "dd73bbf24512c778f516c8111454b357bd4e5c2482e7e899c67ac814b3a01430",
+    "codex/scripts/render_guard.py": "095acec405a0e8efde65b440793226d15267dade63969d64ec365a8b06fc9d39",
     "scripts/builtin_guard.py": "ca11de8a5f06f9fb4deb92ca526f263bada3ef1bb6bfd30ecefe6201a563fecf",
     "codex/scripts/builtin_guard.py": "9d813f4a2d8ab1924bc4df0a19c6f385203084ed0d942db82ddb2a608192a959",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "07b6e431526e8aea72d13682aa6191242bf8782108b8fd47b136afa332272f47",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "86006867ab329885e606605323bda9bba739277b5edd6a7adcc08135516d8a7f",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "7f0728b5c0d8d0432b740ec44444b12fde4ab2bae8857c7cf61186f0a468f545",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (
