@@ -24,6 +24,7 @@ SCRIPT_DIR = HERE / "scripts" if (HERE / "scripts" / "render_guard.py").is_file(
 FAKE = "Z:\\RB-FAKE\\holder\\secret-folder\\draft.skp"
 PROFILE = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
 SIZE = (96, 64)
+PADS = (SCRIPT_DIR / "agy_ratio.py").is_file()  # only the Antigravity edition attaches a padded picture
 
 
 def load():
@@ -80,6 +81,42 @@ def jpeg(orientation: int | None = None, **options: object) -> bytes:
 
 def webp(mode: str = "RGB", orientation: int | None = None, **options: object) -> bytes:
     return saved(drawing(mode), "WEBP", exif=exif(orientation), xmp=XMP, icc_profile=PROFILE, **options)
+
+
+def deep_tiff(size: tuple[int, int] = SIZE) -> bytes:
+    """A TIFF with 16 bits per colour, written by hand: Pillow reads it as 8 bits without saying so."""
+    width, height = size
+    body = b"".join((x * 257 + y + 1).to_bytes(2, "little") for y in range(height) for x in range(width) for _ in range(3))
+    entries = 9
+    depths = 8 + 2 + entries * 12 + 4
+    start = depths + 6
+
+    def entry(tag: int, kind: int, count: int, value: int) -> bytes:
+        return tag.to_bytes(2, "little") + kind.to_bytes(2, "little") + count.to_bytes(4, "little") + \
+            value.to_bytes(4, "little")
+
+    directory = (entry(256, 3, 1, width) + entry(257, 3, 1, height) + entry(258, 3, 3, depths) + entry(259, 3, 1, 1)
+                 + entry(262, 3, 1, 2) + entry(273, 4, 1, start) + entry(277, 3, 1, 3) + entry(278, 3, 1, height)
+                 + entry(279, 4, 1, len(body)))
+    return (b"II*\0" + (8).to_bytes(4, "little") + entries.to_bytes(2, "little") + directory + bytes(4)
+            + (16).to_bytes(2, "little") * 3 + body)
+
+
+def profiled_bmp() -> bytes:
+    """A BMP that carries its own colour profile, which Pillow does not read."""
+    plain = saved(drawing(), "BMP")
+    pixels_start = 14 + 124
+    header = (124).to_bytes(4, "little") + plain[18:54] + bytes(16) + b"DEBM" + bytes(48) + bytes(4) + \
+        (124 + len(plain) - 54).to_bytes(4, "little") + len(PROFILE).to_bytes(4, "little") + bytes(4)
+    return (b"BM" + (pixels_start + len(plain) - 54 + len(PROFILE)).to_bytes(4, "little") + bytes(4)
+            + pixels_start.to_bytes(4, "little") + header + plain[54:] + PROFILE)
+
+
+def profiled_gif() -> bytes:
+    """A GIF with a colour profile in an application block, which Pillow does not read."""
+    data = saved(drawing(), "GIF")
+    block = b"!\xff\x0bICCRGBG1012" + bytes((200,)) + PROFILE[:200] + b"\0"
+    return data[:-1] + block + data[-1:]
 
 
 def samples() -> dict[str, bytes]:
@@ -156,6 +193,20 @@ class CopyTests(unittest.TestCase):
                 with Image.open(io.BytesIO(data)) as before, Image.open(io.BytesIO(copy)) as after:
                     self.assertEqual(after.convert("RGB").tobytes(), before.convert("RGB").tobytes())
 
+    def test_a_format_whose_colours_are_not_confirmed_to_stay_is_refused(self) -> None:
+        deep_ppm = b"P6\n96 64\n65535\n" + b"\x01\x02" * (96 * 64 * 3)
+        refused = {"deep.tif": deep_tiff(), "deep.ppm": deep_ppm, "plain.tga": saved(drawing(), "TGA"),
+                   "profiled.bmp": profiled_bmp(), "profiled.gif": profiled_gif()}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, data in refused.items():
+                with self.subTest(picture=name):
+                    with Image.open(io.BytesIO(data)) as image:
+                        image.load()  # the sample is a picture Pillow reads, or this proves nothing
+                    path = Path(folder) / name
+                    path.write_bytes(data)
+                    with self.assertRaisesRegex(ValueError, "do not send the original instead"):
+                        self.mod.copy_of(path)
+
     def test_no_copy_means_a_stop_that_says_not_to_send_the_original(self) -> None:
         frames = [drawing(), drawing().rotate(180)]
         broken = {"moving.gif": saved(frames[0], "GIF", save_all=True, append_images=frames[1:]),
@@ -211,10 +262,16 @@ class RunTests(Guard):
         done = self.prepare(self.photo, self.reference, extra=("--mask", self.mask))
         self.assertEqual(done.returncode, 0, done.stderr)
         job = json.loads(done.stdout)
-        sent = [Path(item) for item in job["tool_call"]["referenced_image_paths"]]
-        self.assertEqual([path.name for path in sent], ["input.jpg", "ref1.png", "mask.png"])
-        self.assertEqual([str(path) for path in sent], job["send_images"] + [job["send_mask"]])
-        for path, original in zip(sent, (self.photo, self.reference, self.mask)):
+        attached = job["tool_call"]["referenced_image_paths"]
+        copies = [Path(item) for item in job["send_images"] + [job["send_mask"]]]
+        self.assertEqual([path.name for path in copies], ["input.jpg", "ref1.png", "mask.png"])
+        if PADS:
+            self.assertEqual(attached, [job["send_padded"], job["send_images"][1]])
+            self.assertEqual(Path(job["send_padded"]).name, "input_padded.png")
+        else:
+            self.assertEqual(attached, [str(path) for path in copies])
+        self.assertLessEqual(set(attached), set(job["send_files"]), "nothing is attached without its hash")
+        for path, original in zip(copies, (self.photo, self.reference, self.mask)):
             with self.subTest(copy=path.name):
                 self.assertEqual(path.parent, self.out / "t_attempt1_send")
                 self.assertEqual(hidden(path.read_bytes()), [])
@@ -291,7 +348,7 @@ class GateTests(Guard):
         listed = job["tool_call"]["referenced_image_paths"]
         originals = [str(self.photo), str(self.reference), str(self.mask)]
         older = {key: value for key, value in job.items()
-                 if key not in ("send_images", "send_mask", "send_sha256")}
+                 if key not in ("send_images", "send_mask", "send_files", "send_padded")}
         older["tool_call"] = {**job["tool_call"], "referenced_image_paths": originals}
         changes = {
             "a job from before there were copies": older,
@@ -304,7 +361,8 @@ class GateTests(Guard):
             "no mask copy": {**job, "send_mask": None,
                              "tool_call": {**job["tool_call"], "referenced_image_paths": listed[:2]}},
             "the copies of another attempt": {**job, "send_images": other["send_images"],
-                                              "send_mask": other["send_mask"], "send_sha256": other.get("send_sha256"),
+                                              "send_mask": other["send_mask"], "send_files": other["send_files"],
+                                              "send_padded": other.get("send_padded"),
                                               "tool_call": other["tool_call"]},
         }
         for name, changed in changes.items():
@@ -314,10 +372,12 @@ class GateTests(Guard):
 
     def test_a_copy_that_is_gone_or_changed_after_prepare_is_refused(self) -> None:
         path, job = self.job()
-        for index, copy in enumerate(map(Path, job["send_images"] + [job["send_mask"]])):
+        listed = job["send_images"] + [job["send_mask"]] + ([job["send_padded"]] if PADS else [])
+        self.assertEqual(list(job["send_files"]), listed)
+        for copy, original in zip(map(Path, listed), [*self.originals(), self.originals()[0]]):
             made = copy.read_bytes()
             other = saved(drawing().rotate(180), "PNG")  # clean, but not the picture that was prepared
-            for name, data in (("gone", None), ("the original", self.originals()[index]), ("another picture", other)):
+            for name, data in (("gone", None), ("the original", original), ("another picture", other)):
                 with self.subTest(copy=copy.name, now=name):
                     if data is None:
                         copy.unlink()
@@ -339,6 +399,42 @@ class GateTests(Guard):
         done = self.prepare(self.photo, self.reference)
         self.assertEqual(done.returncode, 2, done.stdout)
         self.assertEqual([path.name for path in self.out.rglob("*")], ["_previews"])
+
+    def test_a_prepare_that_fails_removes_only_what_it_made(self) -> None:
+        """Another run puts files where this one works, after this one looked: they stay as they are."""
+        theirs = [self.out / "_previews" / "t_attempt1_input2_preview.jpg",
+                  self.out / "t_attempt1_send" / "input.jpg", self.out / "t_attempt1_prompt.txt"]
+        program = (
+            "import os, runpy, sys\n"
+            "from pathlib import Path\n"
+            "scripts, targets = sys.argv[1], sys.argv[2].split('|')\n"
+            "sys.path.insert(0, scripts)\n"
+            "import send_copy\n"
+            "real = send_copy.write_copies\n"
+            "def racing(*args, **kwargs):\n"
+            "    sent = real(*args, **kwargs)\n"
+            "    for target in map(Path, targets):\n"
+            "        target.parent.mkdir(parents=True, exist_ok=True)\n"
+            "        other = target.with_name(target.name + '.other')\n"
+            "        other.write_bytes(b'theirs')\n"
+            "        os.replace(other, target)\n"
+            "    return sent\n"
+            "send_copy.write_copies = racing\n"
+            "sys.argv = [str(Path(scripts) / 'render_guard.py'), *sys.argv[3:]]\n"
+            "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+        done = subprocess.run(
+            [sys.executable, "-B", "-X", "utf8", "-c", program, str(SCRIPT_DIR), "|".join(map(str, theirs)),
+             "--prepare", "--image", str(self.photo), str(self.reference), "--locked-subject", "the house",
+             "--style", "photo", "--out-dir", str(self.out), "--prefix", "t"],
+            capture_output=True, text=True, encoding="utf-8", cwd=self.root,
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}, check=False)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        for path in theirs:
+            with self.subTest(file=path.name):
+                self.assertTrue(path.is_file(), "a file of another run was removed")
+                self.assertEqual(path.read_bytes(), b"theirs")
+        self.assertEqual(sorted(path.name for path in self.out.rglob("*") if path.is_file()),
+                         sorted(path.name for path in theirs), "what this run made is gone")
 
 
 class ProcedureTests(Guard):

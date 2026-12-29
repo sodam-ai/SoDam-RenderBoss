@@ -433,10 +433,12 @@ def preview(path: Path, out_dir: Path, name: str, edge: int, quality: int, claim
         else:
             image = image.convert("RGB")
         image.info.clear()  # a JPEG comment would go into the preview with its words
-        if claimed is None:
-            image.save(destination, "JPEG", quality=quality, optimize=True)
+        data = encoded(image, "JPEG", quality=quality, optimize=True)
+        if claimed is None:  # taken "only if absent" here too: a file that appeared meanwhile is not written over
+            with claimed_outputs([destination]) as own:
+                write_claimed(destination, own, data)
         else:
-            write_claimed(destination, claimed, encoded(image, "JPEG", quality=quality, optimize=True))
+            write_claimed(destination, claimed, data)
     return destination.resolve()
 
 
@@ -643,32 +645,37 @@ def prepare(args: argparse.Namespace) -> dict:
         args.prefix = original_prefix
     job_path = Path(result["job_file"])
     job = json.loads(job_path.read_text(encoding="utf-8"))
-    sent, previews = [], []
+    # builtin_guard has just created these two "only if absent": kept by identity, so only these files are removed
+    own = {path: Written((path.lstat(),)) for path in (job_path, Path(job["prompt_file"]))}
+    preview_names = [] if args.no_preview else [
+        f"{original_prefix}_attempt{args.attempt}_input{index}" for index in range(1, len(args.image) + 1)]
+    preview_paths = [args.out_dir / "_previews" / f"{name}_preview.jpg" for name in preview_names]
+    made: dict = {}
     try:
-        sent = send_copy.write_copies(send_dir, copies)
+        sent = send_copy.write_copies(send_dir, copies, made)
         job["send_images"] = sent[:len(args.image)]
         job["send_mask"] = sent[len(args.image)] if args.mask else None
-        job["send_sha256"] = send_copy.fingerprints(copies)
+        attach = sent
+        job["send_files"] = send_copy.fingerprints(sent, copies)  # every file that may be attached
         job["attempt"] = args.attempt
         job["input_previews"] = {}
-        if not args.no_preview:
-            for index, path in enumerate(args.image, 1):
-                name = f"{original_prefix}_attempt{args.attempt}_input{index}"
-                previews.append(args.out_dir / "_previews" / f"{name}_preview.jpg")  # none was there when this run began
-                item = preview(path, args.out_dir, name, args.preview_max_edge, args.preview_quality)
+        if preview_paths:
+            preview_paths[0].parent.mkdir(parents=True, exist_ok=True)
+        with claimed_outputs(preview_paths) as claims:  # "only if absent": another run's preview is never taken
+            for index, (path, name) in enumerate(zip(args.image, preview_names), 1):
+                item = preview(path, args.out_dir, name, args.preview_max_edge, args.preview_quality, claimed=claims)
                 job["input_previews"][f"image_{index}"] = str(item)
-        job["tool_call"] = {
-            "tool": "Codex built-in image_gen",
-            "prompt_file": job["prompt_file"],
-            "referenced_image_paths": sent,  # copies without hidden information, never the originals
-            "transparent_background": False,
-        }
-        job_path.write_text(json.dumps(job, ensure_ascii=False, indent=2), encoding="utf-8")
-    except BaseException:  # nothing half made stays, and the same --attempt can be used again
-        for made in (job_path, Path(job["prompt_file"]), *previews):  # this run made them
-            with contextlib.suppress(OSError):
-                made.unlink(missing_ok=True)
-        send_copy.remove_copies(sent)
+            job["tool_call"] = {
+                "tool": "Codex built-in image_gen",
+                "prompt_file": job["prompt_file"],
+                "referenced_image_paths": attach,  # files made by this run, never the originals
+                "transparent_background": False,
+            }
+            job_path.write_text(json.dumps(job, ensure_ascii=False, indent=2), encoding="utf-8")
+    except BaseException:  # what this run made goes, so the same --attempt can be used again; nothing else does
+        for path, claim in own.items():
+            remove_claimed(path, claim)
+        send_copy.remove_copies(made)
         raise
     return {"job_file": str(job_path), **job}
 

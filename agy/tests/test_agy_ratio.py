@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -209,6 +210,21 @@ class AgyRatioTests(unittest.TestCase):
                     self.assertEqual(code, 2, error)
                     self.assertFalse(out.exists())
                     self.assertFalse(out.with_suffix(".pad.json").exists())
+
+    def test_no_picture_to_attach_from_16_bits_per_colour(self) -> None:
+        def chunk(name: bytes, body: bytes) -> bytes:
+            return len(body).to_bytes(4, "big") + name + body + zlib.crc32(name + body).to_bytes(4, "big")
+
+        header = (40).to_bytes(4, "big") + (30).to_bytes(4, "big") + bytes((16, 2, 0, 0, 0))
+        rows = (b"\0" + b"\x12\x34" * 120) * 30
+        with tempfile.TemporaryDirectory() as folder:
+            source, out = Path(folder) / "rgb16.png", Path(folder) / "input.png"
+            source.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows))
+                               + chunk(b"IEND", b""))
+            code, _, error = run_ratio("pad", "--image", str(source), "--out", str(out))
+            self.assertEqual(code, 2, error)
+            self.assertFalse(out.exists())
+            self.assertFalse(out.with_suffix(".pad.json").exists())
 
     def test_nearest_ratio_choice_and_no_padding_within_tolerance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -108,8 +108,10 @@ class MovedJobTests(unittest.TestCase):
         for folder in folders:
             self.assertEqual(sorted(path.name for path in folder.iterdir()),
                              ["t_attempt1_job.json", "t_attempt1_prompt.txt", "t_attempt1_send"])
-            # the copy to send that --prepare made; the refused command added nothing to it either
-            self.assertEqual([path.name for path in (folder / "t_attempt1_send").iterdir()], ["input.png"])
+            # the files to send that --prepare made (the copy, and the padded picture with its restore note);
+            # the refused command added nothing to them either
+            self.assertEqual(sorted(path.name for path in (folder / "t_attempt1_send").iterdir()),
+                             ["input.png", "input_padded.pad.json", "input_padded.png"])
 
     def test_new_job_records_its_folder(self) -> None:
         self.assertEqual(self.job()["job_dir"], str((self.work / "out").resolve()))

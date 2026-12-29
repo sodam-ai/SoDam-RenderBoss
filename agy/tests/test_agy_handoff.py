@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import inspect
 import io
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 from unittest import mock
 
@@ -28,6 +30,20 @@ FORBIDDEN = ("--dangerously", "skip-permissions", "bypass", "--yolo", "danger-fu
 def run(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-B", "-X", "utf8", str(SCRIPT), *args],
                           capture_output=True, text=True, encoding="utf-8", check=False)
+
+
+def deep_png(kind: int, size: tuple[int, int] = (160, 100)) -> bytes:
+    """A PNG with 16 bits per value (colour type 2 RGB, 4 gray+alpha, 6 RGBA), written by hand."""
+    width, height = size
+    channels = {2: 3, 4: 2, 6: 4}[kind]
+    rows = b"".join(b"\0" + b"".join((x * 257 + 1).to_bytes(2, "big") * channels for x in range(width))
+                    for _ in range(height))
+
+    def chunk(name: bytes, body: bytes) -> bytes:
+        return len(body).to_bytes(4, "big") + name + body + zlib.crc32(name + body).to_bytes(4, "big")
+
+    header = width.to_bytes(4, "big") + height.to_bytes(4, "big") + bytes((16, kind, 0, 0, 0))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
 
 
 def load_module():
@@ -182,16 +198,70 @@ class AgyHandoffTests(unittest.TestCase):
         for attached in [info["input_file"], *sent[1:]]:
             self.assertNotIn("workname", Path(attached).name)
 
+    def test_the_attached_picture_is_made_at_prepare_from_the_checked_copy(self) -> None:
+        source = self.root / "원본 사진.png"
+        picture = Image.new("RGB", (1000, 500))
+        picture.putdata([((x * 7) % 256, (y * 5) % 256, (x + y) % 256) for y in range(500) for x in range(1000)])
+        picture.save(source)
+        job = self.prepare("원본 사진.png", "참고 1.png")
+        written = json.loads(job.read_text(encoding="utf-8"))
+        attached = written["tool_call"]["referenced_image_paths"]
+        padded = job.resolve().parent / "t_attempt1_send" / "input_padded.png"
+        self.assertEqual(attached, [str(padded), written["send_images"][1]])
+        Image.new("RGB", (1000, 500), "red").save(source)  # the original changes after prepare
+        done, info = self.handoff(job)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(info["input_file"], str(padded))
+        self.assertNotIn("pad", [item["name"] for item in info["commands"]], "nothing is made again from the original")
+        with Image.open(padded) as made:
+            self.assertEqual(made.size, (1000, 562))
+            self.assertEqual(made.crop((0, 31, 1000, 531)).tobytes(), picture.tobytes())
+        self.assertEqual(written["send_files"][str(padded)], hashlib.sha256(padded.read_bytes()).hexdigest())
+        unpadded = {**written, "tool_call": {**written["tool_call"], "referenced_image_paths": written["send_images"]},
+                    "send_files": {path: digest for path, digest in written["send_files"].items() if path != str(padded)}}
+        unpadded.pop("send_padded")
+        for name, changed, altered in (("padded picture changed", written, (self.root / "참고 1.png").read_bytes()),
+                                       ("padded picture left out of the job", unpadded, None)):
+            with self.subTest(case=name):
+                job.write_text(json.dumps(changed), encoding="utf-8")
+                if altered:
+                    padded.write_bytes(altered)
+                for command in ("--print-agy-handoff", "--check-job"):
+                    done = run(command, "--job", str(job))
+                    self.assertEqual(done.returncode, 2, done.stdout)
+                    self.assertEqual(done.stdout, "")
+                    self.assertIn("Run --prepare again", done.stderr)
+
+    def test_a_picture_whose_depth_or_frames_cannot_be_kept_stops_prepare(self) -> None:
+        frames = [Image.new("RGB", (160, 100), "white"), Image.new("RGB", (160, 100), "black")]
+        moving = io.BytesIO()
+        frames[0].save(moving, "PNG", save_all=True, append_images=frames[1:])
+        for name, data in (("rgb16.png", deep_png(2)), ("gray_alpha16.png", deep_png(4)), ("rgba16.png", deep_png(6)),
+                           ("moving.png", moving.getvalue())):
+            with self.subTest(picture=name):
+                (self.root / name).write_bytes(data)
+                out = self.root / f"out_{name}"
+                done = run("--prepare", "--image", str(self.root / name), "--locked-subject", "x", "--style", "y",
+                           "--out-dir", str(out), "--prefix", "t")
+                self.assertEqual(done.returncode, 2, done.stdout)
+                self.assertIn("아무것도 만들지 않았습니다", done.stderr)
+                self.assertFalse(out.exists())
+
+    def test_the_skill_attaches_only_the_files_the_job_lists(self) -> None:
+        skill = (SCRIPT.parents[1] / "skills" / "renderboss" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("tool_call.referenced_image_paths", skill)
+        self.assertNotIn('agy_ratio.py>" pad', skill, "the attached picture is made by --prepare only")
+
     def test_an_edit_handoff_follows_the_padding_flow_of_the_skill(self) -> None:
         job = self.prepare("원본 사진.png", "참고 1.png")
         done, info = self.handoff(job)
         self.assertEqual(done.returncode, 0, done.stderr)
         names = [item["name"] for item in info["commands"]]
-        self.assertEqual(names, ["pad", "unpad", "check", "finalize"])
+        self.assertEqual(names, ["unpad", "check", "finalize"])
         steps = info["steps"]
-        position = {key: next(i for i, text in enumerate(steps) if key in text) for key in ("'pad'", "agy", "붙여 넣", "'unpad'", "'check'", "'finalize'")}
-        self.assertEqual(list(position.values()), sorted(position.values()), "pad, open agy, paste, unpad, check, finalize in this order")
-        self.assertEqual(len(set(position.values())), 6)
+        position = {key: next(i for i, text in enumerate(steps) if key in text) for key in ("agy", "붙여 넣", "'unpad'", "'check'", "'finalize'")}
+        self.assertEqual(list(position.values()), sorted(position.values()), "open agy, paste, unpad, check, finalize in this order")
+        self.assertEqual(len(set(position.values())), 5)
         ratio = json.loads(job.read_text(encoding="utf-8"))["target_aspect_ratio"]
         paste = info["paste_text"]
         self.assertIn(f"비율은 {ratio}", paste)
@@ -199,9 +269,9 @@ class AgyHandoffTests(unittest.TestCase):
             self.assertIn(phrase, paste)
         self.assertEqual(info["input_file"], str(job.resolve().parent / "t_attempt1_send" / "input_padded.png"))
         self.assertTrue(paste.index("1번 이미지는 패딩한 원본") < paste.index("2번 이미지는 참고"))
-        pad, unpad, check, finalize = (item["argv"] for item in info["commands"])
+        unpad, check, finalize = (item["argv"] for item in info["commands"])
         original = str((self.root / "원본 사진.png").resolve())
-        self.assertEqual(pad[2:], ["pad", "--image", original, "--out", info["input_file"]])
+        self.assertTrue(Path(info["input_file"]).is_file(), "the picture to attach is there before the handoff")
         self.assertEqual(unpad[2:], ["unpad", "--result", info["generated_file"], "--pad-info",
                                      str(job.resolve().parent / "t_attempt1_send" / "input_padded.pad.json"), "--out", info["final_file"]])
         self.assertEqual(check[2:], ["check", "--original", original, "--candidate", info["final_file"]])

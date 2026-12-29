@@ -27,7 +27,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    **실내면 `--space interior`** 를 붙입니다. 바뀔 수 있는 것은 사진 방식에 따라 다르게 알립니다. `--photo-style` 을 뺐으면: 벽·창·문·기둥·천장, 카메라, 큰 가구 위치만 고정하며 사람의 자세·얼굴, 재질, 작은 소품은 자연스럽게 바뀔 수 있습니다. `keep_objects`: 큰 가구와 작은 물건의 위치·개수·모양·색까지 지키도록 지시합니다. `photo_first`: 가구·붙박이·설비의 모양·구성·색과 물건의 개수·종류를 지키도록 지시하며, 작은 소품의 결·주름·잎 모양·놓인 느낌, 창밖 풍경·유리 반사는 조금 달라질 수 있습니다. 어느 쪽도 그림 AI 가 어길 수 있습니다. 외관은 `--space exterior` 를 쓰거나 생략합니다(`--photo-style` 이 없으면 지시문이 예전과 같음). `--space` 는 `--prepare` 에서만 씁니다.
    **준비 결과의 알림(막지 않음, 문구 규칙)**: job 파일의 `light_conflict` 가 `true` 면 빛 설명이 서로 어긋난 것이므로(예: 늦은 오후와 중립광, 원본을 고칠 때 기본으로 붙는 중립광 문구도 포함) stderr 경고의 두 말을 생성 전에 사용자에게 알리고, `light_check_needed` 가 `true` 면 "빛 설명 확인 필요"라고 알립니다. `reference_roles_missing` 은 재질(`material`)·조명(`lighting`) 참고 사진 중 없는 것입니다. 비어 있지 않으면 준비 결과를 알리는 답에 어느 참고 사진이 없는지 빼지 말고 적습니다(stderr 경고에도 나옵니다). 이 알림 때문에 새로 묻지 않고, 참고 사진을 더 구하거나 내려받지 않습니다.
 2. **비율 맞추기**:
-   - **편집일 때**: `python "<agy_ratio.py>" pad --image "원본" --out "outputs/renderboss/<prefix>_attempt<번호>_send/input_padded.png"` 를 실행해 지원 비율 캔버스와 `outputs/renderboss/<prefix>_attempt<번호>_send/input_padded.pad.json` 을 만들고, 출력 JSON의 `ratio_name` 을 기록합니다.
+   - **편집일 때**: 따로 실행할 명령이 없습니다. `--prepare` 가 확인한 원본 사본으로 지원 비율 캔버스 `outputs/renderboss/<prefix>_attempt<번호>_send/input_padded.png` 와 `input_padded.pad.json` 을 이미 만들었습니다. 작업 JSON 의 `pad.ratio_name` 을 기록합니다. 원본 파일을 바꿨다면 새 `--attempt` 로 다시 준비합니다. 색·화질을 지켰다고 확인하지 못하는 원본(16비트 PNG, 움직이는 그림, CMYK 등)은 준비가 아무것도 만들지 않고 멈춥니다.
    - **새 이미지일 때**: 7개 지원 비율(`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`)만 사용합니다. 사용자가 다른 비율(예: `21:9`, `4:5`)을 요청하면 지원하지 않음을 알리고 가장 가까운 지원 비율을 사용자가 고르게 합니다.
 3. **확인 (생성 전 1회)**:
    이미지를 그리기 전에 사용자에게 **한 번 확인**합니다:
@@ -38,8 +38,8 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    사용자가 동의한 뒤에만 생성을 시작합니다. 사용자가 "지금 바로 실행해 줘"처럼 실행을 이미 명확히 승인했다면 다시 묻지 않습니다. 무응답은 동의가 아닙니다.(`--prepare`, `pad`, `unpad`, `check`, `--finalize` 는 동의 없이 실행할 수 있습니다.)
 4. **생성**:
    Antigravity 내장 이미지 생성을 호출합니다.
-   - 편집이면 `outputs/renderboss/<prefix>_attempt<번호>_send/input_padded.png` 를 **1번 이미지(원본)**로, 참조 이미지는 **원본 파일 말고 작업 JSON 의 `send_images` 두 번째부터**(PC 경로 같은 숨은 정보를 뺀 사본, `--image` 에 준 순서)를 **2번 이후**에 첨부합니다(순서가 바뀌면 `--ref-role` 용도가 엇갈립니다). 사본이 없거나 만들 수 없다는 안내가 나오면 원본을 대신 붙이지 말고 멈춥니다.
-   - **먼저 작업 JSON 확인**: `python "<render_guard.py>" --check-job --job "…_job.json"` 를 실행합니다. 종료코드가 0이 아니면 그 작업의 지시문·그림을 열거나 넘기지 말고, 출력된 안내를 그대로 알립니다(안내에 없는 원인을 덧붙이지 않습니다). 이 확인은 넘길 사본이 `--prepare` 가 만든 그대로인지도 봅니다(이전 버전의 작업 파일, 원본 경로, 빠지거나 바뀐 사본은 거절).
+   - 첨부하는 파일은 **작업 JSON 의 `tool_call.referenced_image_paths` 에 적힌 것만, 그 순서대로**입니다(편집이면 1번이 `input_padded.png`, 2번부터 참조 사본, `--image` 에 준 순서. 순서가 바뀌면 `--ref-role` 용도가 엇갈립니다). 목록에 없는 파일과 원본 파일은 첨부하지 않습니다. 사본이 없거나 만들 수 없다는 안내가 나오면 원본을 대신 붙이지 말고 멈춥니다.
+   - **첨부하기 직전에 작업 JSON 확인**: `python "<render_guard.py>" --check-job --job "…_job.json"` 를 실행합니다. 종료코드가 0이 아니면 그 작업의 지시문·그림을 열거나 넘기지 말고, 출력된 안내를 그대로 알립니다(안내에 없는 원인을 덧붙이지 않습니다). 이 확인은 `send_files` 에 오른 파일 전부가 `--prepare` 가 만든 그대로인지도 해시로 봅니다(이전 버전의 작업 파일, 원본 경로, 목록에 없는 파일, 빠지거나 바뀐 파일은 거절).
    - 지시문은 작업 JSON(`…_job.json`)의 `prompt_file`(재시도면 그 시도의 `prompt_file`) 내용을 **그대로** 쓰고(`--ref-role` 을 주었다면 "Reference roles"·"image 1 only" 문장이 들어 있습니다), 아래 조건을 덧붙입니다. 옛 지시문 틀로 바꿔 쓰지 않습니다.
    - 지시문에 반드시 다음 조건을 넣습니다: 같은 구도(same framing), 비율 `<ratio_name>`, 확대·자르기·이동 금지(no zoom, no crop, no shift), 회색 여백 유지(keep the gray borders).
    - 결과는 새 PNG 파일 `outputs/renderboss/<prefix>_agy_raw.png` 로 저장합니다.
@@ -56,6 +56,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    `python "<render_guard.py>" --finalize --job "outputs/renderboss/<prefix>_attempt1_job.json" --output "outputs/renderboss/<prefix>_agy_result.png"` (새 이미지는 생성된 PNG 경로 사용, 재시도면 해당 attempt의 job 경로 사용). 그림을 그린 도구 이름은 `--engine "도구 이름"`으로 줍니다(안 주면 manifest 의 `engine` 은 `unknown`). 5단계 복원을 거쳤다면 복원에 넣은 생성기 그림을 `--generated-image "outputs/renderboss/<prefix>_agy_raw.png"` 로 함께 줍니다(안 주면 생성 크기는 `unknown`, 비교본 없음. `--generated-size` 만 주면 크기만 기록하고 비교본은 "generated image not provided" 로 생략). manifest 에는 `engine`·`prompt`(지시문 파일 경로와 준비 파일의 SHA-256, 실제 전달 내용의 증거는 아님)·`external_sends`(준비 때의 계획 `planned` 와 항상 `unknown` 인 `actual`, 전송 사실로 보고하지 않습니다)가 남고, 생성기가 낸 크기(`generated_size`)가 원본과 다르면 `source_comparison`(최종 저장 크기 `final_size` 와 구분)과 함께 복원 전 결과를 원본 크기에 맞춘 비교본 `…_compare.png`(비율을 유지해 맞추고 늘리지 않으며 회색 여백·빨간 테두리·글자로 표시, 원본은 덮어쓰지 않음)가 만들어집니다. 원본을 고친 manifest 의 `result_smaller_than_source` 가 `true` 면 결과가 원본보다 작다고 원본 크기·생성 크기와 함께 알리고, `"unknown"` 이면 생성 크기를 확인하지 못해 모른다고 말합니다(새 이미지에는 이 칸이 없습니다).
    - 종료코드가 0이 아니면 `errors` 를 숨기지 말고 그대로 보고합니다.
 8. **검수 (결함 우선, 칭찬 금지)**:
+   다른 AI 에게 넘길 때는 넘기기 직전에 `--check-job` 을 한 번 더 실행합니다.
    원본(작업 JSON 의 `send_images` 첫 번째 사본을 엽니다)과 결과(다른 AI 에게 보이거나 다른 도구가 만든 파일이면 `--send-copy --image "결과"` 사본, 마스크는 `send_mask` 사본)를 나란히 열어 항목마다 **Pass / Fail** 과 **위치**를 적습니다.
    - 점검 항목: **층수**, **창 개수·위치**, **출입구**, **지붕 형태**, **건물 외곽선**, **간판 글자**, **보호 영역**
    - `agy_ratio.py check` 의 수치(`shift_px`, `protected_mean_abs_diff`, `protected_edge_iou`)를 함께 보고합니다.

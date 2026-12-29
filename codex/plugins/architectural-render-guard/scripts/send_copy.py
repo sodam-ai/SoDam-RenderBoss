@@ -3,7 +3,8 @@
 
 PNG text pieces, EXIF, XMP, comments and data after the end of a picture can hold folder paths, user names and
 places. PNG, JPEG and WebP are copied piece by piece, so the picture is not compressed again: only what is needed
-to draw it is kept, with the colour profile and the orientation. Another single still picture is saved as PNG.
+to draw it is kept, with the colour profile and the orientation. A single still BMP, GIF or TIFF with at most 8 bits
+per colour is saved as PNG; any other format is refused, because nothing here shows that its colours would stay.
 Every copy is opened and compared with its original before it is used. The original is only read, and this file
 never sends anything.
 """
@@ -166,10 +167,28 @@ def _webp(data: bytes, orientation: int) -> bytes:
     return b"RIFF" + len(whole).to_bytes(4, "little") + whole
 
 
-def _converted(image) -> bytes:
+def _colours_confirmed(image, data: bytes) -> bool:
+    """True for the few other formats Pillow is known to read without dropping any colour information.
+
+    Pillow reads 16 bits per colour as 8 without saying so, and does not read the colour profile of a BMP or a GIF.
+    """
+    if image.format == "GIF":
+        return b"ICCRGBG1012" not in data
+    if image.format == "BMP":
+        header = int.from_bytes(data[14:18], "little")
+        # the newer headers only when they say the colours are the usual ones (sRGB or the Windows default)
+        return header in (12, 40, 52, 56) or (header in (108, 124) and data[70:74] in (b"BGRs", b" niW"))
+    if image.format == "TIFF":
+        tags = image.tag_v2  # 258 bits per colour; 301, 318, 319 colour curves and points that a PNG copy would drop
+        return (image.mode != "P" and max(tags.get(258, (1,))) <= 8 and not any(tag in tags for tag in (301, 318, 319)))
+    return False
+
+
+def _converted(image, data: bytes) -> bytes:
     from PIL import ImageOps
 
-    if getattr(image, "n_frames", 1) != 1 or image.mode not in CONVERTIBLE_MODES:
+    if (getattr(image, "n_frames", 1) != 1 or image.mode not in CONVERTIBLE_MODES
+            or not _colours_confirmed(image, data)):
         raise ValueError(f"this {image.format} picture cannot be saved as PNG without a change")
     upright = ImageOps.exif_transpose(image)
     profile = upright.info.get("icc_profile")
@@ -204,7 +223,7 @@ def clean(data: bytes) -> tuple[bytes, str]:
     elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         copy, extension = _webp(data, _orientation(original)), ".webp"
     else:
-        copy, extension = _converted(original), ".png"
+        copy, extension = _converted(original, data), ".png"
         upright = ImageOps.exif_transpose(original)
         result = _open(copy)
         same = (upright.size == result.size and upright.convert("RGBA").tobytes() == result.convert("RGBA").tobytes()
@@ -254,19 +273,22 @@ def refuse_existing(folder: Path) -> None:
         raise ValueError(f"Folder for the copies to send already exists: {folder}; use a new --attempt or --prefix")
 
 
-def write_copies(folder: Path, copies: list[tuple[str, bytes]]) -> list[str]:
-    """Write into a new folder of their own. On a failure only what this call made is removed."""
+def write_copies(folder: Path, copies: list[tuple[str, bytes]], made: dict | None = None) -> list[str]:
+    """Write into a new folder of their own. On a failure only what this call made is removed.
+
+    `made` receives, for every file this call created, what identifies that very file (see remove_copies).
+    """
+    made = {} if made is None else made
     if not copies:
         return []
     refuse_existing(folder)
     folder.parent.mkdir(parents=True, exist_ok=True)
     folder.mkdir()
-    made: list[Path] = []
     try:
         for name, data in copies:
             target = folder / name
             with target.open("xb") as handle:
-                made.append(target)
+                made[target] = os.fstat(handle.fileno())
                 handle.write(data)
     except BaseException:
         remove_copies(made)
@@ -274,48 +296,58 @@ def write_copies(folder: Path, copies: list[tuple[str, bytes]]) -> list[str]:
     return [str(path.resolve()) for path in made]
 
 
-def remove_copies(paths: list) -> None:
-    """Remove copies this run made, then their folder if it is empty."""
-    for path in paths:
+def remove_copies(made: dict) -> None:
+    """Remove the files write_copies made, then their folder if it is empty. A file that another run or program
+    has put in the place of one of them is not that file, and stays."""
+    for path, identity in made.items():
         with contextlib.suppress(OSError):
-            Path(path).unlink()
-    if paths:
+            if os.path.samestat(identity, path.lstat()):
+                path.unlink()
+    if made:
         with contextlib.suppress(OSError):
-            Path(paths[0]).parent.rmdir()
+            next(iter(made)).parent.rmdir()
 
 
-def fingerprints(copies: list[tuple[str, bytes]]) -> list[str]:
-    """What --prepare notes in the job about each copy, so that a later change is seen."""
-    return [hashlib.sha256(data).hexdigest() for _, data in copies]
+def fingerprints(paths: list[str], copies: list[tuple[str, bytes]]) -> dict[str, str]:
+    """What --prepare notes in the job: every file that may be attached and what it held when it was made."""
+    return {path: hashlib.sha256(data).hexdigest() for path, (_, data) in zip(paths, copies, strict=True)}
 
 
-def check_job_copies(job: dict, job_path: Path) -> list[str]:
-    """Right before pictures are handed over: stop unless the job hands over exactly the copies --prepare made.
+def check_job_copies(job: dict, job_path: Path, needs_padded: bool = False) -> list[str]:
+    """Right before pictures are handed over: stop unless every file is one --prepare made and is unchanged.
 
-    Returns them in order (the pictures, then the mask), or an empty list for a job without pictures. A job of an
-    older version, an original path, a missing copy and a copy changed after --prepare all stop here.
+    "send_files" names all of them with their hashes, and only those may be attached. Returns what to attach, in
+    order: the padded picture (Antigravity edits, `needs_padded`) then the reference copies, otherwise the copies of
+    the pictures and then of the mask. An empty list for a job without pictures. A job of an older version, an
+    original path, a file not on the list, a missing file and a file changed after --prepare all stop here.
     """
     images, mask, sent_mask = job.get("images"), job.get("mask_reference"), job.get("send_mask")
     tool = job.get("tool_call") if isinstance(job.get("tool_call"), dict) else {}
-    listed, sent, made = tool.get("referenced_image_paths"), job.get("send_images"), job.get("send_sha256")
-    if not (images or mask or listed or sent or sent_mask):
+    listed, sent = tool.get("referenced_image_paths"), job.get("send_images")
+    padded, record = job.get("send_padded"), job.get("send_files")
+    if not (images or mask or listed or sent or sent_mask or padded or record):
         return []
-    problem, copies = "", []
+    problem, attach, files = "", [], []
     if not (isinstance(images, list) and isinstance(sent, list) and len(sent) == len(images)
             and bool(mask) == bool(sent_mask)):
         problem = "it does not list a copy for every picture"
+    elif needs_padded and not padded:
+        problem = "it has no padded picture made by --prepare"
     else:
         copies = [*sent, *([sent_mask] if mask else [])]
-        if listed != copies:
+        attach = [padded, *sent[1:]] if padded else copies
+        files = [*copies, *([padded] if padded else [])]
+        if listed != attach:
             problem = "its list to hand over is not its list of copies"
-        elif not (isinstance(made, list) and len(made) == len(copies)):
-            problem = "it has no record of what the copies held"
+        elif not (isinstance(record, dict) and all(isinstance(item, str) for item in files)
+                  and set(record) == set(files)):
+            problem = "it has no record of what exactly these files held"
     if not problem:
         name = job_path.name
         base = name[:-len("_job.json")] if name.endswith("_job.json") else job_path.stem
         folder = os.path.realpath(job_path.parent / f"{base}_send")
-        for item, digest in zip(copies, made):
-            if not isinstance(item, str) or os.path.dirname(os.path.realpath(item)) != folder:
+        for item in files:
+            if os.path.dirname(os.path.realpath(item)) != folder:
                 problem = "a path to hand over is not in this job's own folder of copies"
                 break
             try:
@@ -323,14 +355,14 @@ def check_job_copies(job: dict, job_path: Path) -> list[str]:
             except (OSError, ValueError):
                 problem = f"the copy {Path(item).name} cannot be read"
                 break
-            if hashlib.sha256(data).hexdigest() != digest:
+            if hashlib.sha256(data).hexdigest() != record[item]:
                 problem = f"the copy {Path(item).name} changed after --prepare"
                 break
     if problem:
         raise ValueError(f"The pictures of this job cannot be handed over: {problem}. Do not open or pass a picture "
                          "of this job, and do not send the originals instead. Run --prepare again with a new --attempt "
                          "(or --prefix) and use the new --job.")
-    return copies
+    return attach
 
 
 def is_clean(path: Path) -> bool:
