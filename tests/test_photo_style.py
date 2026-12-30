@@ -8,6 +8,7 @@ the written review rules, not what a generator or a reviewing AI does with them.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -362,169 +363,103 @@ class RealProducts(Base):
                               in text else "real_products", text)
 
 
-# What the review of a result is told: builtin_guard writes it into the job file from the photo style and the space
-REVIEW_KEYS = {"rule", "asked", "may_change", "fail_unless_asked"}
-HELD_PLACE = "place of the large furniture or large street elements"
-NEW_BACKGROUND = "an added background, skyline, distant buildings, water or waterfront"
-NEW_VIEW = "a new view outside the windows"
-NEW_REFLECTIONS = "new forest or tree reflections"
-ANY_REFLECTION = "any reflection image 1 does not show, glass included"
-REVIEW_SPACES = (("--space", "interior"), ("--space", "exterior"), ())
-REVIEW_STYLE_ARGUMENTS = ((), *((ASK, style) for style in STYLES))
-MOVE_SOFA = "소파를 창가로 옮겨 주세요"
-ADD_MOUNTAIN = "외관에 산 배경을 추가해 주세요"
-DOCS = ("agents/renderboss-reviewer.md", "claude/plugins/*/agents/renderboss-reviewer.md",
-        "skills/architectural-render-guard/SKILL.md", "plugins/architectural-render-guard/skills/*/SKILL.md",
-        "plugins/sodam-renderboss/skills/*/SKILL.md")
-
-
-def verdict(review: dict, change: str, request: str) -> str:
-    """The rule of the review block applied to one change: what was asked passes, else its line in the list fails."""
-    if any(request in line for line in review["asked"]):
-        return "pass"
-    return "fail" if change in review["fail_unless_asked"] else "not listed"
+# RB-PROPS: a result is reviewed by an AI that reads these documents. For the old styles, and for a job with none, what
+# they say is what v0.16.3 (main 7353164) said; real_products has an item of its own, read for its jobs only.
+# (documents, first line of the review part, start of the line after it, sha256 of that part at 7353164, has the item)
+REVIEWS = (
+    (("agents/renderboss-reviewer.md", "claude/plugins/*/agents/renderboss-reviewer.md"), None, None,
+     "82584d96b70c8eac4d3ee25db1f144586faf3ce9c9f184a35e227f8b8e86ee63", True),
+    (("skills/renderboss/SKILL.md", "claude/plugins/*/skills/renderboss/SKILL.md"), "5. **검수**", None,
+     "898422fc6d0cfc867a018495d012fed2866ea849957da5fade0d412eb1cccd80", False),
+    (("skills/architectural-render-guard/SKILL.md", "plugins/architectural-render-guard/skills/*/SKILL.md"),
+     "6. Check `aspect_ratio_pass`", "## ", "8d3af7ad5b62eac3114fae510097dcbc7754fe36fd84aa4fe128836e4f776819", True),
+    (("plugins/sodam-renderboss/skills/*/SKILL.md",), "8. **검수", "## ",
+     "1dc59930d5a97f6c3382155ece47e4d8088d4fb50f1c8931b35d6e5ddca37ad9", True),
+)
+ITEM = ("`real_products` 전용", "Only for `real_products`")
 
 
 class ReviewRules(Base):
-    """The review of a result is done by an AI. What it is told to accept and to reject is made in one place, the job
-    file, so it is held there and the review documents only point at it."""
-
-    def review(self, script: Path, *more: str) -> dict:
-        return self.prepare(script, *self.edit_arguments(*more))[1]["review"]
-
-    def test_each_style_says_what_may_differ_and_what_fails(self) -> None:
-        wanted = {  # style: (in what may differ, in what fails)
-            "keep_objects": (("material",), ("position", "count", "outline", "colour", "added", "removed")),
-            "photo_first": (("grain", "wrinkles"), ("shape", "construction", "colour", "added", "removed")),
-            "real_products": (("outline", "construction", "parts", "material"),
-                              ("added", "removed", "moved", "kind", "count", "size", "facing", "colour", "cut-out",
-                               "floating")),
-        }
-        for script in self.every():
-            for style, (may, must_not) in wanted.items():
-                for space in REVIEW_SPACES:
-                    with self.subTest(script=script, style=style, space=space):
-                        review = self.review(script, *space, ASK, style)
-                        self.assertEqual(set(review), REVIEW_KEYS)  # no list that fails a change even when asked for
-                        allowed, rejected = (" / ".join(review[key]) for key in ("may_change", "fail_unless_asked"))
-                        for word in may:
-                            self.assertIn(word, allowed)
-                        for word in must_not:
-                            self.assertIn(word, rejected)
-                        for never in ("count", "size", "added", "removed", "moved", "position"):
-                            self.assertNotIn(never, allowed)
-
-    def test_no_style_lets_the_building_or_the_large_furniture_move_unasked(self) -> None:
-        for script in self.every():
-            for style in REVIEW_STYLE_ARGUMENTS:
-                for space in REVIEW_SPACES:
-                    with self.subTest(script=script, style=style, space=space):
-                        fails = self.review(script, *space, *style)["fail_unless_asked"]
-                        for line in ("number, size or position of doors, windows and columns",
-                                     "camera position, height, angle and framing", HELD_PLACE):
-                            self.assertIn(line, fails)
-
-    def test_outside_what_the_instruction_bans_fails_the_review(self) -> None:
-        for script in self.every():
-            for style in REVIEW_STYLE_ARGUMENTS:
-                with self.subTest(script=script, style=style):
-                    text, job, _, _ = self.prepare(script, *self.edit_arguments(*style))
-                    outside = job["review"]
-                    inside = self.review(script, "--space", "interior", *style)
-                    self.assertIn(NEW_BACKGROUND, outside["fail_unless_asked"])
-                    self.assertNotIn(NEW_BACKGROUND, inside["fail_unless_asked"])
-                    photo = bool(style) and style[1] in ("photo_first", "real_products")
-                    self.assertEqual("forest or tree reflections" in text, photo or not style or style[1] == "keep_objects")
-                    self.assertEqual(NEW_REFLECTIONS in outside["fail_unless_asked"], photo)
-                    # an old glass reflection is fine, a new one is not: outside none is allowed for keep_objects
-                    self.assertEqual(ANY_REFLECTION in outside["fail_unless_asked"],
-                                     bool(style) and style[1] == "keep_objects")
-                    for line in (NEW_REFLECTIONS, ANY_REFLECTION):
-                        self.assertNotIn(line, inside["fail_unless_asked"])
-
-    def test_the_same_change_passes_when_asked_for_and_fails_when_not(self) -> None:
-        for script in self.every():
-            for style in REVIEW_STYLE_ARGUMENTS:
-                for space in REVIEW_SPACES:
-                    plain = self.review(script, *space, *style)
-                    interior = "interior" in space
-                    changes = [(MOVE_SOFA, HELD_PLACE)]
-                    if not interior:
-                        changes.append((ADD_MOUNTAIN, NEW_BACKGROUND))
-                    elif style and style[1] == "keep_objects":
-                        changes.append((ADD_MOUNTAIN, NEW_VIEW))
-                    for request, change in changes:
-                        with self.subTest(script=script, style=style, space=space, request=request):
-                            asked = self.review(script, *space, *style, "--extra", request)
-                            self.assertEqual(verdict(plain, change, request), "fail")
-                            self.assertEqual(verdict(asked, change, request), "pass")
-                            # asking excuses that change only: the lists are the same, so the rest stays as strict
-                            for key in ("rule", "may_change", "fail_unless_asked"):
-                                self.assertEqual(plain[key], asked[key], key)
-
-    def test_the_rule_speaks_of_unrequested_changes_only(self) -> None:
-        for script in self.every():
-            with self.subTest(script=script):
-                rule = self.review(script)["rule"]
-                for words in ("Fail only a change that nobody asked for", "even where a line of fail_unless_asked covers it",
-                              "is about unrequested changes only", "A style or mood word by itself asks for no new object",
-                              "any other unrequested change to what image 1 shows fails"):
-                    self.assertIn(words, rule)
-
-    def test_asked_holds_every_request_the_instruction_prints(self) -> None:
-        more = ("--prompt", "put a red door on the left", "--edit-area", "the back wall", "--keep-text", "OPEN",
-                "--extra", MOVE_SOFA)
-        for script in self.every():
-            for style in REVIEW_STYLE_ARGUMENTS:
-                with self.subTest(script=script, style=style):
-                    text, job, _, _ = self.prepare(script, *self.edit_arguments(*more, *style))
-                    lines, asked = text.splitlines(), job["review"]["asked"]
-                    for line in asked:
-                        self.assertIn(line, lines)
-                    labels = ("Requested style and allowed changes: ", "Also requested: ", "Edit area: ",
-                              "Visible text or signage, verbatim: ", "Additional requirements: ")
-                    self.assertEqual(sorted(asked), sorted(line for line in lines if line.startswith(labels)))
-
-    def test_a_job_without_a_picture_has_nothing_to_compare(self) -> None:
-        for script in self.every():
-            with self.subTest(script=script):
-                job = self.prepare(script, "--prompt", "a small house")[1]
-                self.assertNotIn("review", job)
-
-    def documents(self) -> list[Path]:
-        found = [path for pattern in DOCS for path in HERE.glob(pattern)]
+    def documents(self) -> list[tuple[Path, list[str], list[str], str, bool]]:
+        """For each review document: its review part without the real_products item, the item, and what to expect."""
+        found = []
+        for patterns, start, stop, was, has_item in REVIEWS:
+            for path in [path for pattern in patterns for path in HERE.glob(pattern)]:
+                lines = path.read_text(encoding="utf-8").splitlines()
+                if start:
+                    first = next(i for i, line in enumerate(lines) if line.startswith(start))
+                    last = first + 1
+                    if stop:
+                        last = next(i for i in range(last, len(lines)) if lines[i].startswith(stop))
+                    lines = lines[first:last]
+                rest, item, depth = [], [], None
+                for line in lines:
+                    indent = len(line) - len(line.lstrip(" "))
+                    if depth is not None and line.strip() and indent > depth:
+                        item.append(line.strip())
+                        continue
+                    depth = None
+                    if any(mark in line for mark in ITEM):
+                        depth, item = indent, [*item, line.strip()]
+                    else:
+                        rest.append(line)
+                found.append((path, rest, item, was, has_item))
         self.assertTrue(found)
         return found
 
-    def test_the_documents_follow_the_job_file_and_hold_no_list_of_their_own(self) -> None:
-        for path in self.documents():
-            text = path.read_text(encoding="utf-8")
-            korean = "판정 기준" in text
-            principle = "실패는 **요청하지 않은 변경**에만" if korean else "Fail only changes the user did not ask for"
-            with self.subTest(path=path):
-                for word in (principle, "`review`", "`rule`", "`asked`", "`may_change`", "`fail_unless_asked`"):
-                    self.assertIn(word, text)
-                for old in ("결과 판정 `", "Result check `", "자리가 바뀌면 실패", "In every style reject",
-                            "원본에 없는 바깥 배경이 생겨도 실패", "and an added outside background"):
-                    self.assertNotIn(old, text)
+    def items(self) -> list[tuple[Path, list[str], bool]]:
+        return [(path, item, "전용" in item[0]) for path, _, item, _, has_item in self.documents() if has_item]
 
-    def test_every_caller_hands_the_reviewer_the_criteria_and_the_request(self) -> None:
-        found = 0
-        for pattern, start, request in (
-                ("skills/renderboss/SKILL.md", "5. **검수**", "사용자 요청 원문"),
-                ("claude/plugins/*/skills/renderboss/SKILL.md", "5. **검수**", "사용자 요청 원문"),
-                ("skills/architectural-render-guard/SKILL.md", "6. Check `aspect_ratio_pass`", "the user's request verbatim"),
-                ("plugins/architectural-render-guard/skills/*/SKILL.md", "6. Check `aspect_ratio_pass`",
-                 "the user's request verbatim"),
-                ("plugins/sodam-renderboss/skills/*/SKILL.md", "   다른 AI 에게 넘길 때는", "사용자 요청 원문")):
-            for path in HERE.glob(pattern):
-                lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.startswith(start)]
-                with self.subTest(path=path):
-                    self.assertEqual(len(lines), 1)
-                    for word in ("`review`", request):
-                        self.assertIn(word, lines[0])
-                found += 1
-        self.assertTrue(found)
+    def test_the_review_of_the_other_styles_is_that_of_main(self) -> None:
+        for path, rest, item, was, has_item in self.documents():
+            with self.subTest(path=path):
+                self.assertEqual(hashlib.sha256("\n".join(rest).encode("utf-8")).hexdigest(), was)
+                self.assertEqual(len(item), 5 if has_item else 0)
+
+    def test_the_item_is_read_for_real_products_only(self) -> None:
+        for path, item, korean in self.items():
+            with self.subTest(path=path):
+                for word in (("`photo_style`", "일 때만", "다른 방식과 미선택에는 쓰지 않습니다") if korean
+                             else ("`photo_style`", "only when", "never for another style or none")):
+                    self.assertIn(word, item[0])
+        for script in self.every():
+            with self.subTest(script=script):  # the job file carries no review rules of its own
+                self.assertNotIn("review", self.prepare(script, *self.edit_arguments())[1])
+
+    def test_what_is_allowed_and_what_is_held_do_not_overlap(self) -> None:
+        for path, item, korean in self.items():
+            allow, held, priority = item[1:4]
+            if korean:
+                may = ("윤곽", "구조", "부품", "재질", "빛", "사용 흔적", "창밖 풍경", "하늘", "유리 반사")
+                must_not = ("크기", "개수", "종류", "방향", "바탕색", "건물", "카메라", "로고", "배경", "나무 반사")
+                within, first = "같은 자리와 높이 안에서", "고정 줄이 허용 줄보다 먼저"
+                asked = "직접 요청한 변경(이동·배경 추가 포함)은 기존 항목대로"
+            else:
+                may = ("outline", "construction", "parts", "material", "light", "traces of use", "window view", "sky",
+                       "glass reflections")
+                must_not = ("size", "count", "kind", "facing direction", "base colour", "building", "camera", "logos",
+                            "background", "tree reflections")
+                within, first = "within the same footprint and height", "the held line wins over the allow line"
+                asked = "(a move or an added background included) is judged as the existing list says"
+            with self.subTest(path=path):
+                said = (lambda word: word) if korean else (lambda word: rf"\b{word}\b")  # "sky" is not "skyline"
+                for word in may:
+                    self.assertRegex(allow, said(word))
+                    self.assertNotRegex(held, said(word))
+                for word in must_not:
+                    self.assertRegex(held, said(word))
+                    self.assertNotRegex(allow, said(word))
+                self.assertIn(within, allow)
+                self.assertIn(first, priority)
+                self.assertIn(asked, priority)
+
+    def test_these_fail_whatever_was_asked(self) -> None:
+        for path, item, korean in self.items():
+            with self.subTest(path=path):
+                for word in (("요청과 상관없이 실패(예외 없음)", "오려 붙인 자국", "마스크 경계", "용도 밖 복사", "요청한 변경의 미반영")
+                             if korean else ("regardless of any request, no exception", "cut-out or pasted-on",
+                                             "mask seams", "outside its role", "a requested change that is missing")):
+                    self.assertIn(word, item[4])
 
 
 class PhotoFirstKeepsThings(Base):

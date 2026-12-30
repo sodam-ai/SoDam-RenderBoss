@@ -415,67 +415,6 @@ def user_lines(args: argparse.Namespace) -> list[str]:
     ) if value]
 
 
-# What a reviewer of an edit checks goes into the job file, made here for its photo style and space, so that the reviewer
-# documents hold no list of their own. One principle: nothing is a failure when the user asked for it.
-REVIEW_RULE = ("Fail only a change that nobody asked for. A change named in asked, or in the user's own words, passes "
-               "when the result shows what was asked, even where a line of fail_unless_asked covers it. A style or mood "
-               "word by itself asks for no new object, person or change of shape. Every line of fail_unless_asked, and "
-               "any other check of the reviewer, is about unrequested changes only. may_change may differ without a "
-               "request; any other unrequested change to what image 1 shows fails.")
-REVIEW_HELD = (
-    "shape of the building or room, walls, ceiling, floor count and roofline",
-    "number, size or position of doors, windows and columns",
-    "camera position, height, angle and framing",
-    "place of the large furniture or large street elements",
-    "sign text or lettering, and new text, logos, watermarks or people",
-)
-REVIEW_OUTSIDE = (
-    "stairs, ramps, platforms, railings, canopy, balconies, terraces or entrances",
-    "an added background, skyline, distant buildings, water or waterfront",
-    "added vehicles, loose leaves, litter, planting or street objects",
-)
-REVIEW_VIEW = "the view through windows, the sky and reflections in glass"
-REVIEW_REFLECTIONS = "new forest or tree reflections"
-# photo style (None: none was chosen): what may differ without a request, inside only, what fails, what also fails outside
-REVIEW_STYLES = {
-    None: (("surface, light and grain of a real photograph",),
-           ("materials, furniture details, small objects, and people's poses and faces",), (), ()),
-    "keep_objects": (("surface material and texture, light and small traces of use",), ("reflections inside the room",),
-                     ("position, count, outline or base colour of any object", "an added or removed object",
-                      "a new view outside the windows"),
-                     ("any reflection image 1 does not show, glass included",)),
-    "photo_first": (("real materials, light, lens and traces of use",
-                     "grain, wrinkles, leaf shapes and the settled look of small things", REVIEW_VIEW), (),
-                    ("shape, construction or base colour of furniture, built-ins and fixtures",
-                     "an added, removed or replaced object, or one turned into another kind"),
-                    (REVIEW_REFLECTIONS,)),
-    "real_products": ((("outline, construction, parts and material of furniture and props, as a real item of the same kind "
-                        "has them"), REVIEW_VIEW), (),
-                      ("an added, removed or moved object", "a changed kind, count, size, facing direction or base colour",
-                       "a cut-out, pasted-on or floating look"),
-                      (REVIEW_REFLECTIONS,)),
-}
-
-
-def request_lines(args: argparse.Namespace) -> list[str]:
-    """The user's requests as the instruction for an edit prints them."""
-    lines = [f"Requested style and allowed changes: {args.style or args.prompt}"]
-    if getattr(args, "photo_style", None) in PHOTO_REQUESTS_ABOVE and args.style and args.prompt and args.prompt != args.style:
-        lines.append(f"Also requested: {args.prompt}")
-    return lines + user_lines(args)
-
-
-def review_criteria(args: argparse.Namespace) -> dict:
-    interior = is_interior(args)
-    may, may_inside, fail, fail_outside = REVIEW_STYLES[getattr(args, "photo_style", None)]
-    return {
-        "rule": REVIEW_RULE,
-        "asked": request_lines(args),
-        "may_change": [*may, *(may_inside if interior else ())],
-        "fail_unless_asked": [*REVIEW_HELD, *fail, *(() if interior else (*REVIEW_OUTSIDE, *fail_outside))],
-    }
-
-
 def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None = None,
                 landmarks: list[dict] | None = None) -> str:
     interior = is_interior(args)
@@ -489,9 +428,11 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
         keep = INTERIOR_KEEP if interior else EXTERIOR_KEEP
         if style:  # the last line of each says what else may change: the chosen style says that instead
             keep = (*keep[:-1], *photo_style_lines(style, interior))
-        # every request goes above the keep rules, followed by one sentence that says it wins over them; the other
-        # styles print the first line here and the rest below the rules
-        requests = [*request_lines(args), PHOTO_FIRST_REQUESTS] if requests_above else request_lines(args)[:1]
+        requests = [f"Requested style and allowed changes: {args.style or args.prompt}"]
+        if requests_above:  # every request goes above the keep rules, followed by one sentence that says it wins over them
+            if args.style and args.prompt and args.prompt != args.style:
+                requests.append(f"Also requested: {args.prompt}")
+            requests += [*user_lines(args), PHOTO_FIRST_REQUESTS]
         parts = [
             "Use case: sketch-to-render or precise-object-edit.",
             reference_intro(args),
@@ -881,7 +822,6 @@ def prepare(args: argparse.Namespace) -> dict:
         "mode": "edit" if args.image else "generation",
         **({"space": "interior"} if is_interior(args) else {}),
         **({"photo_style": photo_style} if photo_style else {}),
-        **({"review": review_criteria(args)} if args.image else {}),
         "engine": resolve_engine({}, getattr(args, "engine", None), "Codex built-in image_gen tool"),
         "api_key_required": False,
         "images": [str(path.resolve()) for path in args.image],
