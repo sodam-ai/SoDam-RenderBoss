@@ -863,6 +863,7 @@ def finalize(args: argparse.Namespace) -> dict:
             "mask": job["mask_reference"],
             **({"references": job["references"]} if job.get("references") else {}),
             **({"photo_style": job["photo_style"]} if "photo_style" in job else {}),
+            **({"user_avoid": job["user_avoid"]} if "user_avoid" in job else {}),
             "attempt": job.get("attempt", 1),
             "engine": builtin_guard.resolve_engine(job, getattr(args, "engine", None)),
             "api_key_required": False,

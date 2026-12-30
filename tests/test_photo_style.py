@@ -660,6 +660,100 @@ class PhotoFirstDirectRequests(Base):
                         "\nAvoid: ", f"\nAdditional requirements: {DIRECT}\nAvoid: "))
 
 
+class RealProductsLimits(Base):
+    """A request that real_products can never pass is told before generating, and the --avoid text reaches the review."""
+
+    ALWAYS_HELD = ("keep the number of windows, floors and buildings of image 1", "cut-out or pasted-on look")
+    AVOID = "red chairs, ceiling lamps"
+    documents, items = ReviewRules.documents, ReviewRules.items
+
+    def rules(self, job: dict) -> str:
+        limits = job.get("request_limits", [])
+        for limit in limits:
+            self.assertEqual(sorted(limit), ["instead", "rule"])
+            self.assertTrue(limit["rule"].strip() and limit["instead"].strip())
+        return "\n".join(limit["rule"] for limit in limits)
+
+    def test_the_job_lists_what_no_request_lifts_with_what_to_use_instead(self) -> None:
+        for script in self.every():
+            with self.subTest(script=script):
+                _, job, _, _ = self.prepare(script, *self.edit_arguments(ASK, "real_products"))
+                said = self.rules(job)
+                for word in self.ALWAYS_HELD:
+                    self.assertIn(word, said)
+                self.assertEqual(len(job["request_limits"]), 2)
+                self.assertIn("photo_first", job["request_limits"][0]["instead"])
+                self.assertNotIn("user_avoid", job)
+                for other in ((ASK, "keep_objects"), (ASK, "photo_first"), ()):
+                    _, job, _, _ = self.prepare(script, *self.edit_arguments("--avoid", self.AVOID, *other))
+                    self.assertNotIn("request_limits", job)
+                    self.assertNotIn("user_avoid", job)
+
+    def test_a_reference_a_mask_and_the_avoid_text_add_their_own_limit(self) -> None:
+        picture = self.folder / "primary.png"
+        Image.new("RGB", (1024, 768), (90, 90, 90)).save(self.folder / "reference.png")
+        Image.new("RGBA", (1024, 768), (0, 0, 0, 0)).save(self.folder / "mask.png")
+        for script in self.every():
+            with self.subTest(script=script):
+                _, job, _, _ = self.prepare(
+                    script, "--image", str(picture), str(self.folder / "reference.png"), "--mask",
+                    str(self.folder / "mask.png"), "--locked-subject", "the room of image 1", "--style",
+                    "warm natural photograph", "--avoid", self.AVOID, ASK, "real_products")
+                said = self.rules(job)
+                for word in (*self.ALWAYS_HELD, "from a reference picture", "outside the editable area of the mask",
+                             self.AVOID):
+                    self.assertIn(word, said)
+                self.assertEqual(len(job["request_limits"]), 5)
+
+    def test_the_avoid_text_reaches_the_instruction_and_the_review(self) -> None:
+        for directory in SCRIPT_DIRS:
+            with self.subTest(directory=directory):
+                script = directory / "render_guard.py"
+                text, job, _, job_path = self.prepare(
+                    script, *self.edit_arguments("--avoid", self.AVOID, ASK, "real_products"))
+                self.assertIn("Avoid: " + self.AVOID, text.splitlines())
+                self.assertEqual(job.get("user_avoid"), self.AVOID)
+                done = self.run_script(script, "--finalize", "--job", str(job_path), "--output",
+                                       str(self.folder / "primary.png"), "--no-preview")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(json.loads(done.stdout).get("user_avoid"), self.AVOID)
+        for path, item, korean in self.items():
+            with self.subTest(path=path):
+                self.assertIn("`user_avoid`", item[1])
+                self.assertIn("`user_avoid`", item[-1])
+
+    def test_a_review_fail_from_the_request_is_not_generated_again(self) -> None:
+        for path, item, korean in self.items():
+            with self.subTest(path=path):
+                for word in ("`request_limits`", "`instead`",
+                             *(("이 방식에서는 안 됨",) if korean else
+                               ("do not go on to step 7", "never generate again with the same conditions"))):
+                    self.assertIn(word, item[-1])
+
+    def test_every_procedure_compares_before_generating(self) -> None:
+        skills = [path for pattern in ("skills/*/SKILL.md", "claude/plugins/*/skills/*/SKILL.md",
+                                       "plugins/*/skills/*/SKILL.md") for path in HERE.glob(pattern)]
+        self.assertTrue(skills)
+        for path in skills:
+            with self.subTest(skill=path):
+                text = path.read_text(encoding="utf-8")
+                korean = "실제 제품처럼" in text
+                steps = text[text.index("## 절차" if korean else "## Workflow"):].splitlines()
+                said = [index for index, line in enumerate(steps) if "`request_limits`" in line]
+                self.assertTrue(said)
+                check = steps[said[0]]
+                for word in (("생성하지", "이 방식에서는 안 됩니다", "`instead`", "재생성 금지") if korean else
+                             ("do not call `image_gen`", "cannot be done in this style", "`instead`", "stop")):
+                    self.assertIn(word, check)
+                if korean:  # one step, above the step that generates
+                    self.assertEqual(len(said), 1)
+                    self.assertLess(said[0], next(index for index, line in enumerate(steps)
+                                                  if line.startswith(("3. **생성**", "4. **생성**"))))
+                else:  # the same step generates: the comparison is written before the call
+                    self.assertTrue(check.startswith("4. "))
+                    self.assertLess(check.index("`request_limits`"), check.index("call built-in `image_gen`"))
+
+
 class Choosing(Base):
     def test_not_chosen_is_said_and_nothing_is_recorded(self) -> None:
         for script in self.every():

@@ -178,14 +178,17 @@ PINNED = {
     # not move.
     # RB-PROPS rework 4: builtin_guard.py of every edition, the same hand-applied change (one more real_products
     # line: a request lifts neither the cut-out ban nor the window, floor and building counts).
-    "scripts/render_guard.py": "cd51b1d00bf377c16aad489bfdae5e20b8a3386cf091ebc1ef7de30e6a550b7e",
-    "codex/scripts/render_guard.py": "b50cd8c4bad7f6822f7bee64b59aca0da666de8371061396d51f7a37df346bc0",
-    "scripts/builtin_guard.py": "7b5e4b6607843c5eca22ae4e496aae8182b54dfaab7f38b40d1bd7c42366fb0b",
-    "codex/scripts/builtin_guard.py": "ff60a51e39bb05807a3bde69abaa11f978947a780a878549e0d54b00e4d58328",
+    # RB-PROPS rework 5: builtin_guard.py and render_guard.py of every edition, the same hand-applied change (real_products
+    # jobs list what no request lifts in request_limits and keep the --avoid text as user_avoid, which the manifest
+    # repeats). The instruction text of every style and the differences between the editions did not change.
+    "scripts/render_guard.py": "60bcf43a48ada8417abd8d0dc619e260266d347cb43b418dac453394226d7125",
+    "codex/scripts/render_guard.py": "eaed819644a03a589459e3be4b551f218abbf9fd31542c2db646b1f9976eebc6",
+    "scripts/builtin_guard.py": "5222da65a211f30cd9ef65279f082745362497dffc057fbe1d7ec3073c7d18d3",
+    "codex/scripts/builtin_guard.py": "8c91a94168ab7946fb11b219caa667f752b8fece8b064539d91dc36716dc142a",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "19783432471b84a366e40fc8bc959ae8e7fe4d4a7f458940599b8fa4e491f59d",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "c0d7da97ba299011d3871bf28c879e564a20414bfa569c10ff9e20f17bec1ba2",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "b72844906658af0c6472fafe0ea122944721e5b0dd03414600ce3564d4996dd5",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "9b4c9f863d17e5ef9eeb8d022267b5b0f175154011ea5a20c33eb2c52a2cb974",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (

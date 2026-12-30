@@ -51,6 +51,11 @@ INTERIOR_AVOID_NEW = "cartoon style, distorted perspective, impossible room geom
 PHOTO_STYLES = ("keep_objects", "photo_first", "real_products")
 # These let more than surfaces change, so the user's requests stand above their rules and the framing has its own line.
 PHOTO_REQUESTS_ABOVE = ("photo_first", "real_products")
+# real_products: what no request can lift. Said in the instruction, and listed with what to use instead in the job file's
+# request_limits, which every procedure compares with the request before anything is generated.
+REAL_NO_PASTE = "draw nothing with a cut-out or pasted-on look"
+REAL_KEEP_COUNTS = ("keep the number of windows, floors and buildings of image 1 (a background that a request asks for "
+                    "is not counted)")
 PHOTO_STYLE_WORDS = {
     "keep_objects": (
         "Photo style: keep the objects. Image 1 is the authoritative visual reference: do not merely retouch it, and replace each simple shape with the real look of that same object.",
@@ -71,7 +76,7 @@ PHOTO_STYLE_WORDS = {
         "Keep the kind, count, place, overall size, facing direction and base colour of every object in image 1, unless requested above: add none, remove none, move none and turn none into another kind of thing.",
         "Only its shape, construction, parts and material may change, as far as a real item of that kind and size has them, within the same footprint and height: thickness, rounded edges, seams, joints, legs, handles, and for books their covers, spines and page edges.",
         "Draw each one inside the scene with the perspective, light and contact shadows of image 1: no cut-out or pasted-on look, no product-catalogue lighting and nothing floating.",
-        "Even where a request above says otherwise: draw nothing with a cut-out or pasted-on look, and keep the number of windows, floors and buildings of image 1 (a background that a request asks for is not counted).",
+        f"Even where a request above says otherwise: {REAL_NO_PASTE}, and {REAL_KEEP_COUNTS}.",
     ),
 }
 PHOTO_COMMON = (
@@ -126,6 +131,28 @@ def photo_style_lines(style: str, interior: bool) -> tuple[str, ...]:
     elif style in PHOTO_REQUESTS_ABOVE and interior:
         words = (*words, PHOTO_FIRST_VIEW)
     return (*words, *common, PHOTO_WEAR[interior], PHOTO_NO_EXTRAS)
+
+
+def request_limits(args: argparse.Namespace) -> list[dict]:
+    """The requests real_products can never pass (no result would get through the review): what is held, and what to
+    use instead."""
+    limits = [
+        (REAL_KEEP_COUNTS, ("prepare again with --photo-style photo_first, where a change the request names comes "
+                            "before the keep rules (the generator may still not follow it)")),
+        (REAL_NO_PASTE, ("describe the item in words so that it is drawn inside the scene; to place a picture exactly "
+                         "as it is, use an image editor by hand")),
+    ]
+    if len(args.image) > 1:
+        limits.append(("copy no building form, camera or layout from a reference picture, and nothing beyond its marked use",
+                       "say in words what is wanted"))
+    if args.mask:
+        limits.append(("change nothing outside the editable area of the mask",
+                       "draw the mask again so that it covers the change"))
+    if args.avoid:
+        limits.append((("show nothing that this Avoid text forbids, and it cannot forbid a thing image 1 shows unless "
+                        f"a request removes it: {args.avoid}"),
+                       "drop that part of --avoid or the request against it, or ask in words to remove the thing"))
+    return [{"rule": rule, "instead": instead} for rule, instead in limits]
 
 
 def is_interior(args: argparse.Namespace) -> bool:
@@ -823,6 +850,8 @@ def prepare(args: argparse.Namespace) -> dict:
         "mode": "edit" if args.image else "generation",
         **({"space": "interior"} if is_interior(args) else {}),
         **({"photo_style": photo_style} if photo_style else {}),
+        **({"request_limits": request_limits(args), **({"user_avoid": args.avoid} if args.avoid else {})}
+           if photo_style == "real_products" else {}),
         "engine": resolve_engine({}, getattr(args, "engine", None), "Codex built-in image_gen tool"),
         "api_key_required": False,
         "images": [str(path.resolve()) for path in args.image],
