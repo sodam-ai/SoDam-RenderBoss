@@ -473,7 +473,7 @@ python scripts\cut_compare.py table --root "작업 폴더" --record compare.json
    - Codex·Antigravity: [`generators.md`](skills/renderboss/generators.md)의 명령과 공통 규칙을 쓰고, 지시문은 작업지시서의 `prompt_file` 내용을 그대로 씁니다(이미지는 원본 1번, 참조 2번~). 도구를 **새로 실행**하며, 이미 열려 있는 다른 대화창에는 보내지 않습니다.
    - ComfyUI: `comfy_connector.py --check` 로 연결을 확인합니다. 꺼져 있으면(연결 실패를 뜻하는 숫자 3으로 끝납니다) **자동으로 켜지 않고** 켜 달라고 안내합니다. 켜져 있고 동의했으면 `--run` 으로 올립니다(그래픽카드 메모리 약 22GB를 약 2분 씁니다). 기본 주소는 `http://127.0.0.1:8188` 입니다.
 4. Claude가 `render_guard.py --finalize` 로 결과를 검증합니다. 마스크가 있으면 마스크 밖을 원본 그대로 되돌리고 안쪽 색을 둘레에 맞춘 뒤, 실제 크기를 재고, 기록 파일을 만듭니다.
-5. `renderboss-reviewer` 가 원본과 결과를 눈으로 비교해 보고합니다. 검수 전에는 "건물 형태 보존"을 단정하지 않습니다.
+5. `renderboss-reviewer` 가 원본과 결과를 눈으로 비교해 보고합니다. 검수 전에는 "건물 형태 보존"을 단정하지 않습니다. 다음 판부터는 받침·겹침·방향과 원본 대비 그림자 방향·길이도 점검합니다.
 
 ### 6.5 결과 파일 읽는 법
 

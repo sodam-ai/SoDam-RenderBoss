@@ -38,7 +38,7 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 - **Edit an image:** The first image is the building to edit. Additional images are references for materials, color, or surroundings.
 - **Preservation instructions:** The prompt calls out massing, floors, roofline, camera, door and window count and positions, entrance, stairs, ramp, rails, and signage.
 - **Local partial edits:** A same-size RGBA PNG mask makes **transparent pixels editable** and restores opaque pixels from the original at the end. Inspect the seam by eye.
-- **Review material:** Input and output previews, actual output dimensions, aspect-ratio checks, and errors are saved. A person must compare building details with the original.
+- **Review material:** Input and output previews, actual output dimensions, aspect-ratio checks, and errors are saved. A person must compare building details with the original. From the next version the review also checks support, overlap, facing, and shadow direction and length against the original.
 
 **Limits:** The default `2K` is a request, not an output guarantee. The actual built-in-tool result is measured afterward. A live generation and edit on 2026-09-27 each produced `1672×941`. Exact pixels, perfect preservation of every building element, and streaming partial images are not guaranteed. You may upscale an approved result in another tool.
 

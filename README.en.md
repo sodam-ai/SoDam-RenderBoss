@@ -473,7 +473,7 @@ Claude carries out the steps below by itself. You do not type any commands; you 
    - Codex and Antigravity: the commands and common rules in [`generators.md`](skills/renderboss/generators.md) are used, and the instruction is the job's `prompt_file` as is (images in order: original first, references 2+). The tool is started **as a new process**; nothing is sent to chat windows that are already open.
    - ComfyUI: `comfy_connector.py --check` confirms the connection. If it is off (the command ends with the number 3, meaning "cannot connect") it **is not started automatically** and you are asked to start it. If it is on and you agreed, the job is submitted with `--run` (about 22 GB of graphics memory for about 2 minutes). The default address is `http://127.0.0.1:8188`.
 4. Claude verifies the result with `render_guard.py --finalize`. With a mask it restores the area outside the mask from the original, matches the colours inside to the surroundings, measures the real size and writes the record file.
-5. `renderboss-reviewer` compares original and result by eye and reports. Before that review it does not claim that the building shape was preserved.
+5. `renderboss-reviewer` compares original and result by eye and reports. Before that review it does not claim that the building shape was preserved. From the next version it also checks support, overlap, facing, and shadow direction and length against the original.
 
 ### 6.5 Reading the result files
 

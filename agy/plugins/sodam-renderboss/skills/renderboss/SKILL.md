@@ -70,6 +70,7 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    다른 AI 에게 넘길 때는 넘기기 직전에 `--check-job` 을 한 번 더 실행합니다.
    원본(작업 JSON 의 `send_images` 첫 번째 사본을 엽니다)과 결과(다른 AI 에게 보이거나 다른 도구가 만든 파일이면 `--send-copy --image "결과"` 사본, 마스크는 `send_mask` 사본)를 나란히 열어 항목마다 **Pass / Fail** 과 **위치**를 적습니다.
    - 점검 항목: **층수**, **창 개수·위치**, **출입구**, **지붕 형태**, **건물 외곽선**, **간판 글자**, **보호 영역**
+   - **받침·겹침·방향·그림자**: 이 파일이 있는 폴더의 `references/physical-review.md` 를 읽고 함께 검수합니다. 읽지 못하면 이 점검은 '확인 못 함'입니다.
    - `agy_ratio.py check` 의 수치(`shift_px`, `protected_mean_abs_diff`, `protected_edge_iou`)를 함께 보고합니다.
    - 사용자가 결과를 수락하기 전까지는 `semantic_review: pending_visual_inspection` 상태를 유지하며 "건물 형태 보존"을 단정하지 않습니다.
 

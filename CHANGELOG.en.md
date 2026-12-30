@@ -4,6 +4,12 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Next version (number not assigned)
+
+- **Support, overlap, facing and shadow checks are added to the review of result pictures.** For every object the reviewer asks what holds it up and who uses it from which side, and looks for things passing through each other. A shadow direction or length that differs from the original fails. What the original already had, and changes you asked for directly (sun, time of day, camera view, avoid conditions and so on), are not failures.
+- **What stays the same.** The instructions that make the picture, the photo styles and the earlier check items. One exception: removing or setting down the things that rested on an object you asked to remove or move counts as part of that request.
+- **What was checked.** The procedure text and automated tests. How well a reviewing AI applies these checks to real pictures is not verified. Look at the result yourself too.
+
 ## Claude Code 0.16.3 (2026-12-30, Release v0.16.3)
 
 <details>
