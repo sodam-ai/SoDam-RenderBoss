@@ -68,13 +68,10 @@ Antigravity 내장 이미지 생성으로 건물·건축·인테리어 이미지
    `python "<render_guard.py>" --finalize --job "outputs/renderboss/<prefix>_attempt1_job.json" --output "outputs/renderboss/<prefix>_agy_result.png"` (새 이미지는 생성된 PNG 경로 사용, 재시도면 해당 attempt의 job 경로 사용). 그림을 그린 도구 이름은 `--engine "도구 이름"`으로 줍니다(안 주면 manifest 의 `engine` 은 `unknown`). 5단계 복원을 거쳤다면 복원에 넣은 생성기 그림을 `--generated-image "outputs/renderboss/<prefix>_agy_raw.png"` 로 함께 줍니다(안 주면 생성 크기는 `unknown`, 비교본 없음. `--generated-size` 만 주면 크기만 기록하고 비교본은 "generated image not provided" 로 생략). manifest 에는 `engine`·`prompt`(지시문 파일 경로와 준비 파일의 SHA-256, 실제 전달 내용의 증거는 아님)·`external_sends`(준비 때의 계획 `planned` 와 항상 `unknown` 인 `actual`, 전송 사실로 보고하지 않습니다)가 남고, 생성기가 낸 크기(`generated_size`)가 원본과 다르면 `source_comparison`(최종 저장 크기 `final_size` 와 구분)과 함께 복원 전 결과를 원본 크기에 맞춘 비교본 `…_compare.png`(비율을 유지해 맞추고 늘리지 않으며 회색 여백·빨간 테두리·글자로 표시, 원본은 덮어쓰지 않음)가 만들어집니다. 원본을 고친 manifest 의 `result_smaller_than_source` 가 `true` 면 결과가 원본보다 작다고 원본 크기·생성 크기와 함께 알리고, `"unknown"` 이면 생성 크기를 확인하지 못해 모른다고 말합니다(새 이미지에는 이 칸이 없습니다).
    - 종료코드가 0이 아니면 `errors` 를 숨기지 말고 그대로 보고합니다.
 8. **검수 (결함 우선, 칭찬 금지)**:
-   다른 AI 에게 넘길 때는 넘기기 직전에 `--check-job` 을 한 번 더 실행하고, `photo_style`·`space` 값과 사용자 요청 원문도 줍니다.
+   다른 AI 에게 넘길 때는 넘기기 직전에 `--check-job` 을 한 번 더 실행하고, 작업 JSON 의 `review` 기준과 사용자 요청 원문도 줍니다.
    원본(작업 JSON 의 `send_images` 첫 번째 사본을 엽니다)과 결과(다른 AI 에게 보이거나 다른 도구가 만든 파일이면 `--send-copy --image "결과"` 사본, 마스크는 `send_mask` 사본)를 나란히 열어 항목마다 **Pass / Fail** 과 **위치**를 적습니다.
    - 점검 항목: **층수**, **창 개수·위치**, **출입구**, **지붕 형태**, **건물 외곽선**, **간판 글자**, **보호 영역**
-   - **사진 방식별 판정**: `…_job.json` 의 `photo_style` 을 따릅니다(없으면 위 항목대로). 사용자가 직접 요청한 변경은 실패가 아닙니다(분위기 말만은 요청 아님). 어느 방식이든 건물·창·문·카메라·큰 가구 자리가 바뀌면 실패입니다. 외관(`…_job.json` 에 `space: interior` 없음)은 원본에 없던 배경·스카이라인·먼 건물·물가·차·낙엽·쓰레기·식재·길거리 물건도 실패입니다.
-   - 결과 판정 `keep_objects`: 허용 = 표면 재질·빛·사용 흔적·실내 반사. 실패 = 물건의 위치·개수·윤곽·색이 바뀜, 물건 추가·삭제, 없던 창밖 배경, 외관의 없던 반사(유리 포함).
-   - 결과 판정 `photo_first`: 허용 = 작은 소품의 결·주름·잎 모양·놓인 느낌, 창밖·하늘·유리 반사. 실패 = 가구·붙박이·설비의 모양·구성·색이 바뀜, 물건 추가·삭제·종류 바뀜, 외관의 없던 숲·나무 반사.
-   - 결과 판정 `real_products`: 허용 = 가구·소품의 윤곽·구조·부품·재질이 실제 제품처럼 바뀜(둥근 모서리·이음새·다리·책등과 낱장), 창밖·하늘·유리 반사. 실패 = 물건 추가·삭제·이동, 종류·개수·크기·방향·색이 바뀜, 오려 붙인 자국(원근·빛·닿는 그림자 어긋남, 떠 있음), 외관의 없던 숲·나무 반사.
+   - **판정 기준**: 실패는 **요청하지 않은 변경**에만 줍니다(위 항목 모두). `…_job.json` 의 `review` 를 `rule` 대로 따릅니다: `asked` 나 사용자 요청 원문에 있는 변경은 요청대로면 통과, `may_change` 는 달라져도 통과, `fail_unless_asked` 는 요청 없이 생기면 실패. `review` 가 없으면 위 항목에 이 원칙을 적용합니다.
    - `agy_ratio.py check` 의 수치(`shift_px`, `protected_mean_abs_diff`, `protected_edge_iou`)를 함께 보고합니다.
    - 사용자가 결과를 수락하기 전까지는 `semantic_review: pending_visual_inspection` 상태를 유지하며 "건물 형태 보존"을 단정하지 않습니다.
 

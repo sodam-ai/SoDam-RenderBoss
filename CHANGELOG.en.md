@@ -13,10 +13,10 @@ Codex `0.17.0+codex.20261230062950` · Antigravity 0.16.0 · Current Release: `v
 
 - **A third photo style, "like real products" (`real_products`).** When turning a 3D view into a photo, the other two styles also ask to keep the shape of furniture, so plain props could stay box-like. The new style keeps the place, size, count, kind and base colour of objects and the positions of the building, windows, camera and large furniture, and asks to redraw only shape, construction and material like real items. No cut-out or pasted-on look.
 - **Unchanged.** The instruction text of `keep_objects` and `photo_first` (pinned to the letter by an automated test). There is still no default.
-- **Result check rules.** The reviewer AI and the Codex and Antigravity procedures now list, per style, which changes to allow and which to reject. In every style a moved building, window, door, camera or large furniture fails. Outside, the check also rejects what the generation instruction bans, such as a new background or reflection, and it does not fail a change the user asked for by name.
+- **Result check criteria.** For an edit, the code that writes the instruction also writes the review criteria for the photo style and space into the job file (`review`), and the reviewer AI and the Codex and Antigravity procedures follow them. Only changes nobody asked for fail: a move or a new background the user asked for passes when shown as asked, and fails when not asked for.
 - **Not verified.** No real picture was made. Whether the generator follows the instruction, and whether the reviewer AI judges by these rules, is unchecked.
 - **After updating.** The Codex plugin scripts changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
-- **Tests.** 1141, 1010 and 926 tests at the root, in `codex/` and in `agy/`.
+- **Tests.** 1145, 1014 and 930 tests at the root, in `codex/` and in `agy/`.
 
 </details>
 
