@@ -69,6 +69,7 @@ PHOTO_STYLE_WORDS = {
         "Keep the kind, count, place, overall size, facing direction and base colour of every object in image 1, unless requested above: add none, remove none, move none and turn none into another kind of thing.",
         "Only its shape, construction, parts and material may change, as far as a real item of that kind and size has them, within the same footprint and height: thickness, rounded edges, seams, joints, legs, handles, and for books their covers, spines and page edges.",
         "Draw each one inside the scene with the perspective, light and contact shadows of image 1: no cut-out or pasted-on look, no product-catalogue lighting and nothing floating.",
+        "Even where a request above says otherwise: draw nothing with a cut-out or pasted-on look, and keep the number of windows, floors and buildings of image 1 (a background that a request asks for is not counted).",
     ),
 }
 PHOTO_COMMON = (

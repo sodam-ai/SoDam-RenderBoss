@@ -149,7 +149,9 @@ REAL_SHAPE = ("Only its shape, construction, parts and material may change, as f
               "and for books their covers, spines and page edges.")
 REAL_NOT_PASTED = ("Draw each one inside the scene with the perspective, light and contact shadows of image 1: no cut-out "
                    "or pasted-on look, no product-catalogue lighting and nothing floating.")
-REAL_LINES = (REAL_HEAD, REAL_STAYS, REAL_COUNT, REAL_SHAPE, REAL_NOT_PASTED)
+REAL_ALWAYS = ("Even where a request above says otherwise: draw nothing with a cut-out or pasted-on look, and keep the "
+               "number of windows, floors and buildings of image 1 (a background that a request asks for is not counted).")
+REAL_LINES = (REAL_HEAD, REAL_STAYS, REAL_COUNT, REAL_SHAPE, REAL_NOT_PASTED, REAL_ALWAYS)
 REAL_AVOID = (", unrequested added, removed, moved or resized objects, objects turned into another kind, cut-out or "
               "pasted-on objects")
 
@@ -365,6 +367,8 @@ class RealProducts(Base):
 
 # RB-PROPS: a result is reviewed by an AI that reads these documents. For the old styles, and for a job with none, what
 # they say is what v0.16.3 (main 7353164) said; real_products has an item of its own, read for its jobs only.
+# A document may keep that item in a file under references/ (the Antigravity skill has a size limit), and the root
+# review step hands the reviewer one more path, for real_products only.
 # (documents, first line of the review part, start of the line after it, sha256 of that part at 7353164, has the item)
 REVIEWS = (
     (("agents/renderboss-reviewer.md", "claude/plugins/*/agents/renderboss-reviewer.md"), None, None,
@@ -377,6 +381,24 @@ REVIEWS = (
      "1dc59930d5a97f6c3382155ece47e4d8088d4fb50f1c8931b35d6e5ddca37ad9", True),
 )
 ITEM = ("`real_products` 전용", "Only for `real_products`")
+ITEM_FILE = "references/real-products-review.md"
+HAND_OVER = "(방식이 `real_products` 면 `prompt_file` 경로도)"
+
+
+def split_item(lines: list[str]) -> tuple[list[str], list[str]]:
+    """The lines without the real_products item, and the item."""
+    rest, item, depth = [], [], None
+    for line in lines:
+        indent = len(line) - len(line.lstrip(" "))
+        if depth is not None and line.strip() and indent > depth:
+            item.append(line.strip())
+            continue
+        depth = None
+        if any(mark in line for mark in ITEM):
+            depth, item = indent, [*item, line.strip()]
+        else:
+            rest.append(line.replace(HAND_OVER, ""))
+    return rest, item
 
 
 class ReviewRules(Base):
@@ -392,17 +414,10 @@ class ReviewRules(Base):
                     if stop:
                         last = next(i for i in range(last, len(lines)) if lines[i].startswith(stop))
                     lines = lines[first:last]
-                rest, item, depth = [], [], None
-                for line in lines:
-                    indent = len(line) - len(line.lstrip(" "))
-                    if depth is not None and line.strip() and indent > depth:
-                        item.append(line.strip())
-                        continue
-                    depth = None
-                    if any(mark in line for mark in ITEM):
-                        depth, item = indent, [*item, line.strip()]
-                    else:
-                        rest.append(line)
+                rest, item = split_item(lines)
+                if len(item) == 1 and ITEM_FILE in item[0]:
+                    self.assertIn("확인 못 함", item[0])  # a file that cannot be read passes nothing
+                    item = split_item((path.parent / ITEM_FILE).read_text(encoding="utf-8").splitlines())[1]
                 found.append((path, rest, item, was, has_item))
         self.assertTrue(found)
         return found
@@ -414,7 +429,7 @@ class ReviewRules(Base):
         for path, rest, item, was, has_item in self.documents():
             with self.subTest(path=path):
                 self.assertEqual(hashlib.sha256("\n".join(rest).encode("utf-8")).hexdigest(), was)
-                self.assertEqual(len(item), 5 if has_item else 0)
+                self.assertEqual(len(item), 6 if has_item else 0)
 
     def test_the_item_is_read_for_real_products_only(self) -> None:
         for path, item, korean in self.items():
@@ -428,19 +443,19 @@ class ReviewRules(Base):
 
     def test_what_is_allowed_and_what_is_held_do_not_overlap(self) -> None:
         for path, item, korean in self.items():
-            allow, held, priority = item[1:4]
+            allow, held, priority = item[2:5]
             if korean:
                 may = ("윤곽", "구조", "부품", "재질", "빛", "사용 흔적", "창밖 풍경", "하늘", "유리 반사")
                 must_not = ("크기", "개수", "종류", "방향", "바탕색", "건물", "카메라", "로고", "배경", "나무 반사")
                 within, first = "같은 자리와 높이 안에서", "고정 줄이 허용 줄보다 먼저"
-                asked = "직접 요청한 변경(이동·배경 추가 포함)은 기존 항목대로"
+                asked = "직접 말한 위치 이동·배경 추가는 그 대상에 한해 통과"
             else:
                 may = ("outline", "construction", "parts", "material", "light", "traces of use", "window view", "sky",
                        "glass reflections")
                 must_not = ("size", "count", "kind", "facing direction", "base colour", "building", "camera", "logos",
                             "background", "tree reflections")
                 within, first = "within the same footprint and height", "the held line wins over the allow line"
-                asked = "(a move or an added background included) is judged as the existing list says"
+                asked = "a move or an added background that the user named in the request passes"
             with self.subTest(path=path):
                 said = (lambda word: word) if korean else (lambda word: rf"\b{word}\b")  # "sky" is not "skyline"
                 for word in may:
@@ -459,7 +474,53 @@ class ReviewRules(Base):
                 for word in (("요청과 상관없이 실패(예외 없음)", "오려 붙인 자국", "마스크 경계", "용도 밖 복사", "요청한 변경의 미반영")
                              if korean else ("regardless of any request, no exception", "cut-out or pasted-on",
                                              "mask seams", "outside its role", "a requested change that is missing")):
+                    self.assertIn(word, item[-1])
+
+    def test_the_review_reads_the_request_from_the_instruction_file(self) -> None:
+        for path, item, korean in self.items():
+            with self.subTest(path=path):
+                for word in ("`prompt_file`", "`Requested style and allowed changes`", "`Additional requirements`",
+                             "확인 못 함" if korean else '"not checked"'):
+                    self.assertIn(word, item[1])
+        for path, *_ in self.documents():
+            if path.name == "SKILL.md" and path.parent.name == "renderboss" and "5. **검수**" in path.read_text(
+                    encoding="utf-8"):
+                with self.subTest(path=path):
+                    self.assertIn("manifest 경로" + HAND_OVER, path.read_text(encoding="utf-8"))
+        for directory in SCRIPT_DIRS:
+            with self.subTest(directory=directory):  # the path the documents name is in the manifest
+                script = directory / "render_guard.py"
+                job_path = self.prepare(script, *self.edit_arguments("--extra", DIRECT, ASK, "real_products"))[3]
+                done = self.run_script(script, "--finalize", "--job", str(job_path), "--output",
+                                       str(self.folder / "primary.png"), "--no-preview")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                said = Path(json.loads(done.stdout)["prompt_file"]).read_text(encoding="utf-8").splitlines()
+                self.assertIn("Additional requirements: " + DIRECT, said)
+                self.assertTrue(any(line.startswith("Requested style and allowed changes: ") for line in said))
+
+    def test_a_named_move_or_background_passes_and_is_read_first(self) -> None:
+        for path, item, korean in self.items():
+            with self.subTest(path=path):
+                for word in (("그 대상에 한해 통과, 말하지 않은 이동·배경은 실패", "기존 점검의 고정 줄과 위의 고정 줄보다 먼저")
+                             if korean else ("passes, for that thing only", "a move or background not named fails",
+                                             "read before the held items of the existing list and of the line above")):
                     self.assertIn(word, item[4])
+
+    def test_no_request_lifts_the_paste_ban_or_the_counts(self) -> None:
+        for script in self.every():
+            for space in (("--space", "interior"), ()):
+                with self.subTest(script=script, space=space):
+                    asked = ("--extra", "paste a catalogue photo of a chair and add a window", *space)
+                    lines = self.prepare(script, *self.edit_arguments(*asked, ASK, "real_products"))[0].splitlines()
+                    self.assertEqual(lines.count(REAL_ALWAYS), 1)
+                    self.assertLess(lines.index(REQUESTS_FIRST), lines.index(REAL_ALWAYS))
+                    for other in ((ASK, "keep_objects"), (ASK, "photo_first"), ()):
+                        self.assertNotIn(REAL_ALWAYS, self.prepare(script, *self.edit_arguments(*asked, *other))[0])
+        for path, item, korean in self.items():
+            with self.subTest(path=path):
+                for word in (("원본의 창·층·건물 개수가 바뀜", "오려 붙인 자국") if korean else
+                             ("a changed number of windows, floors or buildings of image 1", "cut-out or pasted-on")):
+                    self.assertIn(word, item[-1])
 
 
 class PhotoFirstKeepsThings(Base):
