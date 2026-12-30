@@ -82,7 +82,8 @@ class PluginManifestTests(unittest.TestCase):
         for relative in ("hooks/hooks.json", "hooks/renderboss-hint.mjs", "skills/renderboss/SKILL.md",
                          "agents/renderboss-reviewer.md", "scripts/render_guard.py", "scripts/builtin_guard.py",
                          "scripts/retouch_check.py", "scripts/render_gate.py", "scripts/av_check.py", "scripts/plan_compare.py",
-                         "scripts/cut_compare.py",
+                         "scripts/cut_compare.py", "scripts/video_steady.py",
+                         "skills/renderboss-video/SKILL.md",
                          "scripts/send_copy.py", "scripts/comfy_connector.py", "workflows/qwen-image-edit-2511.api.json",
                          "workflows/qwen-image-2512.api.json", "LICENSE", "NOTICE", "requirements.txt"):
             with self.subTest(path=relative):

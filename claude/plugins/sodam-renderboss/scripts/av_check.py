@@ -432,16 +432,17 @@ def stop_child(child: subprocess.Popen) -> None:
             continue
 
 
-def run_limited(command: list[str], timeout: float, out_limit: int, err_keep: int) -> dict:
+def run_limited(command: list[str], timeout: float, out_limit: int, err_keep: int,
+                env: dict[str, str] | None = None) -> dict:
     """Run a program without a shell. One reader thread per stream; the byte limit is applied while reading (at the
     limit the child is ended, memory never holds more than the limit); the whole run has a time limit; the child is
-    always collected. Returns {"state": done|timeout|too_large, "code", "out", "err"}; err_keep 0 = text thrown at once."""
+    always collected. `env` replaces the small environment (video_steady's Topaz run). Returns {"state": done|timeout|too_large, "code", "out", "err"}; err_keep 0 = text thrown at once."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
         child = subprocess.Popen(
             command, shell=False, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE if err_keep else subprocess.DEVNULL, bufsize=0, close_fds=True,
-            cwd=os.path.dirname(command[0]), env=child_environment(), creationflags=flags)
+            cwd=os.path.dirname(command[0]), env=child_environment() if env is None else env, creationflags=flags)
     except (OSError, ValueError):
         return {"state": "not_started", "code": None, "out": b"", "err": b""}
     over = threading.Event()

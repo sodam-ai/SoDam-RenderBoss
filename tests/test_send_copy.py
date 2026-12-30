@@ -442,7 +442,8 @@ class ProcedureTests(Guard):
         folders = [path for path in (HERE / "skills", HERE / "plugins",
                                      HERE / "claude" / "plugins" / "sodam-renderboss" / "skills") if path.is_dir()]
         return sorted(path for folder in folders for path in folder.rglob("*.md")
-                      if path.name in ("SKILL.md", "generators.md"))
+                      if path.name in ("SKILL.md", "generators.md")
+                      and path.parent.name != "renderboss-video")  # the video skill hands no picture to another AI
 
     def test_every_procedure_of_this_edition_names_the_copies(self) -> None:
         documents = self.documents()

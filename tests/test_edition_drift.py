@@ -54,6 +54,14 @@ SAME = (
     # the four copies are byte-identical.
     ("scripts/send_copy.py", "codex/scripts/send_copy.py", f"{CODEX_PLUGIN}/scripts/send_copy.py",
      f"{AGY_PLUGIN}/scripts/send_copy.py"),
+    # RB-FLICKER: video_steady.py (still-photo scenes, the installed Topaz stage, shimmer numbers) has no edition wording
+    # and loads the sibling av_check.py: the four copies are byte-identical.
+    ("scripts/video_steady.py", "codex/scripts/video_steady.py", f"{CODEX_PLUGIN}/scripts/video_steady.py",
+     f"{AGY_PLUGIN}/scripts/video_steady.py"),
+    # its skill: one Korean text for Claude Code and Antigravity (both reach the script as ../../scripts), one English
+    # text for the two Codex copies.
+    ("skills/renderboss-video/SKILL.md", f"{AGY_PLUGIN}/skills/renderboss-video/SKILL.md"),
+    ("codex/skills/renderboss-video/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-video/SKILL.md"),
 )
 
 # RB-SIZE: a test that is the same for several editions is written once, in tests/. An edition that runs it has a file
@@ -70,12 +78,12 @@ SHARED_TESTS = {
     "codex": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "mask_blend",
         "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
-        "review6_notices", "send_copy", "send_summary", "space", "unseen_wording", "video_check",
+        "review6_notices", "send_copy", "send_summary", "space", "unseen_wording", "video_check", "video_steady",
     ),
     "agy": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "photo_style",
         "render_gate", "render_gate_contract", "render_gate_unseen", "review6_notices", "send_copy", "space",
-        "unseen_wording", "video_check",
+        "unseen_wording", "video_check", "video_steady",
     ),
 }
 

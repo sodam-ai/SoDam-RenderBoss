@@ -11,6 +11,7 @@ from pathlib import Path
 FILES = (
     ".codex-plugin/plugin.json",
     "skills/architectural-render-guard/SKILL.md",
+    "skills/renderboss-video/SKILL.md",
     "hooks/hooks.json",
     "hooks/renderboss-hint-codex.mjs",
     "hooks/renderboss-hint-core.mjs",
@@ -22,6 +23,7 @@ FILES = (
     "scripts/cut_compare.py",
     "scripts/av_check.py",
     "scripts/plan_compare.py",
+    "scripts/video_steady.py",
     "requirements.txt",
     "LICENSE",
     "LICENSES/MIT-upstream.txt",
