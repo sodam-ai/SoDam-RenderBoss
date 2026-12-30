@@ -38,13 +38,13 @@
 
 ## Read this first
 
-> Status: Current Release **v0.16.3** (Antigravity **0.15.3**, 2026-12-30).
+> Status: Current Release **v0.17.0** (Antigravity **0.16.0**, 2026-12-30).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.16.3 — Remove hidden information from pictures handed over (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30) |
-| Previous Release | `v0.16.2` (2026-12-29). Title translated into English (published in Korean): Reduce the square seams of masked edits (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2) |
-| AGY manifest version | `0.15.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.17.0 — Photo style that redraws props like real products (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (2026-12-30) |
+| Previous Release | `v0.16.3 — Remove hidden information from pictures handed over (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30) |
+| AGY manifest version | `0.16.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
 
@@ -196,11 +196,14 @@ When a 3D screen or draft picture is turned into a photograph, you are asked **o
 |---|---|---|
 | Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
 | Photo feel first (`photo_first`) | Structure and camera; the shape, construction and colour of furniture, built-in pieces and fixtures; the number and kind of objects. No new objects | Small things already in the picture may differ a little in grain, wrinkles, leaf shapes and how they have settled. The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
+| Like real products (`real_products`) | Place, size, count, kind and base colour of objects; building, windows, camera and large furniture positions. No cut-out or pasted-on look | The shape, construction and material of plain or box-like furniture and props change (books get covers, spines and page edges). The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
 
-- If you ask for an object to be added or changed, your request comes first. "Photo feel first" asks to keep the camera and composition of the original.
+- If you ask for an object to be added or changed, your request comes first. The exception: "like real products" asks for no cut-out look and for the same number of windows, floors and buildings even against a request. For requests this style can never meet (changing the number of windows, floors or buildings, pasting a cut-out and the like), the procedures say to tell you so, with what to use instead, before anything is generated. "Photo feel first" and "like real products" ask to keep the camera and composition of the original.
+- Choose "like real products" when 3D props or standing books would stay box-like. If shapes must stay as in the original, use one of the other two ways.
 
 - These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. With the v0.16.0 wording, "photo feel first" added new small items or changed a chair back and a ceiling vent in one indoor scene, so it was changed in 0.16.1. With the new wording, one indoor and one outdoor picture were made with each of GPT and Antigravity (4 in all) and compared by eye only. The furniture and building shapes stayed and no new separate object was identified (small items could not be judged). With either way, open the result and compare it with the original.
 - **Limits of "photo feel first".** Lights being on, floor board width, wall colour and material, and panels that look like screens may change. Check side by side with the original. If objects and materials must stay, use "keep the objects" (also a request, not a guarantee).
+- **Limits of "like real products".** It has not been tried with real pictures yet (only the instruction text is tested automatically). Because shapes are redrawn, the place, size, count or colour of objects may change with them, or new objects may appear. Open the result and check it side by side with the original.
 - Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
 - You are not asked for a partial change such as only the sky or only a material.
 
@@ -406,7 +409,7 @@ There is no settings file you have to edit. You give values in the conversation 
 |---|---|
 | Folder for results | `render_guard.py --prepare --out-dir "folder"` (default `outputs/renderboss`) |
 | Interior or exterior | `--space interior` or `--space exterior` |
-| Photo style | `--photo-style keep_objects` or `--photo-style photo_first` |
+| Photo style | `--photo-style keep_objects`, `--photo-style photo_first` or `--photo-style real_products` |
 | Ratio (new picture) | One of the 7 supported ratios, such as `--aspect-ratio 16:9` |
 | Location of ffmpeg (optional) | The `--ffmpeg "full path"` option or the environment variable (a setting that passes a value to programs) `RENDERBOSS_FFMPEG`. Current PowerShell window: `$env:RENDERBOSS_FFMPEG = "<full path of ffmpeg.exe>"` |
 | Turn the plugin off or on (global) | `agy plugin disable sodam-renderboss` · `agy plugin enable sodam-renderboss` |
@@ -685,11 +688,12 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 ## Update summary
 
-The current edition is **Antigravity 0.15.3**. Details for each version are in the [changelog](../CHANGELOG.en.md).
+The current edition is **Antigravity 0.16.0**. Details for each version are in the [changelog](../CHANGELOG.en.md).
 
 <details>
 <summary>Updates that include the Antigravity edition (newest first)</summary>
 
+- Claude Code 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0 (2026-12-30, Release v0.17.0) A photo style that redraws props like real products
 - Claude Code 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3 (2026-12-30, Release v0.16.3) Remove hidden information from pictures handed over
 - Claude Code 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2 (2026-12-29, Release v0.16.2) Reduce the square seams of masked edits
 - Claude Code 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1 (2026-12-28, Release v0.16.1) Photo feel first keeps the furniture and adds no new objects

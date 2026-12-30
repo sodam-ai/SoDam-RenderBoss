@@ -4,6 +4,24 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.17.0 (2026-12-30, Release v0.17.0)
+
+<details>
+<summary>What changed in Claude Code 0.17.0</summary>
+
+Codex `0.17.0+codex.20261230062950` · Antigravity 0.16.0 · Current Release: `v0.17.0 — 소품을 실제 제품처럼 바꾸는 사진 방식 (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (2026-12-30)
+
+- **A third photo style, "like real products" (`real_products`).** When turning a 3D view into a photo, the other two styles also ask to keep the shape of furniture, so plain props could stay box-like. The new style keeps the place, size, count, kind and base colour of objects and the positions of the building, windows, camera and large furniture, and asks to redraw only shape, construction and material like real items. No cut-out or pasted-on look and the same number of windows, floors and buildings are asked for even against a request.
+- **Unchanged.** The instruction text of `keep_objects` and `photo_first` (pinned to the letter by an automated test). There is still no default.
+- **Review item for real products.** The reviewer AI and the Codex and Antigravity procedures have one item used only for `real_products` jobs. It allows changes in the look of furniture, fittings and props, in surface material and light, and in the window view, sky and glass reflections; place, size, count, kind, base colour, building, windows and camera are held. The reviewer reads the user's request from the instruction file; a move or added background named there passes for that thing only, and if the file cannot be read the result is "not checked". A changed number of windows, floors or buildings, a cut-out look, mask seams, copying a reference outside its role and a missing requested change fail without exception. The review of the other photo styles, and of jobs with none, is the one of v0.16.3.
+- **Requests this style cannot meet are told before generating.** Changing the number of windows, floors or buildings, pasting a cut-out picture, using a reference beyond its marked use, changing outside the mask or asking against `--avoid`: no `real_products` result could pass the review. The job JSON lists these in `request_limits` with what to use instead, and the procedures of all three editions compare the request with the list before generating and stop without generating when one applies. If it only shows up at review, the same conditions are not generated again. The comparison is made by the AI following the procedure; the code does not block it.
+- **The review sees the `--avoid` text.** A `real_products` job keeps it as `user_avoid` in the job file and the manifest, and it fails the result if it shows up.
+- **Not verified.** No real picture was made. Whether the generator follows the instruction, and whether the reviewer AI judges by these rules, is unchecked.
+- **After updating.** The Codex plugin scripts changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
+- **Tests.** 1148, 1017 and 933 tests at the root, in `codex/` and in `agy/`.
+
+</details>
+
 ## Claude Code 0.16.3 (2026-12-30, Release v0.16.3)
 
 <details>

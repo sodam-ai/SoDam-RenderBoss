@@ -51,8 +51,15 @@ INTERIOR_AVOID_EDIT = "different room shape, moved, extra or missing walls, wind
 INTERIOR_AVOID_NEW = "cartoon style, distorted perspective, impossible room geometry, illegible sign text, warped doors or windows"
 
 
-# STYLE-PICK-1227: two ways to turn image 1 into a photograph. The user picks one for a project; there is no default.
-PHOTO_STYLES = ("keep_objects", "photo_first")
+# STYLE-PICK-1227, RB-PROPS: the ways to turn image 1 into a photograph. The user picks one for a project; there is no default.
+PHOTO_STYLES = ("keep_objects", "photo_first", "real_products")
+# These let more than surfaces change, so the user's requests stand above their rules and the framing has its own line.
+PHOTO_REQUESTS_ABOVE = ("photo_first", "real_products")
+# real_products: what no request can lift. Said in the instruction, and listed with what to use instead in the job file's
+# request_limits, which every procedure compares with the request before anything is generated.
+REAL_NO_PASTE = "draw nothing with a cut-out or pasted-on look"
+REAL_KEEP_COUNTS = ("keep the number of windows, floors and buildings of image 1 (a background that a request asks for "
+                    "is not counted)")
 PHOTO_STYLE_WORDS = {
     "keep_objects": (
         "Photo style: keep the objects. Image 1 is the authoritative visual reference: do not merely retouch it, and replace each simple shape with the real look of that same object.",
@@ -67,6 +74,14 @@ PHOTO_STYLE_WORDS = {
         "Make the photographic feel with real materials, light, shadows, the lens and natural traces of use on surfaces, not with new or redesigned objects.",
         "Small things that image 1 already shows may differ a little in grain, wrinkles, leaf shapes and how they have settled; their number and kind stay the same, unless requested above.",
     ),
+    "real_products": (
+        "Photo style: real products. Image 1 fixes what stands where, how big it is and how many there are, not how simply it is drawn: show every plain or box-like piece of furniture, fitting and small object as the real manufactured item of that same kind, as in a photograph.",
+        "Keep the shape of the building or room, the position, size and number of doors and windows, the camera position, height, angle and framing, and the position and size of the large furniture or large street elements as in image 1.",
+        "Keep the kind, count, place, overall size, facing direction and base colour of every object in image 1, unless requested above: add none, remove none, move none and turn none into another kind of thing.",
+        "Only its shape, construction, parts and material may change, as far as a real item of that kind and size has them, within the same footprint and height: thickness, rounded edges, seams, joints, legs, handles, and for books their covers, spines and page edges.",
+        "Draw each one inside the scene with the perspective, light and contact shadows of image 1: no cut-out or pasted-on look, no product-catalogue lighting and nothing floating.",
+        f"Even where a request above says otherwise: {REAL_NO_PASTE}, and {REAL_KEEP_COUNTS}.",
+    ),
 }
 PHOTO_COMMON = (
     "Make it an unretouched photograph of the real, built place, taken from exactly the same camera position. Redraw every computer-looking surface as its real material.",
@@ -78,22 +93,22 @@ PHOTO_WEAR = {
 }
 # Outside, no reflection that image 1 does not show may appear, so "keep the objects" must not ask for reflections.
 PHOTO_KEEP_FEEL_OUTSIDE = "Make the photographic feel with surface texture, light, small traces of use and only the reflections image 1 already shows, not with new objects."
-# "Photo feel first" lets the view through windows, the sky and glass reflections change. Outside that is said with its
+# PHOTO_REQUESTS_ABOVE styles let the view through windows, the sky and glass reflections change. Outside that is said with its
 # limit in PHOTO_FIRST_OUTSIDE, so this sentence is for the inside only: each instruction says it once.
 PHOTO_FIRST_VIEW = "The view through windows, the sky and reflections in glass may change to look real."
-# Outside, "photo feel first" lets sky, glass reflections and the view through windows change: said once, with its limit.
+# Outside, these styles let sky, glass reflections and the view through windows change: said once, with its limit.
 PHOTO_FIRST_OUTSIDE = (
     "The sky, the reflections in glass and the view through windows may change to look real, but do not add a background, skyline, distant buildings, water or waterfront, or forest or tree reflections that image 1 does not already show, unless requested above.",
     "Keep fixed: building form, proportions, floor count, the number, size and position of the windows, and the camera view of image 1.",
     "Outside, add no vehicles, loose leaves, litter, planting or street objects that image 1 does not show, unless requested above.",
 )
 PHOTO_NO_EXTRAS = "Do not add text, lettering, logos, watermarks or people that image 1 does not show."
-# "Photo feel first" only: the camera sentence of PHOTO_COMMON names a lens and straight verticals, which could be read
+# PHOTO_REQUESTS_ABOVE only: the camera sentence of PHOTO_COMMON names a lens and straight verticals, which could be read
 # as a reason to take image 1 again from a new viewpoint. This one stands in its place.
 PHOTO_FIRST_CAMERA = ("Photographic behaviour: a real full-frame camera that keeps the field of view, perspective and line "
                       "directions of image 1 as they are (do not straighten, widen or recompose), a slightly soft far "
                       "distance or near foreground, natural highlight roll-off, soft real shadows and gentle sensor grain.")
-# "Photo feel first" only: every request of the user is printed above this sentence, and the rules it wins over below.
+# PHOTO_REQUESTS_ABOVE only: every request of the user is printed above this sentence, and the rules it wins over below.
 PHOTO_FIRST_REQUESTS = ("The requests above come first: where a change they name differs from a standard rule below "
                         "(keep, do-not-add including people and text, or the standard Avoid list), make that change, "
                         "and follow those rules for everything the requests do not name. A style or mood word by itself "
@@ -101,23 +116,47 @@ PHOTO_FIRST_REQUESTS = ("The requests above come first: where a change they name
 PHOTO_AVOID = {
     "keep_objects": ", added, removed or moved objects",
     "photo_first": ", unrequested new objects, unrequested changes to the shape or colour of furniture and fixtures",
+    "real_products": ", unrequested added, removed, moved or resized objects, objects turned into another kind, cut-out or pasted-on objects",
 }
 PHOTO_ASK = ("warning: no --photo-style: if image 1 is a 3D or draft picture to be made into a photograph, ask the user "
              "once for this project, together with the choice of drawing tool, which they want: keep_objects (nothing "
-             "moved, added or removed, the photo feel may be a little weaker) or photo_first (furniture and fixtures "
+             "moved, added or removed, the photo feel may be a little weaker), photo_first (furniture and fixtures "
              "keep their design and nothing is added; small things, the window view, the sky and reflections may look "
-             "a little different); the generator may not follow either, so open each result and check it; "
-             "then run --prepare again with --photo-style and a new --attempt (or --prefix)")
+             "a little different) or real_products (only place, size and count are kept; plain or box-like furniture and "
+             "props are reshaped like real products); the generator may not follow any of them, so open each result and "
+             "check it; then run --prepare again with --photo-style and a new --attempt (or --prefix)")
 
 
 def photo_style_lines(style: str, interior: bool) -> tuple[str, ...]:
     words = PHOTO_STYLE_WORDS[style]
-    common = (PHOTO_COMMON[0], PHOTO_FIRST_CAMERA) if style == "photo_first" else PHOTO_COMMON
+    common = (PHOTO_COMMON[0], PHOTO_FIRST_CAMERA) if style in PHOTO_REQUESTS_ABOVE else PHOTO_COMMON
     if style == "keep_objects" and not interior:
         words = (*words[:-1], PHOTO_KEEP_FEEL_OUTSIDE)
-    elif style == "photo_first" and interior:
+    elif style in PHOTO_REQUESTS_ABOVE and interior:
         words = (*words, PHOTO_FIRST_VIEW)
     return (*words, *common, PHOTO_WEAR[interior], PHOTO_NO_EXTRAS)
+
+
+def request_limits(args: argparse.Namespace) -> list[dict]:
+    """The requests real_products can never pass (no result would get through the review): what is held, and what to
+    use instead."""
+    limits = [
+        (REAL_KEEP_COUNTS, ("prepare again with --photo-style photo_first, where a change the request names comes "
+                            "before the keep rules (the generator may still not follow it)")),
+        (REAL_NO_PASTE, ("describe the item in words so that it is drawn inside the scene; to place a picture exactly "
+                         "as it is, use an image editor by hand")),
+    ]
+    if len(args.image) > 1:
+        limits.append(("copy no building form, camera or layout from a reference picture, and nothing beyond its marked use",
+                       "say in words what is wanted"))
+    if args.mask:
+        limits.append(("change nothing outside the editable area of the mask",
+                       "draw the mask again so that it covers the change"))
+    if args.avoid:
+        limits.append((("show nothing that this Avoid text forbids, and it cannot forbid a thing image 1 shows unless "
+                        f"a request removes it: {args.avoid}"),
+                       "drop that part of --avoid or the request against it, or ask in words to remove the thing"))
+    return [{"rule": rule, "instead": instead} for rule, instead in limits]
 
 
 def is_interior(args: argparse.Namespace) -> bool:
@@ -414,7 +453,7 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
     style = getattr(args, "photo_style", None)
     if style and not args.image:
         raise ValueError("--photo-style needs --image: it says how to turn image 1 into a photograph")
-    photo_first = style == "photo_first"
+    requests_above = style in PHOTO_REQUESTS_ABOVE
     if args.image:
         if not args.locked_subject or not (args.style or args.prompt):
             raise ValueError("Editing requires --locked-subject and --style or --prompt")
@@ -422,7 +461,7 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
         if style:  # the last line of each says what else may change: the chosen style says that instead
             keep = (*keep[:-1], *photo_style_lines(style, interior))
         requests = [f"Requested style and allowed changes: {args.style or args.prompt}"]
-        if photo_first:  # every request goes above the keep rules, followed by one sentence that says it wins over them
+        if requests_above:  # every request goes above the keep rules, followed by one sentence that says it wins over them
             if args.style and args.prompt and args.prompt != args.style:
                 requests.append(f"Also requested: {args.prompt}")
             requests += [*user_lines(args), PHOTO_FIRST_REQUESTS]
@@ -447,7 +486,7 @@ def make_prompt(args: argparse.Namespace, ratio: str, source_size: list | None =
         ]
         if args.locked_subject:
             parts.append(f"Subject constraints: {args.locked_subject}")
-    if not photo_first:  # "photo feel first" has printed them above its rules
+    if not requests_above:  # those styles have printed them above their rules
         parts.extend(user_lines(args))
     if args.avoid:
         parts.append(f"Avoid: {args.avoid}")
@@ -688,7 +727,7 @@ def standard_lines(args: argparse.Namespace, landmarks: list[dict] | None) -> li
         "Keep the light direction of image 1; a reference may guide lighting or mood only where the reference roles below or the requested style above say so." if reference_sets_light(args)
         else "Lighting: neutral light with a neutral color temperature; keep the light direction of image 1. No dramatic, colored or added light sources unless requested above.",
     ]
-    if not is_interior(args) and getattr(args, "photo_style", None) == "photo_first":
+    if not is_interior(args) and getattr(args, "photo_style", None) in PHOTO_REQUESTS_ABOVE:
         lines += PHOTO_FIRST_OUTSIDE
     elif not is_interior(args):
         lines += [
@@ -802,7 +841,7 @@ def prepare(args: argparse.Namespace) -> dict:
     prompt = make_prompt(args, ratio, source_size_in_job, landmarks)
     used_roles = {role for item in references for role in item["purpose"]}
     wanted = (args.style or args.prompt) if args.image else (args.prompt or args.style)  # as make_prompt chooses
-    also = args.prompt if args.style and getattr(args, "photo_style", None) == "photo_first" else ""  # printed too
+    also = args.prompt if args.style and getattr(args, "photo_style", None) in PHOTO_REQUESTS_ABOVE else ""  # printed too
     clear, doubtful = light_findings([wanted, "" if also == wanted else also, args.extra, args.edit_area],
                                      bool(args.image) and not reference_sets_light(args))
     for label in clear:
@@ -823,6 +862,8 @@ def prepare(args: argparse.Namespace) -> dict:
         "mode": "edit" if args.image else "generation",
         **({"space": "interior"} if is_interior(args) else {}),
         **({"photo_style": photo_style} if photo_style else {}),
+        **({"request_limits": request_limits(args), **({"user_avoid": args.avoid} if args.avoid else {})}
+           if photo_style == "real_products" else {}),
         "engine": resolve_engine({}, getattr(args, "engine", None), "SoDam RenderBoss image job (generator not yet recorded)"),
         "api_key_required": False,
         "images": [str(path.resolve()) for path in args.image],
@@ -904,7 +945,7 @@ def main() -> int:
     parser.add_argument("--prompt", default="")
     parser.add_argument("--locked-subject", default="")
     parser.add_argument("--space", choices=("interior", "exterior"), default=None, help="With --prepare only. interior: keep the walls, windows, doors, columns, ceiling, camera view and large furniture; materials, small things and people may change (with --photo-style, its rules about furniture and things apply instead). exterior, or leaving it out: the wording for the outside of a building")
-    parser.add_argument("--photo-style", choices=PHOTO_STYLES, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). Both are requests the generator may not follow, so check the result. keep_objects: no object is moved, added or removed. photo_first: furniture and fixtures in the same design and no new objects; fine details of small things, the window view, sky and reflections may differ")
+    parser.add_argument("--photo-style", choices=PHOTO_STYLES, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). All are requests the generator may not follow, so check the result. keep_objects: no object is moved, added or removed. photo_first: furniture and fixtures in the same design and no new objects; fine details of small things, the window view, sky and reflections may differ. real_products: place, size, count and kind of things are kept; plain shapes are redrawn as real products")
     parser.add_argument("--style", default="")
     parser.add_argument("--edit-area", default="")
     parser.add_argument("--keep-text", default="")

@@ -172,14 +172,23 @@ PINNED = {
     # 2026-12-30 RB-SEND-CLEAN rework 3, AGY only: --check-job and the handoff stop an edit whose restore note
     # (input_padded.pad.json, read later by unpad) is missing, unreadable or not this job's. The other editions have
     # no padding step, so there is nothing to apply to them.
-    "scripts/render_guard.py": "a06b049cf3beca2fa0a026e2816e6beab45767952f0fc92aa62bf64fee4e9cdd",
-    "codex/scripts/render_guard.py": "43cfecad13945ec625580b66b85c2a42fd639bc4b4076ad2afd5cb730f8fae86",
-    "scripts/builtin_guard.py": "ca11de8a5f06f9fb4deb92ca526f263bada3ef1bb6bfd30ecefe6201a563fecf",
-    "codex/scripts/builtin_guard.py": "9d813f4a2d8ab1924bc4df0a19c6f385203084ed0d942db82ddb2a608192a959",
+    # 2026-12-30 RB-PROPS: builtin_guard.py of every edition, the same hand-applied change (third photo style
+    # real_products; keep_objects and photo_first instructions unchanged to the letter, tests/test_photo_style.py);
+    # render_guard.py of every edition: the --photo-style help text only. The differences between the editions did
+    # not move.
+    # RB-PROPS rework 4: builtin_guard.py of every edition, the same hand-applied change (one more real_products
+    # line: a request lifts neither the cut-out ban nor the window, floor and building counts).
+    # RB-PROPS rework 5: builtin_guard.py and render_guard.py of every edition, the same hand-applied change (real_products
+    # jobs list what no request lifts in request_limits and keep the --avoid text as user_avoid, which the manifest
+    # repeats). The instruction text of every style and the differences between the editions did not change.
+    "scripts/render_guard.py": "60bcf43a48ada8417abd8d0dc619e260266d347cb43b418dac453394226d7125",
+    "codex/scripts/render_guard.py": "eaed819644a03a589459e3be4b551f218abbf9fd31542c2db646b1f9976eebc6",
+    "scripts/builtin_guard.py": "5222da65a211f30cd9ef65279f082745362497dffc057fbe1d7ec3073c7d18d3",
+    "codex/scripts/builtin_guard.py": "8c91a94168ab7946fb11b219caa667f752b8fece8b064539d91dc36716dc142a",
     "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "07b6e431526e8aea72d13682aa6191242bf8782108b8fd47b136afa332272f47",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "6818e3f2675ac34167ed1d125f86f534bad8bd62daeb5fa0604d03f00cfa3946",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "b72844906658af0c6472fafe0ea122944721e5b0dd03414600ce3564d4996dd5",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "9b4c9f863d17e5ef9eeb8d022267b5b0f175154011ea5a20c33eb2c52a2cb974",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "scripts/render_guard.py": (
