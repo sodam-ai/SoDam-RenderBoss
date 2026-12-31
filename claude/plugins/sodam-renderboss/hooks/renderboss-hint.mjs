@@ -1,5 +1,5 @@
 // SoDam RenderBoss - UserPromptSubmit hint hook.
-// Adds ONE short hint line when the prompt looks like architectural image work.
+// Adds ONE short hint line when the prompt looks like architectural image work, or a shimmering building video.
 // It never blocks, never writes files, never starts programs, never uses the network, and always exits 0.
 import { realpathSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
@@ -10,7 +10,7 @@ const MAX_STDIN = 8 * 1024 * 1024;
 
 const LATIN = (word) => `(?<![A-Za-z0-9])${word}(?![A-Za-z0-9])`;
 
-// Other tools own these (CAD/BIM/3D/video are out of scope for RenderBoss).
+// Other tools own these: no picture hint (a shimmering building video is judged on its own, below).
 const EXCLUDED = new RegExp(
   [
     "영상", "동영상", "비디오", "도면", "스케치업", "블렌더", "레빗",
@@ -138,6 +138,92 @@ const VISUAL_VERB = /바꿔|바꾸|바꿀|수정|편집|고쳐|변경|만들|생
 const VISUAL_TARGET = /조명|석양|노을|야경|재질|마감|질감|색상|하늘|날씨|스타일|분위기|밝기|sunset|lighting|material|texture|sky/i;
 const AI_WORD = /(?<![A-Za-z])AI(?![A-Za-z])|인공지능/;
 
+// A shimmering or flickering BUILDING video is this plugin's work (the renderboss-video skill), although other video
+// work is not. A request needs all three: a video, a building, and the complaint (or "one photo for a still cut").
+const VIDEO = new RegExp(
+  [
+    "영상", "동영상", "비디오", "애니메이션", "타임랩스", "워크스루", "(?:정지|멈춘|고정)\\s*컷", "(?<![가-힣])[컷샷]",
+    "\\.(?:mp4|mov|m4v|avi|mkv|webm)(?![A-Za-z0-9])", LATIN("videos?"), LATIN("footage"), LATIN("clips?"),
+    LATIN("shots?"), LATIN("animations?"), LATIN("walk[\\s-]?through"), LATIN("fly[\\s-]?through"),
+    LATIN("time[\\s-]?lapse"), LATIN("mp4"),
+  ].join("|"),
+  "i",
+);
+const SHIMMER = new RegExp(
+  [
+    "지글", "자글", "아른거", "어른거", "플리커",
+    "깜[빡박](?!\\s*(?:했|해서|하고|해\\s*버|잊))", // not "깜빡했어" (forgot)
+    "(?<!손\\s{0,2})떨(?:림|려|리|린|렸)", // not 손떨림 (camera shake)
+    LATIN("shimmer(?:s|ed|ing)?"), LATIN("flicker(?:s|ed|ing|y)?"), LATIN("jitter(?:s|ed|ing|y)?"),
+    LATIN("strob(?:es|ing)"),
+  ].join("|"),
+  "i",
+);
+// "Make a video of this still cut from one photo" is the same work without a complaint.
+const STILL_CUT = new RegExp(
+  [
+    "(?:멈춘|멈춰\\s*있는|정지(?:한|된)?|고정(?:된)?)\\s*(?:카메라\\s*)?(?:컷|장면|샷)",
+    "카메라(?:가|는)?\\s*(?:멈춘|멈춰|고정|정지)",
+    "\\b(?:still|static|locked[\\s-]?off)(?:[\\s-]camera)?\\s+(?:shot|cut|scene)s?\\b",
+    "\\bcamera\\s+(?:is\\s+)?(?:still|static|not\\s+moving)\\b",
+  ].join("|"),
+  "i",
+);
+const ONE_PHOTO = new RegExp(
+  [
+    "정지\\s*사진(?:으로|을\\s*써)", "사진\\s*(?:한|1)\\s*장(?:으로|만으로)",
+    "\\b(?:from|with|into|to|use)\\s+(?:a\\s+|one\\s+|the\\s+)?(?:single\\s+)?still\\s+(?:photo|image)\\b",
+    "\\b(?:from|with|use)\\s+(?:a\\s+single|one|1)\\s+(?:photo|image)\\b",
+  ].join("|"),
+  "i",
+);
+// Building words a video request uses besides DOMAIN and BUILDING: kinds of buildings and their fine textures.
+const STRUCTURE = new RegExp(
+  [
+    "벽돌", "타일", "창살", "창틀", "기와", "외벽", "난간", "루버", "지붕", "한옥", "사옥", "성당", "교회", "박물관", "전시관",
+    "도서관", "상가", "모델\\s*하우스", "호텔", "리조트", "펜션", "타워",
+    LATIN("museums?"), LATIN("hotels?"), LATIN("church(?:es)?"), LATIN("cathedral"), LATIN("pavilion"), LATIN("villas?"),
+    LATIN("brick(?:s|work)?"), LATIN("(?<!video\\s)tiles?"), LATIN("window\\s+(?:bars?|frames?)"),
+    LATIN("louvers?"), LATIN("masonry"), LATIN("roof(?:s|ing)?"), LATIN("buildings?(?!\\s+(?:a|an|the|my|our|this)\\s)"),
+  ].join("|"),
+  "i",
+);
+// Videos about something else, screens and code, lights that are meant to blink, new video and tool settings.
+const NOT_BUILDING_VIDEO = new RegExp(
+  [
+    "게임", "강의", "수업", "가족", "아기", "강아지", "고양이", "반려", "결혼식", "돌잔치", "여행", "브이로그", "웹캠",
+    "화면\\s*녹화", "녹화\\s*화면",
+    LATIN("games?"), LATIN("gaming"), LATIN("lecture"), LATIN("family"), LATIN("baby"), LATIN("pet"), LATIN("wedding"),
+    LATIN("vlog"), LATIN("webcam"), LATIN("screen[\\s-]?record(?:ing)?s?"),
+    "코드", "버그", "컴포넌트", "함수", "플레이어", "홈페이지", "웹\\s*사이트", "웹\\s*페이지", "브라우저", "(?<![가-힣])앱",
+    "(?:모니터|디스플레이|프로그램)(?:이|가|에서|은|는)?\\s*(?:자꾸\\s*)?깜[빡박]", LATIN("(?:screen|monitor|display)\\s+(?:is\\s+)?flicker(?:s|ing)?"),
+    "CCTV", "버튼", "통화", "회의\\s*녹화", "형광등", "프롬프트", LATIN("video[\\s-]?calls?"), LATIN("prompts?"),
+    "설레", "긴장", "가슴", "심장", "목소리", // trembling people, not pictures
+    LATIN("css"), LATIN("html"), LATIN("javascript"), LATIN("react"), LATIN("code"), LATIN("bug"), LATIN("component"),
+    LATIN("player"), LATIN("website"), LATIN("web\\s*page"), LATIN("browser"), LATIN("led"), LATIN("ui"),
+    "깜[빡박](?:이게|거리게|이도록|거리도록)", "(?:깜[빡박](?:이는|거리는))\\s*(?:네온|조명|불빛|전등|촛불|간판|별)",
+    LATIN("flickering\\s+(?:neon|lights?|lamps?|candles?|signs?|fire)"),
+    "\\bmake\\s+(?:the|a|an)\\s+(?:[a-z-]+\\s+){0,3}?(?:light|sign|lamp|candle|neon)s?\\s+flicker",
+    "(?:영상|동영상|비디오)(?:을|를)?\\s*(?:하나\\s*)?(?:새로\\s*)?생성해\\s*(?:줘|주세요|달라)",
+    "^\\s*(?:please\\s+)?generate\\b[\\s\\S]{0,60}?\\bvideo\\b",
+    "도면", "스케치업", "블렌더", "레빗", LATIN("cad"), LATIN("bim"), LATIN("dwg"), LATIN("dxf"), LATIN("revit"),
+    LATIN("rhino"), LATIN("sketchup"), LATIN("blender"),
+  ].join("|"),
+  "i",
+);
+// A room alone says little: footage someone shot in a cafe is not a building video.
+const SHOT_THERE = /에서\s*(?:찍은|촬영한)|\b(?:shot|filmed|recorded)\s+(?:in|at)\b/i;
+
+export function looksLikeArchitecturalVideoShimmer(text) {
+  const head = text.slice(0, MAX_SCAN).replace(VIDEO_LATER, " "); // a picture for a later video is picture work
+  if (!VIDEO.test(head)) return false;
+  if (!SHIMMER.test(head) && !(STILL_CUT.test(head) && ONE_PHOTO.test(head))) return false;
+  if (NOT_BUILDING_VIDEO.test(head)) return false;
+  if (COMPOUND.test(head) || DOMAIN.test(head.replace(IT_ARCHITECTURE, " "))) return true;
+  if (BUILDING.test(head) || STRUCTURE.test(head)) return true;
+  return ROOM.test(head) && !SHOT_THERE.test(head);
+}
+
 export function looksLikeArchitecturalImageWork(text) {
   const head = text.slice(0, MAX_SCAN);
   const laterUse = REALISM.test(head) && !VIDEO_WORK.test(head);
@@ -163,6 +249,19 @@ function buildHint(scriptsDir) {
     "(3) render_guard.py --finalize --job \"<job.json>\" --output \"<받은 그림>\" " +
     "(4) 결과는 renderboss-reviewer로 만든 쪽과 분리해 검수. " +
     "이미지 작업이 아니면 이 안내는 무시하세요. 사용자가 다른 방법을 직접 지시하면 그 지시가 우선이지만, 도구를 지명한 것은 실행 승인이 아니므로 실행 전 확인·동의 규칙은 그대로 적용됩니다."
+  );
+}
+
+// The video hint: Claude Code writes the instruction sheet and checks; another tool makes the video.
+function buildVideoHint(pluginRoot) {
+  const skill = resolve(pluginRoot, "skills", "renderboss-video", "SKILL.md");
+  return (
+    "[RenderBoss] 건축 영상의 떨림·지글거림·깜빡임 점검·고침이면 sodam-renderboss:renderboss-video 절차를 따르세요. " +
+    `스킬 설명이 목록에 보이지 않아도 먼저 "${skill}" 파일을 읽고 그대로 따르세요. ` +
+    "Claude Code 는 지시서를 쓰고 확인(measure, topaz --check)만 하며, 영상을 만드는 still·topaz 는 직접 실행하지 말고 " +
+    "Codex·Antigravity 에 넘깁니다. 만들기(GPU 사용) 전에 대가를 알리고 사용자에게 확인해 동의한 뒤에만 넘깁니다. " +
+    "원본은 덮어쓰지 않습니다. 이 작업이 아니면 이 안내는 무시하세요. 사용자가 다른 방법을 직접 지시하면 그 지시가 우선이지만, " +
+    "도구를 지명한 것은 실행 승인이 아니므로 확인·동의 규칙은 그대로 적용됩니다."
   );
 }
 
@@ -206,14 +305,15 @@ async function main() {
   }
   if (!event || typeof event !== "object" || typeof event.prompt !== "string") return;
 
-  // Decide from the text first (in memory, instant): prompts that are not about architectural images never
+  // Decide from the text first (in memory, instant): prompts that are not this plugin's work never
   // touch the file system, so a slow folder (a network drive, say) cannot delay them.
-  if (!looksLikeArchitecturalImageWork(event.prompt)) return;
+  const video = looksLikeArchitecturalVideoShimmer(event.prompt);
+  if (!video && !looksLikeArchitecturalImageWork(event.prompt)) return;
 
   const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   if (typeof event.cwd === "string" && event.cwd && isInsidePluginFolder(event.cwd, pluginRoot)) return;
 
-  const hint = buildHint(resolve(pluginRoot, "scripts"));
+  const hint = video ? buildVideoHint(pluginRoot) : buildHint(resolve(pluginRoot, "scripts"));
   process.stdout.write(
     JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: hint } }),
   );
