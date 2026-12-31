@@ -187,7 +187,7 @@ const STRUCTURE = new RegExp(
   ].join("|"),
   "i",
 );
-// Videos about something else, screens and code, lights that are meant to blink, new video and tool settings.
+// Videos about something else, screens and code, lights that are meant to blink, and effects that are asked for.
 const NOT_BUILDING_VIDEO = new RegExp(
   [
     "게임", "강의", "수업", "가족", "아기", "강아지", "고양이", "반려", "결혼식", "돌잔치", "여행", "브이로그", "웹캠",
@@ -203,21 +203,126 @@ const NOT_BUILDING_VIDEO = new RegExp(
     "깜[빡박](?:이게|거리게|이도록|거리도록)", "(?:깜[빡박](?:이는|거리는))\\s*(?:네온|조명|불빛|전등|촛불|간판|별)",
     LATIN("flickering\\s+(?:neon|lights?|lamps?|candles?|signs?|fire)"),
     "\\bmake\\s+(?:the|a|an)\\s+(?:[a-z-]+\\s+){0,3}?(?:light|sign|lamp|candle|neon)s?\\s+flicker",
-    "(?:영상|동영상|비디오)(?:을|를)?\\s*(?:하나\\s*)?(?:새로\\s*)?생성해\\s*(?:줘|주세요|달라)",
-    "^\\s*(?:please\\s+)?generate\\b[\\s\\S]{0,60}?\\bvideo\\b",
-    "도면", "스케치업", "블렌더", "레빗", LATIN("cad"), LATIN("bim"), LATIN("dwg"), LATIN("dxf"), LATIN("revit"),
+    "\\b(?:shimmer(?:ing)?|flicker(?:ing)?|strob(?:e|ing)|jitter)\\s+effects?\\b", "(?:깜[빡박]|지글거|떨림)[가-힣]{0,3}\\s*효과",
+  ].join("|"),
+  "i",
+);
+// The user says the video itself is fine: the trouble is somewhere else.
+const VIDEO_IS_FINE = new RegExp(
+  [
+    "(?:영상|파일|mp4)(?:\\s*파일)?(?:에는|엔|은|는|에|이|가)?\\s*(?:아무\\s*)?(?:문제(?:가|는)?\\s*(?:전혀\\s*)?없|이상(?:이|은)?\\s*없|멀쩡|정상)",
+    "\\b(?:video|clip|footage|file)(?:\\s+file|\\s+itself)?\\s+(?:is|looks|plays)\\s+(?:fine|ok(?:ay)?|clean|normal)\\b",
+    "\\bnothing\\s+(?:is\\s+)?wrong\\s+with\\s+the\\s+(?:video|clip|footage|file)\\b",
+  ].join("|"),
+  "i",
+);
+// A modelling tool named as the SOURCE of an existing video is fine; work inside the tool belongs to another tool.
+const TOOL = "(?:블렌더|스케치업|레빗|라이노|(?<![A-Za-z])(?:blender|sketchup|revit|rhino)(?![A-Za-z]))";
+const TOOL_SOURCE = new RegExp(
+  [
+    `${TOOL}(?:에서|으로|로)\\s*(?:[가-힣]+\\s+)?(?:렌더(?:링)?\\s*(?:한|했던)|뽑은|만든|출력한|내보낸|작업한)`,
+    `${TOOL}\\s*(?:렌더(?:링)?\\s*)?(?=영상|동영상|비디오|애니메이션)`,
+    "(?:rendered|exported|made|created)\\s+(?:in|from|with|by|out\\s+of)\\s+(?:blender|sketchup|revit|rhino)(?![A-Za-z])",
+    LATIN("(?:blender|sketchup|revit|rhino)[\\s-](?:rendered|made)"),
+    LATIN("(?:blender|sketchup|revit|rhino)(?=\\s+(?:video|footage|clip|animation)(?![A-Za-z]))"),
+  ].join("|"),
+  "gi",
+);
+const TOOL_WORK = new RegExp(
+  [
+    "도면", "스케치업", "블렌더", "레빗", "라이노", LATIN("cad"), LATIN("bim"), LATIN("dwg"), LATIN("dxf"), LATIN("revit"),
     LATIN("rhino"), LATIN("sketchup"), LATIN("blender"),
   ].join("|"),
   "i",
 );
+const TOOL_SETTINGS = /렌더(?:링)?\s*설정|샘플\s*수|애드온|render\s+settings?|add-?on/i;
+
+// Asking for a NEW video ("make a video of …", "…새 영상 만들어줘") …
+const NEW_VIDEO = new RegExp(
+  [
+    "(?<![가-힣])새(?:로운|로)?\\s+(?:[가-힣A-Za-z0-9]+\\s+){0,3}?(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루)[^.!?\\n]{0,10}?(?:만들|생성|제작|뽑)",
+    "(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루)(?:을|를|도|로)?\\s*(?:(?:하나|한\\s*(?:편|개))\\s*)?(?:새로\\s*)?(?:만들어(?!진)|생성해|제작해|뽑아|렌더해)",
+    "\\b(?:create|generate|produce|make|render)\\s+(?:me\\s+)?(?:a|an|another|some|new)\\s+(?:[a-z0-9'-]+\\s+){0,5}?(?:video|animation|clip|footage|walkthrough|time[\\s-]?lapse)\\b",
+  ].join("|"),
+  "i",
+);
+// … unless the words point at a video that already exists ("this video", "…지글거려" said of it now).
+const EXISTING_VIDEO = new RegExp(
+  [
+    "\\.(?:mp4|mov|m4v|avi|mkv|webm)(?![A-Za-z0-9])",
+    "(?<![가-힣])(?:이|그|저|해당|기존|아까|방금|받은|찍은|촬영한)\\s+(?:(?!새|사진|이미지|그림)[가-힣A-Za-z0-9]+\\s+){0,3}?(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루|컷)",
+    "(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루|컷)\\s*(?:인데|이거든|이야|이에요|이\\s*있)",
+    "(?:(?:지글|자글|아른|어른)거(?:려|리네|렸)|깜[빡박](?:여|거려|거리네|였)|깜빡깜빡(?:해|거려)|떨(?:려|리네|렸))(?!\\s*보이는)",
+    "\\b(?:this|existing|current|attached)\\s+(?:(?!new\\b|photo\\b|image\\b)[a-z0-9'-]+\\s+){0,3}?(?:video|clip|footage|animation|walkthrough|time[\\s-]?lapse)\\b",
+    "\\b(?:that|my|our|the)\\s+(?:(?!new\\b|photo\\b|image\\b)[a-z0-9'-]+\\s+){0,3}?(?:video|clip|footage|animation|walkthrough|time[\\s-]?lapse)\\s+(?:is\\s+)?(?:shimmer|flicker|jitter|strob)",
+  ].join("|"),
+  "i",
+);
+
+// The request is about another job (subtitles, music, cutting…) or another target (the monitor and its settings).
+// Then the shimmer is only a description, unless the user also asks to fix it.
+const OTHER_JOB = new RegExp(
+  [
+    "자막", "음악", "효과음", "나레이션", "내레이션", "더빙", "인트로", "아웃트로", "제목", "타이틀", "썸네일", "로고",
+    "워터마크", "글자", "글씨", "폰트", "오타", "색감", "색상", "색\\s*보정", "밝기", "음량", "소리", "속도", "용량", "압축",
+    "인코딩", "업로드", "자르", "잘라", "트림", "이어\\s*붙", "합쳐",
+    LATIN("bgm"), LATIN("subtitles?"), LATIN("captions?"), LATIN("music"), LATIN("audio"), LATIN("sound"),
+    LATIN("narration"), LATIN("voice[\\s-]?over"), LATIN("intro"), LATIN("outro"), LATIN("title"), LATIN("thumbnail"),
+    LATIN("logo"), LATIN("watermark"), LATIN("font"), LATIN("typos?"), LATIN("colou?r(?:\\s+grad(?:e|ing))?"),
+    LATIN("brightness"), LATIN("volume"), LATIN("speed"), LATIN("trim"), LATIN("crop"), LATIN("upload"), LATIN("compress"),
+  ].join("|"),
+  "i",
+);
+const DEVICE_SETUP = new RegExp(
+  [
+    "(?:모니터|디스플레이|프로젝터|텔레비전|티비|(?<![A-Za-z])TV(?![A-Za-z]))[^.!?\\n]{0,12}?(?:설정|주사율|드라이버|케이블|때문)",
+    "주사율", "\\brefresh\\s*rate\\b", "\\b(?:monitor|display|screen|projector|tv)\\s+(?:settings?|driver|cable)\\b",
+  ].join("|"),
+  "i",
+);
+const DEVICE_WORD = /모니터|디스플레이|프로젝터|주사율|설정|\b(?:monitor|display|projector|screen|settings?)\b/i;
+// Another job only mentioned, not asked: done later ("자막 넣기 전에") or fine as it is ("소리는 괜찮아").
+const JOB_ASIDE = new RegExp(
+  [
+    "(?:자막|음악|편집|업로드)[^.!?\\n,]{0,10}?전에", "\\bbefore\\s+(?:adding|editing|uploading)\\b[^.!?,\\n]{0,25}",
+    "(?:자막|음악|소리|색감|밝기)(?:은|는|도)?\\s*(?:괜찮|그대로|멀쩡|문제\\s*없)",
+    "\\b(?:audio|sound|music|captions?|subtitles?)\\s+(?:is|are)\\s+(?:fine|ok(?:ay)?)\\b",
+  ].join("|"),
+  "gi",
+);
+// "지글거림 잡아줘", "fix the brick shimmer": the fix is asked of the complaint itself.
+const COMPLAINT_FIX = new RegExp(
+  [
+    "(?:지글거림|자글거림|지글지글|깜[빡박](?:임|거림)|깜빡깜빡|떨림|아른거림|어른거림|플리커)(?:\\s*현상)?(?:도|을|를|은|는|만|부터|이랑|까지)?\\s*(?:(?:좀|먼저|같이|함께|한번)\\s*)?(?:점검|고쳐|고치|고칠|없애|줄여|줄이|잡아|잡고|제거|해결|보정|손봐)",
+    "\\b(?:fix|check|reduce|remove|stop|clean\\s+up|get\\s+rid\\s+of|stabili[sz]e|correct|solve|repair|inspect|measure)(?:s|es|ed|ing)?\\s+(?:(?:the|this|that|its|any|our|my)\\s+)?(?:(?!subtitles?\\b|captions?\\b|typos?\\b|monitor\\b|display\\b)[a-z]+\\s+){0,2}?(?:shimmer|flicker|jitter|strob)",
+  ].join("|"),
+  "i",
+);
+const FIX_VERB = /점검|고쳐|고치|고칠|없애|줄여|줄이|잡아|잡고|제거|해결|\b(?:deflicker|fix(?:es|ing)?|check|reduce|remove|stop|stabili[sz]e|repair)\b/i;
+const CLAUSE_BREAK = /[.!?\n;,]|(?:인데|는데|지만|면서|며|고)\s|\b(?:and|but|then|also|while)\b/i;
+
+function asksToFix(head) {
+  if (COMPLAINT_FIX.test(head)) return true;
+  return head.split(CLAUSE_BREAK).some((part) => FIX_VERB.test(part) && !OTHER_JOB.test(part) && !DEVICE_WORD.test(part));
+}
+
 // A room alone says little: footage someone shot in a cafe is not a building video.
 const SHOT_THERE = /에서\s*(?:찍은|촬영한)|\b(?:shot|filmed|recorded)\s+(?:in|at)\b/i;
 
+// What the request is FOR decides: fixing an existing cut (or making a still cut from one photo) is this plugin's
+// work; a new video, another job, another target or work inside a modelling tool is not.
 export function looksLikeArchitecturalVideoShimmer(text) {
   const head = text.slice(0, MAX_SCAN).replace(VIDEO_LATER, " "); // a picture for a later video is picture work
   if (!VIDEO.test(head)) return false;
-  if (!SHIMMER.test(head) && !(STILL_CUT.test(head) && ONE_PHOTO.test(head))) return false;
-  if (NOT_BUILDING_VIDEO.test(head)) return false;
+  const fromPhoto = STILL_CUT.test(head) && ONE_PHOTO.test(head);
+  if (!fromPhoto && !SHIMMER.test(head)) return false;
+  if (NOT_BUILDING_VIDEO.test(head) || VIDEO_IS_FINE.test(head)) return false;
+  if (TOOL_WORK.test(head.replace(TOOL_SOURCE, " ")) || (TOOL_WORK.test(head) && TOOL_SETTINGS.test(head))) return false;
+  if (!fromPhoto) {
+    if (NEW_VIDEO.test(head) && !EXISTING_VIDEO.test(head)) return false;
+    const asked = head.replace(JOB_ASIDE, " ");
+    if ((OTHER_JOB.test(asked) || DEVICE_SETUP.test(asked)) && !asksToFix(asked)) return false;
+  }
   if (COMPOUND.test(head) || DOMAIN.test(head.replace(IT_ARCHITECTURE, " "))) return true;
   if (BUILDING.test(head) || STRUCTURE.test(head)) return true;
   return ROOM.test(head) && !SHOT_THERE.test(head);

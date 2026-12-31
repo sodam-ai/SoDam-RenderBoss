@@ -125,7 +125,7 @@ SHARED_TESTS = {
 # 2026-12-18: R-052 rework 3: Claude and Codex render_guard.py only, the same change (SafeParser scrubs every typed value from argparse errors in all modes via scrub_arguments; summary_mode is only a convenience for a fixed sentence); the Antigravity render_guard.py is unchanged.
 # 2026-12-18: R-052 rework 4: Claude and Codex render_guard.py only, the same change (SafeParser.error throws the argparse text away and prints one fixed sentence plus the parser's own option names in every mode; the cleaning code scrub_arguments is deleted); the Antigravity render_guard.py is unchanged.
 # 2026-12-23: R-065: hooks/renderboss-hint.mjs only (the entry check also compares real paths, so the hook runs through a junction or a symlink); the Codex and Antigravity hook entries call main() directly and have no such check.
-# 2026-12-31: RB-HINT-VIDEO: hooks/renderboss-hint.mjs and codex/hooks/renderboss-hint-core.mjs, the same judgment added to both (a request about a shimmering building video gets a hint to the renderboss-video skill); the two hint sentences differ by edition on purpose (Claude Code writes the instruction sheet and checks, Codex makes the video).
+# 2026-12-31: RB-HINT-VIDEO: hooks/renderboss-hint.mjs and codex/hooks/renderboss-hint-core.mjs, the same judgment added to both (a request about a shimmering building video gets a hint to the renderboss-video skill); the two hint sentences differ by edition on purpose (Claude Code writes the instruction sheet and checks, Codex makes the video); rework RB-HINT-VIDEO-1: both judge by what the request is for (fix an existing cut vs a new video or another target).
 # 2026-12-25: R-072: builtin_guard.py and render_guard.py of all editions, the same change applied by hand (--space interior|exterior on --prepare; leaving it out writes the same instruction as before, checked by tests/test_space.py).
 # 2026-12-26: AGY-GLOBAL: the hint judgment of all editions, the same change (IT "architecture" and "건설적" no longer count as building words, because a
 # global install sees every folder). The Antigravity core stays byte-identical to the Codex one.
@@ -192,8 +192,8 @@ PINNED = {
     "codex/scripts/render_guard.py": "eaed819644a03a589459e3be4b551f218abbf9fd31542c2db646b1f9976eebc6",
     "scripts/builtin_guard.py": "5222da65a211f30cd9ef65279f082745362497dffc057fbe1d7ec3073c7d18d3",
     "codex/scripts/builtin_guard.py": "8c91a94168ab7946fb11b219caa667f752b8fece8b064539d91dc36716dc142a",
-    "hooks/renderboss-hint.mjs": "b5e2044e09a7dafe8ebc118d78d0b092c048f931e3ef82ca8f2712928650a139",
-    "codex/hooks/renderboss-hint-core.mjs": "509152055a5952fa733c30d1ba1b3681e9d444c85ed7eab168436fc768f220d8",
+    "hooks/renderboss-hint.mjs": "fb5177ecd9a2d0c09fd520db210e4f853391ad782f23283fc8532aede6343cac",
+    "codex/hooks/renderboss-hint-core.mjs": "ee46aa0e51ddab2a2e4dcf81942fabe9a1f3bbe1805e20381ed351c1db884bb4",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "b72844906658af0c6472fafe0ea122944721e5b0dd03414600ce3564d4996dd5",
     "agy/plugins/sodam-renderboss/scripts/render_guard.py": "9b4c9f863d17e5ef9eeb8d022267b5b0f175154011ea5a20c33eb2c52a2cb974",
     # RB-FLICKER rework 1: the video skill. Claude Code only writes the instruction sheet, checks and measures (making
