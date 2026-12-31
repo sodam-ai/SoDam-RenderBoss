@@ -11,7 +11,12 @@ import time
 import unittest
 from pathlib import Path
 
-from tests.video_hint_cases import REPORTED, VIDEO_NEGATIVE, VIDEO_POSITIVE
+from tests.video_hint_cases import (
+    PICTURE_ONLY,
+    REPORTED,
+    VIDEO_NEGATIVE,
+    VIDEO_POSITIVE,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / "hooks" / "renderboss-hint.mjs"
@@ -182,15 +187,17 @@ class VideoShimmerTests(unittest.TestCase):
 
     def test_unrelated_video_requests_stay_silent(self) -> None:
         for prompt in VIDEO_NEGATIVE:
-            if prompt.startswith("나중에"):
-                continue  # a picture request that goes into a video later keeps the picture hint
+            if prompt.startswith("나중에") or prompt in PICTURE_ONLY:
+                continue  # picture requests keep the picture hint (checked below)
             with self.subTest(prompt=prompt):
                 self.assertIsNone(hint_for(prompt))
 
     def test_picture_requests_keep_the_picture_hint(self) -> None:
-        hint = hint_for("나중에 영상에 쓸 건물 외관 실사 사진 만들어줘")
-        self.assertIn("render_guard.py", hint)
-        self.assertNotIn("renderboss-video", hint)
+        for prompt in ("나중에 영상에 쓸 건물 외관 실사 사진 만들어줘", *PICTURE_ONLY):
+            with self.subTest(prompt=prompt):
+                hint = hint_for(prompt)
+                self.assertIn("render_guard.py", hint)
+                self.assertNotIn("renderboss-video", hint)
 
 
 @unittest.skipUnless(NODE, "node is required for hook tests")

@@ -138,9 +138,9 @@ const AI_WORD = /(?<![A-Za-z])AI(?![A-Za-z])|인공지능/;
 const PROMPT_KEYS = ["prompt", "user_prompt", "userPrompt"];
 
 // A shimmering or flickering BUILDING video is this plugin's work (the renderboss-video skill), although other video
-// work is not. The hint needs positive evidence, and silence is the answer when in doubt: a video, a building, and
-// either the complaint REPORTED or a FIX asked of it, or a request to make a still cut from one photo. A word that
-// only describes ("창살이 깜빡이는 새 영상", "made from one photo", a file name to save as) is not evidence.
+// work is not. The hint needs positive evidence, and silence is the answer when in doubt: an existing video, a
+// building, and either the complaint REPORTED or a FIX asked of it. A word that only describes ("창살이 깜빡이는 영상",
+// a file name to save as) is not evidence. A request for a new video, or one that refuses the fix, is silent.
 const VIDEO = new RegExp(
   [
     "영상", "동영상", "비디오", "애니메이션", "타임랩스", "워크스루", "(?:정지|멈춘|고정)\\s*컷", "(?<![가-힣])[컷샷]",
@@ -191,7 +191,6 @@ const EN_STATED = new RegExp(
 // In English the same verb can describe a video that is wanted: "create a video of a facade that shimmers".
 const EN_CLAUSE = /[.!?](?=\s|$)|[\n;,]|\b(?:and|but|then|because)\b/i;
 const EN_RELATIVE = /\b(?:that|which)\s+(?:(?:is|are|also|always|softly|gently)\s+)?$/i;
-const EN_WANTED = /\b(?:make|create|generate|produce|render|want)\s+(?:me\s+)?(?:a|an|some|another)\b|\b(?:where|whose)\b/i;
 
 function statesProblem(head) {
   if (KO_STATED.test(head)) return true;
@@ -199,7 +198,7 @@ function statesProblem(head) {
     const said = part.match(EN_STATED);
     if (said === null) return false;
     const before = part.slice(0, said.index);
-    return !EN_RELATIVE.test(before) && !EN_WANTED.test(before);
+    return !EN_RELATIVE.test(before);
   });
 }
 
@@ -235,26 +234,32 @@ function asksForTheFix(head) {
   return EN_NAMED.test(head) && EN_FIX_IT.test(head);
 }
 
-// "Make a video of this still cut from one photo" is the same work without a complaint. It has to be ASKED:
-// "a cut made from one photo" only describes what was already done.
-const STILL_CUT = new RegExp(
+// A new video that is asked for or directed is the video maker's work, whatever else the sentence says.
+const NEW_VIDEO_ASKED = new RegExp(
   [
-    "(?:멈춘|멈춰\\s*있는|정지(?:한|된)?|고정(?:된)?)\\s*(?:카메라\\s*)?(?:컷|장면|샷)",
-    "카메라(?:가|는)?\\s*(?:멈춘|멈춰|고정|정지)",
-    "\\b(?:still|static|locked[\\s-]?off)(?:[\\s-]camera)?\\s+(?:shot|cut|scene)s?\\b",
-    "\\bcamera\\s+(?:is\\s+)?(?:still|static|not\\s+moving)\\b",
+    "(?<![가-힣])새(?:로운)?\\s*(?:AI\\s*)?(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루)",
+    "(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루)(?:을|를|도|으로|로)?\\s*(?:(?:하나|한\\s*편)\\s*)?" +
+      "(?:만들(?:어(?!\\s*(?:진|져|졌|놓|뒀|둔|둘|낸|냈|본|봤|보니|왔|온|준|줬(?!으면)))|고\\s*싶|자|래)|생성해|제작해|뽑아|렌더해)",
+    "새로\\s*(?:만들어|뽑아|생성해|제작해|렌더해)",
+    "연출해",
+    "(?:거리|이)는\\s*(?:게|것이|모습이|느낌이)\\s*(?:잘\\s*)?보이게",
+    "(?<!안\\s{0,2})(?:지글거리|깜[빡박]이|깜[빡박]거리)게\\s*(?:해|만들|보이|표현)",
+    "\\b(?:create|generate|make|produce|render|want)\\s+(?:me\\s+)?(?:a|an|another|some|one\\s+more)\\s+" +
+      "(?:(?!(?:to|for|of|in|on|from|with)\\b)[a-z0-9'-]+\\s+){0,4}?(?:video|animation|clip|walk[\\s-]?through|fly[\\s-]?through|time[\\s-]?lapse)s?\\b",
+    "\\b(?:create|generate)\\s+(?:new\\s+)?(?:video|animation|clip)s?\\b",
+    "\\bnew\\s+(?:ai[\\s-]?)?(?:video|animation|clip|walk[\\s-]?through|fly[\\s-]?through)\\b",
+    "\\banimate\\b",
+    "\\bmake\\s+(?:sure\\s+(?:that\\s+)?)?(?:the\\s+)?(?:neon\\s+)?(?:windows?|lights?|lamps?|signs?)\\s+(?:(?:is|are)\\s+)?(?:flicker|shimmer)",
   ].join("|"),
   "i",
 );
-const ONE_PHOTO_ASKED = new RegExp(
+// The fix is refused: "줄이지 말고", "고치지 마", "don't remove". "원본은 수정하지 말고" only protects the original.
+const FIX_REFUSED = new RegExp(
   [
-    "(?:정지\\s*사진(?:으로|을\\s*써서?)|사진\\s*(?:한|1)\\s*장(?:으로|만으로))\\s*" +
-      "(?:(?!만든|만들었|뽑은|생성한|제작한|렌더한|렌더링한|출력한|작업한)[가-힣A-Za-z0-9]+\\s+){0,3}?" +
-      "(?:만들(?:어(?!\\s*(?:진|져|졌|놓|둔|둘|낸))|고\\s*싶|자|래)|바꿔|바꾸어|바꿀\\s*수|변환해|생성해|제작해|뽑아|대체해|교체해|고쳐)",
-    "\\b(?:make|create|generate|turn|convert|replace|produce|render|rebuild|redo|swap)\\b(?:(?![.!?](?:\\s|$))[^\\n]){0,90}?" +
-      "(?<!\\b(?:made|created|generated|built|produced|rendered|turned|converted|came|taken)\\s)\\b(?:from|with|into|to|use)\\s+" +
-      "(?:(?:a\\s+|one\\s+|the\\s+)?(?:single\\s+)?still|a\\s+single|one|1)\\s+(?:photo|image)\\b",
-    "\\buse\\s+(?:a\\s+single|one|1|a\\s+still|one\\s+still|a\\s+single\\s+still)\\s+(?:photo|image)\\b",
+    "(?<!원본(?:은|는|을|를|도)?\\s{0,2})(?:줄이|고치|없애|잡|수정하|제거하|보정하|점검하|완화하)지\\s*(?:는\\s*)?" +
+      "(?:마(?![가-힣])|마요|마세요|마라|말고|말아|말라|않아도)",
+    "\\b(?:do\\s*n[o'’]?t|do\\s+not|never|no\\s+need\\s+to)\\s+(?:try\\s+to\\s+)?" +
+      "(?:fix|reduce|remove|stop|stabili[sz]e|repair|correct)\\b(?!\\s+(?:the\\s+)?original)",
   ].join("|"),
   "i",
 );
@@ -363,14 +368,12 @@ const SHOT_THERE = /에서\s*(?:찍은|촬영한)|\b(?:shot|filmed|recorded)\s+(
 export function looksLikeArchitecturalVideoShimmer(text) {
   const head = text.slice(0, MAX_SCAN).replace(VIDEO_LATER, " "); // a picture for a later video is picture work
   if (!VIDEO.test(head)) return false;
-  const fromPhoto = STILL_CUT.test(head) && ONE_PHOTO_ASKED.test(head);
-  if (!fromPhoto && !asksForTheFix(head) && !statesProblem(head)) return false;
+  if (NEW_VIDEO_ASKED.test(head) || FIX_REFUSED.test(head)) return false;
+  if (!asksForTheFix(head) && !statesProblem(head)) return false;
   if (NOT_BUILDING_VIDEO.test(head)) return false;
   if (TOOL_WORK.test(head.replace(TOOL_SOURCE, " ")) || (TOOL_WORK.test(head) && TOOL_SETTINGS.test(head))) return false;
-  if (!fromPhoto) {
-    const asked = head.replace(JOB_ASIDE, " ");
-    if ((OTHER_JOB.test(asked) || DEVICE_SETUP.test(asked) || VIDEO_IS_FINE.test(asked)) && !asksToFix(asked)) return false;
-  }
+  const asked = head.replace(JOB_ASIDE, " ");
+  if ((OTHER_JOB.test(asked) || DEVICE_SETUP.test(asked) || VIDEO_IS_FINE.test(asked)) && !asksToFix(asked)) return false;
   if (COMPOUND.test(head) || DOMAIN.test(head.replace(IT_ARCHITECTURE, " "))) return true;
   if (BUILDING.test(head) || STRUCTURE.test(head)) return true;
   return ROOM.test(head) && !SHOT_THERE.test(head);

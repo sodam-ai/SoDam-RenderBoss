@@ -15,13 +15,10 @@ VIDEO_POSITIVE = (
     "벽돌 건물 cut3.mp4 플리커 잡아줘",
     "3D 건축 애니메이션 영상의 벽돌이 지글거려",
     "AI로 생성한 건물 영상의 기와가 아른거려",
-    "카메라가 멈춘 건물 컷은 사진 한 장으로 영상 만들어줘",
-    "건물 외관 정지 컷을 정지 사진으로 바꿔줘",
     "the brick wall shimmers in this building video, please check and fix it",
     "fix the flickering tiles in our architecture walkthrough",
     "facade.mp4 flickers on the window frames",
     "the interior footage is jittery, reduce the shimmer",
-    "turn the static shot of the house into a video from one photo",
     "이 건물 영상 화면이 자꾸 깜빡거려 고쳐줘",
     "호텔 로비 mp4 바닥 타일이 떨려 보여",
     "모델하우스 영상 벽이 깜빡깜빡해",
@@ -32,10 +29,6 @@ VIDEO_POSITIVE = (
     "블렌더에서 렌더한 건물 영상인데 벽돌 무늬가 지글거려. 떨림 점검해 줘.",
     "블렌더로 뽑은 아파트 애니메이션에서 창살이 깜빡여",
     "this building video rendered in Blender flickers on the brick wall, please check it",
-    "Generate a video for this static camera shot of the building from one still photo.",
-    "이 건물 정지 컷 영상은 사진 한 장으로 새로 만들어줘",
-    "please create a video from a single photo for this locked-off shot of the house",
-    "이 건물 영상이 지글거려. 지글거리지 않는 영상 만들어줘",
     "지글거리는 이 건물 영상 다시 만들어줘",
     "make this building video stop flickering",
     # The shimmer fix asked together with another job.
@@ -74,9 +67,6 @@ VIDEO_POSITIVE = (
     "that building video flickers on the roof tiles",
     "the house video has tiles that flicker, fix it",
     "why does the facade shimmer in my architecture animation?",
-    "use one photo for this static shot of the building",
-    "turn cut1.mp4, a static shot of the building, into a video from one photo",
-    "건물 정지 컷은 사진 한 장으로 만들어 줄 수 있어?",
     "지글거리는 cut1.mp4 고쳐줘, 건물 컷이야",
     "건물 영상 지글거림 수정해줘",
     "건물 영상에 떨림 안 나게 해줘",
@@ -88,9 +78,64 @@ VIDEO_POSITIVE = (
     "the flicker in this building video needs fixing",
     "can you do something about the flicker in the building video?",
     "I see the bricks shimmering in the house video",
+    # RB-HINT-VIDEO-3: a video made earlier or a protected original is not a new video or a refused fix.
+    "건물 영상이 지글거려. 원본은 수정하지 말고 고쳐줘",
+    "어제 영상 만들었는데 건물 벽돌이 지글거려",
+    "I have a building video where the bricks shimmer",
+    "the building animation we made last week flickers",
+    # RB-HINT-VIDEO-2: the problem is reported or a fix is asked; "the file opens fine" does not cancel that.
+    "건물 영상 파일은 정상적으로 열리는데 벽돌 무늬가 지글거려. 떨림 좀 줄여줘.",
+    "건물 영상이 문제없이 재생되긴 하는데 창살이 깜빡여",
+    "the building video file opens fine but the bricks shimmer, please reduce the shimmer",
+    "건물 영상이 지글거려. 어떻게 해야 해?",
+    "건축 영상의 벽돌이 지글거리는 이유가 뭐야",
+    "아파트 영상 창살이 깜빡거려서 다시 만들어줘",
+    "건물 영상이 지글거려. 좀 봐줘",
+    "이 건물 영상 안 떨리게 해줘",
+    "네온 간판이 있는 건물 영상에서 창살 지글거림 고쳐줘",
+    "프롬프트로 만든 건물 영상이 지글거려",
+    "the office building video is flickering, any idea why?",
+    "brick facade clip is shimmering, can you stabilise it?",
+    "I need the house animation checked for jitter",
+    "there is some flicker in the interior walkthrough",
+    "사진 한 장으로 만든 정지 컷 건물 영상이 지글거려",
 )
 
-VIDEO_NEGATIVE = (
+# RB-HINT-VIDEO-3: the scope was narrowed to an existing building video that shimmers or is to be fixed or checked.
+# Everything below is out of scope, so no hint at all.
+OUT_OF_SCOPE = (
+    # Making a still cut from one photo, with no complaint and no fix asked: left for a follow-up task.
+    "사진 한 장으로 건물 정지 컷 영상 만들어줘.",
+    "카메라가 멈춘 건물 컷은 사진 한 장으로 영상 만들어줘",
+    "turn the static shot of the house into a video from one photo",
+    "Generate a video for this static camera shot of the building from one still photo.",
+    "이 건물 정지 컷 영상은 사진 한 장으로 새로 만들어줘",
+    "please create a video from a single photo for this locked-off shot of the house",
+    "use one photo for this static shot of the building",
+    "turn cut1.mp4, a static shot of the building, into a video from one photo",
+    # A new video is asked for or directed, even when a shimmer or an existing video is mentioned.
+    "이 건물 영상이 지글거려. 지글거리지 않는 영상 만들어줘",
+    "건물 새 영상 만들어줘. 창문 조명이 깜빡이는 게 보이게 해줘.",
+    "Create a new video of the building. Make sure the windows are flickering.",
+    "Animate this static camera shot of a building. Use one still photo and make the camera slowly fly around the building.",
+    "지난번 건물 영상은 지글거렸는데 이번엔 새로 만들어줘",
+    "이 건물 영상 창문 조명이 깜빡이는 게 보이게 해줘",
+    "make sure the windows are flickering in the building video",
+    "the last building video flickered, animate this facade again",
+    # The fix is refused.
+    "건물 영상의 떨림은 줄이지 말고 자막만 달아줘.",
+    "건물 영상이 깜빡여. 고치지 마",
+    "the building video shimmers, don't fix it",
+    "do not remove the flicker in the building video",
+)
+
+# Out of scope too (no video hint), but the picture rule answers these two, as it did before the video rule existed.
+PICTURE_ONLY = (
+    "건물 외관 정지 컷을 정지 사진으로 바꿔줘",
+    "건물 정지 컷은 사진 한 장으로 만들어 줄 수 있어?",
+)
+
+VIDEO_NEGATIVE = OUT_OF_SCOPE + PICTURE_ONLY + (
     "",
     "영상이 깜빡여",
     "건물 외관이 깜빡여",
@@ -186,4 +231,18 @@ VIDEO_NEGATIVE = (
     "벽돌이 지글거리지 않는 건물 영상 새로 만들어줘",
     "make sure the building video doesn't flicker",
     "건물 영상 자막에 '지글거려' 라고 넣어줘",
+    # RB-HINT-VIDEO-2: no positive evidence. A shimmer word that only describes, a finished cut that is only described.
+    "건물 사진 한 장으로 만든 정지 컷 영상에 자막만 넣어줘.",
+    "Just add subtitles to this static shot of a building that was made from one photo.",
+    "건물 창살이 깜빡이는 새 영상 만들어서 teaser.mp4로 저장해줘.",
+    "create a video of a brick building that flickers and save it as teaser.mp4",
+    "벽돌이 지글거려 보이는 새 AI 영상 만들어줘",
+    "사진 한 장으로 만든 정지 컷 건물 영상을 업로드해줘",
+    "make captions for the static shot of the house made from one photo",
+    "건물 영상이 지글거려. 자막만 넣어줘",
+    "건물 영상 파일 이름 바꿔줘, 창살이 깜빡이는 그 영상",
+    "건물 영상 떨림",
+    "외벽 타일이 깜빡이는 건물 영상",
+    "a video of a shimmering brick building",
+    "영상은 정상인데 모니터에서만 건물 영상이 깜빡여",
 )
