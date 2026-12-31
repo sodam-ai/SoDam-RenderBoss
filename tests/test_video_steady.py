@@ -180,6 +180,13 @@ class StillTests(FakeProgram):
         self.assertEqual((code, answer["cause"], answer["program_exit_code"]), (3, "encode_failed", 7))
         self.assertEqual(self.left_in_out(), [])
 
+    def test_a_work_folder_that_stays_is_said_after_a_failure_too(self) -> None:
+        self.fake(self.PROBE, fail={"still.mp4": 7})
+        with mock.patch.object(mod.shutil, "rmtree"):
+            code, answer = self.still()
+        self.assertEqual((code, answer["cause"]), (3, "encode_failed"))
+        self.assertEqual([answer.get("leftover_work_folder")], self.left_in_out())
+
     def test_refused_words_start_no_program(self) -> None:
         self.fake(self.PROBE)
         good = {"--photo": self.photo, "--out": self.out / "a.mp4", "--ffmpeg": self.exe}

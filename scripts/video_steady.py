@@ -236,6 +236,9 @@ def work_folder(out: str, report: dict):
         shutil.rmtree(folder, ignore_errors=True)
         if os.path.lexists(folder):
             report["leftover_work_folder"] = os.path.basename(folder)
+            stopped = sys.exc_info()[1]
+            if stopped is not None:  # a failed run answers without the report, so the name goes with the failure
+                stopped.leftover_work_folder = report["leftover_work_folder"]
 
 
 def publish(made: str, out: str) -> None:
@@ -739,6 +742,11 @@ def answer(command: str, fields: dict) -> None:
         pass  # the answer could not be sent whole: the exit code still says it
 
 
+def left_behind(stopped: Exception) -> dict:
+    name = getattr(stopped, "leftover_work_folder", None)
+    return {"leftover_work_folder": name} if name else {}
+
+
 def main(argv: list[str] | None = None) -> int:
     av._started = av._broken = False
     words = list(sys.argv[1:] if argv is None else argv)
@@ -749,7 +757,7 @@ def main(argv: list[str] | None = None) -> int:
             args = build_parser().parse_args(words)
             return args.run(args)
         except Refusal as refusal:
-            answer(command, {"error": "input_rejected", "cause": refusal.cause})
+            answer(command, {"error": "input_rejected", "cause": refusal.cause, **left_behind(refusal)})
             return 2
         except NotStarted as stopped:
             answer(command, {"error": "not_started", "cause": stopped.causes[0], "causes": stopped.causes,
@@ -757,7 +765,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         except Failed as failure:
             answer(command, {"error": "no_result", "cause": failure.cause, "program_exit_code": failure.code,
-                             "output_written": False})
+                             "output_written": False, **left_behind(failure)})
             return 3
         except KeyboardInterrupt:
             if not av._started:
