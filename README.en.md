@@ -1004,7 +1004,7 @@ Example: "The brick texture in this building video is shimmering. Please fix it"
 
 **Quiet:** requests that neither say shimmer is happening nor ask to fix it (a new video with flickering windows, or just the words "building video shimmer"), a cut only described as already made from one photo, asking only for another job such as subtitles, trimming or music, or only for monitor settings, with no request to fix the shimmer; videos not about buildings (games, lectures, family); flicker of a screen, code, app or LED; camera shake; drawing, CAD and BIM requests, and work inside Blender, SketchUp or Revit. A request to fix shimmer in a video already rendered with these tools does get the hint.
 
-**Not covered yet:** a request to make a still-cut video from one photo, with no shimmer mentioned and no fix asked, gets no video hint (a follow-up task; call `renderboss-video` by name). A message that asks for a new or directed video, or refuses the fix ("don't fix it"), stays quiet even if it mentions shimmer.
+**Not covered yet:** a request to make a still-cut video from one photo, with no shimmer mentioned and no fix asked, gets no video hint (a follow-up task; call `renderboss-video` by name). The hook only picks the topic. A message that asks for a new video or refuses the fix may still get the hint when it mentions shimmer. The hint says to follow it only to check or fix the shimmer of an existing building video, and otherwise to ignore it and follow the user; the AI that reads it decides. Still, a message that asks for another job such as subtitles or file size, with no request to fix the shimmer, may get no hint even if it mentions shimmer.
 
 It goes by words, so it can miss a request or add the line where it is not needed. If it does not appear, ask for `renderboss-video` by name. Claude Code writes the instruction sheet and checks only; making the video goes to Codex or Antigravity after your confirmation. Whether the hint appears and the skill is picked up in a new conversation is **unverified**.
 
@@ -1284,7 +1284,7 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.18.
 <details>
 <summary><strong>Claude Code 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1</strong> (2026-12-31, Release v0.18.1) The hint also appears for video shimmer</summary>
 
-- **Saying "this building video is shimmering" now adds one hint line.** It is not added for making a new video, ordinary editing or videos that are not about buildings. It goes by words, and whether it is picked up in a new conversation is unverified. Details are in the [changelog](CHANGELOG.en.md).
+- **Saying "this building video is shimmering" now adds one hint line.** It is not added for making a new video or ordinary editing with no shimmer mentioned, or for videos that are not about buildings. It goes by words, and whether it is picked up in a new conversation is unverified. Details are in the [changelog](CHANGELOG.en.md).
 
 </details>
 
