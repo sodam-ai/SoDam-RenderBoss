@@ -18,7 +18,7 @@ Codex `0.18.1+codex.20261231083041` · Antigravity 0.17.1 · Current Release: `v
 - **What the hint does.** One line only; it runs nothing and writes no file. Claude Code writes the instruction sheet and checks (`measure`, `topaz --check`); the `still` and `topaz` runs that make video go to Codex or Antigravity. The rule to confirm before making is unchanged.
 - **Not verified.** Whether the hint appears and the skill is really picked up in a new conversation of the three tools.
 - **After updating.** Codex plugin files changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
-- **Tests.** 1191, 1057 and 972 tests at the root, in `codex/` and in `agy/`.
+- **Tests.** 1192, 1057 and 972 tests at the root, in `codex/` and in `agy/`.
 
 </details>
 
