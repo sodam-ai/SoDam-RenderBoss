@@ -4,6 +4,23 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.18.1 (2026-12-31, Release v0.18.1)
+
+<details>
+<summary>What changed in Claude Code 0.18.1</summary>
+
+Codex `0.18.1+codex.20261231083041` · Antigravity 0.17.1 · Current Release: `v0.18.1 — 영상 떨림 요청에도 안내 붙이기 (Claude 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1)` (2026-12-31)
+
+- **The hint now appears when you ask about video shimmer in plain words.** Before, the hint hook (a small program that adds one line when you type a message) skipped every message that mentioned a video, so without naming the skill the request might not reach `renderboss-video`. Now a message with **a video + a building + shimmer or flicker** (or a still cut made from one photo) gets one line pointing to `renderboss-video`. All three editions use the same rule.
+- **Still quiet.** Making a new video, ordinary editing with no shimmer in it (subtitles, trimming, music), videos that are not about buildings (games, lectures, family), flicker on a screen, in code or in an LED, and requests that mention drawings, CAD, BIM, SketchUp, Blender or Revit.
+- **It goes by words.** So it can miss a request that needs the hint, or add it where it is not needed. If it does not appear, ask for `renderboss-video` by name.
+- **What the hint does.** One line only; it runs nothing and writes no file. Claude Code writes the instruction sheet and checks (`measure`, `topaz --check`); the `still` and `topaz` runs that make video go to Codex or Antigravity. The rule to confirm before making is unchanged.
+- **Not verified.** Whether the hint appears and the skill is really picked up in a new conversation of the three tools.
+- **After updating.** Codex plugin files changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
+- **Tests.** 1191, 1057 and 972 tests at the root, in `codex/` and in `agy/`.
+
+</details>
+
 ## Claude Code 0.18.0 (2026-12-31, Release v0.18.0)
 
 <details>

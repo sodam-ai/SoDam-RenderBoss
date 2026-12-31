@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> Status: Current Release **v0.18.0** (Claude 0.18.0 · Codex `0.18.0+codex.20261230232350` · Antigravity 0.17.0, 2026-12-31). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.18.1** (Claude 0.18.1 · Codex `0.18.1+codex.20261231083041` · Antigravity 0.17.1, 2026-12-31). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 <details>
 <summary>What changed since earlier versions</summary>
@@ -108,9 +108,9 @@ It does not invent new video with AI, and it does not watch a video in your plac
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.18.0 — 영상 떨림 줄이기 (Claude 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0)` (2026-12-31, Codex `0.18.0+codex.20261230232350`) |
+| Version | Current Release `v0.18.1 — 영상 떨림 요청에도 안내 붙이기 (Claude 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1)` (2026-12-31, Codex `0.18.1+codex.20261231083041`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.18.0 has 1186 tests at the repository root, 1055 in `codex/` and 971 in `agy/` (GitHub automated run on 2026-12-31, Windows, Python 3.14: 20 · 25 · 25 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.18.1 has 1191 tests at the repository root, 1057 in `codex/` and 972 in `agy/` (GitHub automated run on 2026-12-31, Windows, Python 3.14: 20 · 25 · 25 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -133,7 +133,7 @@ It does not invent new video with AI, and it does not watch a video in your plac
 | Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
 | Less video shimmer | For a scene where the camera does not move it makes a video from one photo; a moving cut is redone with the installed Topaz Video AI; then before and after shimmer numbers are measured. Removal of shimmer is not guaranteed ([8.9](#89-video_steadypy-less-video-shimmer)). Claude Code does the job instruction, the checks and `measure` (and `topaz --check`); Codex/AGY run `still` and `topaz`. |
 | Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap, wall end distance and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. A partly read table gives a partial comparison, the two tables can also be seen as an overlay picture, and a table may carry the `rounded` cell, which marks walls rounded to 1 mm. |
-| Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
+| Automatic hint | When you ask for architectural image work, one hint line is added. It is also added when you mention shimmer or flicker in a building video (since 0.18.1). It never blocks your work. |
 
 <details>
 <summary>Versions in which the features above arrived</summary>
@@ -165,7 +165,7 @@ Before starting any tool, Claude asks you to confirm once and only runs it as a 
 | Recommended (the tested environment) | A Windows 11 PC | We also ran unit tests on Ubuntu under WSL. We did not test Windows 10, macOS or native Linux. | Behaviour on other systems is not guaranteed. | The PC |
 | Required | Claude Code (a plugin-capable version; tested with 2.1.337) | The program this plugin plugs into. | You cannot install it. | Needs an Anthropic account. Check the official pages for plans. |
 | Required | Python 3 + Pillow (`requirements.txt`: Pillow 10 or newer, below 13) | The scripts that measure size, composite masks and write records use them. Use **Python 3.10 or newer** (installation notes are below the table). | The script stops with "Pillow is missing" (the fix is below the table). | Free |
-| Recommended | Node.js (tested with v26.7.0; the minimum version is unknown) | Used by the hook that adds a hint line to architectural image requests. | Your work is not blocked; only the hint is missing. You may not be told ([chapter 13](#13-troubleshooting)). | Free |
+| Recommended | Node.js (tested with v26.7.0; the minimum version is unknown) | Used by the hook that adds a hint line to architectural image and video-shimmer requests. | Your work is not blocked; only the hint is missing. You may not be told ([chapter 13](#13-troubleshooting)). | Free |
 | Optional (at least one drawing tool) | Codex CLI | A drawing tool. Install it ([4.1](#41-official-download-addresses)), then sign in with `codex login` (how to check is below the table). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | Antigravity CLI (`agy`) | A drawing tool. Install the command-line tool `agy` and sign in. Where to get `agy` and how to check the sign-in are not in this repository's documents, so check Antigravity's official guide. If `agy --version` in a terminal prints a version number, it is installed (`1.5.30` was seen on the development PC on 2026-12-13). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | ComfyUI + the **ComfyUI-GGUF** extension + 4 model files + a graphics card | Draws on your own PC. The plugin **never starts** ComfyUI, so you must start it yourself. | You cannot use this tool. | The program and the models are published for free download (licenses in [chapter 17](#17-legal-and-license)). You need disk space and a graphics card. |
@@ -981,18 +981,30 @@ Inside the mask a person has to check by eye.
 
 **Proportion check:** if the result's width-to-height proportions are within 3 % of the original's, the result is scaled to the original size and then composited. Beyond 3 % a **masked edit is rejected**: no result or record file is created and only the picture file you received is left as it was (the same job can be finalized again). An **edit without a mask** is not rejected; the result is saved but marked with `aspect_ratio_pass: false` and `errors`. In that case, to try again you raise `--attempt`.
 
-**When the automatic hint appears** (in any one of these cases):
+**When the picture hint appears** (in any one of these cases):
 - A message contains building, architecture or interior words together with picture, render or photo words (for example "change the building exterior render to sunset").
 - A phrase that is clear by itself, such as "architectural visualization".
 - Architecture words appear together with "AI" (it can appear even when the work is not about pictures).
 - Building words (building, exterior, elevation and so on), an editing word (change, edit and so on) and a visible target (lighting, sunset, sky and so on) appear together. No picture word is needed (for example "change the exterior to sunset").
 - A real-photo phrase such as "photorealistic" or "look like a real photo" appears together with a room or building word (living room, kitchen, apartment and so on), for example "make the living room look like a real photo". The food, pet and people exclusion applies only to this real-photo condition. A message that meets another condition above still gets the hint even for a food photo, for example "For architectural visualization, make this food photo look like a real photo".
 
-**When it does not appear:**
+**When the picture hint does not appear** (the video-shimmer hint is described below):
 - Words such as video, CAD, BIM, 3D, SketchUp, Blender, Revit, Rhino, DWG or DXF are present (also the Korean words for video and drawing).
 - The only architecture meant is IT design, not buildings, as in "software architecture".
 
 **A picture that goes into a video later is the exception.** When there is a real-photo phrase, the work now is a picture, and the video is only a later use ("to use in a video later"), the video word is set aside and the conditions above are checked as usual (for example "a photorealistic lobby image to use in a video later"). When a message that mentions a video also names video work such as subtitles, editing, shorts, narration or animation, the exception does not apply and no hint appears (this does not concern a "photo editing" request that mentions no video). Without a real-photo phrase there is no exception.
+
+**Video-shimmer hint (since 0.18.1).** When one message has all three below, one line pointing to `renderboss-video` is added.
+
+1. A video: video, footage, animation, still shot, an mp4 file name and so on.
+2. A building: architecture, building, interior, facade, brick, tile, window bars and so on. With only a room word, footage "shot in a living room" gets no hint.
+3. A problem: shimmer, flicker or jitter. Or a request to make a still-camera cut from one photo.
+
+Example: "The brick texture in this building video is shimmering. Please fix it".
+
+**Quiet:** making a new video, editing with no shimmer in it (subtitles, trimming, music), game, lecture and family videos, flicker of a screen, code, app or LED, camera shake, and requests that mention drawings, CAD, BIM, SketchUp, Blender or Revit.
+
+It goes by words, so it can miss a request or add the line where it is not needed. If it does not appear, ask for `renderboss-video` by name. Claude Code writes the instruction sheet and checks only; making the video goes to Codex or Antigravity after your confirmation. Whether the hint appears and the skill is picked up in a new conversation is **unverified**.
 
 It looks only at the first 3,000 characters of the input, writes no files, uses no network and always ends normally (0). It does not appear when you work inside the plugin's own folder.
 
@@ -1265,7 +1277,14 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.18.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.18.1.
+
+<details>
+<summary><strong>Claude Code 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1</strong> (2026-12-31, Release v0.18.1) The hint also appears for video shimmer</summary>
+
+- **Saying "this building video is shimmering" now adds one hint line.** It is not added for making a new video, ordinary editing or videos that are not about buildings. It goes by words, and whether it is picked up in a new conversation is unverified. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0</strong> (2026-12-31, Release v0.18.0) Less video shimmer</summary>
@@ -1322,7 +1341,7 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.18.
 <details>
 <summary><strong>Claude Code 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1</strong> (2026-12-27, Release v0.15.1) Hint for everyday wording, missing reference notice</summary>
 
-- **Everyday wording gets the hint too.** Words that mean a real-photo look (for example "실제 사진처럼", "진짜 찍은 것처럼", "photorealistic") next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing.
+- **Everyday wording gets the hint too.** Words that mean a real-photo look (for example "실제 사진처럼", "진짜 찍은 것처럼", "photorealistic") next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing. (Since 0.18.1 a request about shimmer in a building video gets the video hint.)
 - **Missing reference pictures.** When a material or light reference is missing, preparing (`--prepare`) now also warns on the screen, and the skill text says to put it in the answer. Saying it in the answer is a wording rule; code cannot force it.
 
 </details>
