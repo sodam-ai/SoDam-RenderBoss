@@ -18,6 +18,7 @@ Codex `0.18.0+codex.20261230232350` · Antigravity 0.17.0 · Current Release: `v
 - **Needed.** Python, an ffmpeg you name, and Pillow for `still` and `measure`.
 - **Not verified.** Whether the skill is picked up in a new conversation of the three tools, the Codex permission window for running ffmpeg and Topaz, and the effect on real architecture videos (development tests used synthetic patterns).
 - **After updating.** Codex plugin files changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
+- **Tests.** 1177, 1046 and 962 tests at the root, in `codex/` and in `agy/`.
 
 </details>
 

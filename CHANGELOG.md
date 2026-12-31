@@ -18,6 +18,7 @@ Codex `0.18.0+codex.20261230232350` · Antigravity 0.17.0 · 현재 Release: `v0
 - **필요한 것.** Python, 사용자가 알려 준 ffmpeg, `still`·`measure` 는 Pillow.
 - **확인하지 못한 것.** 세 곳의 새 대화에서 스킬이 불리는지, Codex 에서 ffmpeg·Topaz 실행 권한 창, 실제 건축 영상에서의 효과(개발 시험은 합성 무늬).
 - **업데이트한 뒤.** Codex 플러그인 파일이 바뀌었습니다. Codex 새 대화의 `/hooks` 에서 안내 훅 상태를 보고 'modified'(다시 확인 필요)일 때만 다시 승인하세요.
+- **시험.** 루트·codex·agy 시험 수는 1177·1046·962개입니다.
 
 </details>
 
