@@ -133,7 +133,7 @@ It does not invent new video with AI, and it does not watch a video in your plac
 | Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
 | Less video shimmer | For a scene where the camera does not move it makes a video from one photo; a moving cut is redone with the installed Topaz Video AI; then before and after shimmer numbers are measured. Removal of shimmer is not guaranteed ([8.9](#89-video_steadypy-less-video-shimmer)). Claude Code does the job instruction, the checks and `measure` (and `topaz --check`); Codex/AGY run `still` and `topaz`. |
 | Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap, wall end distance and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. A partly read table gives a partial comparison, the two tables can also be seen as an overlay picture, and a table may carry the `rounded` cell, which marks walls rounded to 1 mm. |
-| Automatic hint | When you ask for architectural image work, one hint line is added. It is also added when you mention shimmer or flicker in a building video (since 0.18.1). It never blocks your work. |
+| Automatic hint | When you ask for architectural image work, one hint line is added. It is also added when you report shimmer or flicker in a building video or ask to fix it (since 0.18.1). It never blocks your work. |
 
 <details>
 <summary>Versions in which the features above arrived</summary>
@@ -998,11 +998,11 @@ Inside the mask a person has to check by eye.
 
 1. A video: video, footage, animation, still shot, an mp4 file name and so on.
 2. A building: architecture, building, interior, facade, brick, tile, window bars and so on. With only a room word, footage "shot in a living room" gets no hint.
-3. A problem: shimmer, flicker or jitter. Or a request to make a still-camera cut from one photo.
+3. A problem: you say shimmer, flicker or jitter is happening ("the bricks shimmer", "there is some flicker"), or you ask to fix or check it. Or you ask to make or change a still-camera cut from one photo. Words that only describe ("a new video with flickering windows") and unclear messages get no hint.
 
 Example: "The brick texture in this building video is shimmering. Please fix it".
 
-**Quiet:** asking for a new video (even with shimmer words), asking only for another job such as subtitles, trimming or music, or only for monitor settings, with no request to fix the shimmer; videos not about buildings (games, lectures, family); flicker of a screen, code, app or LED; camera shake; drawing, CAD and BIM requests, and work inside Blender, SketchUp or Revit. A request to fix shimmer in a video already rendered with these tools does get the hint.
+**Quiet:** requests that neither say shimmer is happening nor ask to fix it (a new video with flickering windows, or just the words "building video shimmer"), a cut only described as already made from one photo, asking only for another job such as subtitles, trimming or music, or only for monitor settings, with no request to fix the shimmer; videos not about buildings (games, lectures, family); flicker of a screen, code, app or LED; camera shake; drawing, CAD and BIM requests, and work inside Blender, SketchUp or Revit. A request to fix shimmer in a video already rendered with these tools does get the hint.
 
 It goes by words, so it can miss a request or add the line where it is not needed. If it does not appear, ask for `renderboss-video` by name. Claude Code writes the instruction sheet and checks only; making the video goes to Codex or Antigravity after your confirmation. Whether the hint appears and the skill is picked up in a new conversation is **unverified**.
 
