@@ -41,10 +41,11 @@ python scripts/video_steady.py topaz --video <source> --out <new.mp4> [--size 19
 
 - **Topaz Video AI is a separate commercial program and is not part of this repository or the plugins.** The tool does not download, log in, install or pay, and runs with model downloads off (`download=0`).
 - The settings are fixed: Proteus (`prob-4`), `preblur=-0.3 noise=0.8 details=-0.3 compression=0.6`.
-- Reasons not to start (`causes`): `topaz_windows_only`, `topaz_not_found`, `topaz_model_missing`, `blender_running`, `comfyui_running` (a process, or 127.0.0.1:8188 answers), `memory_low` (less than 10 GB free), `topaz_busy`, `check_unavailable` (the check itself could not be made). `--check` returns `ready`, with exit code 0 when a job could start and 2 when not.
-- The check is made once, at the start. It cannot stop another program from being started while the job runs, and it closes no program.
-- Source: `.mp4`, `.m4v`, `.mov`, `.mkv`, `.webm`, `.avi`, at most 8 GiB and 1800 frames. A source whose shape differs from `--size` by more than 3% is refused (`size_shape_differs`). A smaller difference (for example 1344x768 to 1920x1080) is not stretched: a little is cut off the edges (`notes: cropped_to_shape_of_video`). The result has square pixels.
-- The first sound stream of the source is stored as AAC. Costs: shimmer is reduced, not removed, and fine texture can become a little smoother. Compare the two videos by eye.
+- Reasons not to start (`causes`): `topaz_windows_only`, `topaz_not_found`, `topaz_model_missing`, `blender_running`, `comfyui_running` (a ComfyUI process, a Python whose command line or program path contains ComfyUI, or 127.0.0.1:8188 answers), `memory_low` (less than 10 GB free), `topaz_busy`, `check_unavailable` (the check itself could not be made; this includes a Python `main.py` server that cannot be told from ComfyUI, that is a `main.py` or `-m main` opened with `--port` or `--listen`, or one that does not say from which folder it is). `--check` returns `ready`, with exit code 0 when a job could start and 2 when not.
+- `topaz_model_missing`: `prob-4.json` cannot be read, none of the weights files it names is there, or one that is there is not a non-empty local regular file (empty, a folder, a link and so on). Which file this card and size need is not known in advance; without it Topaz fails and nothing is put at `--out`.
+- The check is made at the start and once more right before Topaz runs. What changes after Topaz has started is not watched, and it closes no program.
+- Source: `.mp4`, `.m4v`, `.mov`, `.mkv`, `.webm`, `.avi`, at most 8 GiB and 1800 frames. A source whose pixels are not square is refused (`non_square_pixels`; a shape that the file does not say is taken as square). A source whose shape differs from `--size` by more than 3% is refused (`size_shape_differs`). A smaller difference (for example 1344x768 to 1920x1080) is not stretched: a little is cut off the edges (`notes: cropped_to_shape_of_video`). The result has square pixels.
+- The first sound stream of the source is encoded again as AAC (it is not copied as it was). Costs: shimmer is reduced, not removed, and fine texture can become a little smoother. Compare the two videos by eye.
 
 ## measure - shimmer numbers
 
@@ -52,9 +53,9 @@ python scripts/video_steady.py topaz --video <source> --out <new.mp4> [--size 19
 python scripts/video_steady.py measure --video <video> [--after <video>] --ffmpeg <ffmpeg>
 ```
 
-- The grey-level difference (0-255) between neighbouring frames is averaged over the 30 percent of the first frame of the first video that has the most detail; over the whole picture when there is none (`area`).
+- The grey-level difference (0-255) between neighbouring frames is averaged over the 30 percent of the first frame of the first video that has the most detail; over the whole picture when there is none (`area`). The area chosen on the first video (the whole picture included) is kept for the `--after` video.
 - `mean`: the average of that value. `worst`: its 95th percentile (the worst moments). `swing`: its standard deviation. The longer side is reduced to 1920 at most. Only the first 1800 frames are looked at (`only_the_first_frames`).
-- With `--after`, both videos are measured at the size of the later one and in the same area, and `change_percent` and `same_number_of_frames` are added.
+- With `--after`, both videos are measured at the size of the later one and in the same area, and `change_percent` and `same_number_of_frames` are added. When either video was cut at 1800 frames, `same_number_of_frames` is `null` (whether the whole lengths are the same is unknown).
 - **The numbers are a help, never a pass or a fail.** Camera motion is not removed (`camera_motion_removed: false`), so a zoom or a pan raises the mean. People, water and leaves that move count as change too. Watch the video.
 
 ## Limits

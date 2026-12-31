@@ -15,10 +15,11 @@ Codex `0.18.0+codex.20261230232350` · Antigravity 0.17.0 · Current Release: `v
 - **`still` (default for a scene where the camera does not move).** A video from one photo: no motion (default), zoom in, zoom out, pan left, right, up, down, in steps smaller than one pixel; default 1920x1080, 24 frames per second, 4 seconds; 1-60 seconds; no sound; centre-cropped to the shape of the video. Costs: everything in the picture stops, a moving camera makes it a little less sharp, and colours can differ a little.
 - **`topaz` (a moving cut, Windows).** Redone with Proteus of the Topaz Video AI already installed (separate commercial program, not distributed). No download, sign-in, install or payment. It does not start while Blender or ComfyUI is running, with less than 10 GB of free memory, during another Topaz job, or when the check cannot be made. Costs: shimmer is reduced, not removed; fine texture can become smoother; edges are cut when the shape differs slightly from 16:9; only the first sound stream is kept, as AAC. Source up to 1800 frames.
 - **`measure`.** Average, worst value and swing of the shimmer, with before and after comparison. Not a pass or fail; camera motion is not removed.
+- **Role of the Claude Code edition.** Claude writes the job instruction, checks, and runs `measure` (and `topaz --check`); the `still` and `topaz` runs that make video go to Codex or Antigravity.
 - **Needed.** Python, an ffmpeg you name, and Pillow for `still` and `measure`.
 - **Not verified.** Whether the skill is picked up in a new conversation of the three tools, the Codex permission window for running ffmpeg and Topaz, and the effect on real architecture videos (development tests used synthetic patterns).
 - **After updating.** Codex plugin files changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
-- **Tests.** 1177, 1046 and 962 tests at the root, in `codex/` and in `agy/`.
+- **Tests.** 1186, 1055 and 971 tests at the root, in `codex/` and in `agy/`.
 
 </details>
 

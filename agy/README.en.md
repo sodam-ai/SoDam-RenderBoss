@@ -43,8 +43,8 @@
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.18.0 — Less video shimmer (Claude 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0)` (2026-12-31) |
-| Previous Release | `v0.17.0 — Photo style that redraws props like real products (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (2026-12-30) |
+| Current Release | `v0.18.0 — 영상 떨림 줄이기 (Claude 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0)` (Less video shimmer; 2026-12-31) |
+| Previous Release | `v0.17.0 — 소품을 실제 제품처럼 바꾸는 사진 방식 (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (Photo style that redraws props like real products; 2026-12-30) |
 | AGY manifest version | `0.17.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
@@ -423,9 +423,9 @@ The paths are examples; use your own files and write full paths. Sources are onl
 **`topaz` - a moving cut**
 
 - **Topaz Video AI is a separate commercial (paid) program and is not distributed with this plugin.** The Proteus model of the copy already installed on this PC is used. Nothing is downloaded, signed in to, installed or paid.
-- Look first with `topaz --check`. It does not start, and says why, when: this is not Windows, Topaz or its model files are missing, Blender or ComfyUI is running, less than 10 GB of memory is free, another Topaz job is running, or the check itself cannot be made. It closes no other program.
+- Look first with `topaz --check`. It does not start, and says why, when: this is not Windows, Topaz or whole model files are missing, Blender or ComfyUI is running (including a Python `main.py` server that cannot be told from ComfyUI), less than 10 GB of memory is free, another Topaz job is running, or the check itself cannot be made. It checks once more right before Topaz runs; what changes after Topaz has started is not watched. It closes no other program.
 - The source video can have up to 1800 frames. Split a longer video into cuts.
-- **Cost:** shimmer is **reduced, not removed**, and fine texture can become smoother than the original. A source whose shape differs slightly from 16:9 is not stretched; a little is cut off the edges (more than 3% off is refused). Only the first sound stream is kept, as AAC.
+- **Cost:** shimmer is **reduced, not removed**, and fine texture can become smoother than the original. A source whose shape differs slightly from 16:9 is not stretched; a little is cut off the edges (more than 3% off is refused). A source whose pixels are not square is refused (`non_square_pixels`). Only the first sound stream is kept, encoded again as AAC (it is not copied as it was).
 
 **`measure` - shimmer numbers**
 
