@@ -60,6 +60,11 @@ SAME = (
      f"{AGY_PLUGIN}/scripts/video_steady.py"),
     # its skill: one English text for the two Codex copies. The Korean texts of Claude Code and Antigravity differ (PINNED).
     ("codex/skills/renderboss-video/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-video/SKILL.md"),
+    # MOTION-1231: video_motion.py (titles and before/after videos) has no edition wording and loads the sibling
+    # video_steady.py: the four copies are byte-identical. Its English skill is one text for the two Codex copies.
+    ("scripts/video_motion.py", "codex/scripts/video_motion.py", f"{CODEX_PLUGIN}/scripts/video_motion.py",
+     f"{AGY_PLUGIN}/scripts/video_motion.py"),
+    ("codex/skills/renderboss-motion/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-motion/SKILL.md"),
 )
 
 # RB-SIZE: a test that is the same for several editions is written once, in tests/. An edition that runs it has a file
@@ -76,12 +81,13 @@ SHARED_TESTS = {
     "codex": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "mask_blend",
         "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
-        "review6_notices", "send_copy", "send_summary", "space", "unseen_wording", "video_check", "video_steady",
+        "review6_notices", "send_copy", "send_summary", "space", "unseen_wording", "video_check", "video_motion",
+        "video_steady",
     ),
     "agy": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "photo_style",
         "render_gate", "render_gate_contract", "render_gate_unseen", "review6_notices", "send_copy", "space",
-        "unseen_wording", "video_check", "video_steady",
+        "unseen_wording", "video_check", "video_motion", "video_steady",
     ),
 }
 
@@ -204,8 +210,15 @@ PINNED = {
     "skills/renderboss-video/SKILL.md": "469d7777564c6cb51b595ad439a5256998d062d35607ac1268cf334b2baffe05",
     "agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md":
         "281fb91a93a5c0d4933aad203a7d0db8e5e32b8c8c7e9667243853b44a9ace2a",
+    # MOTION-1231: the motion skill, split the same way: Claude Code writes the instruction sheet and runs only the
+    # check that makes nothing; the Antigravity copy runs the commands itself. The rest is one text.
+    "skills/renderboss-motion/SKILL.md": "e13add13988f5e2ddfc8aa67d2c50545819ff42dbd72fdaf3711819e2900a5cb",
+    "agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md":
+        "1d67cb7f099d3c96d9b5e4284ba5712abb8aa2282a9bc9cc67229e4f8abbb10b",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
+    "skills/renderboss-motion/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md",),
+    "agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md": ("skills/renderboss-motion/SKILL.md",),
     "skills/renderboss-video/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md",),
     "agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md": ("skills/renderboss-video/SKILL.md",),
     "scripts/render_guard.py": (

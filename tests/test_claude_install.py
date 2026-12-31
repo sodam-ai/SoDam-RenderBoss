@@ -50,8 +50,10 @@ PAYLOAD = (
     "scripts/render_guard.py",
     "scripts/retouch_check.py",
     "scripts/send_copy.py",
+    "scripts/video_motion.py",
     "scripts/video_steady.py",
     "skills/renderboss/SKILL.md",
+    "skills/renderboss-motion/SKILL.md",
     "skills/renderboss-video/SKILL.md",
     "skills/renderboss/generators.md",
     "workflows/qwen-image-2512.api.json",
@@ -269,7 +271,7 @@ class StandAloneTests(unittest.TestCase):
 
     def test_every_script_starts(self) -> None:
         scripts = [name for name in PAYLOAD if name.startswith("scripts/")]
-        self.assertEqual(len(scripts), 10)  # RB-FLICKER added video_steady.py (before: cut_compare.py, send_copy.py)
+        self.assertEqual(len(scripts), 11)  # MOTION-1231 added video_motion.py (before: video_steady.py)
         for name in scripts:
             with self.subTest(script=name):
                 done = self.python(str(self.plugin / name), "--help")

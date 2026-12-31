@@ -149,6 +149,11 @@ class InstallerTests(unittest.TestCase):
             video = subprocess.run([sys.executable, "-X", "utf8", "scripts/video_steady.py", "-h"], text=True,
                                    encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
             self.assertEqual(video.returncode, 0, video.stderr)
+            self.assertIn("skills/renderboss-motion/SKILL.md", marker["files"])  # MOTION-1231: titles, before/after
+            self.assertIn("scripts/video_motion.py", marker["files"])
+            motion = subprocess.run([sys.executable, "-X", "utf8", "scripts/video_motion.py", "-h"], text=True,
+                                    encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
+            self.assertEqual(motion.returncode, 0, motion.stderr)
             self.assertIn("scripts/plan_compare.py", marker["files"])  # RECOG-R1 PR1: the plan comparison is installed too
             plans = subprocess.run([sys.executable, "-X", "utf8", "scripts/plan_compare.py", "-h"], text=True,
                                    encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
