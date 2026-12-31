@@ -25,6 +25,8 @@ SCRIPT_DIRS = [path for path in (HERE / "scripts", HERE / "claude" / "plugins" /
                if (path / "builtin_guard.py").is_file()]
 ENTRIES = ("builtin_guard.py", "render_guard.py")
 STYLES = ("keep_objects", "photo_first", "real_products")
+# skills that make no picture with an AI (they work on video): held by test_video_motion.SkillTests
+NO_PICTURE_SKILLS = ("renderboss-video", "renderboss-motion")
 ASK = "--photo-style"
 
 # photo_first: furniture and fixtures keep their design, nothing is added, only fine details of what is there may differ
@@ -351,7 +353,7 @@ class RealProducts(Base):
     def test_every_skill_offers_it(self) -> None:
         skills = [path for pattern in ("skills/*/SKILL.md", "claude/plugins/*/skills/*/SKILL.md",
                                        "plugins/*/skills/*/SKILL.md") for path in HERE.glob(pattern)
-                  if path.parent.name != "renderboss-video"]  # no pictures are made there
+                  if path.parent.name not in NO_PICTURE_SKILLS]  # no pictures are made there
         self.assertTrue(skills)
         for path in skills:
             with self.subTest(skill=path):
@@ -408,7 +410,7 @@ class ReviewRules(Base):
         found = []
         for patterns, start, stop, was, has_item in REVIEWS:
             for path in [path for pattern in patterns for path in HERE.glob(pattern)
-                         if path.parent.name != "renderboss-video"]:  # no picture is reviewed there
+                         if path.parent.name not in NO_PICTURE_SKILLS]:  # no picture is reviewed there
                 lines = path.read_text(encoding="utf-8").splitlines()
                 if start:
                     first = next(i for i, line in enumerate(lines) if line.startswith(start))
@@ -577,7 +579,7 @@ class PhotoFirstKeepsThings(Base):
     def test_every_skill_says_the_same(self) -> None:
         skills = [path for pattern in ("skills/*/SKILL.md", "claude/plugins/*/skills/*/SKILL.md",
                                        "plugins/*/skills/*/SKILL.md") for path in HERE.glob(pattern)
-                  if path.parent.name != "renderboss-video"]  # no pictures are made there
+                  if path.parent.name not in NO_PICTURE_SKILLS]  # no pictures are made there
         self.assertTrue(skills)
         for path in skills:
             with self.subTest(skill=path):
@@ -736,7 +738,7 @@ class RealProductsLimits(Base):
     def test_every_procedure_compares_before_generating(self) -> None:
         skills = [path for pattern in ("skills/*/SKILL.md", "claude/plugins/*/skills/*/SKILL.md",
                                        "plugins/*/skills/*/SKILL.md") for path in HERE.glob(pattern)
-                  if path.parent.name != "renderboss-video"]  # no pictures are made there
+                  if path.parent.name not in NO_PICTURE_SKILLS]  # no pictures are made there
         self.assertTrue(skills)
         for path in skills:
             with self.subTest(skill=path):

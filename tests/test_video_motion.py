@@ -556,6 +556,18 @@ class SkillTests(unittest.TestCase):
                     for word in ("Codex", "Antigravity", "지시서"):
                         self.assertIn(word, text)
 
+    def test_the_video_skills_make_no_picture_with_an_ai(self) -> None:
+        """The picture tests (test_photo_style, test_send_copy) leave these two skills out: this holds why."""
+        documents = [path for pattern in ("skills/renderboss-{}/*.md", "claude/plugins/*/skills/renderboss-{}/*.md",
+                                          "plugins/*/skills/renderboss-{}/*.md")
+                     for name in ("video", "motion") for path in HERE.glob(pattern.format(name))]
+        self.assertTrue(documents)
+        for path in documents:
+            with self.subTest(document=path):
+                text = path.read_text(encoding="utf-8")
+                for word in ("image_gen", "generate_image", "--photo-style", "--send-copy", "--prepare"):
+                    self.assertNotIn(word, text)
+
 
 if __name__ == "__main__":
     unittest.main()
