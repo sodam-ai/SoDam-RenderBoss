@@ -4,6 +4,25 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.19.0 (2027-01-01, Release v0.19.0)
+
+<details>
+<summary>What changed in Claude Code 0.19.0</summary>
+
+Codex `0.19.0+codex.20270101045701` · Antigravity 0.18.0 · Current Release: `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (2027-01-01)
+
+- **Titles on video (`title`).** Added `scripts/video_motion.py` and the new skill `renderboss-motion`, which put your own title or short description on an architecture video or one photo. All three editions include them. The text goes in exactly as given, by default in a band that does not cover the building; characters the font lacks and text wider than the frame are refused before anything is made.
+- **Before/after video (`compare`).** Two pictures of the same pixel size become a video that changes by a moving line (default), a push or a cross-fade. It has no sound.
+- **What Claude Code does.** Claude writes the job instruction and checks (`title --check`); running `title` and `compare`, which make the video, is handed to Codex/Antigravity.
+- **What you need.** Python, Pillow and the ffmpeg you name (not needed for `title --check` on a photo). Nothing is installed or downloaded, originals are only read, and only a new `.mp4` is made.
+- **Limits to know.** There is no hint hook, so plain wording may not call the skill. Sound copied as it is (vorbis, PCM and so on) may be silent in some players. `compare` cannot tell whether two pictures show the same view. The terms for using Malgun Gothic in a video have not been checked. The video is compressed once more.
+- **Not verified.** Whether a new conversation in any of the three picks up and runs the skill.
+- **Not included.** Line-drawing effects, route, dimension or material markers, 3D (Blender) work.
+- **After updating.** The Codex plugin folder changed. In a new Codex session look at `/hooks` and, if the hint hook shows as 'modified' (needs review), approve it once again.
+- **Tests.** Root, codex and agy have 1230, 1095 and 1010 tests.
+
+</details>
+
 ## Claude Code 0.18.1 (2026-12-31, Release v0.18.1)
 
 <details>
