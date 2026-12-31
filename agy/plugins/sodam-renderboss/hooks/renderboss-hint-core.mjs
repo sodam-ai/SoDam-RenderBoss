@@ -138,7 +138,9 @@ const AI_WORD = /(?<![A-Za-z])AI(?![A-Za-z])|인공지능/;
 const PROMPT_KEYS = ["prompt", "user_prompt", "userPrompt"];
 
 // A shimmering or flickering BUILDING video is this plugin's work (the renderboss-video skill), although other video
-// work is not. A request needs all three: a video, a building, and the complaint (or "one photo for a still cut").
+// work is not. The hint needs positive evidence, and silence is the answer when in doubt: a video, a building, and
+// either the complaint REPORTED or a FIX asked of it, or a request to make a still cut from one photo. A word that
+// only describes ("창살이 깜빡이는 새 영상", "made from one photo", a file name to save as) is not evidence.
 const VIDEO = new RegExp(
   [
     "영상", "동영상", "비디오", "애니메이션", "타임랩스", "워크스루", "(?:정지|멈춘|고정)\\s*컷", "(?<![가-힣])[컷샷]",
@@ -148,17 +150,93 @@ const VIDEO = new RegExp(
   ].join("|"),
   "i",
 );
-const SHIMMER = new RegExp(
+
+// The complaint said of something that is there now: "지글거려", "깜빡이는데", "떨림이 있어". Not "깜빡이는 영상".
+const COMPLAINT_NOUN =
+  "(?:지글거림|자글거림|지글지글|깜[빡박](?:임|거림)|깜빡깜빡|(?<!손\\s{0,2})떨림|아른거림|어른거림|플리커)"; // not 손떨림
+const KO_THING = "(?:것|거|게|걸|건)(?=$|[^가-힣]|이|은|는|도|을|를|야|지|같)"; // not 건물, 거실, 게임
+const KO_SAID = `(?:는데|던데|더라|더니|길래|니까|거든|잖|고\\s*있|는지|는구나|는군|는\\s*(?:듯|${KO_THING}|현상|문제|이유|증상|중))`;
+const KO_NOT_DESCRIBING = "(?!야|\\s*보이(?:는|던|게))"; // not "깜빡여야 해", "지글거려 보이는 영상"
+const KO_STATED = new RegExp(
   [
-    "지글", "자글", "아른거", "어른거", "플리커",
-    "깜[빡박](?!\\s*(?:했|해서|하고|해\\s*버|잊))", // not "깜빡했어" (forgot)
-    "(?<!손\\s{0,2})떨(?:림|려|리|린|렸)", // not 손떨림 (camera shake)
-    LATIN("shimmer(?:s|ed|ing)?"), LATIN("flicker(?:s|ed|ing|y)?"), LATIN("jitter(?:s|ed|ing|y)?"),
-    LATIN("strob(?:es|ing)"),
+    `(?:지글|자글|아른|어른|깜[빡박])거(?:려${KO_NOT_DESCRIBING}|린다|린대|립니다|리네|렸|리${KO_SAID})`,
+    `깜[빡박](?:여${KO_NOT_DESCRIBING}|인다|입니다|이네|였|이${KO_SAID})`,
+    `(?<!손\\s{0,2})떨(?:려${KO_NOT_DESCRIBING}|린다|립니다|리네|렸|리${KO_SAID})`,
+    "(?:깜빡깜빡|지글지글|자글자글)(?:(?=\\s*(?:$|[.!?~]))|\\s*(?:해(?!야)|한다|합니다|하네|하는데|거려|댄다|대는데))",
+    `${COMPLAINT_NOUN}(?:\\s*(?:현상|증상))?(?:이|가|도|은|는)?\\s*(?:(?:좀|자꾸|계속|너무|심하게)\\s*)?` +
+      `(?:있(?:어|음|네|다|습|는데|더|고|나|니|냐|지|는\\s*(?:듯|${KO_THING}))|심(?:해|하다|하네|한데|함|합)|보여|보인다|보입|보임|생겨|생겼|생긴다|생깁|생기네|생기는데|` +
+      "나타[나났난]|발생|거슬)",
   ].join("|"),
   "i",
 );
-// "Make a video of this still cut from one photo" is the same work without a complaint.
+const EN_STATED = new RegExp(
+  [
+    "\\b(?:shimmers|flickers|jitters|strobes|shimmered|flickered|jittered)\\b",
+    "\\b(?:bricks|tiles|windows|walls|frames|bars|louvers|roofs|lines|edges|textures)\\s+(?:shimmer|flicker|jitter)\\b",
+    "\\b(?:is|are|was|were|been|keeps?|kept|starts?|started|still|looks|seems|it['’]s)\\s+(?:(?:really|very|so|too|badly|a\\s+bit)\\s+)?" +
+      "(?:shimmering|flickering|jittering|jittery|strobing|shimmery|flickery)\\b",
+    "\\b(?:there(?:\\s+is|\\s+are|['’]s)|has|have|having|getting|seeing|see|notic(?:e|ed|ing))\\s+" +
+      "(?:(?!no\\b|not\\b)[a-z-]+\\s+){0,2}?(?:(?:shimmer|flicker|jitter)\\b|" +
+      "(?:shimmering|flickering)(?=\\s*(?:$|[.!?,]|(?:in|on|at|when|along|around)\\b)))",
+    "\\b(?:shimmer(?:ing)?|flicker(?:ing)?|jitter)\\s+(?:problem|issue|artifacts?)\\b",
+    "\\b(?:is|are)\\s+(?:the|this|that|these|my|our)\\s+(?:[a-z']+\\s+){0,3}?(?:shimmering|flickering|jittering|jittery)" +
+      "(?=\\s*(?:$|\\?|(?:again|on|in)\\b))",
+    "\\b(?:shimmer|flicker|jitter)\\b[^.!?\\n]{0,40}?\\bneeds?\\s+(?:fixing|to\\s+be\\s+fixed)\\b",
+    "\\bsomething\\s+about\\s+(?:the|this)\\s+(?:shimmer|flicker|jitter)",
+    "\\bcheck(?:ed|ing)?\\s+(?:[a-z']+\\s+){0,4}?for\\s+(?:shimmer|flicker|jitter)",
+    "\\bwhy\\s+(?:does|do|is|are)\\b[^.!?\\n]{0,40}?(?:shimmer|flicker|jitter)",
+  ].join("|"),
+  "i",
+);
+// In English the same verb can describe a video that is wanted: "create a video of a facade that shimmers".
+const EN_CLAUSE = /[.!?](?=\s|$)|[\n;,]|\b(?:and|but|then|because)\b/i;
+const EN_RELATIVE = /\b(?:that|which)\s+(?:(?:is|are|also|always|softly|gently)\s+)?$/i;
+const EN_WANTED = /\b(?:make|create|generate|produce|render|want)\s+(?:me\s+)?(?:a|an|some|another)\b|\b(?:where|whose)\b/i;
+
+function statesProblem(head) {
+  if (KO_STATED.test(head)) return true;
+  return head.split(EN_CLAUSE).some((part) => {
+    const said = part.match(EN_STATED);
+    if (said === null) return false;
+    const before = part.slice(0, said.index);
+    return !EN_RELATIVE.test(before) && !EN_WANTED.test(before);
+  });
+}
+
+// A fix or a check asked of the complaint itself: "지글거림 잡아줘", "자글거리는 영상 고쳐줘", "fix the brick shimmer".
+const FIX_OF_COMPLAINT = new RegExp(
+  [
+    `${COMPLAINT_NOUN}(?:\\s*현상)?(?:이|가|도|을|를|은|는|만|부터|이랑|까지)?\\s*` +
+      "(?:(?:있(?:는지|나)|없(?:는지|나)|여부(?:를)?)\\s*)?(?:(?:좀|먼저|같이|함께|한번)\\s*)?" +
+      "(?:점검|확인|검사|측정|고쳐|고치|고칠|수정|개선|완화|안정화|처리해|없애|줄여|줄이|잡아|잡고|제거|해결|보정|손봐|" +
+      "봐\\s*[줘주]|(?:없게|안\\s*(?:나게|생기게))\\s*(?:좀\\s*)?(?:해\\s*[줘주달]|고쳐))",
+    "(?:거리는|깜[빡박]이는|떨리는)\\s+(?:[가-힣A-Za-z0-9._-]+\\s+){0,3}?" +
+      "(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루|컷|장면|[A-Za-z0-9_-]+\\.(?:mp4|mov)|벽돌|타일|창살|창틀|기와|외벽|지붕|난간|무늬|부분)" +
+      "(?:을|를|은|는|도)?\\s*(?:(?:좀|한번|먼저)\\s*)?" +
+      "(?:고쳐|고치|수정|점검|확인|잡아|손봐|없애|줄여|봐\\s*줘|다시\\s*(?:좀\\s*)?(?:만들어|뽑아|생성해|렌더해))",
+    "(?:(?:지글|자글|아른|어른|깜[빡박])거리|깜[빡박]이|떨리)지\\s*않게\\s*(?:좀\\s*)?(?:해|고쳐|바꿔|손봐|잡아)",
+    "(?<![가-힣])안\\s*(?:(?:지글|자글|깜[빡박])거리|깜[빡박]이|떨리)게\\s*(?:좀\\s*)?(?:해|고쳐|바꿔|손봐|잡아)",
+    "\\b(?:fix|check|reduce|remove|stop|clean\\s+up|get\\s+rid\\s+of|stabili[sz]e|correct|solve|repair|inspect|measure|eliminate|minimi[sz]e|smooth\\s+out)(?:s|es|ed|ing)?\\s+(?:(?:the|this|that|its|any|our|my)\\s+)?(?:(?!subtitles?\\b|captions?\\b|typos?\\b|monitor\\b|display\\b)[a-z]+\\s+){0,2}?(?:shimmer|flicker|jitter|strob)",
+  ].join("|"),
+  "i",
+);
+// "건물 영상 떨림. 고쳐줘", "… has tiles that flicker, fix it": the complaint is named and the fix asked right after.
+const NAMED_COMPLAINT = new RegExp(
+  `${COMPLAINT_NOUN}|(?:지글|자글|아른|어른|깜[빡박])거리는|깜[빡박]이는|(?<!손\\s{0,2})떨리는`,
+);
+const BARE_FIX =
+  /[.!?\n,]\s*(?:(?:이거|그거|영상(?:을|도)?)\s*)?(?:(?:좀|한번)\s*)?(?:점검해|고쳐|없애|줄여|잡아|해결해|손봐)/;
+const EN_NAMED = /(?<![A-Za-z])(?:shimmer|flicker|jitter|strob)/i;
+const EN_FIX_IT = /\b(?:fix|stabili[sz]e|repair)\s+(?:(?:it|them)\b|(?:this|that)(?=\s*(?:$|[.!?,])))/i;
+
+function asksForTheFix(head) {
+  if (FIX_OF_COMPLAINT.test(head)) return true;
+  if (NAMED_COMPLAINT.test(head) && BARE_FIX.test(head)) return true;
+  return EN_NAMED.test(head) && EN_FIX_IT.test(head);
+}
+
+// "Make a video of this still cut from one photo" is the same work without a complaint. It has to be ASKED:
+// "a cut made from one photo" only describes what was already done.
 const STILL_CUT = new RegExp(
   [
     "(?:멈춘|멈춰\\s*있는|정지(?:한|된)?|고정(?:된)?)\\s*(?:카메라\\s*)?(?:컷|장면|샷)",
@@ -168,11 +246,15 @@ const STILL_CUT = new RegExp(
   ].join("|"),
   "i",
 );
-const ONE_PHOTO = new RegExp(
+const ONE_PHOTO_ASKED = new RegExp(
   [
-    "정지\\s*사진(?:으로|을\\s*써)", "사진\\s*(?:한|1)\\s*장(?:으로|만으로)",
-    "\\b(?:from|with|into|to|use)\\s+(?:a\\s+|one\\s+|the\\s+)?(?:single\\s+)?still\\s+(?:photo|image)\\b",
-    "\\b(?:from|with|use)\\s+(?:a\\s+single|one|1)\\s+(?:photo|image)\\b",
+    "(?:정지\\s*사진(?:으로|을\\s*써서?)|사진\\s*(?:한|1)\\s*장(?:으로|만으로))\\s*" +
+      "(?:(?!만든|만들었|뽑은|생성한|제작한|렌더한|렌더링한|출력한|작업한)[가-힣A-Za-z0-9]+\\s+){0,3}?" +
+      "(?:만들(?:어(?!\\s*(?:진|져|졌|놓|둔|둘|낸))|고\\s*싶|자|래)|바꿔|바꾸어|바꿀\\s*수|변환해|생성해|제작해|뽑아|대체해|교체해|고쳐)",
+    "\\b(?:make|create|generate|turn|convert|replace|produce|render|rebuild|redo|swap)\\b(?:(?![.!?](?:\\s|$))[^\\n]){0,90}?" +
+      "(?<!\\b(?:made|created|generated|built|produced|rendered|turned|converted|came|taken)\\s)\\b(?:from|with|into|to|use)\\s+" +
+      "(?:(?:a\\s+|one\\s+|the\\s+)?(?:single\\s+)?still|a\\s+single|one|1)\\s+(?:photo|image)\\b",
+    "\\buse\\s+(?:a\\s+single|one|1|a\\s+still|one\\s+still|a\\s+single\\s+still)\\s+(?:photo|image)\\b",
   ].join("|"),
   "i",
 );
@@ -187,7 +269,7 @@ const STRUCTURE = new RegExp(
   ].join("|"),
   "i",
 );
-// Videos about something else, screens and code, lights that are meant to blink, and effects that are asked for.
+// Videos about something else, screens and code, and effects that are asked for.
 const NOT_BUILDING_VIDEO = new RegExp(
   [
     "게임", "강의", "수업", "가족", "아기", "강아지", "고양이", "반려", "결혼식", "돌잔치", "여행", "브이로그", "웹캠",
@@ -196,21 +278,20 @@ const NOT_BUILDING_VIDEO = new RegExp(
     LATIN("vlog"), LATIN("webcam"), LATIN("screen[\\s-]?record(?:ing)?s?"),
     "코드", "버그", "컴포넌트", "함수", "플레이어", "홈페이지", "웹\\s*사이트", "웹\\s*페이지", "브라우저", "(?<![가-힣])앱",
     "(?:모니터|디스플레이|프로그램)(?:이|가|에서|은|는)?\\s*(?:자꾸\\s*)?깜[빡박]", LATIN("(?:screen|monitor|display)\\s+(?:is\\s+)?flicker(?:s|ing)?"),
-    "CCTV", "버튼", "통화", "회의\\s*녹화", "형광등", "프롬프트", LATIN("video[\\s-]?calls?"), LATIN("prompts?"),
+    "CCTV", "버튼", "통화", "회의\\s*녹화", "형광등", LATIN("video[\\s-]?calls?"),
     "설레", "긴장", "가슴", "심장", "목소리", // trembling people, not pictures
     LATIN("css"), LATIN("html"), LATIN("javascript"), LATIN("react"), LATIN("code"), LATIN("bug"), LATIN("component"),
     LATIN("player"), LATIN("website"), LATIN("web\\s*page"), LATIN("browser"), LATIN("led"), LATIN("ui"),
-    "깜[빡박](?:이게|거리게|이도록|거리도록)", "(?:깜[빡박](?:이는|거리는))\\s*(?:네온|조명|불빛|전등|촛불|간판|별)",
-    LATIN("flickering\\s+(?:neon|lights?|lamps?|candles?|signs?|fire)"),
-    "\\bmake\\s+(?:the|a|an)\\s+(?:[a-z-]+\\s+){0,3}?(?:light|sign|lamp|candle|neon)s?\\s+flicker",
     "\\b(?:shimmer(?:ing)?|flicker(?:ing)?|strob(?:e|ing)|jitter)\\s+effects?\\b", "(?:깜[빡박]|지글거|떨림)[가-힣]{0,3}\\s*효과",
   ].join("|"),
   "i",
 );
-// The user says the video itself is fine: the trouble is somewhere else.
+// The user says the video itself is fine: the trouble is somewhere else. "정상적으로 열리는데" says no such thing,
+// and a fix that is asked for wins.
 const VIDEO_IS_FINE = new RegExp(
   [
-    "(?:영상|파일|mp4)(?:\\s*파일)?(?:에는|엔|은|는|에|이|가)?\\s*(?:아무\\s*)?(?:문제(?:가|는)?\\s*(?:전혀\\s*)?없|이상(?:이|은)?\\s*없|멀쩡|정상)",
+    "(?:영상|파일|mp4)(?:\\s*파일)?(?:에는|엔|은|는|에|이|가)?\\s*(?:아무\\s*)?" +
+      "(?:문제(?:가|는)?\\s*(?:전혀\\s*)?없(?!이)|이상(?:이|은)?\\s*없(?!이)|멀쩡(?!히|하게)|정상(?!적|으로))",
     "\\b(?:video|clip|footage|file)(?:\\s+file|\\s+itself)?\\s+(?:is|looks|plays)\\s+(?:fine|ok(?:ay)?|clean|normal)\\b",
     "\\bnothing\\s+(?:is\\s+)?wrong\\s+with\\s+the\\s+(?:video|clip|footage|file)\\b",
   ].join("|"),
@@ -237,30 +318,8 @@ const TOOL_WORK = new RegExp(
 );
 const TOOL_SETTINGS = /렌더(?:링)?\s*설정|샘플\s*수|애드온|render\s+settings?|add-?on/i;
 
-// Asking for a NEW video ("make a video of …", "…새 영상 만들어줘") …
-const NEW_VIDEO = new RegExp(
-  [
-    "(?<![가-힣])새(?:로운|로)?\\s+(?:[가-힣A-Za-z0-9]+\\s+){0,3}?(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루)[^.!?\\n]{0,10}?(?:만들|생성|제작|뽑)",
-    "(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루)(?:을|를|도|로)?\\s*(?:(?:하나|한\\s*(?:편|개))\\s*)?(?:새로\\s*)?(?:만들어(?!진)|생성해|제작해|뽑아|렌더해)",
-    "\\b(?:create|generate|produce|make|render)\\s+(?:me\\s+)?(?:a|an|another|some|new)\\s+(?:[a-z0-9'-]+\\s+){0,5}?(?:video|animation|clip|footage|walkthrough|time[\\s-]?lapse)\\b",
-  ].join("|"),
-  "i",
-);
-// … unless the words point at a video that already exists ("this video", "…지글거려" said of it now).
-const EXISTING_VIDEO = new RegExp(
-  [
-    "\\.(?:mp4|mov|m4v|avi|mkv|webm)(?![A-Za-z0-9])",
-    "(?<![가-힣])(?:이|그|저|해당|기존|아까|방금|받은|찍은|촬영한)\\s+(?:(?!새|사진|이미지|그림)[가-힣A-Za-z0-9]+\\s+){0,3}?(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루|컷)",
-    "(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루|컷)\\s*(?:인데|이거든|이야|이에요|이\\s*있)",
-    "(?:(?:지글|자글|아른|어른)거(?:려|리네|렸)|깜[빡박](?:여|거려|거리네|였)|깜빡깜빡(?:해|거려)|떨(?:려|리네|렸))(?!\\s*보이는)",
-    "\\b(?:this|existing|current|attached)\\s+(?:(?!new\\b|photo\\b|image\\b)[a-z0-9'-]+\\s+){0,3}?(?:video|clip|footage|animation|walkthrough|time[\\s-]?lapse)\\b",
-    "\\b(?:that|my|our|the)\\s+(?:(?!new\\b|photo\\b|image\\b)[a-z0-9'-]+\\s+){0,3}?(?:video|clip|footage|animation|walkthrough|time[\\s-]?lapse)\\s+(?:is\\s+)?(?:shimmer|flicker|jitter|strob)",
-  ].join("|"),
-  "i",
-);
-
 // The request is about another job (subtitles, music, cutting…) or another target (the monitor and its settings).
-// Then the shimmer is only a description, unless the user also asks to fix it.
+// Then a reported shimmer is only a description, unless the user also asks to fix it.
 const OTHER_JOB = new RegExp(
   [
     "자막", "음악", "효과음", "나레이션", "내레이션", "더빙", "인트로", "아웃트로", "제목", "타이틀", "썸네일", "로고",
@@ -290,38 +349,27 @@ const JOB_ASIDE = new RegExp(
   ].join("|"),
   "gi",
 );
-// "지글거림 잡아줘", "fix the brick shimmer": the fix is asked of the complaint itself.
-const COMPLAINT_FIX = new RegExp(
-  [
-    "(?:지글거림|자글거림|지글지글|깜[빡박](?:임|거림)|깜빡깜빡|떨림|아른거림|어른거림|플리커)(?:\\s*현상)?(?:도|을|를|은|는|만|부터|이랑|까지)?\\s*(?:(?:좀|먼저|같이|함께|한번)\\s*)?(?:점검|고쳐|고치|고칠|없애|줄여|줄이|잡아|잡고|제거|해결|보정|손봐)",
-    "\\b(?:fix|check|reduce|remove|stop|clean\\s+up|get\\s+rid\\s+of|stabili[sz]e|correct|solve|repair|inspect|measure)(?:s|es|ed|ing)?\\s+(?:(?:the|this|that|its|any|our|my)\\s+)?(?:(?!subtitles?\\b|captions?\\b|typos?\\b|monitor\\b|display\\b)[a-z]+\\s+){0,2}?(?:shimmer|flicker|jitter|strob)",
-  ].join("|"),
-  "i",
-);
 const FIX_VERB = /점검|고쳐|고치|고칠|없애|줄여|줄이|잡아|잡고|제거|해결|\b(?:deflicker|fix(?:es|ing)?|check|reduce|remove|stop|stabili[sz]e|repair)\b/i;
 const CLAUSE_BREAK = /[.!?\n;,]|(?:인데|는데|지만|면서|며|고)\s|\b(?:and|but|then|also|while)\b/i;
 
 function asksToFix(head) {
-  if (COMPLAINT_FIX.test(head)) return true;
+  if (asksForTheFix(head)) return true;
   return head.split(CLAUSE_BREAK).some((part) => FIX_VERB.test(part) && !OTHER_JOB.test(part) && !DEVICE_WORD.test(part));
 }
 
 // A room alone says little: footage someone shot in a cafe is not a building video.
 const SHOT_THERE = /에서\s*(?:찍은|촬영한)|\b(?:shot|filmed|recorded)\s+(?:in|at)\b/i;
 
-// What the request is FOR decides: fixing an existing cut (or making a still cut from one photo) is this plugin's
-// work; a new video, another job, another target or work inside a modelling tool is not.
 export function looksLikeArchitecturalVideoShimmer(text) {
   const head = text.slice(0, MAX_SCAN).replace(VIDEO_LATER, " "); // a picture for a later video is picture work
   if (!VIDEO.test(head)) return false;
-  const fromPhoto = STILL_CUT.test(head) && ONE_PHOTO.test(head);
-  if (!fromPhoto && !SHIMMER.test(head)) return false;
-  if (NOT_BUILDING_VIDEO.test(head) || VIDEO_IS_FINE.test(head)) return false;
+  const fromPhoto = STILL_CUT.test(head) && ONE_PHOTO_ASKED.test(head);
+  if (!fromPhoto && !asksForTheFix(head) && !statesProblem(head)) return false;
+  if (NOT_BUILDING_VIDEO.test(head)) return false;
   if (TOOL_WORK.test(head.replace(TOOL_SOURCE, " ")) || (TOOL_WORK.test(head) && TOOL_SETTINGS.test(head))) return false;
   if (!fromPhoto) {
-    if (NEW_VIDEO.test(head) && !EXISTING_VIDEO.test(head)) return false;
     const asked = head.replace(JOB_ASIDE, " ");
-    if ((OTHER_JOB.test(asked) || DEVICE_SETUP.test(asked)) && !asksToFix(asked)) return false;
+    if ((OTHER_JOB.test(asked) || DEVICE_SETUP.test(asked) || VIDEO_IS_FINE.test(asked)) && !asksToFix(asked)) return false;
   }
   if (COMPOUND.test(head) || DOMAIN.test(head.replace(IT_ARCHITECTURE, " "))) return true;
   if (BUILDING.test(head) || STRUCTURE.test(head)) return true;

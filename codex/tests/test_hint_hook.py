@@ -285,7 +285,10 @@ class VideoShimmerHintTests(unittest.TestCase):
         for prompt in ("건물 영상 새로 생성해줘", "건축 영상에 자막 넣어줘", "가족 영상이 깜빡여", "React 화면이 깜빡이는 버그 고쳐줘",
                        "건물 외벽 벽돌이 지글거리는 새 AI 영상 만들어줘.",
                        "Create a new AI video of a brick building with a shimmer effect.",
-                       "벽돌 무늬가 지글거리는 건물 영상인데 이번에는 자막만 추가해줘."):
+                       "벽돌 무늬가 지글거리는 건물 영상인데 이번에는 자막만 추가해줘.",
+                       "건물 사진 한 장으로 만든 정지 컷 영상에 자막만 넣어줘.",
+                       "Just add subtitles to this static shot of a building that was made from one photo.",
+                       "건물 창살이 깜빡이는 새 영상 만들어서 teaser.mp4로 저장해줘."):
             with self.subTest(prompt=prompt):
                 self.assertIsNone(hint_for(prompt))
 
