@@ -35,14 +35,15 @@ Run only when `ready` is true.
 ```
 python "<plugin root>/scripts/video_steady.py" topaz --video "<source video>" --out "<new video.mp4>" --ffmpeg "<ffmpeg.exe>"
 ```
-- It does not start when: Topaz or the model files are missing, Blender or ComfyUI is running, less than 10 GB of memory is free, another Topaz job is running, or the check itself cannot be made. Do not close running programs yourself; tell the user.
+- It does not start when: Topaz or whole model files are missing, Blender or ComfyUI is running (including a Python `main.py` server that cannot be told from ComfyUI), less than 10 GB of memory is free, another Topaz job is running, or the check itself cannot be made. It checks once more right before Topaz runs; what changes after Topaz has started is not watched. Do not close running programs yourself; tell the user.
 - Topaz Video AI is a separate commercial program and is not shipped here. This procedure does not download, log in, install or pay.
-- Costs: shimmer is **reduced, not removed**, and fine texture can become a little smoother than the source. The first sound stream of the source is kept. When the source shape differs a little from 16:9, the edges are cut a little instead of stretching the picture. Split long videos into cuts (up to 1800 frames).
+- Costs: shimmer is **reduced, not removed**, and fine texture can become a little smoother than the source. The first sound stream of the source is encoded again as AAC (it is not copied as it was). A source whose pixels are not square is refused (`non_square_pixels`). When the source shape differs a little from 16:9, the edges are cut a little instead of stretching the picture. Split long videos into cuts (up to 1800 frames).
 
 ## 3) Numbers before and after - `measure`
 ```
 python "<plugin root>/scripts/video_steady.py" measure --video "<source video>" --after "<new video>" --ffmpeg "<ffmpeg.exe>"
 ```
 - `mean` (average change between neighbouring frames), `worst` (the worst moments), `swing` (how much it goes up and down). Lower is steadier.
+- The textured part is chosen on the first video and kept for the second. Of a video over 1800 frames only the first 1800 are measured, and `same_number_of_frames` is then `null` (whether the whole lengths are the same is unknown).
 - **The numbers are a help, never a pass or a fail.** Camera motion is not removed, so a zoom or a pan raises the mean by itself. Say so when you compare a still-photo scene with the original video too.
 - Measuring does not mean the video was watched. The user decides by watching both videos.

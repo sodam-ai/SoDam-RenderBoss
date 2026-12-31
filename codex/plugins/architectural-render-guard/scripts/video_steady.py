@@ -7,14 +7,17 @@
          to the shape of the video. Costs: clouds, water and people stand still, a moving camera makes the picture a
          little less sharp, colours can differ a little from the cuts next to it. Needs Pillow.
   topaz    A moving cut goes through the Topaz Video AI that is ALREADY installed on this PC (Proteus, model prob-4,
-         a fixed strong noise setting, downloads off). Windows only. It checks first and does not start when: Topaz or
-         the model files are missing, Blender or ComfyUI is running, less than 10 GB of memory is free, another Topaz
-         job is running, or the check itself cannot be made. --check only runs that check. Topaz Video AI is a
-         separate commercial program: it is not shipped here, not downloaded, not bought and not logged in by this file.
+         a fixed strong noise setting, downloads off). Windows only. It checks first, and once more right before Topaz
+         runs, and does not start when: Topaz or the model files are missing, Blender or ComfyUI is running (or a Python
+         main.py server that cannot be told from ComfyUI), less than 10 GB of memory is free, another Topaz job is
+         running, or the check itself cannot be made. What changes after Topaz has started is not watched. A source
+         whose pixels are not square is refused. The first sound stream is encoded again as AAC. --check only runs the
+         check. Topaz Video AI is a separate commercial program: it is not shipped here, not downloaded, not bought and
+         not logged in by this file.
   measure  Shimmer numbers of a video (--after adds a second one to compare): mean change between neighbouring frames
          in the textured parts, the worst moments (95th percentile) and the swing (standard deviation). Camera motion
-         is NOT removed, so a zoom or a pan raises the mean by itself. The numbers are a help, never a pass or a fail:
-         watch the video. Needs Pillow.
+         is NOT removed, so a zoom or a pan raises the mean by itself. The textured part is chosen on the first video
+         and kept for the second. The numbers are a help, never a pass or a fail: watch the video. Needs Pillow.
 
 Every command needs an ffmpeg program that YOU name (--ffmpeg or the RENDERBOSS_FFMPEG variable). Paths are absolute
 (no link, no network share, no special name). --out is a NEW .mp4 file in an existing folder: an existing file is never
@@ -36,6 +39,7 @@ import argparse
 import contextlib
 import ctypes
 import importlib.util
+import itertools
 import json
 import math
 import os
@@ -73,6 +77,8 @@ PROBE_TIMEOUT_SECONDS = 600
 ENCODE_TIMEOUT_SECONDS = 1800
 MEASURE_TIMEOUT_SECONDS = 900
 MAX_PROBE_BYTES = 4 * 1024 * 1024
+MAX_MODEL_JSON_BYTES = 4 * 1024 * 1024
+MAX_MODEL_BYTES = 1024 ** 3
 MIN_FREE_BYTES = 10 * 1024 ** 3
 ASPECT_TOLERANCE = 0.03
 COMFY_PORT = 8188
@@ -91,12 +97,14 @@ BT709 = ["-color_range", "tv", "-color_primaries", "bt709", "-color_trc", "bt709
 NOT_STARTED = {
     "topaz_windows_only": "the Topaz stage runs on Windows only",
     "topaz_not_found": "Topaz Video AI was not found on this PC",
-    "topaz_model_missing": "the Proteus (prob-4) model files were not found; nothing is downloaded by this program",
+    "topaz_model_missing": "the Proteus (prob-4) model files were not found as whole local files; nothing is "
+                           "downloaded by this program",
     "blender_running": "Blender is running; close it first",
     "comfyui_running": "ComfyUI, a Python program of its folder or something on port 8188 is running; close it first",
     "memory_low": "less than 10 GB of memory is free",
     "topaz_busy": "another Topaz job is running",
-    "check_unavailable": "the check before the start could not be made, so nothing was started",
+    "check_unavailable": "the check before the start could not be made (or a Python main.py server that may be "
+                         "ComfyUI is running), so nothing was started",
 }
 STILL_COSTS = ("nothing in the picture moves: clouds, water, leaves and people stand still",
                "with a moving camera the picture is a little less sharp than the photo",
@@ -198,7 +206,8 @@ def video_kind(path: str) -> str:
 
 
 def probe(ffmpeg: str, path: str, kind: str, frames: int) -> dict:
-    """Decode at most `frames` pictures of the first video stream: their size and how many there are."""
+    """Decode at most `frames` pictures of the first video stream: their size, how many there are and whether their
+    pixels are square (a shape that the file does not say is taken as square)."""
     command = base(ffmpeg) + input_words(path, kind) + [
         "-map", "0:v:0", "-frames:v", str(frames), "-fps_mode", "passthrough", "-c:v", "rawvideo", "-f", "framecrc", "-"]
     done = av.run_limited(command, PROBE_TIMEOUT_SECONDS, MAX_PROBE_BYTES, 4096)
@@ -209,7 +218,10 @@ def probe(ffmpeg: str, path: str, kind: str, frames: int) -> dict:
     count = sum(1 for line in lines if line and not line.startswith("#"))
     if not size or not count:
         raise Failed("video_unreadable")
-    return {"width": int(size.group(1)), "height": int(size.group(2)), "frames": count}
+    shape = re.search(r"^#sar 0: (\d+)/(\d+)$", "\n".join(lines), re.MULTILINE)
+    across, down = (int(shape.group(1)), int(shape.group(2))) if shape else (0, 0)
+    return {"width": int(size.group(1)), "height": int(size.group(2)), "frames": count,
+            "square": not across or not down or across == down}
 
 
 def parse_size(text: str) -> tuple[int, int]:
@@ -264,7 +276,7 @@ def run_step(command: list[str], timeout: float, cause: str, env: dict | None = 
 
 def check_result(ffmpeg: str, path: str, kind: str, width: int, height: int, frames: int) -> None:
     found = probe(ffmpeg, path, kind, frames + 1)
-    if found != {"width": width, "height": height, "frames": frames}:
+    if (found["width"], found["height"], found["frames"]) != (width, height, frames):
         raise Failed("result_incomplete")
 
 
@@ -408,8 +420,9 @@ def process_list() -> list[dict]:
     """Name, command line and program path of every running process (Windows). The command lines are looked at in
     memory only and are never printed."""
     shell = os.path.join(os.environ["SYSTEMROOT"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-    script = ("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
-              "Get-CimInstance Win32_Process | Select-Object Name, CommandLine, ExecutablePath | ConvertTo-Json -Compress")
+    script = ("$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "  # an error
+              "Get-CimInstance Win32_Process -ErrorAction Stop | "  # half way through must not look like a whole list
+              "Select-Object Name, CommandLine, ExecutablePath | ConvertTo-Json -Compress")
     done = av.run_limited([shell, "-NoProfile", "-NonInteractive", "-Command", script], 90, PROCESS_LIST_BYTES, 4096)
     if done["state"] != "done" or done["code"] != 0:
         raise OSError("processes")
@@ -427,6 +440,18 @@ def port_answers(port: int) -> bool:
         return False
 
 
+def command_words(line: str) -> list[str]:
+    return [word.replace('"', "") for word in re.findall(r'(?:"[^"]*"|[^\s"])+', line)]
+
+
+def could_be_comfyui(words: list[str]) -> bool:
+    """A main.py that does not say from which folder, or one that serves: ComfyUI is started like that."""
+    served = any(word.split("=")[0] in ("--port", "--listen") for word in words)
+    return any((before == "-m" and word == "main")
+               or (os.path.basename(word).casefold() == "main.py" and (served or not os.path.isabs(word)))
+               for before, word in itertools.pairwise(words))
+
+
 def process_causes(processes: list[dict], topaz: str) -> list[str]:
     causes: set[str] = set()
     inside = os.path.normcase(os.path.abspath(topaz)) + os.sep
@@ -440,9 +465,16 @@ def process_causes(processes: list[dict], topaz: str) -> list[str]:
             causes.add("comfyui_running")
         elif name.startswith("python") and line is None:  # it could be ComfyUI: we cannot tell
             causes.add("check_unavailable")
-        # any Python of ComfyUI (the server or a script of its folder)
-        elif name.startswith("python") and "comfyui" in re.sub(r"comfyui[-_]mcp", "", str(line).casefold()):
-            causes.add("comfyui_running")
+        elif name.startswith("python"):
+            words = command_words(str(line))
+            script = next((word for word in words[1:] if word.casefold().endswith(".py")), "")
+            if os.path.basename(script).casefold() == PROGRAM_NAME:
+                continue  # this program: the folder of its video may well be one of ComfyUI
+            # any Python of ComfyUI (the server or a script of its folder)
+            if "comfyui" in re.sub(r"comfyui[-_]mcp", "", f"{line} {where or ''}".casefold()):
+                causes.add("comfyui_running")
+            elif could_be_comfyui(words):
+                causes.add("check_unavailable")
         if name == "ffmpeg.exe":
             if where is None and line is None:
                 causes.add("check_unavailable")
@@ -466,10 +498,19 @@ def running_causes(topaz: str) -> list[str]:
 
 
 def model_ready(models: str) -> bool:
+    """prob-4.json names the weights files. At least one of them is here, and each one that is here is a whole local
+    file (no folder, no link, not empty). Which one this card and size need is not known here: Topaz fails without it
+    and nothing is put at --out."""
     try:
-        input_file(os.path.join(models, "prob-4.json"), (".json",), 4 * 1024 * 1024)
-        return any(name.startswith("prob-v4-") and name.endswith(".tz") for name in os.listdir(models))
-    except (Refusal, OSError):
+        description = input_file(os.path.join(models, "prob-4.json"), (".json",), MAX_MODEL_JSON_BYTES)
+        with open(description, "rb") as handle:
+            backends = json.loads(handle.read(MAX_MODEL_JSON_BYTES))["backends"]
+        wanted = [re.compile("[0-9]+".join(map(re.escape, re.split(r"\[[A-Z]\]", "prob-v4-" + net))))
+                  for backend in backends.values() for scale in backend["scales"].values() for net in scale.get("nets", ())]
+        here = [name for name in os.listdir(models) if any(pattern.fullmatch(name) for pattern in wanted)]
+        sizes = [os.path.getsize(input_file(os.path.join(models, name), (".tz",), MAX_MODEL_BYTES)) for name in here]
+        return bool(sizes) and all(sizes)
+    except (Refusal, OSError, ValueError, LookupError, TypeError, AttributeError, RecursionError):
         return False
 
 
@@ -555,9 +596,14 @@ def run_topaz(args: argparse.Namespace) -> int:
         source = probe(ffmpeg, video, kind, MAX_TOPAZ_FRAMES + 1)
         if source["frames"] > MAX_TOPAZ_FRAMES:
             raise Refusal("video_too_long")
+        if not source["square"]:
+            raise Refusal("non_square_pixels")
         if abs((source["width"] * height) / (source["height"] * width) - 1) > ASPECT_TOLERANCE:
             raise Refusal("size_shape_differs")
         frames = source["frames"]
+        causes = precheck(topaz, models)  # once more: reading the source can take minutes
+        if causes:
+            raise NotStarted(causes)
         with work_folder(out, report) as folder:
             upscaled = os.path.join(folder, "topaz.nut")
             run_step(base(engine) + input_words(video, kind) + [
@@ -650,8 +696,8 @@ def analysis_size(width: int, height: int) -> tuple[int, int]:
     return max(2, int(width * ratio) // 2 * 2), max(2, int(height * ratio) // 2 * 2)
 
 
-def measure_one(ffmpeg: str, path: str, kind: str, size: tuple[int, int], mask):
-    """(numbers, mask). The mask of the first video is used for the second one too."""
+def measure_one(ffmpeg: str, path: str, kind: str, size: tuple[int, int], choose: bool, mask=None):
+    """(numbers, mask). The first video chooses the area (mask None is the whole picture); the second one keeps it."""
     Image, ImageChops, _, _, _, ImageStat = pillow()
     command = base(ffmpeg) + input_words(path, kind) + [
         "-map", "0:v:0", "-vf", f"scale={size[0]}:{size[1]}:flags=lanczos,format=gray", "-fps_mode", "passthrough",
@@ -664,7 +710,7 @@ def measure_one(ffmpeg: str, path: str, kind: str, size: tuple[int, int], mask):
                 continue  # read to the end so that the program can finish
             picture = Image.frombytes("L", size, data)
             if previous is None:
-                textured = mask if mask is not None else textured_mask(picture)
+                textured = textured_mask(picture) if choose else mask
             else:
                 difference = ImageChops.difference(previous, picture)
                 series.append(ImageStat.Stat(difference, textured).mean[0])
@@ -688,14 +734,15 @@ def run_measure(args: argparse.Namespace) -> int:
     size = analysis_size(first["width"], first["height"])
     report: dict = {"schema": SCHEMA, "tool": "video_steady", "command": "measure",
                     "analysis_size": f"{size[0]}x{size[1]}", "camera_motion_removed": False}
-    before, mask = measure_one(ffmpeg, paths[0], kinds[0], size, None)
+    before, mask = measure_one(ffmpeg, paths[0], kinds[0], size, True)
     report["before" if args.after else "video"] = {"name": av.shown_name(paths[0]), **before}
     if args.after:
-        after, _ = measure_one(ffmpeg, paths[1], kinds[1], size, mask)
+        after, _ = measure_one(ffmpeg, paths[1], kinds[1], size, False, mask)
         report["after"] = {"name": av.shown_name(paths[1]), **after}
         report["change_percent"] = {key: round(100 * (after[key] - before[key]) / before[key], 1) if before[key] else None
                                     for key in ("mean", "worst", "swing")}
-        report["same_number_of_frames"] = before["frames"] == after["frames"]
+        cut = before["only_the_first_frames"] or after["only_the_first_frames"]  # the whole length was not counted
+        report["same_number_of_frames"] = None if cut else before["frames"] == after["frames"]
     report.update({"notes": list(MEASURE_NOTES), "human_review_required": True})
     av.emit(report)
     return 0

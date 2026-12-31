@@ -13,6 +13,7 @@ import io
 import itertools
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -50,8 +51,8 @@ if args == ["-version"]:
 inputs = [args[i + 1][5:] for i, word in enumerate(args) if word == "-i"]
 name = os.path.basename(inputs[0])
 if "framecrc" in args:
-    width, height, frames = config["probe"][name]
-    print("#tb 0: 1/24\n#dimensions 0: %%dx%%d" %% (width, height))
+    width, height, frames, *shape = config["probe"][name]
+    print("#tb 0: 1/24\n#dimensions 0: %%dx%%d\n#sar 0: %%s" %% (width, height, shape[0] if shape else "1/1"))
     for number in range(min(frames, int(args[args.index("-frames:v") + 1]))):
         print("0, %%d, %%d, 1, 8, 0x00000000" %% (number, number))
     sys.exit(0)
@@ -67,6 +68,12 @@ sys.exit(config["fail"].get(step, 0))
 '''
 
 
+NET = "fgnet-fp16-[H]x[W]-[S]x-rt[C]-[R].tz"  # how prob-4.json names its weights files
+MODEL = json.dumps({"backends": {"coreml": {"scales": {"2": {"blocks": []}}},  # as installed: no weights named
+                                 "tensorrt": {"scales": {"2": {"nets": [NET]}}}}})
+WEIGHTS = "prob-v4-fgnet-fp16-576x672-2x-rt809-8500.tz"
+
+
 class Base(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="vsteady-")
@@ -78,8 +85,8 @@ class Base(unittest.TestCase):
         self.exe = self.root / "bin" / EXE
         self.exe.write_bytes(b"")
         (self.root / "topaz" / EXE).write_bytes(b"")
-        (self.root / "models" / "prob-4.json").write_text("{}", encoding="utf-8")
-        (self.root / "models" / "prob-v4-fgnet-test.tz").write_bytes(b"x")
+        (self.root / "models" / "prob-4.json").write_text(MODEL, encoding="utf-8")
+        (self.root / "models" / WEIGHTS).write_bytes(b"x")
         self.photo = self.inputs / "photo.png"
         Image.linear_gradient("L").resize((320, 180)).convert("RGB").save(self.photo)
         self.clip = self.inputs / "clip.mp4"
@@ -304,10 +311,55 @@ class PrecheckTests(Base):
                 self.assertEqual(listing.call_count, len(looks))
 
     def test_a_missing_program_or_model_stops_the_start(self) -> None:
-        (self.root / "models" / "prob-v4-fgnet-test.tz").unlink()
+        (self.root / "models" / WEIGHTS).unlink()
         self.assertEqual(self.check(), ["topaz_model_missing"])
         (self.root / "topaz" / EXE).unlink()
         self.assertEqual(self.check(), ["topaz_not_found", "topaz_model_missing"])
+
+    def test_only_whole_local_model_files_count(self) -> None:
+        models = self.root / "models"
+        other = models / "prob-v4-fgnet-fp16-448x576-1x-rt809-8500.tz"
+        for label, prepare in (("a folder", lambda: ((models / WEIGHTS).unlink(), (models / WEIGHTS).mkdir())),
+                               ("an empty file", lambda: (models / WEIGHTS).write_bytes(b"")),
+                               ("one of two is empty", lambda: other.write_bytes(b"")),
+                               ("an unrelated name", lambda: (models / WEIGHTS).rename(models / "prob-v4-x.tz")),
+                               ("no description", lambda: (models / "prob-4.json").write_text("{}", encoding="utf-8")),
+                               ("a broken description", lambda: (models / "prob-4.json").write_text("{", "utf-8"))):
+            with self.subTest(label):
+                shutil.rmtree(models)
+                models.mkdir()
+                (models / "prob-4.json").write_text(MODEL, encoding="utf-8")
+                (models / WEIGHTS).write_bytes(b"x")
+                self.assertEqual(self.check(), [])
+                prepare()
+                self.assertEqual(self.check(), ["topaz_model_missing"])
+
+    def test_a_server_that_cannot_be_told_from_comfyui_stops_the_start(self) -> None:
+        for line in ("python.exe main.py --port 8190", r'"C:\py\python.exe" -s .\main.py', "python.exe -m main",
+                     r"python.exe C:\tools\ai\main.py --listen", r"python.exe C:\tools\ai\main.py --port=8190"):
+            with self.subTest(line=line):
+                self.assertEqual(self.one("python.exe", line), ["check_unavailable"])
+        self.assertEqual(self.one("python.exe", "python.exe main.py --port 8190", r"D:\ComfyUI\venv\python.exe"),
+                         ["comfyui_running"])
+        for line in (r"python.exe C:\proj\main.py", "python.exe tool.py --port 9000", "python.exe -c pass"):
+            with self.subTest(line=line):
+                self.assertEqual(self.one("python.exe", line), [])
+
+    def test_our_own_job_on_a_video_from_a_comfyui_folder_does_not_count(self) -> None:
+        line = r"python.exe C:\p\scripts\video_steady.py topaz --video D:\ComfyUI\output\a.mp4"
+        self.assertEqual(self.one("python.exe", line), [])
+
+    @unittest.skipUnless(os.name == "nt", "the list is read with Windows PowerShell")
+    def test_an_error_while_listing_processes_is_no_list(self) -> None:
+        partial = ("function Get-CimInstance { [CmdletBinding()] param($Name) Write-Error 'partly';"
+                   " [pscustomobject]@{Name='a'}; [pscustomobject]@{Name='b'} }; ")
+        real = mod.av.run_limited
+
+        def limited(command, *rest, **options):
+            return real([*command[:-1], partial + command[-1]], *rest, **options)
+
+        with mock.patch.object(mod.av, "run_limited", side_effect=limited), self.assertRaises(OSError):
+            mod.process_list()
 
 
 class TopazTests(FakeProgram):
@@ -362,6 +414,24 @@ class TopazTests(FakeProgram):
                 self.assertEqual((code, answer["cause"], answer["output_written"]), (3, cause, False))
                 self.assertEqual(self.left_in_out(), [])
 
+    def test_the_check_is_made_again_right_before_the_start(self) -> None:
+        self.fake(self.PROBE)
+        with mock.patch.object(mod, "precheck", side_effect=[[], ["memory_low"]]):
+            code, answer = self.run_words("topaz", "--video", self.clip, "--out", self.out / "a.mp4", "--ffmpeg",
+                                          self.exe, "--topaz", self.root / "topaz", "--models", self.root / "models")
+        self.assertEqual((code, answer.get("causes")), (2, ["memory_low"]))
+        self.assertEqual(self.engine_calls(), [])
+        self.assertTrue(any("framecrc" in call["args"] for call in self.logged()))  # the source was decoded between
+        self.assertEqual(self.left_in_out(), [])
+
+    def test_pixels_that_are_not_square_are_refused(self) -> None:
+        self.fake(dict(self.PROBE, **{"clip.mp4": [1344, 768, 96, "63/64"]}))
+        code, answer = self.topaz()
+        self.assertEqual((code, answer.get("cause")), (2, "non_square_pixels"))
+        self.assertEqual(self.engine_calls(), [])
+        self.fake(dict(self.PROBE, **{"clip.mp4": [1344, 768, 96, "0/1"]}))  # not said: taken as square
+        self.assertEqual(self.topaz()[0], 0)
+
     def test_another_shape_is_refused(self) -> None:
         self.fake(self.PROBE)
         code, answer = self.topaz("--size", "1080x1920")
@@ -393,20 +463,20 @@ class TopazTests(FakeProgram):
 class MeasureTests(FakeProgram):
     SIZE = (64, 36)
 
-    def raw(self, name: str, levels: list[int]) -> Path:
-        """Frames of one grey each with stripes, so that there is a textured part."""
+    def raw(self, name: str, levels: list[int], stripes: bool = True) -> Path:
+        """Frames of one grey each, with stripes so that there is a textured part."""
         frames = b""
         for level in levels:
             picture = Image.new("L", self.SIZE, level)
-            for x in range(0, self.SIZE[0], 8):
+            for x in range(0, self.SIZE[0] if stripes else 0, 8):
                 picture.paste(level + 100, (x, 0, x + 2, self.SIZE[1]))
             frames += picture.tobytes()
         path = self.root / (name + ".raw")
         path.write_bytes(frames)
         return path
 
-    def measure(self, levels: list[int], after: list[int] | None = None) -> tuple[int, dict]:
-        raw = {"clip.mp4": self.raw("a", levels)}
+    def measure(self, levels: list[int], after: list[int] | None = None, flat_before: bool = False) -> tuple[int, dict]:
+        raw = {"clip.mp4": self.raw("a", levels, stripes=not flat_before)}
         words = ["measure", "--video", self.clip, "--ffmpeg", self.exe]
         if after:
             (self.inputs / "new.mp4").write_bytes(MP4)
@@ -431,6 +501,19 @@ class MeasureTests(FakeProgram):
         self.assertEqual(answer["change_percent"], {"mean": -50.0, "swing": -50.0, "worst": -50.0})
         self.assertIs(answer["same_number_of_frames"], True)
 
+    def test_the_area_of_the_first_video_is_kept_for_the_second(self) -> None:
+        code, answer = self.measure([50, 54, 50], [50, 52, 50], flat_before=True)
+        self.assertEqual(code, 0, answer)
+        self.assertEqual((answer["before"]["area"], answer["after"]["area"]), ("whole_picture", "whole_picture"))
+
+    def test_a_video_that_was_cut_has_an_unknown_number_of_frames(self) -> None:
+        with mock.patch.object(mod, "MAX_MEASURE_FRAMES", 3):
+            for before, after in (([50, 52, 50], [50, 52, 50, 52]), ([50, 52, 50, 52, 50], [50, 52, 50, 52])):
+                with self.subTest(before=len(before), after=len(after)):
+                    code, answer = self.measure(before, after)
+                    self.assertEqual(code, 0, answer)
+                    self.assertIsNone(answer["same_number_of_frames"])
+
     def test_one_frame_is_not_enough(self) -> None:
         code, answer = self.measure([50])
         self.assertEqual((code, answer["cause"]), (3, "too_few_frames"))
@@ -441,6 +524,15 @@ class MeasureTests(FakeProgram):
 
 @unittest.skipUnless(os.environ.get("RENDERBOSS_FFMPEG"), "RENDERBOSS_FFMPEG does not name a real ffmpeg")
 class RealFfmpegTests(Base):
+    def test_the_shape_of_a_pixel_is_read(self) -> None:
+        ffmpeg = os.environ["RENDERBOSS_FFMPEG"]
+        for shape, square in (("1/1", True), ("63/64", False)):
+            with self.subTest(shape=shape):
+                clip = self.inputs / f"{int(square)}.mp4"
+                subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "color=s=64x36:d=0.2", "-vf",
+                                "setsar=" + shape, str(clip)], check=True)
+                self.assertIs(mod.probe(ffmpeg, str(clip), "mov", 2)["square"], square)
+
     def made(self, move: str, amount: int = 4) -> Path:
         out = self.out / f"{move}.mp4"
         photo = self.inputs / "edge.png"
@@ -488,6 +580,13 @@ class SkillTests(unittest.TestCase):
                 said = "<plugin root>/scripts/video_steady.py" if "<plugin root>" in text else "../../scripts/video_steady.py"
                 self.assertIn(said, text)
                 self.assertTrue((path.parents[2] / "scripts" / "video_steady.py").is_file())
+                self.assertIn("AAC", text)  # the sound is encoded again, it is not carried over as it was
+                # TEAM-RULES 2-2: Claude Code writes the instructions and checks; making is for Codex or Antigravity
+                claude = (path.parents[2] / ".claude-plugin").is_dir()
+                self.assertEqual("`still`·`topaz` 는 직접 실행하지 않습니다" in text, claude)
+                if claude:
+                    for word in ("Codex", "Antigravity", "지시서", "measure"):
+                        self.assertIn(word, text)
 
 
 if __name__ == "__main__":
