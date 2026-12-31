@@ -998,11 +998,13 @@ Inside the mask a person has to check by eye.
 
 1. A video: video, footage, animation, still shot, an mp4 file name and so on.
 2. A building: architecture, building, interior, facade, brick, tile, window bars and so on. With only a room word, footage "shot in a living room" gets no hint.
-3. A problem: you say shimmer, flicker or jitter is happening ("the bricks shimmer", "there is some flicker"), or you ask to fix or check it. Or you ask to make or change a still-camera cut from one photo. Words that only describe ("a new video with flickering windows") and unclear messages get no hint.
+3. A problem: you say shimmer, flicker or jitter is happening ("the bricks shimmer", "there is some flicker"), or you ask to fix or check it. Words that only describe ("a new video with flickering windows") and unclear messages get no hint.
 
 Example: "The brick texture in this building video is shimmering. Please fix it".
 
 **Quiet:** requests that neither say shimmer is happening nor ask to fix it (a new video with flickering windows, or just the words "building video shimmer"), a cut only described as already made from one photo, asking only for another job such as subtitles, trimming or music, or only for monitor settings, with no request to fix the shimmer; videos not about buildings (games, lectures, family); flicker of a screen, code, app or LED; camera shake; drawing, CAD and BIM requests, and work inside Blender, SketchUp or Revit. A request to fix shimmer in a video already rendered with these tools does get the hint.
+
+**Not covered yet:** a request to make a still-cut video from one photo, with no shimmer mentioned and no fix asked, gets no video hint (a follow-up task; call `renderboss-video` by name). A message that asks for a new or directed video, or refuses the fix ("don't fix it"), stays quiet even if it mentions shimmer.
 
 It goes by words, so it can miss a request or add the line where it is not needed. If it does not appear, ask for `renderboss-video` by name. Claude Code writes the instruction sheet and checks only; making the video goes to Codex or Antigravity after your confirmation. Whether the hint appears and the skill is picked up in a new conversation is **unverified**.
 
