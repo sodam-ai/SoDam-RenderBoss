@@ -1002,7 +1002,7 @@ Inside the mask a person has to check by eye.
 
 Example: "The brick texture in this building video is shimmering. Please fix it".
 
-**Quiet:** making a new video, editing with no shimmer in it (subtitles, trimming, music), game, lecture and family videos, flicker of a screen, code, app or LED, camera shake, and requests that mention drawings, CAD, BIM, SketchUp, Blender or Revit.
+**Quiet:** asking for a new video (even with shimmer words), asking only for another job such as subtitles, trimming or music, or only for monitor settings, with no request to fix the shimmer; videos not about buildings (games, lectures, family); flicker of a screen, code, app or LED; camera shake; drawing, CAD and BIM requests, and work inside Blender, SketchUp or Revit. A request to fix shimmer in a video already rendered with these tools does get the hint.
 
 It goes by words, so it can miss a request or add the line where it is not needed. If it does not appear, ask for `renderboss-video` by name. Claude Code writes the instruction sheet and checks only; making the video goes to Codex or Antigravity after your confirmation. Whether the hint appears and the skill is picked up in a new conversation is **unverified**.
 
