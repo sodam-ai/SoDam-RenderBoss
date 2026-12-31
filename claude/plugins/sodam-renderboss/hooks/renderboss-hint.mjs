@@ -139,9 +139,10 @@ const VISUAL_TARGET = /조명|석양|노을|야경|재질|마감|질감|색상|�
 const AI_WORD = /(?<![A-Za-z])AI(?![A-Za-z])|인공지능/;
 
 // A shimmering or flickering BUILDING video is this plugin's work (the renderboss-video skill), although other video
-// work is not. The hint needs positive evidence, and silence is the answer when in doubt: an existing video, a
-// building, and either the complaint REPORTED or a FIX asked of it. A word that only describes ("창살이 깜빡이는 영상",
-// a file name to save as) is not evidence. A request for a new video, or one that refuses the fix, is silent.
+// work is not. The hook picks the TOPIC only, from positive evidence: a video, a building, and either the complaint
+// REPORTED or a FIX asked of it. A word that only describes ("창살이 깜빡이는 영상", a file name to save as) is not
+// evidence. What the user wants done (a new video, a refused fix) cannot be told word by word: the hint states when
+// to follow it, and its reader judges that.
 const VIDEO = new RegExp(
   [
     "영상", "동영상", "비디오", "애니메이션", "타임랩스", "워크스루", "(?:정지|멈춘|고정)\\s*컷", "(?<![가-힣])[컷샷]",
@@ -235,35 +236,6 @@ function asksForTheFix(head) {
   return EN_NAMED.test(head) && EN_FIX_IT.test(head);
 }
 
-// A new video that is asked for or directed is the video maker's work, whatever else the sentence says.
-const NEW_VIDEO_ASKED = new RegExp(
-  [
-    "(?<![가-힣])새(?:로운)?\\s*(?:AI\\s*)?(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루)",
-    "(?:영상|동영상|비디오|애니메이션|타임랩스|워크스루)(?:을|를|도|으로|로)?\\s*(?:(?:하나|한\\s*편)\\s*)?" +
-      "(?:만들(?:어(?!\\s*(?:진|져|졌|놓|뒀|둔|둘|낸|냈|본|봤|보니|왔|온|준|줬(?!으면)))|고\\s*싶|자|래)|생성해|제작해|뽑아|렌더해)",
-    "새로\\s*(?:만들어|뽑아|생성해|제작해|렌더해)",
-    "연출해",
-    "(?:거리|이)는\\s*(?:게|것이|모습이|느낌이)\\s*(?:잘\\s*)?보이게",
-    "(?<!안\\s{0,2})(?:지글거리|깜[빡박]이|깜[빡박]거리)게\\s*(?:해|만들|보이|표현)",
-    "\\b(?:create|generate|make|produce|render|want)\\s+(?:me\\s+)?(?:a|an|another|some|one\\s+more)\\s+" +
-      "(?:(?!(?:to|for|of|in|on|from|with)\\b)[a-z0-9'-]+\\s+){0,4}?(?:video|animation|clip|walk[\\s-]?through|fly[\\s-]?through|time[\\s-]?lapse)s?\\b",
-    "\\b(?:create|generate)\\s+(?:new\\s+)?(?:video|animation|clip)s?\\b",
-    "\\bnew\\s+(?:ai[\\s-]?)?(?:video|animation|clip|walk[\\s-]?through|fly[\\s-]?through)\\b",
-    "\\banimate\\b",
-    "\\bmake\\s+(?:sure\\s+(?:that\\s+)?)?(?:the\\s+)?(?:neon\\s+)?(?:windows?|lights?|lamps?|signs?)\\s+(?:(?:is|are)\\s+)?(?:flicker|shimmer)",
-  ].join("|"),
-  "i",
-);
-// The fix is refused: "줄이지 말고", "고치지 마", "don't remove". "원본은 수정하지 말고" only protects the original.
-const FIX_REFUSED = new RegExp(
-  [
-    "(?<!원본(?:은|는|을|를|도)?\\s{0,2})(?:줄이|고치|없애|잡|수정하|제거하|보정하|점검하|완화하)지\\s*(?:는\\s*)?" +
-      "(?:마(?![가-힣])|마요|마세요|마라|말고|말아|말라|않아도)",
-    "\\b(?:do\\s*n[o'’]?t|do\\s+not|never|no\\s+need\\s+to)\\s+(?:try\\s+to\\s+)?" +
-      "(?:fix|reduce|remove|stop|stabili[sz]e|repair|correct)\\b(?!\\s+(?:the\\s+)?original)",
-  ].join("|"),
-  "i",
-);
 // Building words a video request uses besides DOMAIN and BUILDING: kinds of buildings and their fine textures.
 const STRUCTURE = new RegExp(
   [
@@ -369,7 +341,6 @@ const SHOT_THERE = /에서\s*(?:찍은|촬영한)|\b(?:shot|filmed|recorded)\s+(
 export function looksLikeArchitecturalVideoShimmer(text) {
   const head = text.slice(0, MAX_SCAN).replace(VIDEO_LATER, " "); // a picture for a later video is picture work
   if (!VIDEO.test(head)) return false;
-  if (NEW_VIDEO_ASKED.test(head) || FIX_REFUSED.test(head)) return false;
   if (!asksForTheFix(head) && !statesProblem(head)) return false;
   if (NOT_BUILDING_VIDEO.test(head)) return false;
   if (TOOL_WORK.test(head.replace(TOOL_SOURCE, " ")) || (TOOL_WORK.test(head) && TOOL_SETTINGS.test(head))) return false;
@@ -412,11 +383,12 @@ function buildHint(scriptsDir) {
 function buildVideoHint(pluginRoot) {
   const skill = resolve(pluginRoot, "skills", "renderboss-video", "SKILL.md");
   return (
-    "[RenderBoss] 건축 영상의 떨림·지글거림·깜빡임 점검·고침이면 sodam-renderboss:renderboss-video 절차를 따르세요. " +
-    `스킬 설명이 목록에 보이지 않아도 먼저 "${skill}" 파일을 읽고 그대로 따르세요. ` +
+    "[RenderBoss] 기존 건축 영상의 떨림·지글거림·깜빡임을 점검·고치려는 요청일 때만 sodam-renderboss:renderboss-video 절차를 따르세요. " +
+    "사용자가 새 영상을 만들려 하거나 점검·고침을 원하지 않으면 이 안내는 무시하고 사용자 말을 따르세요. " +
+    `그런 요청이면 스킬 설명이 목록에 보이지 않아도 먼저 "${skill}" 파일을 읽고 그대로 따르세요. ` +
     "Claude Code 는 지시서를 쓰고 확인(measure, topaz --check)만 하며, 영상을 만드는 still·topaz 는 직접 실행하지 말고 " +
     "Codex·Antigravity 에 넘깁니다. 만들기(GPU 사용) 전에 대가를 알리고 사용자에게 확인해 동의한 뒤에만 넘깁니다. " +
-    "원본은 덮어쓰지 않습니다. 이 작업이 아니면 이 안내는 무시하세요. 사용자가 다른 방법을 직접 지시하면 그 지시가 우선이지만, " +
+    "원본은 덮어쓰지 않습니다. 사용자가 다른 방법을 직접 지시하면 그 지시가 우선이지만, " +
     "도구를 지명한 것은 실행 승인이 아니므로 확인·동의 규칙은 그대로 적용됩니다."
   );
 }

@@ -83,6 +83,8 @@ VIDEO_POSITIVE = (
     "어제 영상 만들었는데 건물 벽돌이 지글거려",
     "I have a building video where the bricks shimmer",
     "the building animation we made last week flickers",
+    # RB-HINT-VIDEO-4: protecting the original while asking for the fix.
+    "이 건물 영상이 깜빡여. 원본 파일은 수정하지 말고 새 파일로 고쳐줘.",
     # RB-HINT-VIDEO-2: the problem is reported or a fix is asked; "the file opens fine" does not cancel that.
     "건물 영상 파일은 정상적으로 열리는데 벽돌 무늬가 지글거려. 떨림 좀 줄여줘.",
     "건물 영상이 문제없이 재생되긴 하는데 창살이 깜빡여",
@@ -113,6 +115,12 @@ OUT_OF_SCOPE = (
     "please create a video from a single photo for this locked-off shot of the house",
     "use one photo for this static shot of the building",
     "turn cut1.mp4, a static shot of the building, into a video from one photo",
+)
+
+# RB-HINT-VIDEO-4: a refusal or a wish for a new video cannot be told apart word by word, so the hook no longer
+# tries. It picks the topic only; these may or may not get the video hint, and a hint that is given must carry the
+# condition under which to follow it, so that the reader of the hint judges the intent.
+CONDITIONAL = (
     # A new video is asked for or directed, even when a shimmer or an existing video is mentioned.
     "이 건물 영상이 지글거려. 지글거리지 않는 영상 만들어줘",
     "건물 새 영상 만들어줘. 창문 조명이 깜빡이는 게 보이게 해줘.",
@@ -122,11 +130,14 @@ OUT_OF_SCOPE = (
     "이 건물 영상 창문 조명이 깜빡이는 게 보이게 해줘",
     "make sure the windows are flickering in the building video",
     "the last building video flickered, animate this facade again",
+    "Please make the building video from scratch. Its windows are flickering in the opening shot.",
+    "we want a building animation where the windows flicker",
     # The fix is refused.
     "건물 영상의 떨림은 줄이지 말고 자막만 달아줘.",
     "건물 영상이 깜빡여. 고치지 마",
     "the building video shimmers, don't fix it",
     "do not remove the flicker in the building video",
+    "건물 영상에 떨림이 있는지 확인하지 마세요. 자막만 넣어주세요.",
 )
 
 # Out of scope too (no video hint), but the picture rule answers these two, as it did before the video rule existed.
@@ -220,7 +231,6 @@ VIDEO_NEGATIVE = OUT_OF_SCOPE + PICTURE_ONLY + (
     "타일이 아른거리는 느낌의 건물 영상 하나 뽑아줘",
     "지글거림이 있는 건물 영상 예시를 설명해줘",
     "건물 영상에서 창살은 깜빡여야 해. 그렇게 만들어줘",
-    "we want a building animation where the windows flicker",
     "the building video has no flicker, just trim it",
     "resize the video of the house that we made from one photo",
     "사진 한 장으로 만들어 둔 건물 정지 컷 영상 보내줘",

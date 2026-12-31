@@ -58,11 +58,11 @@ function buildAgyHint(pluginRoot) {
 function buildAgyVideoHint(pluginRoot) {
   const skill = resolve(pluginRoot, "skills", "renderboss-video", "SKILL.md");
   return (
-    `[RenderBoss] 건축 영상의 떨림·지글거림·깜빡임 점검·고침이면 renderboss-video 절차를 따르세요. ` +
-    `먼저 "${skill}" 파일을 읽고 그대로 따르세요. ` +
+    `[RenderBoss] 기존 건축 영상의 떨림·지글거림·깜빡임을 점검·고치려는 요청일 때만 renderboss-video 절차를 따르세요. ` +
+    `사용자가 새 영상을 만들려 하거나 점검·고침을 원하지 않으면 이 안내는 무시하고 사용자 말을 따르세요. ` +
+    `그런 요청이면 먼저 "${skill}" 파일을 읽고 그대로 따르세요. ` +
     `영상을 만드는 still·topaz(GPU 사용)는 대가를 알리고 사용자에게 한 번 확인해 동의한 뒤에만 실행(실행을 이미 명확히 승인했으면 다시 묻지 않음). ` +
     `원본은 덮어쓰지 말고 새 파일로 만들며, measure 수치는 합격 판정이 아닙니다. ` +
-    `이 작업이 아니면 이 안내는 무시하세요. ` +
     `사용자가 다른 방법을 직접 지시하면 그 지시가 우선이지만, 도구를 지명한 것은 실행 승인이 아니므로 확인·동의 규칙은 그대로 적용됩니다.`
   );
 }

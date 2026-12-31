@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 
 from tests.video_hint_cases import (
+    CONDITIONAL,
     PICTURE_ONLY,
     REPORTED,
     VIDEO_NEGATIVE,
@@ -140,12 +141,19 @@ class FiveCopiesTests(unittest.TestCase):
                 self.assertEqual(answers, [wanted for _, wanted in self.CASES])
 
 
+# The video hint states itself when it applies: the hook picks the topic, its reader judges the intent.
+VIDEO_CONDITION = (
+    "기존 건축 영상의 떨림·지글거림·깜빡임을 점검·고치려는 요청일 때만",
+    "사용자가 새 영상을 만들려 하거나 점검·고침을 원하지 않으면 이 안내는 무시하고 사용자 말을 따르세요.",
+)
+
+
 @unittest.skipUnless(NODE, "node is required for hook tests")
 class VideoShimmerTests(unittest.TestCase):
     """RB-HINT-VIDEO: a plain request about a shimmering building video must reach the renderboss-video skill."""
 
     def test_every_copy_tells_video_shimmer_requests_apart(self) -> None:
-        prompts = VIDEO_POSITIVE + VIDEO_NEGATIVE
+        prompts = VIDEO_POSITIVE + VIDEO_NEGATIVE + CONDITIONAL
         script = (
             "const [urls, prompts] = JSON.parse(process.argv[1]);"
             "const out = [];"
@@ -158,10 +166,11 @@ class VideoShimmerTests(unittest.TestCase):
             [NODE, "--input-type=module", "-e", script, payload], capture_output=True, timeout=30, check=False
         )
         self.assertEqual(done.returncode, 0, done.stderr)
-        for copy, answers in zip(FiveCopiesTests.COPIES, json.loads(done.stdout)):
-            for prompt, answer in zip(prompts, answers):
+        results = json.loads(done.stdout)
+        for copy, answers in zip(FiveCopiesTests.COPIES, results):
+            for prompt, answer, first in zip(prompts, answers, results[0]):
                 with self.subTest(copy=copy, prompt=prompt):
-                    self.assertEqual(answer, prompt in VIDEO_POSITIVE)
+                    self.assertEqual(answer, first if prompt in CONDITIONAL else prompt in VIDEO_POSITIVE)
 
     def test_the_reported_sentence_points_to_the_video_skill(self) -> None:
         for prompt in VIDEO_POSITIVE:
@@ -181,9 +190,21 @@ class VideoShimmerTests(unittest.TestCase):
         hint = hint_for(REPORTED)
         self.assertIsNotNone(hint)
         for phrase in ("직접 실행하지", "Codex", "Antigravity", "topaz --check", "measure", "사용자에게 확인",
-                       "동의한 뒤에만", "실행 승인이 아니므로"):
+                       "동의한 뒤에만", "실행 승인이 아니므로", *VIDEO_CONDITION):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, hint)
+
+    def test_refusals_and_new_videos_get_at_most_a_conditional_hint(self) -> None:
+        hinted = 0
+        for prompt in CONDITIONAL:
+            with self.subTest(prompt=prompt):
+                hint = hint_for(prompt)
+                if hint is None:
+                    continue
+                hinted += 1
+                for phrase in VIDEO_CONDITION:
+                    self.assertIn(phrase, hint)
+        self.assertGreater(hinted, 0)
 
     def test_unrelated_video_requests_stay_silent(self) -> None:
         for prompt in VIDEO_NEGATIVE:

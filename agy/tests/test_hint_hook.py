@@ -69,7 +69,9 @@ class HintHookTests(unittest.TestCase):
             self.assertIn(f'"{skill}"', msg)
             self.assertTrue(skill.is_file())
             self.assertNotIn("render_guard.py", msg)
-            for phrase in ("사용자에게 한 번 확인", "동의한 뒤에만", "덮어쓰지", "실행 승인이 아니므로"):
+            for phrase in ("사용자에게 한 번 확인", "동의한 뒤에만", "덮어쓰지", "실행 승인이 아니므로",
+                           "기존 건축 영상의 떨림·지글거림·깜빡임을 점검·고치려는 요청일 때만",
+                           "사용자가 새 영상을 만들려 하거나 점검·고침을 원하지 않으면 이 안내는 무시하고 사용자 말을 따르세요."):
                 self.assertIn(phrase, msg)
 
     def test_invocation_num_nonzero_returns_empty_object(self) -> None:
