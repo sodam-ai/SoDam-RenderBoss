@@ -54,6 +54,12 @@ SAME = (
     # the four copies are byte-identical.
     ("scripts/send_copy.py", "codex/scripts/send_copy.py", f"{CODEX_PLUGIN}/scripts/send_copy.py",
      f"{AGY_PLUGIN}/scripts/send_copy.py"),
+    # RB-FLICKER: video_steady.py (still-photo scenes, the installed Topaz stage, shimmer numbers) has no edition wording
+    # and loads the sibling av_check.py: the four copies are byte-identical.
+    ("scripts/video_steady.py", "codex/scripts/video_steady.py", f"{CODEX_PLUGIN}/scripts/video_steady.py",
+     f"{AGY_PLUGIN}/scripts/video_steady.py"),
+    # its skill: one English text for the two Codex copies. The Korean texts of Claude Code and Antigravity differ (PINNED).
+    ("codex/skills/renderboss-video/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-video/SKILL.md"),
 )
 
 # RB-SIZE: a test that is the same for several editions is written once, in tests/. An edition that runs it has a file
@@ -70,12 +76,12 @@ SHARED_TESTS = {
     "codex": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "mask_blend",
         "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
-        "review6_notices", "send_copy", "send_summary", "space", "unseen_wording", "video_check",
+        "review6_notices", "send_copy", "send_summary", "space", "unseen_wording", "video_check", "video_steady",
     ),
     "agy": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "photo_style",
         "render_gate", "render_gate_contract", "render_gate_unseen", "review6_notices", "send_copy", "space",
-        "unseen_wording", "video_check",
+        "unseen_wording", "video_check", "video_steady",
     ),
 }
 
@@ -189,8 +195,15 @@ PINNED = {
     "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
     "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "b72844906658af0c6472fafe0ea122944721e5b0dd03414600ce3564d4996dd5",
     "agy/plugins/sodam-renderboss/scripts/render_guard.py": "9b4c9f863d17e5ef9eeb8d022267b5b0f175154011ea5a20c33eb2c52a2cb974",
+    # RB-FLICKER rework 1: the video skill. Claude Code only writes the instruction sheet, checks and measures (making
+    # and converting go to Codex or Antigravity); the Antigravity copy runs the commands itself. The rest is one text.
+    "skills/renderboss-video/SKILL.md": "469d7777564c6cb51b595ad439a5256998d062d35607ac1268cf334b2baffe05",
+    "agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md":
+        "281fb91a93a5c0d4933aad203a7d0db8e5e32b8c8c7e9667243853b44a9ace2a",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
+    "skills/renderboss-video/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md",),
+    "agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md": ("skills/renderboss-video/SKILL.md",),
     "scripts/render_guard.py": (
         "codex/scripts/render_guard.py",
         "agy/plugins/sodam-renderboss/scripts/render_guard.py",

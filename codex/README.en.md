@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2026-12-30 · Current Release: `v0.17.0 — 소품을 실제 제품처럼 바꾸는 사진 방식 (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (plugin version `0.17.0+codex.20261230062950`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2026-12-31 · Current Release: `v0.18.0 — 영상 떨림 줄이기 (Claude 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0)` (plugin version `0.18.0+codex.20261230232350`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -39,6 +39,7 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 - **Preservation instructions:** The prompt calls out massing, floors, roofline, camera, door and window count and positions, entrance, stairs, ramp, rails, and signage.
 - **Local partial edits:** A same-size RGBA PNG mask makes **transparent pixels editable** and restores opaque pixels from the original at the end. Inspect the seam by eye.
 - **Review material:** Input and output previews, actual output dimensions, aspect-ratio checks, and errors are saved. A person must compare building details with the original.
+- **Less video shimmer (since v0.18.0):** a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-steady)).
 
 **Limits:** The default `2K` is a request, not an output guarantee. The actual built-in-tool result is measured afterward. A live generation and edit on 2026-09-27 each produced `1672×941`. Exact pixels, perfect preservation of every building element, and streaming partial images are not guaranteed. You may upscale an approved result in another tool.
 
@@ -54,6 +55,8 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 | Pillow | Reads images and creates previews, masks, and PNG files. | Install with the `requirements.txt` command below. |
 | Git | Registers the GitHub marketplace or downloads the public repository. | Install [Git for Windows](https://git-scm.com/download/win). It is needed for direct installation from GitHub. |
 | Input image | Needed only when editing an existing building. | Prepare a PNG/JPEG or other supported image you own or have permission to use. |
+| ffmpeg (optional) | Used for video checks and shimmer reduction. | [Official FFmpeg download page](https://ffmpeg.org/download.html). The license depends on the build you get. |
+| Topaz Video AI (optional, Windows) | Only for reducing the shimmer of a moving cut. A separate commercial program, not distributed with this plugin. | [Topaz Labs](https://www.topazlabs.com/) |
 
 **Getting the keyless project:** Use this local folder or run `git clone https://github.com/sodam-ai/SoDam-RenderBoss.git`. You can also use Code → Download ZIP on the GitHub repository. After downloading, open the codex/ folder. Do not use public upstream as the keyless download. Check that `codex/plugins/architectural-render-guard/.codex-plugin/plugin.json` describes `Keyless` and `Codex built-in`; do not run installers from unknown sources.
 
@@ -121,7 +124,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.17.0+codex.20261230062950`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.18.0+codex.20261230232350`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -448,6 +451,53 @@ The input shape, the `refs` rules and the values from a real run are in `docs/pl
 
 **The picture is not a pass.** Kind, width, direction and thickness, rooms, text and names, pairs and other floors are not in it.
 
+<a id="video-steady"></a>
+### Video shimmer reduction tool (`scripts/video_steady.py`)
+
+In AI-made architecture videos, fine texture such as brick, tile or window bars can change a little from frame to frame (one picture of the video) and **shimmer**. `video_steady.py` reduces that shimmer (since v0.18.0; in the Antigravity edition since 0.17.0). It does not invent new scenes with AI, and it sends and downloads nothing. In a conversation you can say "The brick texture in this video is shimmering. Please reduce it" (skill `renderboss-video`; whether a new conversation really picks it up is **unverified**).
+
+| Situation | Command | Result |
+|---|---|---|
+| The camera does not move (default) | `still` | A new video (`.mp4`, no sound) made from one photo |
+| The camera moves, or people, water or leaves must move | `topaz` (Windows) | The source video redone with Topaz |
+| See how much a video shimmers before and after | `measure` | Numbers only |
+
+**Needed:** Python, an ffmpeg (a video program) you installed yourself (name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` variable), and Pillow for `still` and `measure`. ffmpeg is not searched for or installed.
+
+```powershell
+python scripts/video_steady.py still --photo "C:\work\cut01.png" --out "C:\work\cut01_still.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py topaz --check
+python scripts/video_steady.py topaz --video "C:\work\cut02.mp4" --out "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py measure --video "C:\work\cut02.mp4" --after "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples; use your own files and write full paths. Sources are only read, and nothing is made if a file with the `--out` name already exists.
+
+**`still` - a scene where nothing moves**
+
+- The original picture of the cut is sharper than a frame taken from the video.
+- `--move`: `none` (no motion, default), `zoom-in`, `zoom-out`, `pan-left`, `pan-right`, `pan-up`, `pan-down`. It moves in steps smaller than one pixel. `--amount` is how far it moves (1-10%, default 4).
+- Default 1920x1080, 24 frames per second, 4 seconds. The length (`--seconds`) is 1-60 seconds. The photo is centre-cropped to the shape of the video.
+- **Cost:** clouds, leaves, water and people in the picture stop too. A moving camera makes it a little less sharp. Colours can differ a little from the video cuts next to it. If the scene must move, choose `topaz`.
+
+**`topaz` - a moving cut**
+
+- **Topaz Video AI is a separate commercial (paid) program and is not distributed with this plugin.** The Proteus model of the copy already installed on this PC is used. Nothing is downloaded, signed in to, installed or paid.
+- Look first with `topaz --check`. It does not start, and says why, when: this is not Windows, Topaz or whole model files are missing, Blender or ComfyUI is running (including a Python `main.py` server that cannot be told from ComfyUI), less than 10 GB of memory is free, another Topaz job is running, or the check itself cannot be made. It checks once more right before Topaz runs; what changes after Topaz has started is not watched. It closes no other program.
+- The source video can have up to 1800 frames. Split a longer video into cuts.
+- **Cost:** shimmer is **reduced, not removed**, and fine texture can become smoother than the original. A source whose shape differs slightly from 16:9 is not stretched; a little is cut off the edges (more than 3% off is refused). A source whose pixels are not square is refused (`non_square_pixels`). Only the first sound stream is kept, encoded again as AAC (it is not copied as it was).
+
+**`measure` - shimmer numbers**
+
+- It gives `mean` (average change between neighbouring frames), `worst` (the worst moment) and `swing` (how much it goes up and down). Lower means less shimmer. With `--after` it compares before and after.
+- **It is not a pass or fail.** Camera motion is not removed, so zooms and pans raise the mean. Make the final decision by watching both videos.
+
+**Not checked yet:** whether the skill is picked up in a new conversation of Claude Code, Codex and Antigravity; the permission window Codex shows when ffmpeg or Topaz runs; the effect on real architecture videos (development tests used synthetic patterns).
+
+All exit codes and output fields are in the [video_steady call contract](../docs/video_steady-contract.en.md).
+
+**After a Codex update.** This tool and skill are added to the Codex plugin folder, so after updating, check the guide hook in `/hooks` of a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review).
+
 <a id="workflow"></a>
 ## 6. How it works, workflow, and architecture
 
@@ -478,13 +528,14 @@ There are two kinds of checks. **Automatic checks** cover file existence, mask f
 | `../.agents/plugins/marketplace.json` | Repository-root marketplace configuration pointing at the public repository’s `codex/plugins/architectural-render-guard/` directory. |
 | `plugins/architectural-render-guard/` | The installable plugin files committed to GitHub. Documentation is deliberately not included: any change to files in this folder withdraws the hook approval. |
 | `skills/architectural-render-guard/SKILL.md` | Codex agent workflow instructions. |
+| `skills/renderboss-video/SKILL.md` | Steps for reducing video shimmer. |
 | `scripts/render_guard.py` / `scripts/builtin_guard.py` | User CLI / supporting logic. |
 | `scripts/build_local_marketplace.py` | Creates the local install package. |
 | `scripts/publish.ps1` | Developer publication script; **do not run during normal installation.** Publish through a working branch and reviewed PR. |
 | `tests/` | Automated tests. |
 | `outputs/<job name>/` | Job JSON, prompt, PNG, manifest JSON, and JPEG files in `_previews/`. `outputs/` is Git-ignored. |
 
-The local package builder copies the plugin manifest, skill, hooks, seven scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `av_check`, `plan_compare` and `send_copy`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
+The local package builder copies the plugin manifest, skill, hooks, nine scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `cut_compare`, `av_check`, `plan_compare`, `send_copy` and `video_steady`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
 
 <a id="security"></a>
 ## 8. Security and data flow
@@ -553,6 +604,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.18.0 (2026-12-31, Release v0.18.0)</strong> Added video shimmer reduction (<code>scripts/video_steady.py</code>, skill <code>renderboss-video</code>): a video of a still scene from one photo, redoing with the installed Topaz Video AI, and shimmer numbers. The effect on real architecture videos and the Codex permission window are unverified. Plugin files changed, so approve again in <code>/hooks</code> only if it shows 'modified'.</p>
 <p><strong>0.17.0 (2026-12-30, Release v0.17.0)</strong> A third photo style, <code>real_products</code>: place, size, count and kind stay, and only the look of plain furniture and props is redrawn like real products. Not checked with real pictures yet. The plugin scripts changed; approve the hook again only if <code>/hooks</code> shows 'modified'.</p>
 <p><strong>0.16.3 (2026-12-30, Release v0.16.3)</strong> Pictures handed to the drawing tool are copies without hidden information (text, EXIF and XMP that can hold PC folder paths). The plugin scripts changed: approve the hint hook again only if <code>/hooks</code> shows 'modified'.</p>
 <p><strong>0.16.2 (2026-12-29, Release v0.16.2)</strong> Less visible seams in masked edits: the original is kept outside the mask; inside, colours are matched to the surroundings and the edge is mixed.</p>

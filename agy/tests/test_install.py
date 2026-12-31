@@ -144,6 +144,11 @@ class InstallerTests(unittest.TestCase):
             pace = subprocess.run([sys.executable, "-X", "utf8", "scripts/av_check.py", "-h"], text=True,
                                   encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
             self.assertEqual(pace.returncode, 0, pace.stderr)
+            self.assertIn("skills/renderboss-video/SKILL.md", marker["files"])  # RB-FLICKER: the video tool too
+            self.assertIn("scripts/video_steady.py", marker["files"])
+            video = subprocess.run([sys.executable, "-X", "utf8", "scripts/video_steady.py", "-h"], text=True,
+                                   encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
+            self.assertEqual(video.returncode, 0, video.stderr)
             self.assertIn("scripts/plan_compare.py", marker["files"])  # RECOG-R1 PR1: the plan comparison is installed too
             plans = subprocess.run([sys.executable, "-X", "utf8", "scripts/plan_compare.py", "-h"], text=True,
                                    encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))

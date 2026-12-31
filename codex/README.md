@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2026-12-30 · 현재 Release: `v0.17.0 — 소품을 실제 제품처럼 바꾸는 사진 방식 (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (플러그인 버전 `0.17.0+codex.20261230062950`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2026-12-31 · 현재 Release: `v0.18.0 — 영상 떨림 줄이기 (Claude 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0)` (플러그인 버전 `0.18.0+codex.20261230232350`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -39,6 +39,7 @@
 - **보존 지시:** 매스, 층수, 지붕선, 카메라 시점, 창·문 위치와 수, 출입구, 계단, 램프, 난간, 간판 등을 바꾸지 않도록 프롬프트에 명시합니다.
 - **부분 편집:** 원본과 크기가 같은 RGBA PNG 마스크의 **투명한 곳만 편집**하고, 불투명한 곳은 마지막에 원본 픽셀을 되돌립니다. 경계의 이음새는 눈으로 확인해야 합니다.
 - **검수 자료:** 입력·출력 미리보기, 실제 출력 크기, 가로세로 비율 검사, 오류 목록을 남깁니다. 건물 형태가 정확히 유지됐는지는 사람이 원본과 비교해야 합니다.
+- **영상 떨림 줄이기(v0.18.0 부터):** 지글거리는 건축 영상은 사진 1장으로 다시 만들거나, 이미 설치한 Topaz Video AI 로 다시 만들고, 떨림 수치를 잽니다. AI 영상 생성은 아닙니다([자세히](#video-steady)).
 
 **한계:** 기본값 `2K`는 생성 요청이지 출력 보장이 아닙니다. 실제 내장 도구 출력은 별도로 측정합니다. 2026-09-27 실제 생성·편집 점검에서 각각 `1672×941`이 나왔습니다. 정확한 픽셀 크기, 건축 요소의 완전한 동일성, 스트리밍 중간 이미지는 보장되지 않습니다. 필요하면 검수 후 별도 도구에서 업스케일할 수 있습니다.
 
@@ -54,6 +55,8 @@
 | Pillow | 이미지를 읽고 미리보기·마스크·PNG를 만듭니다. | 아래 `requirements.txt` 명령으로 설치합니다. |
 | Git | GitHub 마켓플레이스를 등록하거나 공개 저장소를 내려받습니다. | [Git for Windows](https://git-scm.com/download/win)에서 설치하세요. GitHub에서 바로 설치할 때 필요합니다. |
 | 사용할 이미지 | 기존 건물을 편집할 때만 필요합니다. | 본인 또는 사용 허가를 받은 PNG/JPEG 등의 이미지 파일을 준비하세요. |
+| ffmpeg (선택) | 영상 점검과 떨림 줄이기에 씁니다. | [ffmpeg 공식 내려받기](https://ffmpeg.org/download.html). 라이선스는 받은 빌드마다 다릅니다. |
+| Topaz Video AI (선택, Windows) | 움직이는 컷의 떨림 줄이기에만 씁니다. 별도의 상용 프로그램이며 함께 배포하지 않습니다. | [Topaz Labs](https://www.topazlabs.com/) |
 
 **무키 프로젝트를 받는 방법:** 이 로컬 폴더를 사용하거나 `git clone https://github.com/sodam-ai/SoDam-RenderBoss.git`을 실행하세요. GitHub 저장소의 Code → Download ZIP으로 받을 수도 있습니다. 내려받은 뒤 codex/ 폴더에서 작업하세요. 공개 원본을 무키 버전의 다운로드처로 쓰지 마세요. 패키지의 `codex/plugins/architectural-render-guard/.codex-plugin/plugin.json` 설명에 `Keyless`와 `Codex built-in`이 있는지 확인하고, 출처를 모르는 설치 스크립트는 실행하지 마세요.
 
@@ -121,7 +124,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.17.0+codex.20261230062950`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.18.0+codex.20261230232350`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -448,6 +451,53 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 
 **그림은 합격 판정이 아닙니다.** 종류·폭·방향·두께, 방, 글자와 이름, 짝, 다른 층은 그림에 나오지 않습니다.
 
+<a id="video-steady"></a>
+### 영상 떨림 줄이기 도구 (`scripts/video_steady.py`)
+
+AI 로 만든 건축 영상은 벽돌·타일·창살 같은 잔무늬가 프레임(영상을 이루는 그림 한 장)마다 조금씩 달라져 **지글거릴** 수 있습니다. `video_steady.py` 는 이 떨림을 줄이는 도구입니다(v0.18.0 부터, Antigravity판은 0.17.0 부터). 새 장면을 AI 로 지어내지 않고, 아무것도 보내거나 내려받지 않습니다. 말로는 "이 영상 벽돌 무늬가 지글거려. 떨림 줄여 줘"처럼 부탁합니다(스킬 `renderboss-video`. 새 대화에서 실제로 불리는지는 **미확인**).
+
+| 상황 | 쓰는 명령 | 결과 |
+|---|---|---|
+| 카메라가 멈춘 장면 (기본) | `still` | 사진 1장으로 새 영상(`.mp4`, 소리 없음)을 만듭니다 |
+| 카메라가 돌거나, 사람·물·나뭇잎처럼 꼭 움직여야 함 | `topaz` (Windows) | 원본 영상을 Topaz 로 다시 만듭니다 |
+| 전·후가 얼마나 떨리는지 보기 | `measure` | 숫자만 알려 줍니다 |
+
+**필요한 것:** Python, 직접 설치한 ffmpeg(영상 처리 프로그램. `--ffmpeg "전체 경로"` 또는 환경변수 `RENDERBOSS_FFMPEG` 로 알려 줍니다), `still`·`measure` 는 Pillow. 도구가 ffmpeg 를 찾아 다니거나 설치하지 않습니다.
+
+```powershell
+python scripts/video_steady.py still --photo "C:\work\cut01.png" --out "C:\work\cut01_still.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py topaz --check
+python scripts/video_steady.py topaz --video "C:\work\cut02.mp4" --out "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py measure --video "C:\work\cut02.mp4" --after "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+경로는 예시이니 자기 파일로 바꾸고, 전체 경로로 적습니다. 원본은 읽기만 하고, `--out` 과 같은 이름의 파일이 있으면 만들지 않습니다.
+
+**`still` — 정지 사진 장면**
+
+- 사진은 영상에서 뽑은 프레임이 아니라 그 컷의 원본 그림을 쓰는 편이 선명합니다.
+- `--move`: `none`(움직임 없음, 기본) · `zoom-in`(당기기) · `zoom-out`(밀기) · `pan-left`(왼쪽) · `pan-right`(오른쪽) · `pan-up`(위) · `pan-down`(아래). 1픽셀보다 작은 단위로 움직입니다. `--amount` 는 움직이는 정도(1~10%, 기본 4).
+- 기본 1920x1080, 1초에 24장, 4초. 길이(`--seconds`)는 1~60초입니다. 사진은 영상 비율에 맞춰 가운데를 자릅니다.
+- **대가:** 그림 속 구름·나뭇잎·물·사람도 모두 멈춥니다. 카메라를 움직이면 조금 덜 선명해집니다. 옆 컷의 영상과 색이 약간 다를 수 있습니다. 움직여야 하는 장면이면 `topaz` 를 고르세요.
+
+**`topaz` — 움직이는 컷**
+
+- **Topaz Video AI 는 별도의 상용(돈을 내고 쓰는) 프로그램이며 함께 배포하지 않습니다.** 이 PC에 이미 설치한 것의 Proteus 모델을 씁니다. 내려받기·로그인·설치·결제를 하지 않습니다.
+- 먼저 `topaz --check` 로 봅니다. 다음 중 하나면 시작하지 않고 까닭을 알려 줍니다: Windows 가 아님, Topaz 나 온전한 모델 파일이 없음, Blender·ComfyUI 가 켜져 있음(ComfyUI 인지 구분할 수 없는 Python `main.py` 서버 포함), 여유 메모리 10GB 미만, 다른 Topaz 작업이 도는 중, 점검 자체를 못 함. Topaz 를 돌리기 바로 전에 한 번 더 점검하며, 돌기 시작한 뒤의 변화는 살피지 않습니다. 다른 프로그램을 대신 끄지 않습니다.
+- 원본 영상은 1800프레임까지입니다. 긴 영상은 컷으로 나눕니다.
+- **대가:** 떨림은 **줄어들 뿐 없어지지 않고**, 잔무늬가 원본보다 매끈해질 수 있습니다. 원본 비율이 16:9 와 조금 다르면 늘리지 않고 가장자리를 조금 자릅니다(3% 넘게 다르면 거절). 화소가 정사각형이 아닌 원본 영상은 받지 않습니다(`non_square_pixels`). 소리는 첫 줄기만, AAC 로 다시 압축해 담습니다(그대로 복사가 아닙니다).
+
+**`measure` — 떨림 수치**
+
+- `mean`(이웃 프레임 사이 변화의 평균), `worst`(가장 튄 순간), `swing`(오르내리는 폭)을 냅니다. 낮을수록 덜 떨립니다. `--after` 를 주면 전·후를 비교합니다.
+- **합격·불합격 판정이 아닙니다.** 카메라 움직임은 빼지 않으므로 당기기·밀기·좌우 이동은 평균을 올립니다. 마지막 판단은 두 영상을 눈으로 보고 하세요.
+
+**아직 확인하지 못한 것:** Claude Code·Codex·Antigravity 세 곳의 새 대화에서 스킬이 불리는지, Codex 에서 ffmpeg·Topaz 를 실행할 때 뜨는 권한 창, 실제 건축 영상에서의 효과(개발 시험은 합성 무늬 영상으로 했습니다).
+
+종료 코드와 출력 항목 전체는 [video_steady 호출 계약](../docs/video_steady-contract.md)에 있습니다.
+
+**Codex 갱신 안내.** 이 도구와 스킬이 Codex판 플러그인 폴더에 더해지므로 갱신한 뒤에는 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.
+
 <a id="workflow"></a>
 ## 6. 작동 원리·워크플로우·아키텍처
 
@@ -478,13 +528,14 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 | `../.agents/plugins/marketplace.json` | 저장소 루트의 설정으로, 공개 저장소의 `codex/plugins/architectural-render-guard/`를 설치 대상으로 가리키는 마켓플레이스 설정. |
 | `plugins/architectural-render-guard/` | GitHub에 포함된 실제 설치용 플러그인 파일. 문서(README)는 일부러 넣지 않습니다. 이 폴더 안 파일이 바뀌면 훅 승인이 풀리기 때문입니다. |
 | `skills/architectural-render-guard/SKILL.md` | Codex 에이전트의 이미지 작업 순서. |
+| `skills/renderboss-video/SKILL.md` | 영상 떨림 줄이기 순서. |
 | `scripts/render_guard.py` / `scripts/builtin_guard.py` | 사용자 CLI / 보조 로직. |
 | `scripts/build_local_marketplace.py` | 로컬 설치 패키지 생성. |
 | `scripts/publish.ps1` | 개발자용 발행 스크립트. **일반 설치에 실행하지 마세요.** 배포는 작업 branch push와 PR 검토를 사용하세요. |
 | `tests/` | 자동 테스트. |
 | `outputs/<작업 이름>/` | 작업 JSON, 프롬프트, 결과 PNG, manifest JSON, `_previews/` JPEG. `outputs/`는 Git에서 제외됩니다. |
 
-로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 7개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`av_check`·`plan_compare`·`send_copy`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 2개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
+로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 9개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`cut_compare`·`av_check`·`plan_compare`·`send_copy`·`video_steady`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 2개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
 
 <a id="security"></a>
 ## 8. 보안과 데이터 흐름
@@ -553,6 +604,7 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.18.0 (2026-12-31, Release v0.18.0)</strong> 영상 떨림 줄이기(<code>scripts/video_steady.py</code>, 스킬 <code>renderboss-video</code>)를 더했습니다. 사진 1장으로 멈춘 장면 영상 만들기, 설치한 Topaz Video AI 로 다시 만들기, 떨림 수치입니다. 실제 건축 영상의 효과와 Codex 의 실행 권한 창은 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.17.0 (2026-12-30, Release v0.17.0)</strong> 사진 방식에 <code>real_products</code>(실제 제품처럼)를 더했습니다. 자리·크기·개수·종류는 지키고 단순한 가구·소품의 생김새만 실제 제품처럼 바꾸게 지시합니다. 실제 그림으로는 미확인입니다. 플러그인 스크립트가 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.16.3 (2026-12-30, Release v0.16.3)</strong> 그림 도구에 넘기는 그림에서 숨은 정보(PC 폴더 경로가 들어 있을 수 있는 글자·EXIF·XMP)를 뺀 사본을 씁니다. 플러그인 스크립트가 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.16.2 (2026-12-29, Release v0.16.2)</strong> 마스크 고침의 경계 자국을 줄입니다. 마스크 밖은 원본 그대로, 안쪽은 색을 둘레에 맞추고 가장자리를 섞습니다.</p>

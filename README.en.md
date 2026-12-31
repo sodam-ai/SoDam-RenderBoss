@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> Status: Current Release **v0.17.0** (Claude 0.17.0 · Codex `0.17.0+codex.20261230062950` · Antigravity 0.16.0, 2026-12-30). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.18.0** (Claude 0.18.0 · Codex `0.18.0+codex.20261230232350` · Antigravity 0.17.0, 2026-12-31). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 <details>
 <summary>What changed since earlier versions</summary>
@@ -69,14 +69,15 @@ Think of a building site:
 | Painter | The tool you choose (Codex, Antigravity, ComfyUI) | Reads the job sheet and draws the picture. |
 | Inspector | `render_guard.py` and `renderboss-reviewer` | Measures size and proportions and paints the area outside the mask back with the original photo's pixels (compositing). The review AI (`renderboss-reviewer`) then compares the original and the result side by side. |
 
-**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution.
+**Not included:** AI video generation, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution.
 
-It does not make videos, and it does not watch a video in your place. It only helps you **check**, with numbers (and sample pictures).
+It does not invent new video with AI, and it does not watch a video in your place. For video it offers the checks below (numbers and sample pictures) and, since 0.18.0, **shimmer reduction** ([8.9](#89-video_steadypy-less-video-shimmer)).
 
 - `av_check.py pace`: gives the pace of a narration sound in numbers.
 - `av_check.py duration`: only gives the length of a video or sound file and whether it has a video or sound stream (track). It writes no file, and it does not mean the video was watched.
 - `av_check.py sheet`: picks sample pictures out of a video and gives numbers. It does not mean the video was watched.
 - `av_check.py compare`: gives difference numbers between the start and end of a video and reference pictures. No verdict.
+- `video_steady.py`: reduces the shimmer of a video. It makes a video of a still scene from one photo, or redoes a video with the Topaz Video AI you already installed, and measures the shimmer. In Claude Code, Claude writes the job instruction, checks and measures (`measure`, `topaz --check`); the `still` and `topaz` runs that make video go to Codex or Antigravity.
 
 ### Glossary
 
@@ -107,9 +108,9 @@ It does not make videos, and it does not watch a video in your place. It only he
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.17.0 — 소품을 실제 제품처럼 바꾸는 사진 방식 (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (2026-12-30, Codex `0.17.0+codex.20261230062950`) |
+| Version | Current Release `v0.18.0 — 영상 떨림 줄이기 (Claude 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0)` (2026-12-31, Codex `0.18.0+codex.20261230232350`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.17.0 has 1148 tests at the repository root, 1017 in `codex/` and 933 in `agy/` (GitHub automated run on 2026-12-30, Windows, Python 3.14: 17 · 22 · 22 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.18.0 has 1186 tests at the repository root, 1055 in `codex/` and 971 in `agy/` (GitHub automated run on 2026-12-31, Windows, Python 3.14: 20 · 25 · 25 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -130,6 +131,7 @@ It does not make videos, and it does not watch a video in your place. It only he
 | Video sample sheet | Picks a few small pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)). It writes no file and gives no verdict; the video stays unconfirmed, so a person has to look. |
 | Video start and end comparison | Tells only in numbers how far the start and end of a video are from two reference pictures ([8.7](#87-av_checkpy-narration-pace-check)). No verdict, no picture is made, and a person has to look. |
 | Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
+| Less video shimmer | For a scene where the camera does not move it makes a video from one photo; a moving cut is redone with the installed Topaz Video AI; then before and after shimmer numbers are measured. Removal of shimmer is not guaranteed ([8.9](#89-video_steadypy-less-video-shimmer)). Claude Code does the job instruction, the checks and `measure` (and `topaz --check`); Codex/AGY run `still` and `topaz`. |
 | Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap, wall end distance and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. A partly read table gives a partial comparison, the two tables can also be seen as an overlay picture, and a table may carry the `rounded` cell, which marks walls rounded to 1 mm. |
 | Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
 
@@ -168,7 +170,8 @@ Before starting any tool, Claude asks you to confirm once and only runs it as a 
 | Optional (at least one drawing tool) | Antigravity CLI (`agy`) | A drawing tool. Install the command-line tool `agy` and sign in. Where to get `agy` and how to check the sign-in are not in this repository's documents, so check Antigravity's official guide. If `agy --version` in a terminal prints a version number, it is installed (`1.5.30` was seen on the development PC on 2026-12-13). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | ComfyUI + the **ComfyUI-GGUF** extension + 4 model files + a graphics card | Draws on your own PC. The plugin **never starts** ComfyUI, so you must start it yourself. | You cannot use this tool. | The program and the models are published for free download (licenses in [chapter 17](#17-legal-and-license)). You need disk space and a graphics card. |
 | Optional [Developer / admin] | ruff, git | Code checks, getting the repository | Only development and documentation work is affected. | Free |
-| Optional | ffmpeg | Used by `duration`, `sheet` and `compare` of `av_check.py`. You install it yourself ([4.1](#41-official-download-addresses)). | Only these three commands cannot be used. | The license depends on the build you get ([chapter 17](#17-legal-and-license)). |
+| Optional | ffmpeg | Used by `duration`, `sheet` and `compare` of `av_check.py` and by `video_steady.py`. You install it yourself ([4.1](#41-official-download-addresses)). | Only these commands cannot be used. | The license depends on the build you get ([chapter 17](#17-legal-and-license)). |
+| Optional | Topaz Video AI (Windows) | Used by `video_steady.py topaz` to reduce the shimmer of a moving cut. It is not part of this repository. | Only `topaz` cannot be used. | A separate commercial program. Check the terms with Topaz Labs. |
 
 **Installing Python and the tested versions**
 
@@ -410,6 +413,7 @@ There is no separate program to start. Open `claude` in your work folder and spe
 - "Create an exterior image of a two-storey timber library in 16:9"
 - "Change only the sky of this photo to an overcast day" (to change only the sky, using a mask is the safe way)
 - "Change the finishes in this living room photo to light wood. Keep walls, windows, doors and the position of large furniture" (indoor photo)
+- "The brick texture in this video is shimmering. Please reduce it" (video shimmer, [8.9](#89-video_steadypy-less-video-shimmer); whether a new conversation really picks it up is unverified. Claude Code does the job instruction, the checks and `measure` (and `topaz --check`); Codex/AGY run `still` and `topaz`)
 
 ### 6.2 What Claude asks you
 
@@ -419,7 +423,7 @@ There is no separate program to start. Open `claude` in your work folder and spe
 | Indoor or outdoor | For an indoor photo the instruction keeps different things (`--space`). It is not detected automatically |
 | New image | What to draw, the proportions (default 16:9) |
 
-For video, CAD/BIM or 3D requests, the plugin is not used and Claude tells you so.
+For AI video generation, CAD/BIM or 3D requests, the plugin is not used and Claude tells you so (video shimmer reduction is [8.9](#89-video_steadypy-less-video-shimmer)).
 
 **Photo style**
 
@@ -885,6 +889,52 @@ The input shape, the `refs` rules, the 8 alignment rejection reasons, the 11 uns
 
 **The picture is not a pass.** Kind, width, direction and thickness, rooms, text and names, pairs and other floors are not in it.
 
+### 8.9 video_steady.py (less video shimmer)
+
+In AI-made architecture videos, fine texture such as brick, tile or window bars can change a little from frame to frame (one picture of the video) and **shimmer**. `video_steady.py` reduces that shimmer (since v0.18.0; in the Antigravity edition since 0.17.0). It does not invent new scenes with AI, and it sends and downloads nothing. In a conversation you can say "The brick texture in this video is shimmering. Please reduce it" (skill `renderboss-video`; whether a new conversation really picks it up is **unverified**).
+
+**In Claude Code (the edition of this README), Claude only writes the job instruction, checks, and runs `measure` (and `topaz --check`). The `still` and `topaz` runs that make video go to Codex or Antigravity (AGY).** You are asked once per project, at the start, which of the two. Paste the instruction into a new conversation of Codex or Antigravity that has RenderBoss installed; it makes the video there, and Claude checks what comes back and measures it. The `still` and `topaz` commands below are run by that side.
+
+| Situation | Command | Result |
+|---|---|---|
+| The camera does not move (default) | `still` | A new video (`.mp4`, no sound) made from one photo |
+| The camera moves, or people, water or leaves must move | `topaz` (Windows) | The source video redone with Topaz |
+| See how much a video shimmers before and after | `measure` | Numbers only |
+
+**Needed:** Python, an ffmpeg (a video program) you installed yourself (name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` variable), and Pillow for `still` and `measure`. ffmpeg is not searched for or installed.
+
+```powershell
+python scripts/video_steady.py still --photo "C:\work\cut01.png" --out "C:\work\cut01_still.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py topaz --check
+python scripts/video_steady.py topaz --video "C:\work\cut02.mp4" --out "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py measure --video "C:\work\cut02.mp4" --after "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples; use your own files and write full paths. Sources are only read, and nothing is made if a file with the `--out` name already exists.
+
+**`still` - a scene where nothing moves**
+
+- The original picture of the cut is sharper than a frame taken from the video.
+- `--move`: `none` (no motion, default), `zoom-in`, `zoom-out`, `pan-left`, `pan-right`, `pan-up`, `pan-down`. It moves in steps smaller than one pixel. `--amount` is how far it moves (1-10%, default 4).
+- Default 1920x1080, 24 frames per second, 4 seconds. The length (`--seconds`) is 1-60 seconds. The photo is centre-cropped to the shape of the video.
+- **Cost:** clouds, leaves, water and people in the picture stop too. A moving camera makes it a little less sharp. Colours can differ a little from the video cuts next to it. If the scene must move, choose `topaz`.
+
+**`topaz` - a moving cut**
+
+- **Topaz Video AI is a separate commercial (paid) program and is not distributed with this plugin.** The Proteus model of the copy already installed on this PC is used. Nothing is downloaded, signed in to, installed or paid.
+- Look first with `topaz --check`. It does not start, and says why, when: this is not Windows, Topaz or whole model files are missing, Blender or ComfyUI is running (including a Python `main.py` server that cannot be told from ComfyUI), less than 10 GB of memory is free, another Topaz job is running, or the check itself cannot be made. It checks once more right before Topaz runs; what changes after Topaz has started is not watched. It closes no other program.
+- The source video can have up to 1800 frames. Split a longer video into cuts.
+- **Cost:** shimmer is **reduced, not removed**, and fine texture can become smoother than the original. A source whose shape differs slightly from 16:9 is not stretched; a little is cut off the edges (more than 3% off is refused). A source whose pixels are not square is refused (`non_square_pixels`). Only the first sound stream is kept, encoded again as AAC (it is not copied as it was).
+
+**`measure` - shimmer numbers**
+
+- It gives `mean` (average change between neighbouring frames), `worst` (the worst moment) and `swing` (how much it goes up and down). Lower means less shimmer. With `--after` it compares before and after.
+- **It is not a pass or fail.** Camera motion is not removed, so zooms and pans raise the mean. Make the final decision by watching both videos.
+
+**Not checked yet:** whether the skill is picked up in a new conversation of Claude Code, Codex and Antigravity; the permission window Codex shows when ffmpeg or Topaz runs; the effect on real architecture videos (development tests used synthetic patterns).
+
+All exit codes and output fields are in the [video_steady call contract](docs/video_steady-contract.en.md).
+
 ## 9. How it works and workflow
 
 #### Diagram 1. Order of use
@@ -952,7 +1002,7 @@ It is split into three layers.
 
 | Layer | Job | Files |
 |---|---|---|
-| Procedure (skill) | The steps and promises Claude follows | `skills/renderboss/SKILL.md`, `generators.md` |
+| Procedure (skill) | The steps and promises Claude follows | `skills/renderboss/SKILL.md`, `generators.md`, `skills/renderboss-video/SKILL.md` |
 | Code | Making job sheets, measuring size, mask compositing, records, ComfyUI connection | `scripts/*.py`, `workflows/*.json` |
 | Review and hint | Independent review by eye, the hint line | `agents/renderboss-reviewer.md`, `hooks/` |
 
@@ -998,17 +1048,18 @@ SoDam-RenderBoss/
   agents/            renderboss-reviewer.md            read-only reviewer
   hooks/             hooks.json, renderboss-hint.mjs   hint-line hook (Node.js)
   skills/renderboss/ SKILL.md, generators.md           procedure, per-tool commands and instruction templates
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py, send_copy.py
+  skills/renderboss-video/ SKILL.md                    procedure for video shimmer
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py, send_copy.py, video_steady.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI job templates
   tests/             unit tests (unittest)
   docs/              transfer-and-delivery, platform-notes, av_check-contract, render_gate-contract,
-                     plan_compare-contract (each .md and .en.md), HANDOVER-archviz-router.md
+                     plan_compare-contract, video_steady-contract (each .md and .en.md), HANDOVER-archviz-router.md
   CHANGELOG.md, CHANGELOG.en.md
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 or newer, below 13
   requirements-test.txt   PyYAML for tests
   README.md, README.en.md
-  claude/plugins/sodam-renderboss/   the folder Claude Code installs (exact copies of 22 root files)
+  claude/plugins/sodam-renderboss/   the folder Claude Code installs (exact copies of 25 root files)
   codex/             the Codex edition (guide: codex/README.md)
   agy/               the Antigravity edition (installer install.py, plugin plugins/sodam-renderboss/)
   .agents/plugins/   marketplace.json   the Codex edition's marketplace (points at the plugin inside codex/)
@@ -1026,7 +1077,7 @@ Claude Code installs only the `claude/plugins/sodam-renderboss/` folder. The roo
 | License | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt) | [chapter 17](#17-legal-and-license) |
 | Third-party notices | [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md) | External programs, models and lineage |
 | Handover note | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | A request to correct another plugin's guide table (2026-11-20). Its note on the repository's visibility was corrected to the current state (public) on 2026-12-09. |
-| Check tool contracts | [`av_check`](docs/av_check-contract.en.md), [`render_gate`](docs/render_gate-contract.en.md), [`plan_compare`](docs/plan_compare-contract.en.md) | Input and output when another program calls them |
+| Check tool contracts | [`av_check`](docs/av_check-contract.en.md), [`render_gate`](docs/render_gate-contract.en.md), [`plan_compare`](docs/plan_compare-contract.en.md), [`video_steady`](docs/video_steady-contract.en.md) | Input and output when another program calls them |
 | Transfer and delivery | [`docs/transfer-and-delivery.en.md`](docs/transfer-and-delivery.en.md) | Notice per transfer and delivery checklist |
 | Platform notes | [`docs/platform-notes.en.md`](docs/platform-notes.en.md) | Windows-only parts and macOS checks |
 | Changelog | [`CHANGELOG.en.md`](CHANGELOG.en.md) | Changes by edition |
@@ -1133,6 +1184,7 @@ Please read these.
 - **A real generation with the interior instruction (`--space interior`) is unverified.**
 - **`check` and `review` of the render check tool are only reference marks.** A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (`unknown`), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty `unseen` list of `review` is not proof that everything was seen. Even when it passes, check by eye.
 - **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. `duration` (since v0.8.0) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. `sheet` (since v0.9.0) picks only some frames, its picture and numbers are not a verdict, and it cannot fully prevent a change of the file while it is read. `compare` (since v0.9.0) gives difference numbers for a few pictures only, does not check mirroring or cropping, and has not been measured with ffmpeg builds other than 7.1 or on macOS and Linux. The values in this document come from a synthetic tone sound and a synthetic solid-colour video and are unverified with a real human voice or a real architectural video.
+- **Video shimmer reduction (`video_steady.py`, since v0.18.0) does not remove shimmer for sure.** With `still` everything in the picture stops; `topaz` only reduces it and fine texture can become smoother. The effect on real architecture videos is unverified, and the `measure` numbers are not a verdict.
 - **The numbers of the drawing/model table comparison tool (`plan_compare.py`) are hints.** A pair is the nearest neighbour and can be a wrong element, and a small largest value does not mean that the gaps are small. 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check, and an alignment error that both tables share is not caught either. It does not compare rooms or wall thickness, the independent source is always unconfirmed, and exit 0 must not be read as a pass ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)).
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
@@ -1213,7 +1265,14 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.17.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.18.0.
+
+<details>
+<summary><strong>Claude Code 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0</strong> (2026-12-31, Release v0.18.0) Less video shimmer</summary>
+
+- **A tool that reduces the shimmer of architecture videos.** A still scene is made into a video from one photo, a moving cut is redone with the installed Topaz Video AI, and before and after numbers are measured. Removal of shimmer is not guaranteed, and the effect on real architecture videos is unverified. Details are in [8.9](#89-video_steadypy-less-video-shimmer) and the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0</strong> (2026-12-30, Release v0.17.0) A photo style that redraws props like real products</summary>
@@ -1704,7 +1763,9 @@ You can request it with `--resolution`, but it is not guaranteed. ComfyUI edits 
 <details>
 <summary>Does it handle video, CAD or 3D?</summary>
 
-No. The plugin's scope is building, architecture and interior **images**. It makes no video; it only has two check tools. Neither judges a video in your place.
+It does not generate new video with AI and does not make CAD or 3D. For video it has one shimmer reduction tool and two check tools. None of them judges a video in your place.
+
+- `video_steady.py` ([8.9](#89-video_steadypy-less-video-shimmer)): a video of a still scene from one photo (`still`), redoing with the installed Topaz (`topaz`), shimmer numbers (`measure`).
 
 - `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)): narration pace (`pace`), length of a video or sound file (`duration`), sample pictures of a video (`sheet`), difference numbers between the start and end of a video and reference pictures (`compare`).
 - `render_gate.py video-check` ([8.6](#86-render_gatepy-render-check)): checks for a pass record matching the current file of each listed picture, and a record of a person checking the representative cuts.
@@ -1792,6 +1853,7 @@ The Antigravity edition includes an SVG logo. The repository does not bundle cli
 | Model files (Qwen-Image family, GGUF conversions, text encoder and VAE) | Each repository card shows `apache-2.0` (Hugging Face official API, checked 2026-12-09 and again 2026-12-13) | The card is only a label; check the full terms before use |
 | Python, Node.js (installed separately) | Check at each official distribution site | |
 | ffmpeg (optional, installed separately) | Depends on the build you install, unverified ([third-party notices](THIRD_PARTY_NOTICES.en.md)) | Not bundled. Check the license of the build you get |
+| Topaz Video AI (optional, installed separately) | Commercial program; terms unverified ([third-party notices](THIRD_PARTY_NOTICES.en.md)) | Not bundled. Check the terms and your license with Topaz Labs |
 
 - **This plugin's license alone does not mean that every component may be used commercially.** Programs, models, services, photos and results must each be checked separately.
 - **Input photos and results:** the copyright, portrait rights and personal data of photos, and the copyright of the buildings and design documents in them (buildings and design documents can also be protected works), are not covered by this license. When you use someone else's photo, building or drawing, check whether the rights holder permits it.
