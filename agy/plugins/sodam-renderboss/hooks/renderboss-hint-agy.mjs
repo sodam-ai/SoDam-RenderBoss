@@ -1,9 +1,13 @@
 // SoDam RenderBoss (Antigravity edition) - PreInvocation hint hook.
-// Adds ONE short hint line on invocationNum === 0 when the prompt looks like architectural image work.
+// Adds ONE short hint line on invocationNum === 0 for architectural image work or a shimmering building video.
 // Never blocks, never writes files, never starts programs, never uses the network, and always exits 0.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isInsidePluginFolder, looksLikeArchitecturalImageWork } from "./renderboss-hint-core.mjs";
+import {
+  isInsidePluginFolder,
+  looksLikeArchitecturalImageWork,
+  looksLikeArchitecturalVideoShimmer,
+} from "./renderboss-hint-core.mjs";
 
 const MAX_STDIN = 8 * 1024 * 1024;
 const EMPTY_OUTPUT = "{}";
@@ -51,15 +55,28 @@ function buildAgyHint(pluginRoot) {
   );
 }
 
+function buildAgyVideoHint(pluginRoot) {
+  const skill = resolve(pluginRoot, "skills", "renderboss-video", "SKILL.md");
+  return (
+    `[RenderBoss] 기존 건축 영상의 떨림·지글거림·깜빡임을 점검·고치려는 요청일 때만 renderboss-video 절차를 따르세요. ` +
+    `사용자가 새 영상을 만들려 하거나 점검·고침을 원하지 않으면 이 안내는 무시하고 사용자 말을 따르세요. ` +
+    `그런 요청이면 먼저 "${skill}" 파일을 읽고 그대로 따르세요. ` +
+    `영상을 만드는 still·topaz(GPU 사용)는 대가를 알리고 사용자에게 한 번 확인해 동의한 뒤에만 실행(실행을 이미 명확히 승인했으면 다시 묻지 않음). ` +
+    `원본은 덮어쓰지 말고 새 파일로 만들며, measure 수치는 합격 판정이 아닙니다. ` +
+    `사용자가 다른 방법을 직접 지시하면 그 지시가 우선이지만, 도구를 지명한 것은 실행 승인이 아니므로 확인·동의 규칙은 그대로 적용됩니다.`
+  );
+}
+
 function computeOutput(event, pluginRoot) {
   if (!event || typeof event !== "object" || Array.isArray(event)) return EMPTY_OUTPUT;
   if (event.hookEventName !== undefined && event.hookEventName !== "PreInvocation") return EMPTY_OUTPUT;
   if (event.invocationNum !== 0) return EMPTY_OUTPUT;
   if (typeof event.lastUserInput !== "string") return EMPTY_OUTPUT;
-  if (!looksLikeArchitecturalImageWork(event.lastUserInput)) return EMPTY_OUTPUT;
+  const video = looksLikeArchitecturalVideoShimmer(event.lastUserInput);
+  if (!video && !looksLikeArchitecturalImageWork(event.lastUserInput)) return EMPTY_OUTPUT;
   const workspace = resolveWorkspace(event);
   if (workspace !== null && isInsidePluginFolder(workspace, pluginRoot)) return EMPTY_OUTPUT;
-  const hint = buildAgyHint(pluginRoot);
+  const hint = video ? buildAgyVideoHint(pluginRoot) : buildAgyHint(pluginRoot);
   return JSON.stringify({
     injectSteps: [{ systemMessage: { systemMessage: hint } }],
     terminationBehavior: "",

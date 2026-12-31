@@ -54,6 +54,26 @@ class HintHookTests(unittest.TestCase):
             self.assertIn(str((PLUGIN_ROOT / "scripts" / "render_guard.py").resolve()), msg)
             self.assertIn(str((PLUGIN_ROOT / "scripts" / "agy_ratio.py").resolve()), msg)
 
+    def test_a_shimmering_building_video_reaches_the_video_skill(self) -> None:
+        """RB-HINT-VIDEO: the sentence that did not reach the video skill in an installed edition."""
+        sentence = ("이 폴더의 cut1.mp4 는 건물 영상인데 벽돌 무늬가 지글거려. 카메라는 멈춘 장면이고 원본 사진은 photo.png 야. "
+                    "떨림 점검하고 정지 사진으로 고쳐줘.")
+        with tempfile.TemporaryDirectory() as tmp:
+            event = {"hookEventName": "PreInvocation", "invocationNum": 0, "lastUserInput": sentence, "cwd": tmp}
+            code, stdout, stderr = run_hook(json.dumps(event))
+            self.assertEqual(code, 0, stderr)
+            steps = json.loads(stdout)["injectSteps"]
+            self.assertEqual(len(steps), 1)
+            msg = steps[0]["systemMessage"]["systemMessage"]
+            skill = (PLUGIN_ROOT / "skills" / "renderboss-video" / "SKILL.md").resolve()
+            self.assertIn(f'"{skill}"', msg)
+            self.assertTrue(skill.is_file())
+            self.assertNotIn("render_guard.py", msg)
+            for phrase in ("사용자에게 한 번 확인", "동의한 뒤에만", "덮어쓰지", "실행 승인이 아니므로",
+                           "기존 건축 영상의 떨림·지글거림·깜빡임을 점검·고치려는 요청일 때만",
+                           "사용자가 새 영상을 만들려 하거나 점검·고침을 원하지 않으면 이 안내는 무시하고 사용자 말을 따르세요."):
+                self.assertIn(phrase, msg)
+
     def test_invocation_num_nonzero_returns_empty_object(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             event = {

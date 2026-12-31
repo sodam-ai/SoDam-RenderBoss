@@ -1,5 +1,5 @@
 // SoDam RenderBoss (Codex edition) - UserPromptSubmit hint hook.
-// Adds ONE short hint line when the prompt looks like architectural image work.
+// Adds ONE short hint line when the prompt looks like architectural image work, or a shimmering building video.
 // It never blocks, never writes files, never starts programs, never uses the network, and always exits 0.
 // Codex starts it with `node -e "import(...)"` on Windows, so it runs as soon as it is loaded (no argv check).
 import { dirname, resolve } from "node:path";

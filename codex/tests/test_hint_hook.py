@@ -22,6 +22,9 @@ CORE = HOOKS / "renderboss-hint-core.mjs"
 HOOKS_JSON = HOOKS / "hooks.json"
 NODE = shutil.which("node")
 SENTENCE = "건물 외관 렌더링을 석양으로 바꿔줘"
+# RB-HINT-VIDEO: the sentence that did not reach the video skill in an installed 0.18.0.
+VIDEO_SENTENCE = ("이 폴더의 cut1.mp4 는 건물 영상인데 벽돌 무늬가 지글거려. 카메라는 멈춘 장면이고 원본 사진은 photo.png 야. "
+                  "떨림 점검하고 정지 사진으로 고쳐줘.")
 
 
 def run_hook(stdin: bytes | str, timeout: float = 10) -> subprocess.CompletedProcess[bytes]:
@@ -255,6 +258,41 @@ class HintContentTests(unittest.TestCase):
         for word in ("ComfyUI", "Antigravity", "Gemini", "API 키"):
             with self.subTest(word=word):
                 self.assertNotIn(word, hint)
+
+
+@unittest.skipUnless(NODE, "node is required for hook tests")
+class VideoShimmerHintTests(unittest.TestCase):
+    def test_a_shimmering_building_video_reaches_the_video_skill(self) -> None:
+        for plugin in (ROOT, ROOT / "plugins" / "architectural-render-guard"):
+            with self.subTest(plugin=plugin.name):
+                done = subprocess.run([NODE, str(plugin / "hooks" / "renderboss-hint-codex.mjs")],
+                                      input=prompt_event(VIDEO_SENTENCE).encode("utf-8"), capture_output=True,
+                                      timeout=15, check=False)
+                hint = parse_hint(done)
+                self.assertIsNotNone(hint)
+                skill = re.search(r'"([^"]*SKILL\.md)"', hint)
+                self.assertIsNotNone(skill, hint)
+                self.assertEqual(Path(skill.group(1)).resolve(),
+                                 (plugin / "skills" / "renderboss-video" / "SKILL.md").resolve())
+                self.assertTrue(Path(skill.group(1)).is_file())
+                self.assertNotIn("image_gen", hint)
+                self.assertNotIn("\n", hint)
+                self.assertLess(len(hint), 1300)
+                for phrase in ("사용자에게 한 번 확인", "동의한 뒤에만", "덮어쓰지", "실행 승인이 아니므로",
+                               "기존 건축 영상의 떨림·지글거림·깜빡임을 점검·고치려는 요청일 때만",
+                               "사용자가 새 영상을 만들려 하거나 점검·고침을 원하지 않으면 이 안내는 무시하고 사용자 말을 따르세요."):
+                    self.assertIn(phrase, hint)
+
+    def test_other_video_work_stays_silent(self) -> None:
+        for prompt in ("건물 영상 새로 생성해줘", "건축 영상에 자막 넣어줘", "가족 영상이 깜빡여", "React 화면이 깜빡이는 버그 고쳐줘",
+                       "건물 외벽 벽돌이 지글거리는 새 AI 영상 만들어줘.",
+                       "Create a new AI video of a brick building with a shimmer effect.",
+                       "벽돌 무늬가 지글거리는 건물 영상인데 이번에는 자막만 추가해줘.",
+                       "건물 사진 한 장으로 만든 정지 컷 영상에 자막만 넣어줘.",
+                       "Just add subtitles to this static shot of a building that was made from one photo.",
+                       "건물 창살이 깜빡이는 새 영상 만들어서 teaser.mp4로 저장해줘."):
+            with self.subTest(prompt=prompt):
+                self.assertIsNone(hint_for(prompt))
 
 
 @unittest.skipUnless(NODE, "node is required for hook tests")
