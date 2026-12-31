@@ -19,6 +19,7 @@
 - [Render check tool](#render-check-tool)
 - [Pace check tool](#pace-check-tool)
 - [Drawing/model table comparison tool](#drawingmodel-table-comparison-tool)
+- [Video shimmer reduction tool](#video-shimmer-reduction-tool)
 - [The user approves once](#the-user-approves-once)
 - [Settings](#settings)
 - [Command list](#command-list)
@@ -38,13 +39,13 @@
 
 ## Read this first
 
-> Status: Current Release **v0.17.0** (Antigravity **0.16.0**, 2026-12-30).
+> Status: Current Release **v0.18.0** (Antigravity **0.17.0**, 2026-12-31).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.17.0 — Photo style that redraws props like real products (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (2026-12-30) |
-| Previous Release | `v0.16.3 — Remove hidden information from pictures handed over (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30) |
-| AGY manifest version | `0.16.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.18.0 — Less video shimmer (Claude 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0)` (2026-12-31) |
+| Previous Release | `v0.17.0 — Photo style that redraws props like real products (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (2026-12-30) |
+| AGY manifest version | `0.17.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
 
@@ -56,6 +57,7 @@ An **Antigravity plugin** for creating or editing building, architectural, and i
 - **Fixed-ratio pad & crop-back (`agy_ratio.py`)**: Antigravity's built-in image tool supports only 7 fixed ratios (`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`). For edits, the photo is centered on a neutral gray canvas of the nearest supported ratio and cropped back to its original size after generation.
 - **Alignment check & mask protection**: Measures pixel shift (`shift_px`) and protected-region differences between the original and cropped result. For masked jobs, `render_guard.py --finalize` composites original pixels outside the mask only after the alignment check passes. From 0.16.2, to reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original, so the inside is not pixel-for-pixel the generated picture (the received picture file is left as it was). Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain. If fewer than half of the surrounding pixels are close to the original, colour matching is skipped with a warning.
 - **Defect-first inspection**: Compares the original and result side by side and checks floors, windows, entrances, roofline, silhouette, signage text, and protected regions first.
+- **Less video shimmer (since 0.17.0)**: a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-shimmer-reduction-tool)).
 
 ## Requirements
 
@@ -76,7 +78,8 @@ python -m pip install --user "Pillow>=10,<13"
 | Required | Antigravity CLI (`agy`) and a signed-in account | Image generation uses your subscription allowance. Check the official Antigravity pages for plans. |
 | Required | Python 3.10 or later + Pillow | Free |
 | Required (for the automatic hint) | Node.js | Free |
-| Optional | ffmpeg (only for sound/video length and samples) | The license depends on the build you download. |
+| Optional | ffmpeg (video checks and shimmer reduction) | The license depends on the build you download. |
+| Optional | Topaz Video AI (Windows, shimmer reduction of moving cuts) | A separate commercial program, not distributed with this plugin. |
 | Optional | git (to get the repository) | Free |
 
 The tested operating system is Windows. Antigravity behavior on macOS and Linux is **unverified**.
@@ -389,6 +392,50 @@ The input shape, the `refs` rules and the values from a real run are in `docs/pl
 
 **The picture is not a pass.** Kind, width, direction and thickness, rooms, text and names, pairs and other floors are not in it.
 
+## Video shimmer reduction tool
+
+In AI-made architecture videos, fine texture such as brick, tile or window bars can change a little from frame to frame (one picture of the video) and **shimmer**. `video_steady.py` reduces that shimmer (since v0.18.0; in the Antigravity edition since 0.17.0). It does not invent new scenes with AI, and it sends and downloads nothing. In a conversation you can say "The brick texture in this video is shimmering. Please reduce it" (skill `renderboss-video`; whether a new conversation really picks it up is **unverified**).
+
+| Situation | Command | Result |
+|---|---|---|
+| The camera does not move (default) | `still` | A new video (`.mp4`, no sound) made from one photo |
+| The camera moves, or people, water or leaves must move | `topaz` (Windows) | The source video redone with Topaz |
+| See how much a video shimmers before and after | `measure` | Numbers only |
+
+**Needed:** Python, an ffmpeg (a video program) you installed yourself (name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` variable), and Pillow for `still` and `measure`. ffmpeg is not searched for or installed.
+
+```powershell
+python "<plugin folder>/scripts/video_steady.py" still --photo "C:\work\cut01.png" --out "C:\work\cut01_still.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python "<plugin folder>/scripts/video_steady.py" topaz --check
+python "<plugin folder>/scripts/video_steady.py" topaz --video "C:\work\cut02.mp4" --out "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python "<plugin folder>/scripts/video_steady.py" measure --video "C:\work\cut02.mp4" --after "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples; use your own files and write full paths. Sources are only read, and nothing is made if a file with the `--out` name already exists.
+
+**`still` - a scene where nothing moves**
+
+- The original picture of the cut is sharper than a frame taken from the video.
+- `--move`: `none` (no motion, default), `zoom-in`, `zoom-out`, `pan-left`, `pan-right`, `pan-up`, `pan-down`. It moves in steps smaller than one pixel. `--amount` is how far it moves (1-10%, default 4).
+- Default 1920x1080, 24 frames per second, 4 seconds. The length (`--seconds`) is 1-60 seconds. The photo is centre-cropped to the shape of the video.
+- **Cost:** clouds, leaves, water and people in the picture stop too. A moving camera makes it a little less sharp. Colours can differ a little from the video cuts next to it. If the scene must move, choose `topaz`.
+
+**`topaz` - a moving cut**
+
+- **Topaz Video AI is a separate commercial (paid) program and is not distributed with this plugin.** The Proteus model of the copy already installed on this PC is used. Nothing is downloaded, signed in to, installed or paid.
+- Look first with `topaz --check`. It does not start, and says why, when: this is not Windows, Topaz or its model files are missing, Blender or ComfyUI is running, less than 10 GB of memory is free, another Topaz job is running, or the check itself cannot be made. It closes no other program.
+- The source video can have up to 1800 frames. Split a longer video into cuts.
+- **Cost:** shimmer is **reduced, not removed**, and fine texture can become smoother than the original. A source whose shape differs slightly from 16:9 is not stretched; a little is cut off the edges (more than 3% off is refused). Only the first sound stream is kept, as AAC.
+
+**`measure` - shimmer numbers**
+
+- It gives `mean` (average change between neighbouring frames), `worst` (the worst moment) and `swing` (how much it goes up and down). Lower means less shimmer. With `--after` it compares before and after.
+- **It is not a pass or fail.** Camera motion is not removed, so zooms and pans raise the mean. Make the final decision by watching both videos.
+
+**Not checked yet:** whether the skill is picked up in a new conversation of Claude Code, Codex and Antigravity; the permission window Codex shows when ffmpeg or Topaz runs; the effect on real architecture videos (development tests used synthetic patterns).
+
+All exit codes and output fields are in the [video_steady call contract](../docs/video_steady-contract.en.md).
+
 ## The user approves once
 
 Picture generation in Antigravity needs the user to **approve once** on the agy screen. This plugin never clicks the approval for them, never uses an option that skips approval, and never starts agy itself.
@@ -427,6 +474,7 @@ In a conversation you ask in plain words and the AI runs the commands. To run th
 | `render_gate.py` | `check` `review` `video-check` | Render check, review records, check before a video |
 | `av_check.py` | `pace` `duration` `sheet` `compare` | Narration pace, length, video samples, start and end comparison |
 | `plan_compare.py` | see `--help` | Compare a drawing table with a 3D model table |
+| `video_steady.py` | `still` `topaz` `measure` | Video shimmer reduction and shimmer numbers |
 
 If Pillow is missing, `--init` may install it from the internet with `pip` (the Python installer). Use `--init --no-install` to only check. The installer `install.py` and the `agy plugin` commands are under [Installation](#installation) and [Uninstalling](#uninstalling).
 
@@ -513,6 +561,7 @@ agy/
    ├─ plugin.json              version and name
    ├─ hooks.json, hooks/       automatic hint
    ├─ skills/renderboss/       procedure
+   ├─ skills/renderboss-video/ procedure for video shimmer
    ├─ scripts/                 tool code
    ├─ assets/logo.svg          logo
    ├─ requirements.txt         Python package needed
@@ -637,6 +686,7 @@ The code check is `python -m ruff check --no-cache scripts tests agy` from the r
 - **Whole-image redraw**: The built-in tool redraws the entire image. In one measured `pad → AGY edit → unpad` test run, post-crop shift was `0 px` and total runtime was `204 s` (including one HTTP 503 retry); typical runs take about 3–6 minutes depending on tool version and account state.
 - **Resolution not guaranteed**: Output pixel resolution is not guaranteed.
 - **The check before a video (`video-check`) only compares records**: a made-up record, a cut left out or a wrongly named kind is not noticed, and nothing is blocked if the video tool does not run it.
+- **Video shimmer reduction (`video_steady.py`, since 0.17.0) does not remove shimmer for sure.** With `still` everything in the picture stops; `topaz` only reduces it and fine texture can become smoother. The effect on real architecture videos is unverified, and the `measure` numbers are not a verdict.
 - **A real generation with the interior instruction is unverified.**
 - **C2PA provenance is lost**: the C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). Keep the original JPG separately if you need it.
 - **Internal storage**: Input image copies and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
@@ -683,16 +733,17 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 | Does it stay 100% the same as the original? | Not guaranteed. The whole picture is redrawn, so compare the result with the original. |
 | Does it cost money? | The plugin code is free. Image generation uses your Antigravity subscription allowance. |
 | The hint does not appear. | See [Troubleshooting](#troubleshooting), or say "do it with the renderboss procedure". |
-| Does it make video or 3D? | No. It only has tools that check pictures meant for a video. |
+| Does it make video or 3D? | It does no AI video generation and no 3D. The [shimmer reduction tool](#video-shimmer-reduction-tool) makes a video from one photo or redoes an existing video, and there are video check tools. |
 | May I use it commercially? | See [License and commercial use](#license-and-commercial-use). The code license and the rights to services and photos are separate. |
 
 ## Update summary
 
-The current edition is **Antigravity 0.16.0**. Details for each version are in the [changelog](../CHANGELOG.en.md).
+The current edition is **Antigravity 0.17.0**. Details for each version are in the [changelog](../CHANGELOG.en.md).
 
 <details>
 <summary>Updates that include the Antigravity edition (newest first)</summary>
 
+- Claude Code 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0 (2026-12-31, Release v0.18.0) Less video shimmer
 - Claude Code 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0 (2026-12-30, Release v0.17.0) A photo style that redraws props like real products
 - Claude Code 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3 (2026-12-30, Release v0.16.3) Remove hidden information from pictures handed over
 - Claude Code 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2 (2026-12-29, Release v0.16.2) Reduce the square seams of masked edits
