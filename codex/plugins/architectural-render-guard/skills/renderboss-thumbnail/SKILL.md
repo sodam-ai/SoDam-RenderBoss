@@ -22,7 +22,7 @@ description: Make two draft thumbnails or covers (a and b) per place for an arch
  "places": {"litly": {"title": "Short title"}}}
 ```
 
-- Only a font whose own file names the SIL Open Font License is used. Noto Sans KR of Windows is looked for; without it the tool stops with `font_not_found` (`--font "<font file>"`). Do not download a font; none is shipped. Pass on `font` of the answer (file, copyright line, terms) and say it was not compared with the publisher's own text.
+- Only a font whose terms of use in the file are the standard notice of the SIL Open Font License 1.1 and nothing else is used. An added sentence or another record of terms refuses it (`font_terms_not_confirmed`), even an OFL font. Noto Sans KR of Windows is looked for; without it the tool stops with `font_not_found` (`--font "<font file>"`). Do not download a font; none is shipped. Pass on `font` of the answer (file, copyright line, terms) and say it was not compared with the publisher's own text.
 
 ## Pictures
 - Use only real result pictures of this work. One of `--after` (finished picture), `--model` (3D), `--plan` (drawing) is needed. `--before` and `--detail` (small inside pictures, up to 2, YouTube only) are given only when they exist.

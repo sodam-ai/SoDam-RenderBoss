@@ -13,7 +13,7 @@ Codex `0.20.0+codex.20270101042048` · Antigravity 0.19.0 · 현재 Release: `v0
 
 - **썸네일(표지) 시안.** `scripts/thumb_make.py` 와 새 스킬 `renderboss-thumbnail` 을 더했습니다. 세 판 모두에 들어 있습니다. 유튜브(1280×720)·인스타그램(1920×1080)·링크드인(1200×627)·비핸스(1616×1264)·개인 홈페이지(1600×900)·리틀리(1080×1080)마다 시안 a·b 를 만듭니다.
 - **그림과 글자를 바꾸지 않습니다.** 그림은 통째로 놓고 자르거나 늘이지 않으며, 글자는 받은 그대로만 넣습니다. 설명 줄은 유튜브·링크드인·개인 홈페이지에만 넣습니다.
-- **글꼴.** 글꼴 파일의 조건 문구에 표준 OFL 안내문(This Font Software is licensed under the SIL Open Font License)이 있는 것만 씁니다. 그 문구에 `not licensed`·`All rights reserved` 같은 말이 섞여 있으면 거절합니다(Windows 의 Noto Sans KR, 없으면 `--font`). 글꼴은 내려받지도 함께 배포하지도 않습니다.
+- **글꼴.** 글꼴 파일의 조건 기록(name 표 13번) 전부가 SIL Open Font License 1.1 표준 안내문과 처음부터 끝까지 같은 것만 씁니다. 덧붙은 문장이나 다른 내용의 기록이 하나라도 있으면 OFL 글꼴이어도 거절합니다(Windows 의 Noto Sans KR, 없으면 `--font`). 글꼴은 내려받지도 함께 배포하지도 않습니다.
 - **Claude Code 판의 역할.** Claude 는 지시서·확인(`--check`)을 맡고, 만들기는 Codex/Antigravity 에 맡깁니다.
 - **필요한 것.** Python 과 Pillow. 게시·업로드·전송하지 않고 원본은 읽기만 합니다.
 - **알아 둘 한계.** 전·후 그림이 같은 시점인지 확인하지 못합니다. 안내 훅을 바꾸지 않아 평소 말로는 스킬이 안 불릴 수 있습니다.

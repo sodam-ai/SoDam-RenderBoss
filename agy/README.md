@@ -501,7 +501,7 @@ Antigravity 에서는 `thumb_make.py` 를 Antigravity 가 직접 실행합니다
 
 - `plan`(도면)·`model`(3D) 단계를 함께 보여 주는 곳은 링크드인뿐입니다. 다른 곳은 대표 그림 한 장(완성 그림 > 3D > 도면 순서)을 씁니다. `--detail`(작은 칸, 2장까지)은 유튜브만 씁니다.
 
-**필요한 것.** Python, Pillow, 그리고 글꼴 파일 스스로 **SIL Open Font License** 라고 적은 글꼴입니다. Windows 의 Noto Sans KR 을 찾고, 없으면 `font_not_found` 로 멈춥니다(`--font "<글꼴 파일>"` 로 알려 줍니다). 글꼴을 내려받거나 함께 배포하지 않습니다. 답의 `font` 에 적힌 조건 문구는 글꼴 파일의 것이며, 만든 곳의 원문과 대조하지 않았습니다.
+**필요한 것.** Python, Pillow, 그리고 파일에 적힌 조건 문구가 **SIL Open Font License 1.1 표준 안내문 그대로**인 글꼴입니다(덧붙은 문장이나 다른 내용의 조건 기록이 하나라도 있으면, OFL 글꼴이어도 거절합니다). Windows 의 Noto Sans KR 을 찾고, 없으면 `font_not_found` 로 멈춥니다(`--font "<글꼴 파일>"` 로 알려 줍니다). 글꼴을 내려받거나 함께 배포하지 않습니다. 답의 `font` 에 적힌 조건 문구는 글꼴 파일의 것이며, 만든 곳의 원문과 대조하지 않았습니다.
 
 **쓰는 순서.**
 

@@ -13,7 +13,7 @@ Codex `0.20.0+codex.20270101042048` · Antigravity 0.19.0 · Current Release: `v
 
 - **Thumbnail (cover) drafts.** Added `scripts/thumb_make.py` and the new skill `renderboss-thumbnail`; all three editions include them. It makes drafts a and b for each of YouTube (1280×720), Instagram (1920×1080), LinkedIn (1200×627), Behance (1616×1264), your own website (1600×900) and Litly (1080×1080).
 - **Pictures and words are not altered.** Pictures are placed whole, never cut or stretched, and words go in exactly as given. The description line is drawn only for YouTube, LinkedIn and your own website.
-- **Font.** Only a font whose own terms carry the standard OFL notice (This Font Software is licensed under the SIL Open Font License) is used; terms that also say `not licensed`, `All rights reserved` or the like are refused (Noto Sans KR on Windows, otherwise `--font`). No font is downloaded or shipped.
+- **Font.** Only a font whose records of terms of use (name table ID 13) all match the standard notice of the SIL Open Font License 1.1 from start to end is used; an added sentence or another record refuses it, even an OFL font (Noto Sans KR on Windows, otherwise `--font`). No font is downloaded or shipped.
 - **What Claude Code does.** Claude writes the instruction and checks (`--check`); making the drafts is handed to Codex/Antigravity.
 - **Needs.** Python and Pillow. Nothing is posted, uploaded or sent, and originals are only read.
 - **Limits to know.** It cannot check that before and after show the same viewpoint. The hint hook was not changed, so plain words may not call the skill.
