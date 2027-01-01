@@ -45,6 +45,6 @@ python "<thumb_make.py>" --words-file "<글.json>" --for youtube litly --after "
 - 한 곳이라도 안 되면 파일은 하나도 만들지 않습니다. 쓰는 중에 멈추면 답의 `files_written`·`leftover_work_folder` 를 그대로 알립니다.
 
 ## 보여 주기
-- 곳마다 a·b 를 **직접 열어 확인**합니다(글자 넘침, 그림 크기, 전·후가 같은 구도인지). 답의 `not_used`·`labels_not_drawn`·`line_not_drawn`(인스타그램은 글을 줄여 설명 줄을 넣지 않습니다)을 알립니다.
+- 곳마다 a·b 를 **직접 열어 확인**합니다(글자 넘침, 그림 크기, 전·후가 같은 구도인지). 답의 `not_used`·`labels_not_drawn`·`line_not_drawn`(인스타그램·비핸스·리틀리에는 설명 줄을 넣지 않습니다)을 알립니다.
 - 사용자가 보고 고른 뒤에 확정합니다. 대신 고르지 않고, 올리거나 보내지 않습니다.
 - 올리는 곳의 파일 용량 제한은 확인하지 않았습니다. 답의 `bytes` 를 알립니다.

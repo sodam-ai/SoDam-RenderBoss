@@ -45,6 +45,6 @@ python "<plugin root>/scripts/thumb_make.py" --words-file "<words.json>" --for y
 - When one place cannot be done, no file at all is made. When writing stops midway, report `files_written` and `leftover_work_folder` as they are.
 
 ## Showing the drafts
-- **Open** a and b of each place and look (words inside, picture size, before and after showing the same view). Report `not_used`, `labels_not_drawn` and `line_not_drawn` (Instagram keeps words few and has no description line).
+- **Open** a and b of each place and look (words inside, picture size, before and after showing the same view). Report `not_used`, `labels_not_drawn` and `line_not_drawn` (Instagram, Behance and Litly have no description line).
 - The user looks and chooses before anything is final. Do not choose for them, and post or send nothing.
 - Upload size limits of the places were not checked. Report `bytes`.

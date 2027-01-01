@@ -526,7 +526,8 @@ class SafetyTests(Base):
 class SkillTests(unittest.TestCase):
     """The thumbnail skill of each edition names the command, and its script path leads to the file."""
 
-    def skills(self) -> list[Path]:
+    @staticmethod
+    def skills() -> list[Path]:
         return [path for pattern in ("skills/renderboss-thumbnail/SKILL.md",
                                      "claude/plugins/*/skills/renderboss-thumbnail/SKILL.md",
                                      "plugins/*/skills/renderboss-thumbnail/SKILL.md") for path in HERE.glob(pattern)]
@@ -551,6 +552,24 @@ class SkillTests(unittest.TestCase):
                 if claude:
                     for word in ("Codex", "Antigravity", "지시서"):
                         self.assertIn(word, text)
+
+
+class SkillWordTests(Base):
+    def test_the_skill_names_the_places_that_draw_no_line(self) -> None:
+        silent: set[str] = set()
+        for extra in ((), ("--before", self.before)):
+            code, report = self.make(*ALL, check=True, extra=extra)
+            self.assertEqual(code, 0, report)
+            silent |= {output["place"] for output in report["outputs"] if output["line_not_drawn"]}
+        names = {"youtube": ("유튜브", "YouTube"), "instagram": ("인스타그램", "Instagram"),
+                 "linkedin": ("링크드인", "LinkedIn"), "behance": ("비핸스", "Behance"),
+                 "portfolio": ("홈페이지", "portfolio"), "litly": ("리틀리", "Litly")}
+        for path in SkillTests.skills():
+            with self.subTest(skill=path):
+                text = path.read_text(encoding="utf-8")
+                said = text.split("`line_not_drawn`", 1)[1].split("(", 1)[1].split(")", 1)[0]
+                self.assertEqual({place for place, words in names.items() if any(word in said for word in words)},
+                                 silent, said)
 
 
 if __name__ == "__main__":

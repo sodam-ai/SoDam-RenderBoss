@@ -223,9 +223,9 @@ PINNED = {
         "e6c3e7e173cf8818ff68a4e468354de4e43f64090207793ee8c66a0a69357fa1",
     # THUMB-MAKE: the thumbnail skill, split the same way: Claude Code writes the instruction sheet and runs only the
     # check that makes nothing; the Antigravity copy runs the command itself. The rest is one text.
-    "skills/renderboss-thumbnail/SKILL.md": "862fa779fa9f77252ffc2941a8feca4827f442423cfc212d452aba1c44d6bbb1",
+    "skills/renderboss-thumbnail/SKILL.md": "870522e1acd2f1a02a01ca2acae140240f6aa9927e18743c98eb02a95b15f614",
     "agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md":
-        "9584dfb0b49920cc82704ef78e5b4eab8ad256d75b2891ae97b93a136b64970b",
+        "9b3379a60a6384ec89fbacf9b088c519bf560e1e587e0a57966798bafd3ee8fb",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "skills/renderboss-thumbnail/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md",),
