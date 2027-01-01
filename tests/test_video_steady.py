@@ -194,6 +194,18 @@ class StillTests(FakeProgram):
         self.assertEqual((code, answer["cause"]), (3, "encode_failed"))
         self.assertEqual([answer.get("leftover_work_folder")], self.left_in_out())
 
+    def test_a_work_folder_that_stays_is_said_after_a_write_error_or_an_interrupt(self) -> None:
+        self.fake(self.PROBE)
+        for stopped, cause in ((OSError("disk full"), "internal"), (KeyboardInterrupt(), "interrupted")):
+            with self.subTest(cause=cause):
+                with mock.patch.object(mod.shutil, "rmtree"), mock.patch.object(mod, "run_step", side_effect=stopped):
+                    code, answer = self.still()
+                self.assertEqual((code, answer["cause"]), (3, cause), answer)
+                left = self.left_in_out()
+                self.assertEqual([answer.get("leftover_work_folder")], left)
+                (self.out / left[0] / "photo.png").unlink()
+                (self.out / left[0]).rmdir()
+
     def test_refused_words_start_no_program(self) -> None:
         self.fake(self.PROBE)
         good = {"--photo": self.photo, "--out": self.out / "a.mp4", "--ffmpeg": self.exe}

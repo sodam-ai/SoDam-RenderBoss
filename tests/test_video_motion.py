@@ -191,6 +191,51 @@ class LayoutTests(Base):
         self.assertEqual((caught.exception.cause, caught.exception.detail["line"]), ("text_too_wide", 2))
         self.assertGreater(caught.exception.detail["percent_of_room"], 100)
 
+    def test_a_title_that_would_take_most_of_the_picture_is_refused(self) -> None:
+        for size, fitting in (((96, 64), 0), ((160, 120), 2)):
+            for place in mod.PLACES:
+                with self.subTest(size=size, place=place):
+                    with self.assertRaises(mod.Refusal) as caught:
+                        self.lay(["A", "B", "C"], size, place)
+                    detail = caught.exception.detail
+                    self.assertEqual((caught.exception.cause, detail["lines_that_fit"], detail["most_percent"]),
+                                     ("title_too_tall", fitting, 40))
+                    self.assertGreater(detail["percent_of_height"], 40)
+
+    def test_a_band_that_would_leave_a_tiny_picture_is_refused(self) -> None:
+        with self.assertRaises(mod.Refusal) as caught:
+            self.lay(["A"], (96, 80), "strip")
+        self.assertEqual((caught.exception.cause, caught.exception.detail["picture_size"],
+                          caught.exception.detail["places_that_fit"]),
+                         ("picture_too_small_for_band", "62x52", ["top", "bottom"]))
+        for place in ("top", "bottom"):
+            self.assertEqual(self.lay(["A"], (96, 80), place)["picture"], (96, 80))
+
+    def test_whatever_is_accepted_keeps_its_shape_and_the_words_stay_inside(self) -> None:
+        sizes = ((64, 64), (66, 64), (96, 64), (96, 80), (64, 96), (160, 120), (130, 2000), (320, 240), (640, 160),
+                 (1000, 66), (1080, 1920), (1366, 768), (1920, 1080), (3840, 64), (3840, 2160))
+        accepted = 0
+        for width, height in sizes:
+            for count in (1, 2, 3):
+                for place in mod.PLACES:
+                    with self.subTest(size=(width, height), lines=count, place=place):
+                        try:
+                            layout = self.lay(["A"] * count, (width, height), place)
+                        except mod.Refusal as refusal:
+                            self.assertIn(refusal.cause, ("title_too_tall", "picture_too_small_for_band"))
+                            continue
+                        accepted += 1
+                        wide, high = layout["picture"]
+                        left, top = layout["at"]
+                        self.assertGreaterEqual(min(wide, high), 64)
+                        self.assertLessEqual(abs(wide * height - high * width), max(width, height))  # one pixel
+                        self.assertTrue(0 <= left and left + layout["plate"][0] <= width)
+                        self.assertTrue(0 <= top and top + layout["plate"][1] <= height)
+                        self.assertGreaterEqual(layout["plate"][1], layout["spacing"] * count)
+                        if place == "strip":
+                            self.assertGreaterEqual(high, height * 0.59)
+        self.assertGreater(accepted, 60)
+
     def test_letters_the_font_lacks_are_named(self) -> None:
         with self.assertRaises(mod.Refusal) as caught:
             self.lay(["House 집 \U0001F3E0"], (1280, 720), "strip")
@@ -434,6 +479,95 @@ class TitleOnPhotoTests(FakeProgram):
         code, answer = self.run_words("title", "--photo", self.photo, "--text-file", self.words("A\\B"), "--font",
                                       self.font, "--check")
         self.assertEqual((code, answer["notes"]), (0, ["this_font_shows_a_backslash_as_a_won_sign"]), answer)
+
+
+class WholePictureTests(FakeProgram):
+    def setUp(self) -> None:
+        super().setUp()
+        # a pattern of thin lines: any cut, however thin, shows in the numbers of the made picture
+        pattern = Image.new("RGB", (401, 301))
+        pattern.putdata([((x * 53) % 256, (y * 91) % 256, ((x + y) * 29) % 256)
+                         for y in range(301) for x in range(401)])
+        self.pattern = self.inputs / "pattern.png"
+        pattern.save(self.pattern)
+        self.whole = pattern
+
+    def given_to_ffmpeg(self, *words: object) -> dict[str, Image.Image]:
+        """The pictures the encoder is handed, by file name."""
+        seen: dict[str, Image.Image] = {}
+        real = mod.vs.run_step
+
+        def look(command, *rest, **named):
+            for word in command:
+                if word.startswith("file:") and word.endswith(".png"):
+                    with Image.open(word[5:]) as picture:
+                        seen[Path(word[5:]).name] = picture.convert("RGB")
+            return real(command, *rest, **named)
+
+        with mock.patch.object(mod.vs, "run_step", side_effect=look):
+            code, answer = self.run_words(*words, "--ffmpeg", self.exe)
+        self.assertEqual((code, answer["notes"]), (0, []), answer)
+        return seen
+
+    def same(self, first: Image.Image, second: Image.Image) -> None:
+        self.assertEqual(first.size, second.size)
+        self.assertIsNone(ImageChops.difference(first, second).getbbox())
+
+    def test_no_part_of_the_photo_is_cut_for_a_title(self) -> None:
+        for place in mod.PLACES:
+            with self.subTest(place=place):
+                self.fake({"title.mp4": [400, 300, 96]})
+                out = self.out / f"{place}.mp4"
+                seen = self.given_to_ffmpeg("title", "--photo", self.pattern, "--text-file", self.words("House"),
+                                            "--out", out, "--font", self.font, "--place", place)["picture.png"]
+                layout = mod.lay_out(["House"], self.font.read_bytes(), 400, 300, place)
+                wide, high = layout["picture"]
+                shown = seen.crop((layout["offset"], 0, layout["offset"] + wide, high))
+                self.same(shown, self.whole.resize((wide, high), Image.Resampling.LANCZOS))
+
+    def test_no_part_of_a_compared_picture_is_cut_unless_a_size_is_asked_for(self) -> None:
+        self.fake({"compare.mp4": [400, 300, 144]})
+        seen = self.given_to_ffmpeg("compare", "--before", self.pattern, "--after", self.pattern, "--out",
+                                    self.out / "a.mp4")
+        for name in ("before.png", "after.png"):
+            self.same(seen[name], self.whole.resize((400, 300), Image.Resampling.LANCZOS))
+
+    def test_a_small_photo_with_three_lines_is_refused_by_the_check_too(self) -> None:
+        self.fake()
+        small = self.picture("small.png", (96, 64))
+        words = ("title", "--photo", small, "--text-file", self.words("A\nB\nC"), "--font", self.font)
+        for extra in (("--check",), ("--out", self.out / "a.mp4", "--ffmpeg", self.exe)):
+            with self.subTest(extra=extra[0]):
+                code, answer = self.run_words(*words, *extra)
+                self.assertEqual((code, answer["cause"]), (2, "title_too_tall"), answer)
+        self.assertEqual((self.encodes(), self.left_in_out()), ([], []))
+
+
+class LeftBehindTests(FakeProgram):
+    def test_a_work_folder_that_stays_is_said_whatever_stopped_the_run(self) -> None:
+        self.fake({"clip.mp4": [640, 360, 240]})
+        shared = ("--text-file", self.words("House"), "--font", self.font, "--ffmpeg", self.exe)
+        commands = {"title on a video": ("title", "--video", self.clip, *shared),
+                    "title on a photo": ("title", "--photo", self.photo, *shared),
+                    "compare": ("compare", "--before", self.photo, "--after", self.photo, "--ffmpeg", self.exe)}
+        for name, words in commands.items():
+            for stopped, cause in ((OSError("disk full"), "internal"), (KeyboardInterrupt(), "interrupted")):
+                with self.subTest(command=name, cause=cause):
+                    out = self.inputs / f"{len(list(self.inputs.iterdir()))}"
+                    out.mkdir()
+                    with (mock.patch.object(mod.vs.shutil, "rmtree"),
+                          mock.patch.object(mod.vs, "run_step", side_effect=stopped)):
+                        code, answer = self.run_words(*words, "--out", out / "a.mp4")
+                    self.assertEqual((code, answer["cause"]), (3, cause), answer)
+                    self.assertEqual([answer.get("leftover_work_folder")], [path.name for path in out.iterdir()])
+
+    def test_an_interrupt_while_the_work_folder_is_removed_still_names_it(self) -> None:
+        self.fake({"compare.mp4": [320, 240, 144]})
+        with mock.patch.object(mod.vs.shutil, "rmtree", side_effect=KeyboardInterrupt):
+            code, answer = self.run_words("compare", "--before", self.photo, "--after", self.photo, "--out",
+                                          self.out / "a.mp4", "--ffmpeg", self.exe)
+        self.assertEqual((code, answer["cause"]), (3, "interrupted"), answer)
+        self.assertEqual(sorted([answer.get("leftover_work_folder"), "a.mp4"]), self.left_in_out())
 
 
 class CompareTests(FakeProgram):

@@ -56,6 +56,7 @@ LINE_RATIO = 1.45
 PADDING_RATIO = 0.45
 SIDE_MARGIN_RATIO = 0.04
 EDGE_MARGIN_RATIO = 0.05
+MOST_TITLE_PERCENT = 40  # of the frame height, for the band and the plate: more, and the words push the picture aside
 BAND_COLOR = (16, 16, 16)
 PLATE_COLOR = (0, 0, 0, 160)
 TEXT_COLOR = (255, 255, 255, 255)
@@ -176,11 +177,20 @@ def lay_out(lines: list[str], data: bytes, width: int, height: int, place: str) 
     for number, wide in enumerate(widths, 1):
         if wide > room:
             raise Rejected("text_too_wide", line=number, percent_of_room=round(100 * wide / room))
-    tall = even(spacing * len(lines) + 2 * padding + 1)
+    def tall_for(count: int) -> int:
+        return even(spacing * count + 2 * padding + 1)
+
+    tall, most = tall_for(len(lines)), height * MOST_TITLE_PERCENT // 100
+    if tall > most:
+        raise Rejected("title_too_tall", percent_of_height=-(-100 * tall // height), most_percent=MOST_TITLE_PERCENT,
+                       lines_that_fit=sum(tall_for(count) <= most for count in range(1, len(lines))))
     layout = {"font": font, "spacing": spacing, "padding": padding, "frame": (width, height)}
     if place == "strip":
         picture_high = even(height - tall)
-        picture_wide = min(width, even(round(width * picture_high / height)))
+        picture_wide = min(width, even(2 * round(width * picture_high / height / 2)))  # nearest: one pixel off at most
+        if min(picture_wide, picture_high) < vs.MIN_SIDE:
+            raise Rejected("picture_too_small_for_band", picture_size=f"{picture_wide}x{picture_high}",
+                           least_side=vs.MIN_SIDE, places_that_fit=["top", "bottom"])
         layout.update({"picture": (picture_wide, picture_high), "offset": even_or_zero((width - picture_wide) // 2),
                        "plate": (width, height - picture_high), "at": (0, picture_high), "color": (0, 0, 0, 0),
                        "report": {"picture_scale_percent": round(100 * picture_high / height, 1), "covers": None}})
@@ -236,6 +246,16 @@ def fitted_size(width: int, height: int) -> tuple[int, int]:
     if min(wide, high) < vs.MIN_SIDE:
         raise Refusal("picture_too_small")
     return wide, high
+
+
+def whole_photo(path: str, size: tuple[int, int], target: str) -> list[str]:
+    """Write all of the photo at `size`: resized, never cut (`size` keeps its shape to within a pixel or two)."""
+    notes = vs.prepare_photo(path, upright_size(path), target)  # turned upright, sRGB and checked, at its own size
+    Image = drawing_tools()[0]
+    with Image.open(target) as picture:
+        resized = picture.resize(size, Image.Resampling.LANCZOS)
+    resized.save(target, compress_level=1)
+    return notes
 
 
 def timeline(ffmpeg: str, path: str, kind: str, frames: int) -> dict:
@@ -382,9 +402,7 @@ def title_on_photo(args: argparse.Namespace, lines: list[str], data: bytes, font
     Image = drawing_tools()[0]
     with vs.work_folder(out, report) as folder:
         picture, caption = os.path.join(folder, "picture.png"), os.path.join(folder, "words.png")
-        # the sizes above keep the shape of the photo: what is cut to make them even is a pixel or two, not said
-        notes = [note for note in vs.prepare_photo(photo, layout["picture"], picture)
-                 if note != "cropped_to_shape_of_video"]
+        notes = whole_photo(photo, layout["picture"], picture)
         if args.place == "strip":
             canvas = Image.new("RGB", (width, height), BAND_COLOR)
             with Image.open(picture) as shrunk:
@@ -436,7 +454,9 @@ def run_compare(args: argparse.Namespace) -> int:
         pictures = [os.path.join(folder, "before.png"), os.path.join(folder, "after.png")]
         notes: list[str] = []
         for source, target in zip((before, after), pictures):
-            notes += vs.prepare_photo(source, (width, height), target)
+            # a size that was asked for cuts both alike (and that is said); without one, nothing is cut
+            place = vs.prepare_photo if args.size else whole_photo
+            notes += place(source, (width, height), target)
         made = os.path.join(folder, "compare.mp4")
         inputs: list[str] = []
         for picture in pictures:
@@ -520,13 +540,13 @@ def main(argv: list[str] | None = None) -> int:
             answer(command, {"error": "no_result", "cause": failure.cause, "program_exit_code": failure.code,
                              "output_written": False, **vs.left_behind(failure)})
             return 3
-        except KeyboardInterrupt:
+        except KeyboardInterrupt as stopped:
             if not av._started:
-                answer(command, {"error": "no_result", "cause": "interrupted"})
+                answer(command, {"error": "no_result", "cause": "interrupted", **vs.left_behind(stopped)})
             return 3
-        except Exception:  # noqa: BLE001 - one fixed answer: no text of the failure can reach the screen
+        except Exception as stopped:  # noqa: BLE001 - one fixed answer: no text of the failure can reach the screen
             if not av._started:
-                answer(command, {"error": "no_result", "cause": "internal"})
+                answer(command, {"error": "no_result", "cause": "internal", **vs.left_behind(stopped)})
             return 3
 
 
