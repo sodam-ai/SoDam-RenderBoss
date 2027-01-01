@@ -20,7 +20,7 @@ Codex `0.20.0+codex.20270101042048` · Antigravity 0.19.0 · Current Release: `v
 - **Not verified.** Whether a new conversation on any of the three picks the skill up and runs it, and the upload size limits of the places.
 - **Repository size test limit.** The limit for the whole repository in the tests was raised from 6 MiB to 6.5 MiB. The limit for one installation (768 KiB) is unchanged.
 - **After updating.** The Codex plugin folder changed. Check the hint hook under `/hooks` in a new Codex session and approve once again only if it shows as 'modified'.
-- **Tests.** Root, codex and agy have 1276, 1141 and 1056 tests.
+- **Tests.** Root, codex and agy have 1277, 1142 and 1057 tests.
 
 </details>
 
