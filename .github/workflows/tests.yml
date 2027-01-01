@@ -20,7 +20,7 @@ jobs:
   test:
     name: Windows / Python ${{ matrix.python }}
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 60  # measured job time is 31-33 min, too close to the old 35 min limit
     strategy:
       fail-fast: false
       matrix:
