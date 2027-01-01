@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2026-12-31 · Current Release: `v0.18.1 — 영상 떨림 요청에도 안내 붙이기 (Claude 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1)` (plugin version `0.18.1+codex.20261231083041`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2027-01-01 · Current Release: `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (plugin version `0.19.0+codex.20270101045701`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -40,6 +40,7 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 - **Local partial edits:** A same-size RGBA PNG mask makes **transparent pixels editable** and restores opaque pixels from the original at the end. Inspect the seam by eye.
 - **Review material:** Input and output previews, actual output dimensions, aspect-ratio checks, and errors are saved. A person must compare building details with the original.
 - **Less video shimmer (since v0.18.0):** a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-steady)).
+- **Video titles and before/after (since v0.19.0):** puts your own title on a video or photo and makes a comparison video from two before/after pictures. Codex runs it directly ([details](#video-motion)).
 
 **Limits:** The default `2K` is a request, not an output guarantee. The actual built-in-tool result is measured afterward. A live generation and edit on 2026-09-27 each produced `1672×941`. Exact pixels, perfect preservation of every building element, and streaming partial images are not guaranteed. You may upscale an approved result in another tool.
 
@@ -124,7 +125,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.18.1+codex.20261231083041`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.19.0+codex.20270101045701`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -498,6 +499,55 @@ All exit codes and output fields are in the [video_steady call contract](../docs
 
 **After a Codex update.** This tool and skill are added to the Codex plugin folder, so after updating, check the guide hook in `/hooks` of a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review).
 
+<a id="video-motion"></a>
+### Video title and before/after tool (`scripts/video_motion.py`)
+
+Puts **your own title or short description** on an architecture video or photo, or turns **two before/after pictures of the same view into a comparison video** (since v0.19.0; since 0.18.0 in the Antigravity edition). The text goes in exactly as you give it, no new video is invented with AI, and nothing is sent or downloaded. In words: "add a title to this video", "make a before/after video from these two pictures" (skill `renderboss-motion`).
+
+| Situation | Command | Result |
+|---|---|---|
+| Put a title or short description on a video or one photo | `title` | A new video (`.mp4`) |
+| Turn two before/after pictures of the same view into a comparison video | `compare` | A new video (`.mp4`, no sound) |
+
+**You need:** Python, Pillow (the picture library), and ffmpeg (a video program) that you installed yourself; name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` environment variable. Only `title --check` on a photo needs no ffmpeg. The tool does not search for ffmpeg or install it.
+
+```powershell
+python scripts/video_motion.py title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --check
+python scripts/video_motion.py title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --out "C:\work\cut01_title.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_motion.py compare --before "C:\work\before.png" --after "C:\work\after.png" --out "C:\work\compare.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples: use your own files, as full paths. The originals are only read, and nothing is made if a file named by `--out` already exists. The answer is one line of JSON and only exit code 0 means success (2 = not started, 3 = started but no result).
+
+**`title` — title and description text**
+
+- Give the text as a UTF-8 `.txt` file (`--text-file`). Up to 3 lines and 200 characters; lines break only where the file breaks them (no automatic wrapping). For one photo use `--photo` instead of `--video`.
+- `--check` creates nothing and reports whether the text fits, whether the font lacks any character, and which part of the picture would be covered.
+- `--place`: `strip` (default: the picture is made a little smaller and the text goes in a band below it, so **the building is not covered**), `top` or `bottom` (a half-transparent plate over the picture; the covered area and its share are reported).
+- **When it is refused:** nothing is made if the band or plate would be taller than 40% of the picture height (`title_too_tall`: cut down to `lines_that_fit` lines; if that is 0, use a larger video or photo), or if the short side of the picture shrunk for `strip` would be under 64 pixels (`picture_too_small_for_band`: `top` and `bottom` still work). `--check` refuses the same way.
+- `--motion`: `fade` (default) or `slide`. `--start` is the second the text appears, `--seconds` how long it stays. If not given, `strip` on a video stays to the end, `top` and `bottom` stay 4 seconds, and a photo lasts 4 seconds.
+- The font is Noto Sans KR found in Windows, otherwise Malgun Gothic. If neither exists the tool stops; name one with `--font "font file"`. No font is shipped. Malgun Gothic draws `\` as `₩`.
+- **Cost:** the video is compressed once more (H.264 8-bit; HDR is not kept). With `strip` the picture is smaller for the whole video. Only the first video stream and the sound are kept, not subtitle streams. Up to 18000 frames for a video and 60 seconds for a photo.
+
+**`compare` — before and after**
+
+- The two pictures must have **the same pixel size**. Otherwise nothing is made.
+- `--transition`: `wipe` (default: only a line moves, the building stays put), `push` (slides in) or `cross` (cross-fade).
+- `--hold` is how long each picture stands still (1–20 s, default 2), `--seconds` how long the change takes (1–10 s, default 2), `--fps` 1–60 (default 24). Without `--size` the picture's shape is kept and it is made no larger than 1920x1080.
+- **Cost:** compression can change very fine texture a little. If the shape given with `--size` differs from the pictures, the edges of both are cropped alike.
+
+**Limits you need to know**
+
+- **Plain wording may not call it.** This feature has no hint hook (the small program that adds one line of guidance when you type). If it is not picked up, call `renderboss-motion` by name.
+- **Sound may not be heard.** The sound is copied as it is, not compressed again; only when making the file with a copy fails is it turned into AAC (a common sound format). Copied sound such as vorbis or PCM may be silent in some players. Look at the `sound` field of the result, and play the finished video to check the sound yourself.
+- **`compare` cannot tell whether the two pictures show the same view.** A person has to check.
+- **The terms for using Malgun Gothic in a video have not been checked.** The same goes for a font you give with `--font`. Check before publishing or selling the video.
+- **Whether a new conversation really picks it up and runs it is unverified in all three: Claude Code, Codex and Antigravity.**
+
+There is no line-drawing effect, no route, dimension or material markers, and no 3D (Blender) work.
+
+**Codex update note.** This tool and skill are added to the Codex plugin folder, so after updating, check the hint hook under `/hooks` in a new Codex session and, if it shows as 'modified' (needs review), approve this one plugin hook once again.
+
 <a id="workflow"></a>
 ## 6. How it works, workflow, and architecture
 
@@ -529,13 +579,14 @@ There are two kinds of checks. **Automatic checks** cover file existence, mask f
 | `plugins/architectural-render-guard/` | The installable plugin files committed to GitHub. Documentation is deliberately not included: any change to files in this folder withdraws the hook approval. |
 | `skills/architectural-render-guard/SKILL.md` | Codex agent workflow instructions. |
 | `skills/renderboss-video/SKILL.md` | Steps for reducing video shimmer. |
+| `skills/renderboss-motion/SKILL.md` | Steps for video titles and before/after video. |
 | `scripts/render_guard.py` / `scripts/builtin_guard.py` | User CLI / supporting logic. |
 | `scripts/build_local_marketplace.py` | Creates the local install package. |
 | `scripts/publish.ps1` | Developer publication script; **do not run during normal installation.** Publish through a working branch and reviewed PR. |
 | `tests/` | Automated tests. |
 | `outputs/<job name>/` | Job JSON, prompt, PNG, manifest JSON, and JPEG files in `_previews/`. `outputs/` is Git-ignored. |
 
-The local package builder copies the plugin manifest, skill, hooks, nine scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `cut_compare`, `av_check`, `plan_compare`, `send_copy` and `video_steady`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
+The local package builder copies the plugin manifest, skill, hooks, ten scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `cut_compare`, `av_check`, `plan_compare`, `send_copy`, `video_steady` and `video_motion`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
 
 <a id="security"></a>
 ## 8. Security and data flow
@@ -604,6 +655,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.19.0 (2027-01-01, Release v0.19.0)</strong> Added video titles and before/after video (<code>scripts/video_motion.py</code>, skill <code>renderboss-motion</code>). There is no hint hook, and whether a new conversation picks it up is unverified. The plugin files changed, so approve again under <code>/hooks</code> only if it shows as 'modified'.</p>
 <p><strong>0.18.1 (2026-12-31, Release v0.18.1)</strong> Asking in plain words about shimmer or flicker in a building video now adds one line pointing to <code>renderboss-video</code>. It is meant to stay quiet for making a new video or ordinary editing with no shimmer mentioned, and for videos that are not about buildings. Whether a new conversation really picks up the skill is unverified. Plugin files changed, so approve again in <code>/hooks</code> only if it shows 'modified'.</p>
 <p><strong>0.18.0 (2026-12-31, Release v0.18.0)</strong> Added video shimmer reduction (<code>scripts/video_steady.py</code>, skill <code>renderboss-video</code>): a video of a still scene from one photo, redoing with the installed Topaz Video AI, and shimmer numbers. The effect on real architecture videos and the Codex permission window are unverified. Plugin files changed, so approve again in <code>/hooks</code> only if it shows 'modified'.</p>
 <p><strong>0.17.0 (2026-12-30, Release v0.17.0)</strong> A third photo style, <code>real_products</code>: place, size, count and kind stay, and only the look of plain furniture and props is redrawn like real products. Not checked with real pictures yet. The plugin scripts changed; approve the hook again only if <code>/hooks</code> shows 'modified'.</p>

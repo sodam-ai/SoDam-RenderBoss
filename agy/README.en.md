@@ -20,6 +20,7 @@
 - [Pace check tool](#pace-check-tool)
 - [Drawing/model table comparison tool](#drawingmodel-table-comparison-tool)
 - [Video shimmer reduction tool](#video-shimmer-reduction-tool)
+- [Video title and before/after tool](#video-title-and-beforeafter-tool)
 - [The user approves once](#the-user-approves-once)
 - [Settings](#settings)
 - [Command list](#command-list)
@@ -39,13 +40,13 @@
 
 ## Read this first
 
-> Status: Current Release **v0.18.1** (Antigravity **0.17.1**, 2026-12-31).
+> Status: Current Release **v0.19.0** (Antigravity **0.18.0**, 2027-01-01).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.18.1 — 영상 떨림 요청에도 안내 붙이기 (Claude 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1)` (The hint also appears for video shimmer; 2026-12-31) |
-| Previous Release | `v0.18.0 — 영상 떨림 줄이기 (Claude 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0)` (Less video shimmer; 2026-12-31) |
-| AGY manifest version | `0.17.1` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (Video titles and before/after video; 2027-01-01) |
+| Previous Release | `v0.18.1 — 영상 떨림 요청에도 안내 붙이기 (Claude 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1)` (The hint also appears for video shimmer; 2026-12-31) |
+| AGY manifest version | `0.18.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
 
@@ -58,6 +59,7 @@ An **Antigravity plugin** for creating or editing building, architectural, and i
 - **Alignment check & mask protection**: Measures pixel shift (`shift_px`) and protected-region differences between the original and cropped result. For masked jobs, `render_guard.py --finalize` composites original pixels outside the mask only after the alignment check passes. From 0.16.2, to reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original, so the inside is not pixel-for-pixel the generated picture (the received picture file is left as it was). Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain. If fewer than half of the surrounding pixels are close to the original, colour matching is skipped with a warning.
 - **Defect-first inspection**: Compares the original and result side by side and checks floors, windows, entrances, roofline, silhouette, signage text, and protected regions first.
 - **Less video shimmer (since 0.17.0)**: a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-shimmer-reduction-tool)).
+- **Video titles and before/after (since 0.18.0)**: puts your own title on a video or photo and makes a comparison video from two before/after pictures ([details](#video-title-and-beforeafter-tool)).
 
 ## Requirements
 
@@ -436,6 +438,52 @@ The paths are examples; use your own files and write full paths. Sources are onl
 
 All exit codes and output fields are in the [video_steady call contract](../docs/video_steady-contract.en.md).
 
+## Video title and before/after tool
+
+Puts **your own title or short description** on an architecture video or photo, or turns **two before/after pictures of the same view into a comparison video** (since v0.19.0; since 0.18.0 in the Antigravity edition). The text goes in exactly as you give it, no new video is invented with AI, and nothing is sent or downloaded. In words: "add a title to this video", "make a before/after video from these two pictures" (skill `renderboss-motion`).
+
+| Situation | Command | Result |
+|---|---|---|
+| Put a title or short description on a video or one photo | `title` | A new video (`.mp4`) |
+| Turn two before/after pictures of the same view into a comparison video | `compare` | A new video (`.mp4`, no sound) |
+
+**You need:** Python, Pillow (the picture library), and ffmpeg (a video program) that you installed yourself; name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` environment variable. Only `title --check` on a photo needs no ffmpeg. The tool does not search for ffmpeg or install it.
+
+```powershell
+python "<plugin folder>/scripts/video_motion.py" title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --check
+python "<plugin folder>/scripts/video_motion.py" title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --out "C:\work\cut01_title.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python "<plugin folder>/scripts/video_motion.py" compare --before "C:\work\before.png" --after "C:\work\after.png" --out "C:\work\compare.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples: use your own files, as full paths. The originals are only read, and nothing is made if a file named by `--out` already exists. The answer is one line of JSON and only exit code 0 means success (2 = not started, 3 = started but no result).
+
+**`title` — title and description text**
+
+- Give the text as a UTF-8 `.txt` file (`--text-file`). Up to 3 lines and 200 characters; lines break only where the file breaks them (no automatic wrapping). For one photo use `--photo` instead of `--video`.
+- `--check` creates nothing and reports whether the text fits, whether the font lacks any character, and which part of the picture would be covered.
+- `--place`: `strip` (default: the picture is made a little smaller and the text goes in a band below it, so **the building is not covered**), `top` or `bottom` (a half-transparent plate over the picture; the covered area and its share are reported).
+- **When it is refused:** nothing is made if the band or plate would be taller than 40% of the picture height (`title_too_tall`: cut down to `lines_that_fit` lines; if that is 0, use a larger video or photo), or if the short side of the picture shrunk for `strip` would be under 64 pixels (`picture_too_small_for_band`: `top` and `bottom` still work). `--check` refuses the same way.
+- `--motion`: `fade` (default) or `slide`. `--start` is the second the text appears, `--seconds` how long it stays. If not given, `strip` on a video stays to the end, `top` and `bottom` stay 4 seconds, and a photo lasts 4 seconds.
+- The font is Noto Sans KR found in Windows, otherwise Malgun Gothic. If neither exists the tool stops; name one with `--font "font file"`. No font is shipped. Malgun Gothic draws `\` as `₩`.
+- **Cost:** the video is compressed once more (H.264 8-bit; HDR is not kept). With `strip` the picture is smaller for the whole video. Only the first video stream and the sound are kept, not subtitle streams. Up to 18000 frames for a video and 60 seconds for a photo.
+
+**`compare` — before and after**
+
+- The two pictures must have **the same pixel size**. Otherwise nothing is made.
+- `--transition`: `wipe` (default: only a line moves, the building stays put), `push` (slides in) or `cross` (cross-fade).
+- `--hold` is how long each picture stands still (1–20 s, default 2), `--seconds` how long the change takes (1–10 s, default 2), `--fps` 1–60 (default 24). Without `--size` the picture's shape is kept and it is made no larger than 1920x1080.
+- **Cost:** compression can change very fine texture a little. If the shape given with `--size` differs from the pictures, the edges of both are cropped alike.
+
+**Limits you need to know**
+
+- **Plain wording may not call it.** This feature has no hint hook (the small program that adds one line of guidance when you type). If it is not picked up, call `renderboss-motion` by name.
+- **Sound may not be heard.** The sound is copied as it is, not compressed again; only when making the file with a copy fails is it turned into AAC (a common sound format). Copied sound such as vorbis or PCM may be silent in some players. Look at the `sound` field of the result, and play the finished video to check the sound yourself.
+- **`compare` cannot tell whether the two pictures show the same view.** A person has to check.
+- **The terms for using Malgun Gothic in a video have not been checked.** The same goes for a font you give with `--font`. Check before publishing or selling the video.
+- **Whether a new conversation really picks it up and runs it is unverified in all three: Claude Code, Codex and Antigravity.**
+
+There is no line-drawing effect, no route, dimension or material markers, and no 3D (Blender) work.
+
 ## The user approves once
 
 Picture generation in Antigravity needs the user to **approve once** on the agy screen. This plugin never clicks the approval for them, never uses an option that skips approval, and never starts agy itself.
@@ -475,6 +523,7 @@ In a conversation you ask in plain words and the AI runs the commands. To run th
 | `av_check.py` | `pace` `duration` `sheet` `compare` | Narration pace, length, video samples, start and end comparison |
 | `plan_compare.py` | see `--help` | Compare a drawing table with a 3D model table |
 | `video_steady.py` | `still` `topaz` `measure` | Video shimmer reduction and shimmer numbers |
+| `video_motion.py` | `title` `compare` | Titles on video, before/after video |
 
 If Pillow is missing, `--init` may install it from the internet with `pip` (the Python installer). Use `--init --no-install` to only check. The installer `install.py` and the `agy plugin` commands are under [Installation](#installation) and [Uninstalling](#uninstalling).
 
@@ -562,6 +611,7 @@ agy/
    ├─ hooks.json, hooks/       automatic hint
    ├─ skills/renderboss/       procedure
    ├─ skills/renderboss-video/ procedure for video shimmer
+   ├─ skills/renderboss-motion/ procedure for titles and before/after video
    ├─ scripts/                 tool code
    ├─ assets/logo.svg          logo
    ├─ requirements.txt         Python package needed
@@ -687,6 +737,7 @@ The code check is `python -m ruff check --no-cache scripts tests agy` from the r
 - **Resolution not guaranteed**: Output pixel resolution is not guaranteed.
 - **The check before a video (`video-check`) only compares records**: a made-up record, a cut left out or a wrongly named kind is not noticed, and nothing is blocked if the video tool does not run it.
 - **Video shimmer reduction (`video_steady.py`, since 0.17.0) does not remove shimmer for sure.** With `still` everything in the picture stops; `topaz` only reduces it and fine texture can become smoother. The effect on real architecture videos is unverified, and the `measure` numbers are not a verdict.
+- **Limits of video titles and before/after (`video_motion.py`, since 0.18.0):** there is no hint hook, copied sound may be silent in some players, it cannot tell whether two pictures show the same view, and both the terms for Malgun Gothic in video and the behaviour in a new conversation are unverified.
 - **A real generation with the interior instruction is unverified.**
 - **C2PA provenance is lost**: the C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). Keep the original JPG separately if you need it.
 - **Internal storage**: Input image copies and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
@@ -733,16 +784,17 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 | Does it stay 100% the same as the original? | Not guaranteed. The whole picture is redrawn, so compare the result with the original. |
 | Does it cost money? | The plugin code is free. Image generation uses your Antigravity subscription allowance. |
 | The hint does not appear. | See [Troubleshooting](#troubleshooting), or say "do it with the renderboss procedure". |
-| Does it make video or 3D? | It does no AI video generation and no 3D. The [shimmer reduction tool](#video-shimmer-reduction-tool) makes a video from one photo or redoes an existing video, and there are video check tools. |
+| Does it make video or 3D? | It does no AI video generation and no 3D. The [shimmer reduction tool](#video-shimmer-reduction-tool) makes a video from one photo or redoes an existing video, and there are a [title and before/after tool](#video-title-and-beforeafter-tool) and video check tools. |
 | May I use it commercially? | See [License and commercial use](#license-and-commercial-use). The code license and the rights to services and photos are separate. |
 
 ## Update summary
 
-The current edition is **Antigravity 0.17.1**. Details for each version are in the [changelog](../CHANGELOG.en.md).
+The current edition is **Antigravity 0.18.0**. Details for each version are in the [changelog](../CHANGELOG.en.md).
 
 <details>
 <summary>Updates that include the Antigravity edition (newest first)</summary>
 
+- Claude Code 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0 (2027-01-01, Release v0.19.0) Video titles and before/after video
 - Claude Code 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1 (2026-12-31, Release v0.18.1) The hint also appears for video shimmer
 - Claude Code 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0 (2026-12-31, Release v0.18.0) Less video shimmer
 - Claude Code 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0 (2026-12-30, Release v0.17.0) A photo style that redraws props like real products

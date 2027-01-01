@@ -245,12 +245,14 @@ def work_folder(out: str, report: dict):
     try:
         yield folder
     finally:
-        shutil.rmtree(folder, ignore_errors=True)
-        if os.path.lexists(folder):
-            report["leftover_work_folder"] = os.path.basename(folder)
-            stopped = sys.exc_info()[1]
-            if stopped is not None:  # a failed run answers without the report, so the name goes with the failure
-                stopped.leftover_work_folder = report["leftover_work_folder"]
+        try:
+            shutil.rmtree(folder, ignore_errors=True)
+        finally:  # also when the removal itself is interrupted
+            if os.path.lexists(folder):
+                report["leftover_work_folder"] = os.path.basename(folder)
+                stopped = sys.exc_info()[1]
+                if stopped is not None:  # a failed run answers without the report, so the name goes with the failure
+                    stopped.leftover_work_folder = report["leftover_work_folder"]
 
 
 def publish(made: str, out: str) -> None:
@@ -814,13 +816,13 @@ def main(argv: list[str] | None = None) -> int:
             answer(command, {"error": "no_result", "cause": failure.cause, "program_exit_code": failure.code,
                              "output_written": False, **left_behind(failure)})
             return 3
-        except KeyboardInterrupt:
+        except KeyboardInterrupt as stopped:
             if not av._started:
-                answer(command, {"error": "no_result", "cause": "interrupted"})
+                answer(command, {"error": "no_result", "cause": "interrupted", **left_behind(stopped)})
             return 3
-        except Exception:  # noqa: BLE001 - one fixed answer: no text of the failure can reach the screen
+        except Exception as stopped:  # noqa: BLE001 - one fixed answer: no text of the failure can reach the screen
             if not av._started:
-                answer(command, {"error": "no_result", "cause": "internal"})
+                answer(command, {"error": "no_result", "cause": "internal", **left_behind(stopped)})
             return 3
 
 

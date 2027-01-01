@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> 상태: 현재 Release **v0.18.1** (Claude 0.18.1 · Codex `0.18.1+codex.20261231083041` · Antigravity 0.17.1, 2026-12-31). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.19.0** (Claude 0.19.0 · Codex `0.19.0+codex.20270101045701` · Antigravity 0.18.0, 2027-01-01). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 <details>
 <summary>이전 판부터의 변화 보기</summary>
@@ -71,13 +71,14 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 **하지 않는 일:** AI 영상 생성, CAD·BIM·3D, ComfyUI를 대신 켜는 일, 이미 열려 있는 다른 대화창에 작업을 보내는 일, 이미지 해상도 보장.
 
-AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 주지도 않습니다. 영상 쪽에서 돕는 일은 아래 점검(숫자와 견본 사진)과, 0.18.0부터의 **떨림 줄이기**([8.9](#89-video_steadypy-영상-떨림-줄이기))입니다.
+AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 주지도 않습니다. 영상 쪽에서 돕는 일은 아래 점검(숫자와 견본 사진)과, 0.18.0부터의 **떨림 줄이기**([8.9](#89-video_steadypy-영상-떨림-줄이기))입니다. 0.19.0부터는 **제목 넣기와 전·후 비교 영상**([8.10](#810-video_motionpy-영상-제목과-전후-비교))도 만듭니다.
 
 - `av_check.py pace`: 나레이션 소리의 속도를 숫자로 냅니다.
 - `av_check.py duration`: 영상·소리 파일의 길이와 영상·소리 줄기(트랙)가 있는지만 냅니다. 파일을 쓰지 않으며, 영상을 봤다는 뜻이 아닙니다.
 - `av_check.py sheet`: 영상에서 견본 사진을 뽑고 숫자를 알려 줍니다. 영상을 봤다는 뜻이 아닙니다.
 - `av_check.py compare`: 영상의 처음·끝을 참고그림과 견줘 차이 숫자를 냅니다. 판정은 없습니다.
 - `video_steady.py`: 지글거리는 영상의 떨림을 줄입니다. 사진 1장으로 멈춘 장면 영상을 만들거나, 이미 설치한 Topaz Video AI 로 영상을 다시 만들고, 떨림 수치를 잽니다. Claude Code 는 지시서·확인·수치 재기(`measure`, `topaz --check`)를 맡고, 영상을 만드는 `still`·`topaz` 실행은 Codex/Antigravity 에 맡깁니다.
+- `video_motion.py`: 영상·사진에 내가 쓴 제목을 넣고, 전·후 그림 두 장으로 비교 영상을 만듭니다. Claude Code 는 지시서·확인(`title --check`)을 맡고, 영상 만들기는 Codex/Antigravity 에 맡깁니다.
 
 ### 용어 풀이
 
@@ -108,9 +109,9 @@ AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.18.1 — 영상 떨림 요청에도 안내 붙이기 (Claude 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1)` (2026-12-31, Codex `0.18.1+codex.20261231083041`) |
+| 버전 | 현재 Release `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (2027-01-01, Codex `0.19.0+codex.20270101045701`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | v0.18.1 의 시험 수는 저장소 루트 1192개 · `codex/` 1057개 · `agy/` 972개입니다(2026-12-31, GitHub 자동 시험의 Windows · Python 3.14, 건너뜀 20·25·25, 단위 시험 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | v0.19.0 의 시험 수는 저장소 루트 1239개 · `codex/` 1104개 · `agy/` 1019개입니다(2027-01-01, GitHub 자동 시험의 Windows · Python 3.14, 건너뜀 22·27·27, 단위 시험 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -132,6 +133,7 @@ AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 �
 | 영상 처음·끝 비교 | 영상의 처음·끝 장면이 참고그림 두 장과 얼마나 다른지 숫자로만 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 판정이 없고 그림을 만들지 않으며 사람이 봐야 합니다. |
 | 소리 속도 확인 | 나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 음성 인식이 없고 판정도 없으며 사람이 들어야 합니다. |
 | 영상 떨림 줄이기 | 카메라가 멈춘 장면은 사진 1장으로 영상을 만들고, 움직이는 컷은 이미 설치한 Topaz Video AI 로 다시 만든 뒤 전·후 떨림 수치를 잽니다. 떨림이 없어진다고 보장하지 않습니다([8.9](#89-video_steadypy-영상-떨림-줄이기)). Claude Code 는 지시서·확인·`measure`(와 `topaz --check`), `still`·`topaz` 실행은 Codex/AGY 입니다. |
+| 영상 제목·전후 비교 | 영상이나 사진에 내가 쓴 제목을 넣거나(기본은 건물을 가리지 않는 바깥 띠), 전·후 그림 두 장을 비교 영상으로 만듭니다([8.10](#810-video_motionpy-영상-제목과-전후-비교)). Claude Code 는 지시서·확인, 만들기는 Codex/AGY 입니다. |
 | 도면·모델 표 비교 | 도면에서 읽은 표와 모델에서 읽은 표에서 벽·문·창이 짝이 되는 수를 세고, 짝에서 위치 차·벽 길이 차·끝점 거리·문·창 폭 차를 계산해 범주별 개수·중앙값·최댓값(정수 mm)으로만 알려 주며 못 본 것을 적습니다([8.8](#88-plan_comparepy-도면모델-표-비교)). 판정이 없고 사람이 확인해야 합니다. 일부만 읽은 표는 부분 비교를 하고, 두 표를 겹친 그림도 볼 수 있으며, 좌표를 1 mm 에 맞춘 벽을 표시하는 `rounded` 칸을 받습니다. |
 | 자동 안내 | "건물 외관 렌더링을 석양으로 바꿔줘"처럼 건축 이미지 작업을 말하면 한 줄 안내가 붙습니다. 건축 영상이 떨리거나 지글거리거나 깜빡인다고 말하거나 고쳐 달라면 붙습니다(0.18.1부터). 작업을 막지 않습니다. |
 
@@ -170,7 +172,7 @@ AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 �
 | 선택 (그림 도구 중 하나 이상) | Antigravity CLI (`agy`) | 그림을 그리는 도구입니다. 명령줄 도구 `agy` 를 설치하고 로그인해 둬야 합니다. `agy` 를 받는 곳과 로그인 확인법은 이 저장소 문서에 없으니 Antigravity 공식 안내를 확인하세요. 터미널에서 `agy --version` 이 버전 번호를 보여 주면 설치된 것입니다(개발 PC에서 `1.5.30` 확인, 2026-12-13). | 이 도구는 못 씁니다. | 사용자 계정·구독 사용량을 씁니다. |
 | 선택 (그림 도구 중 하나 이상) | ComfyUI + **ComfyUI-GGUF** 확장 + 모델 파일 4개 + 그래픽카드 | 내 PC에서 그림을 그립니다. 이 플러그인은 ComfyUI를 **켜지 않으므로** 직접 켜 둬야 합니다. | 이 도구는 못 씁니다. | 프로그램·모델 내려받기는 무료로 공개돼 있습니다(라이선스는 [17장](#17-법률과-라이선스)). 디스크·그래픽카드가 필요합니다. |
 | 선택 [개발자·관리자] | ruff, git | 코드 검사, 저장소 받기 | 개발·문서 작업만 못 합니다. | 무료 |
-| 선택 | ffmpeg | `av_check.py` 의 `duration`·`sheet`·`compare` 와 `video_steady.py` 가 씁니다. 따로 설치합니다([4.1](#41-공식-다운로드-주소)). | 이 명령들만 못 씁니다. | 라이선스는 받은 빌드마다 다릅니다([17장](#17-법률과-라이선스)). |
+| 선택 | ffmpeg | `av_check.py` 의 `duration`·`sheet`·`compare` 와 `video_steady.py`, `video_motion.py`(사진의 `title --check` 제외)가 씁니다. 따로 설치합니다([4.1](#41-공식-다운로드-주소)). | 이 명령들만 못 씁니다. | 라이선스는 받은 빌드마다 다릅니다([17장](#17-법률과-라이선스)). |
 | 선택 | Topaz Video AI (Windows) | `video_steady.py topaz` 가 움직이는 컷의 떨림을 줄일 때 씁니다. 이 저장소에 들어 있지 않습니다. | `topaz` 만 못 씁니다. | 별도의 상용 프로그램입니다. 조건은 Topaz Labs 에서 확인하세요. |
 
 **Python 설치와 시험한 버전**
@@ -414,6 +416,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 - "이 사진의 하늘만 흐린 날씨로 바꿔줘" (하늘만 바꾸려면 마스크를 쓰는 것이 안전합니다)
 - "이 거실 사진의 마감재를 밝은 원목으로 바꿔줘. 벽·창·문과 큰 가구 위치는 그대로" (실내 사진)
 - "이 영상 벽돌 무늬가 지글거려. 떨림 줄여 줘" (영상 떨림, [8.9](#89-video_steadypy-영상-떨림-줄이기). 새 대화에서 실제로 불리는지는 미확인. Claude Code 는 지시서·확인·`measure`(와 `topaz --check`), `still`·`topaz` 실행은 Codex/AGY)
+- "이 영상에 '거실 리모델링' 제목 넣어 줘", "전·후 그림으로 비교 영상 만들어 줘" (영상 제목·비교, [8.10](#810-video_motionpy-영상-제목과-전후-비교). 안내 훅이 없어 안 불리면 `renderboss-motion` 을 이름으로 부르세요)
 
 ### 6.2 Claude가 물어보는 것
 
@@ -423,7 +426,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 | 실내인지 실외인지 | 실내면 지시문이 지키는 것이 달라집니다(`--space`). 자동으로 알아내지 않습니다 |
 | 새 이미지 | 무엇을 그릴지, 비율(기본 16:9) |
 
-AI 영상 생성·CAD/BIM·3D 요청이면 이 플러그인을 쓰지 않고 알려 줍니다(영상 떨림 줄이기는 [8.9](#89-video_steadypy-영상-떨림-줄이기)).
+AI 영상 생성·CAD/BIM·3D 요청이면 이 플러그인을 쓰지 않고 알려 줍니다(영상 떨림 줄이기는 [8.9](#89-video_steadypy-영상-떨림-줄이기)). 영상 제목과 전·후 비교는 [8.10](#810-video_motionpy-영상-제목과-전후-비교)입니다.
 
 **사진 방식 고르기**
 
@@ -935,6 +938,54 @@ python scripts/video_steady.py measure --video "C:\work\cut02.mp4" --after "C:\w
 
 종료 코드와 출력 항목 전체는 [video_steady 호출 계약](docs/video_steady-contract.md)에 있습니다.
 
+### 8.10 video_motion.py (영상 제목과 전·후 비교)
+
+건축 영상이나 사진에 **내가 쓴 제목·짧은 설명**을 넣거나, 같은 시점의 **전·후 그림 두 장을 비교 영상**으로 만듭니다(v0.19.0 부터, Antigravity판은 0.18.0 부터). 글자는 받은 그대로만 넣고, AI 로 영상을 새로 지어내지 않으며, 아무것도 보내거나 내려받지 않습니다. 말로는 "이 영상에 제목 넣어 줘", "전·후 그림으로 비교 영상 만들어 줘"처럼 부탁합니다(스킬 `renderboss-motion`).
+
+**Claude Code(이 README 의 판)에서 Claude 가 하는 일은 지시서 쓰기·확인(`title --check`)·결과 확인까지입니다. 영상을 만드는 `title`·`compare` 실행은 Codex 나 Antigravity(AGY) 에 맡깁니다.** 누구에게 맡길지는 작품마다 처음에 한 번 묻습니다. 지시서를 RenderBoss 가 설치된 Codex 나 Antigravity 의 새 대화에 붙여 넣으면 그쪽에서 만듭니다.
+
+| 상황 | 쓰는 명령 | 결과 |
+|---|---|---|
+| 영상이나 사진 한 장에 제목·짧은 설명 글자 넣기 | `title` | 새 영상(`.mp4`) |
+| 같은 시점의 전·후 그림 두 장을 비교 영상으로 | `compare` | 새 영상(`.mp4`, 소리 없음) |
+
+**필요한 것:** Python, Pillow(그림 처리 부품), 직접 설치한 ffmpeg(영상 처리 프로그램. `--ffmpeg "전체 경로"` 또는 환경변수 `RENDERBOSS_FFMPEG` 로 알려 줍니다). 사진의 `title --check` 만은 ffmpeg 가 필요 없습니다. 도구가 ffmpeg 를 찾아 다니거나 설치하지 않습니다.
+
+```powershell
+python scripts/video_motion.py title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --check
+python scripts/video_motion.py title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --out "C:\work\cut01_title.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_motion.py compare --before "C:\work\before.png" --after "C:\work\after.png" --out "C:\work\compare.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+경로는 예시이니 자기 파일로 바꾸고, 전체 경로로 적습니다. 원본은 읽기만 하고, `--out` 과 같은 이름의 파일이 있으면 만들지 않습니다. 답은 JSON(항목 이름과 값을 적은 글) 한 줄이며 종료 코드 0 만 성공입니다(2 = 시작하지 않음, 3 = 시작했으나 결과 없음).
+
+**`title` — 제목·설명 글자**
+
+- 글은 UTF-8 `.txt` 파일로 줍니다(`--text-file`). 3줄, 200자까지이고, 줄은 파일에 쓴 대로만 바뀝니다(자동 줄바꿈 없음). 사진 한 장이면 `--video` 대신 `--photo` 를 씁니다.
+- `--check` 는 아무것도 만들지 않고 글자가 들어가는지, 글꼴에 없는 글자가 있는지, 그림을 가리는 자리를 알려 줍니다.
+- `--place`: `strip`(기본. 그림을 조금 줄이고 그 아래 바깥 띠에 글자를 넣어 **건물을 가리지 않습니다**) · `top` · `bottom`(그림 위에 반투명한 판. 가리는 자리와 비율을 함께 알려 줍니다).
+- **거절되는 경우:** 글자 띠나 판이 그림 높이의 40% 를 넘으면 만들지 않습니다(`title_too_tall`, 답의 `lines_that_fit` 줄까지 줄이고, 0 이면 더 큰 영상·사진이 필요합니다). `strip` 으로 줄인 그림의 짧은 변이 64픽셀보다 작아져도 만들지 않습니다(`picture_too_small_for_band`, `top`·`bottom` 은 됩니다). `--check` 도 똑같이 거절합니다.
+- `--motion`: `fade`(서서히 나타남, 기본) · `slide`(밀려 들어옴). `--start` 는 글자가 나오는 초, `--seconds` 는 머무는 초입니다. 정하지 않으면 영상의 `strip` 은 끝까지, `top`·`bottom` 은 4초이고, 사진은 4초입니다.
+- 글꼴은 Windows 에 있는 Noto Sans KR, 없으면 맑은 고딕을 씁니다. 둘 다 없으면 멈추며 `--font "글꼴 파일"` 로 알려 줍니다. 글꼴은 함께 배포하지 않습니다. 맑은 고딕은 `\` 를 `₩` 모양으로 그립니다.
+- **대가:** 영상은 한 번 더 압축됩니다(H.264 8비트, HDR 은 남지 않습니다). `strip` 은 영상 전체에서 그림이 작아집니다. 첫 영상 줄기와 소리만 담고 자막 줄기는 담지 않습니다. 영상은 18000프레임까지, 사진은 60초까지입니다.
+
+**`compare` — 전·후 비교**
+
+- **화소 크기가 같은** 두 그림이어야 합니다. 크기가 다르면 만들지 않습니다.
+- `--transition`: `wipe`(기본. 선만 지나가고 건물 위치는 그대로) · `push`(밀려 들어옴) · `cross`(겹쳐 바뀜).
+- `--hold` 는 각 그림이 멈춰 있는 초(1~20, 기본 2), `--seconds` 는 바뀌는 데 걸리는 초(1~10, 기본 2), `--fps` 는 1~60(기본 24). `--size` 를 정하지 않으면 그림의 비율을 지키며 1920x1080 을 넘지 않게 만듭니다.
+- **대가:** 압축 때문에 아주 가는 무늬는 원본 그림과 조금 다를 수 있습니다. `--size` 의 비율이 그림과 다르면 두 그림의 가장자리를 똑같이 자릅니다.
+
+**꼭 알아 둘 한계**
+
+- **평소 말로는 안 불릴 수 있습니다.** 이 기능에는 안내 훅(말을 입력할 때 안내 한 줄을 붙이는 작은 프로그램)이 없습니다. 안 불리면 `renderboss-motion` 을 이름으로 부르세요.
+- **소리가 안 들릴 수 있습니다.** 영상의 소리는 다시 압축하지 않고 그대로 복사하며, 복사로 만들기가 실패할 때만 AAC(흔히 쓰는 소리 형식)로 바꿉니다. 그대로 복사한 vorbis·PCM 같은 소리는 일부 재생기에서 안 들릴 수 있습니다. 결과의 `sound` 칸을 보고, 만든 영상을 직접 틀어 소리를 확인하세요.
+- **`compare` 는 두 그림이 같은 시점인지 판단하지 못합니다.** 사람이 확인하세요.
+- **맑은 고딕을 영상에 써도 되는 조건은 확인하지 않았습니다.** `--font` 로 준 글꼴도 마찬가지입니다. 영상을 공개·판매하기 전에 직접 확인하세요.
+- **새 대화에서 실제로 불려 동작하는지는 Claude Code·Codex·Antigravity 세 곳 모두 미확인입니다.**
+
+도면 선이 그려지는 효과, 동선·치수·재료 표시, 3D(Blender) 작업은 없습니다.
+
 ## 9. 작동 방법과 워크플로우
 
 #### 그림 1. 쓰는 순서
@@ -1016,7 +1067,7 @@ flowchart TD
 
 | 겹 | 맡은 일 | 파일 |
 |---|---|---|
-| 절차서(스킬) | Claude가 따를 순서와 약속 | `skills/renderboss/SKILL.md`, `generators.md`, `skills/renderboss-video/SKILL.md` |
+| 절차서(스킬) | Claude가 따를 순서와 약속 | `skills/renderboss/SKILL.md`, `generators.md`, `skills/renderboss-video/SKILL.md`, `skills/renderboss-motion/SKILL.md` |
 | 코드 | 지시서 만들기, 크기 측정, 마스크 합성, 기록, ComfyUI 연결 | `scripts/*.py`, `workflows/*.json` |
 | 검수·안내 | 분리된 눈 검수, 안내 한 줄 | `agents/renderboss-reviewer.md`, `hooks/` |
 
@@ -1063,7 +1114,8 @@ SoDam-RenderBoss/
   hooks/             hooks.json, renderboss-hint.mjs   안내 한 줄 훅 (Node.js)
   skills/renderboss/ SKILL.md, generators.md           절차서, 도구별 명령·지시문 틀
   skills/renderboss-video/ SKILL.md                    영상 떨림 줄이기 절차서
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py, send_copy.py, video_steady.py
+  skills/renderboss-motion/ SKILL.md                   영상 제목·전후 비교 절차서
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py, send_copy.py, video_steady.py, video_motion.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI 작업 설계도 틀
   tests/             단위 시험 (unittest)
   docs/              transfer-and-delivery, platform-notes, av_check-contract, render_gate-contract,
@@ -1199,6 +1251,7 @@ sequenceDiagram
 - **렌더 확인 도구의 `check`·`review` 는 참고용 표시일 뿐입니다.** 점수와 표시(소견)만으로는 작업을 막지 않고 종료 코드도 바꾸지 않으며(못 읽은 그림이 있을 때만 종료 1), 표시가 없다고 안전한 것도 아닙니다. 하얀 빈 그림도 빈 면 점수가 약 886 으로 높게 나와 700 은 "눈으로 보세요" 수준의 힌트이고, 반복무늬는 8~64 픽셀 간격만 봅니다. 사람이 찍혔는지는 판단하지 않고(`unknown`), 검토 기록은 입력한 값일 뿐 누가 봤는지 도구는 알 수 없습니다. 공유 폴더(UNC)·원격 폴더 읽기(운영체제가 처리함)와 Windows 밖에서 폴더를 지키는 방식은 개발 PC에서 실행해 확인하지 못했습니다(미확인). 외부 생성 서비스로 보내지 않는 것은 코드로 확인했습니다. `review` 의 `unseen` 목록이 비어 있어도 모든 것을 봤다는 증거가 아닙니다. 통과해도 눈으로 확인하세요.
 - **소리 속도 확인 도구(`av_check.py`)는 숫자만 줍니다.** 음성 인식이 없어 속도는 대본 글자 수 ÷ 소리 길이이고, 쉼은 0.26초 이상만 찾으며, 기준값은 모두 시작값(추정)입니다. 숫자·영문은 세지 않고, 판정은 없으며, 사람이 들어야 합니다. `duration`(v0.8.0 부터)은 길이와 영상·소리 줄기 유무만 내며 영상을 봤다는 뜻이 아니고, 쓰려면 ffmpeg 를 따로 설치해야 합니다. `sheet`(v0.9.0 부터)는 일부 프레임만 뽑으며 그림과 숫자는 판정이 아니고, 읽는 도중 파일이 바뀌는 것을 모두 막지는 못합니다. `compare`(v0.9.0 부터)는 몇 장만 견주는 차이 숫자이고 거울 뒤집힘·잘라내기는 검사하지 않으며, 7.1 외의 ffmpeg 빌드와 macOS·Linux 에서는 미실측입니다. 이 문서의 실행값은 합성 톤 소리와 단색 합성 영상으로 낸 것이고 실제 사람 목소리·실제 건축 영상에서는 미확인입니다.
 - **영상 떨림 줄이기(`video_steady.py`, v0.18.0 부터)는 떨림을 없애 주지 않습니다.** `still` 은 그림 속 움직임이 모두 멈추고, `topaz` 는 줄일 뿐이며 잔무늬가 매끈해질 수 있습니다. 실제 건축 영상에서의 효과는 미확인이고, `measure` 숫자는 판정이 아닙니다.
+- **영상 제목·전후 비교(`video_motion.py`, v0.19.0 부터)의 한계:** 안내 훅이 없고, 그대로 복사한 소리는 일부 재생기에서 안 들릴 수 있으며, 두 그림이 같은 시점인지 판단하지 못하고, 맑은 고딕의 영상 사용 조건과 새 대화에서의 동작은 미확인입니다([8.10](#810-video_motionpy-영상-제목과-전후-비교)).
 - **도면·모델 표 비교 도구(`plan_compare.py`)의 수치는 힌트입니다.** 짝은 가장 가까운 이웃이어서 엉뚱한 요소와 짝이 될 수 있고, 최댓값이 작아도 어긋남이 작다는 뜻이 아닙니다. 20 mm 는 맞춤 검사의 기준이라 20 mm 이하의 어긋남은 그 검사로 잡지 못하고, 두 표가 같이 틀린 맞춤 오류도 잡지 못합니다. 방과 벽 두께는 견주지 않고 독립 출처는 언제나 미확인이며, 종료 0 을 통과로 읽으면 안 됩니다([8.8](#88-plan_comparepy-도면모델-표-비교)).
 - **도구 속도·품질:** [2장](#2-주요-기능) 표의 수치는 1회 측정(1회 관측)입니다. 도구 버전과 계정 상태에 따라 달라집니다.
 
@@ -1279,7 +1332,14 @@ claude plugin validate .
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.18.1까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.19.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.19.0 · Codex판 0.19.0 · Antigravity판 0.18.0</strong> (2027-01-01, Release v0.19.0) 영상 제목과 전·후 비교</summary>
+
+- **건축 영상·사진에 제목을 넣고, 전·후 그림 두 장으로 비교 영상을 만듭니다.** 글자는 받은 그대로만 넣고, 기본은 건물을 가리지 않는 바깥 띠입니다. 새 대화에서 실제로 불리는지는 미확인입니다. 자세한 내용은 [8.10](#810-video_motionpy-영상-제목과-전후-비교)과 [변경 이력](CHANGELOG.md)에 있습니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.18.1 · Codex판 0.18.1 · Antigravity판 0.17.1</strong> (2026-12-31, Release v0.18.1) 영상 떨림 요청에도 안내</summary>
@@ -1784,9 +1844,10 @@ Windows 11의 격리 환경에서 정식 시험을 진행했고, WSL2의 Ubuntu�
 <details>
 <summary>영상·CAD·3D도 되나요?</summary>
 
-AI 로 영상을 새로 생성하거나 CAD·3D 를 만들지는 않습니다. 영상 쪽에는 떨림 줄이기 도구 하나와 점검 도구 2가지가 있습니다. 어느 것도 사람 대신 영상을 판정하지 않습니다.
+AI 로 영상을 새로 생성하거나 CAD·3D 를 만들지는 않습니다. 영상 쪽에는 떨림 줄이기 도구, 제목·전후 비교 도구([8.10](#810-video_motionpy-영상-제목과-전후-비교)), 점검 도구 2가지가 있습니다. 어느 것도 사람 대신 영상을 판정하지 않습니다.
 
 - `video_steady.py`([8.9](#89-video_steadypy-영상-떨림-줄이기)): 사진 1장으로 멈춘 장면 영상 만들기(`still`), 설치한 Topaz 로 다시 만들기(`topaz`), 떨림 수치(`measure`).
+- `video_motion.py`([8.10](#810-video_motionpy-영상-제목과-전후-비교)): 영상·사진에 제목 넣기(`title`), 전·후 비교 영상(`compare`).
 
 - `av_check.py`([8.7](#87-av_checkpy-소리-속도-확인)): 나레이션 속도(`pace`), 영상·소리 길이(`duration`), 영상 견본 사진(`sheet`), 영상 처음·끝과 참고그림의 차이 숫자(`compare`).
 - `render_gate.py video-check`([8.6](#86-render_gatepy-렌더-확인)): 목록에 적은 각 그림의 지금 파일과 일치하는 통과 기록, 그리고 대표 컷의 사람 확인 기록을 검사합니다.
