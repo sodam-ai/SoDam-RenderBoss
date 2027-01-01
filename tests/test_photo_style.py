@@ -373,22 +373,23 @@ class RealProducts(Base):
 # they say is what v0.16.3 (main 7353164) said; real_products has an item of its own, read for its jobs only.
 # A document may keep that item in a file under references/ (the Antigravity skill has a size limit), and the root
 # review step hands the reviewer one more path, for real_products only.
-# 2027-01-01 RB-PHYS: every job's review also makes the support, overlap, facing and shadow checks, so three of the
-# hashes are new. Taking those added lines out gives the 7353164 hashes back: nothing else of these parts changed.
+# 2027-01-01 RB-PHYS: every job's review also makes the support, overlap, facing and shadow checks and is handed the
+# instruction file for every style, so three of the hashes are new. Taking those additions out gives the 7353164
+# hashes back: nothing else of these parts changed.
 # (documents, first line of the review part, start of the line after it, sha256 of that part, has the item)
 REVIEWS = (
     (("agents/renderboss-reviewer.md", "claude/plugins/*/agents/renderboss-reviewer.md"), None, None,
-     "3da169a038f79e49f985e7b2c42a8f055ad19fe40c6e8c40b74cdc89ae6101be", True),
+     "b2bdb43ab41bc7f80ee66e891ed9f40cd9df89690242f2a9322ffa76025b32dd", True),
     (("skills/renderboss/SKILL.md", "claude/plugins/*/skills/renderboss/SKILL.md"), "5. **검수**", None,
      "898422fc6d0cfc867a018495d012fed2866ea849957da5fade0d412eb1cccd80", False),
     (("skills/architectural-render-guard/SKILL.md", "plugins/architectural-render-guard/skills/*/SKILL.md"),
-     "6. Check `aspect_ratio_pass`", "## ", "60709708a81e078587f1f1eea0025906cdccaf221a3c660780437856d6c8dfe8", True),
+     "6. Check `aspect_ratio_pass`", "## ", "260e6af2bd155c2a4d472c8e96f7ebb1755ab5e6fed7c889b02448d005710354", True),
     (("plugins/sodam-renderboss/skills/*/SKILL.md",), "8. **검수", "## ",
-     "5437d53b95e45cacf8415fe7e7389997cfc4e5540224f099aa444221db943e75", True),
+     "68c8a217670cad07f58cdd407fdd7310f09552066123b5e68d0eec833dcd95df", True),
 )
 ITEM = ("`real_products` 전용", "Only for `real_products`")
 ITEM_FILE = "references/real-products-review.md"
-HAND_OVER = "(방식이 `real_products` 면 `prompt_file` 경로도)"
+HAND_OVER = "·`prompt_file` 경로"
 
 
 def split_item(lines: list[str]) -> tuple[list[str], list[str]]:
