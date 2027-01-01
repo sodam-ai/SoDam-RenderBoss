@@ -4,6 +4,26 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.20.0 (2027-01-01, Release v0.20.0)
+
+<details>
+<summary>What changed in Claude Code 0.20.0</summary>
+
+Codex `0.20.0+codex.20270101042048` · Antigravity 0.19.0 · Current Release: `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (2027-01-01)
+
+- **Thumbnail (cover) drafts.** Added `scripts/thumb_make.py` and the new skill `renderboss-thumbnail`; all three editions include them. It makes drafts a and b for each of YouTube (1280×720), Instagram (1920×1080), LinkedIn (1200×627), Behance (1616×1264), your own website (1600×900) and Litly (1080×1080).
+- **Pictures and words are not altered.** Pictures are placed whole, never cut or stretched, and words go in exactly as given. The description line is drawn only for YouTube, LinkedIn and your own website.
+- **Font.** Only a font whose own file says SIL Open Font License is used (Noto Sans KR on Windows, otherwise `--font`). No font is downloaded or shipped.
+- **What Claude Code does.** Claude writes the instruction and checks (`--check`); making the drafts is handed to Codex/Antigravity.
+- **Needs.** Python and Pillow. Nothing is posted, uploaded or sent, and originals are only read.
+- **Limits to know.** It cannot check that before and after show the same viewpoint. The hint hook was not changed, so plain words may not call the skill.
+- **Not verified.** Whether a new conversation on any of the three picks the skill up and runs it, and the upload size limits of the places.
+- **Repository size test limit.** The limit for the whole repository in the tests was raised from 6 MiB to 6.5 MiB. The limit for one installation (768 KiB) is unchanged.
+- **After updating.** The Codex plugin folder changed. Check the hint hook under `/hooks` in a new Codex session and approve once again only if it shows as 'modified'.
+- **Tests.** Root, codex and agy have 1276, 1141 and 1056 tests.
+
+</details>
+
 ## Claude Code 0.19.0 (2027-01-01, Release v0.19.0)
 
 <details>
