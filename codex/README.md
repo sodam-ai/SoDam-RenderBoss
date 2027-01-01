@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2027-01-01 · 현재 Release: `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (플러그인 버전 `0.20.0+codex.20270101042048`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2027-01-01 · 현재 Release: `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (플러그인 버전 `0.21.0+codex.20270101113401`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -38,7 +38,7 @@
 - **기존 이미지 편집:** 첫 번째 이미지를 원본으로 사용하고, 두 번째 이후 이미지는 재료·색감·환경 등의 참고용으로 사용합니다.
 - **보존 지시:** 매스, 층수, 지붕선, 카메라 시점, 창·문 위치와 수, 출입구, 계단, 램프, 난간, 간판 등을 바꾸지 않도록 프롬프트에 명시합니다.
 - **부분 편집:** 원본과 크기가 같은 RGBA PNG 마스크의 **투명한 곳만 편집**하고, 불투명한 곳은 마지막에 원본 픽셀을 되돌립니다. 경계의 이음새는 눈으로 확인해야 합니다.
-- **검수 자료:** 입력·출력 미리보기, 실제 출력 크기, 가로세로 비율 검사, 오류 목록을 남깁니다. 건물 형태가 정확히 유지됐는지는 사람이 원본과 비교해야 합니다.
+- **검수 자료:** 입력·출력 미리보기, 실제 출력 크기, 가로세로 비율 검사, 오류 목록을 남깁니다. 건물 형태가 정확히 유지됐는지는 사람이 원본과 비교해야 합니다. v0.21.0 부터는 받침·겹침·방향과 원본 대비 그림자 방향·길이도 점검합니다.
 - **영상 떨림 줄이기(v0.18.0 부터):** 지글거리는 건축 영상은 사진 1장으로 다시 만들거나, 이미 설치한 Topaz Video AI 로 다시 만들고, 떨림 수치를 잽니다. AI 영상 생성은 아닙니다([자세히](#video-steady)).
 - **영상 제목·전후 비교(v0.19.0 부터):** 영상이나 사진에 내가 쓴 제목을 넣고, 전·후 그림 두 장으로 비교 영상을 만듭니다. Codex 가 직접 실행합니다([자세히](#video-motion)).
 - **썸네일 시안(v0.20.0 부터):** 내 그림과 내가 쓴 글자로 올릴 곳마다 시안을 두 개 만듭니다. Codex 가 직접 실행합니다([자세히](#thumbnail)).
@@ -126,7 +126,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.20.0+codex.20270101042048`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.21.0+codex.20270101113401`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -636,6 +636,7 @@ Codex 에서는 `thumb_make.py` 를 Codex 가 직접 실행합니다. 아래의 
 | `../.agents/plugins/marketplace.json` | 저장소 루트의 설정으로, 공개 저장소의 `codex/plugins/architectural-render-guard/`를 설치 대상으로 가리키는 마켓플레이스 설정. |
 | `plugins/architectural-render-guard/` | GitHub에 포함된 실제 설치용 플러그인 파일. 문서(README)는 일부러 넣지 않습니다. 이 폴더 안 파일이 바뀌면 훅 승인이 풀리기 때문입니다. |
 | `skills/architectural-render-guard/SKILL.md` | Codex 에이전트의 이미지 작업 순서. |
+| `skills/architectural-render-guard/references/physical-review.md` | 결과 검수의 받침·겹침·방향·그림자 점검. |
 | `skills/renderboss-video/SKILL.md` | 영상 떨림 줄이기 순서. |
 | `skills/renderboss-motion/SKILL.md` | 영상 제목·전후 비교 순서. |
 | `skills/renderboss-thumbnail/SKILL.md` | 썸네일 시안 순서. |
@@ -714,6 +715,7 @@ Codex 에서는 `thumb_make.py` 를 Codex 가 직접 실행합니다. 아래의 
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.21.0 (2027-01-01, Release v0.21.0)</strong> 결과 그림 검수에 받침·겹침·방향·그림자 점검을 더했습니다. 실제 그림에서 얼마나 잘 잡는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.20.0 (2027-01-01, Release v0.20.0)</strong> 썸네일 시안(<code>scripts/thumb_make.py</code>, 스킬 <code>renderboss-thumbnail</code>)을 더했습니다. 안내 훅은 바꾸지 않았고, 새 대화에서 실제로 불리는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.19.0 (2027-01-01, Release v0.19.0)</strong> 영상 제목 넣기와 전·후 비교 영상(<code>scripts/video_motion.py</code>, 스킬 <code>renderboss-motion</code>)을 더했습니다. 안내 훅이 없고, 새 대화에서 실제로 불리는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.18.1 (2026-12-31, Release v0.18.1)</strong> 건축 영상의 떨림·지글거림·깜빡임을 평소 말로 부탁해도 <code>renderboss-video</code> 안내 한 줄이 붙습니다. 떨림 이야기가 없는 새 영상 만들기·일반 편집과 건축과 무관한 영상에는 붙지 않게 했습니다. 새 대화에서 실제로 불리는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>

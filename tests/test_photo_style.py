@@ -373,20 +373,23 @@ class RealProducts(Base):
 # they say is what v0.16.3 (main 7353164) said; real_products has an item of its own, read for its jobs only.
 # A document may keep that item in a file under references/ (the Antigravity skill has a size limit), and the root
 # review step hands the reviewer one more path, for real_products only.
-# (documents, first line of the review part, start of the line after it, sha256 of that part at 7353164, has the item)
+# 2027-01-01 RB-PHYS: every job's review also makes the support, overlap, facing and shadow checks and is handed the
+# instruction file for every style, so three of the hashes are new. Taking those additions out gives the 7353164
+# hashes back: nothing else of these parts changed.
+# (documents, first line of the review part, start of the line after it, sha256 of that part, has the item)
 REVIEWS = (
     (("agents/renderboss-reviewer.md", "claude/plugins/*/agents/renderboss-reviewer.md"), None, None,
-     "82584d96b70c8eac4d3ee25db1f144586faf3ce9c9f184a35e227f8b8e86ee63", True),
+     "b2bdb43ab41bc7f80ee66e891ed9f40cd9df89690242f2a9322ffa76025b32dd", True),
     (("skills/renderboss/SKILL.md", "claude/plugins/*/skills/renderboss/SKILL.md"), "5. **검수**", None,
      "898422fc6d0cfc867a018495d012fed2866ea849957da5fade0d412eb1cccd80", False),
     (("skills/architectural-render-guard/SKILL.md", "plugins/architectural-render-guard/skills/*/SKILL.md"),
-     "6. Check `aspect_ratio_pass`", "## ", "8d3af7ad5b62eac3114fae510097dcbc7754fe36fd84aa4fe128836e4f776819", True),
+     "6. Check `aspect_ratio_pass`", "## ", "260e6af2bd155c2a4d472c8e96f7ebb1755ab5e6fed7c889b02448d005710354", True),
     (("plugins/sodam-renderboss/skills/*/SKILL.md",), "8. **검수", "## ",
-     "1dc59930d5a97f6c3382155ece47e4d8088d4fb50f1c8931b35d6e5ddca37ad9", True),
+     "68c8a217670cad07f58cdd407fdd7310f09552066123b5e68d0eec833dcd95df", True),
 )
 ITEM = ("`real_products` 전용", "Only for `real_products`")
 ITEM_FILE = "references/real-products-review.md"
-HAND_OVER = "(방식이 `real_products` 면 `prompt_file` 경로도)"
+HAND_OVER = "·`prompt_file` 경로"
 
 
 def split_item(lines: list[str]) -> tuple[list[str], list[str]]:

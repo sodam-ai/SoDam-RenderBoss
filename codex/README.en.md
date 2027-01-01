@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2027-01-01 · Current Release: `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (plugin version `0.20.0+codex.20270101042048`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2027-01-01 · Current Release: `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (plugin version `0.21.0+codex.20270101113401`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -38,7 +38,7 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 - **Edit an image:** The first image is the building to edit. Additional images are references for materials, color, or surroundings.
 - **Preservation instructions:** The prompt calls out massing, floors, roofline, camera, door and window count and positions, entrance, stairs, ramp, rails, and signage.
 - **Local partial edits:** A same-size RGBA PNG mask makes **transparent pixels editable** and restores opaque pixels from the original at the end. Inspect the seam by eye.
-- **Review material:** Input and output previews, actual output dimensions, aspect-ratio checks, and errors are saved. A person must compare building details with the original.
+- **Review material:** Input and output previews, actual output dimensions, aspect-ratio checks, and errors are saved. A person must compare building details with the original. From v0.21.0 the review also checks support, overlap, facing, and shadow direction and length against the original.
 - **Less video shimmer (since v0.18.0):** a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-steady)).
 - **Video titles and before/after (since v0.19.0):** puts your own title on a video or photo and makes a comparison video from two before/after pictures. Codex runs it directly ([details](#video-motion)).
 - **Thumbnail drafts (since v0.20.0):** two drafts for each place from your pictures and your own words. Codex runs it directly ([details](#thumbnail)).
@@ -126,7 +126,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.20.0+codex.20270101042048`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.21.0+codex.20270101113401`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -636,6 +636,7 @@ There are two kinds of checks. **Automatic checks** cover file existence, mask f
 | `../.agents/plugins/marketplace.json` | Repository-root marketplace configuration pointing at the public repository’s `codex/plugins/architectural-render-guard/` directory. |
 | `plugins/architectural-render-guard/` | The installable plugin files committed to GitHub. Documentation is deliberately not included: any change to files in this folder withdraws the hook approval. |
 | `skills/architectural-render-guard/SKILL.md` | Codex agent workflow instructions. |
+| `skills/architectural-render-guard/references/physical-review.md` | Support, overlap, facing and shadow checks of the review. |
 | `skills/renderboss-video/SKILL.md` | Steps for reducing video shimmer. |
 | `skills/renderboss-motion/SKILL.md` | Steps for video titles and before/after video. |
 | `skills/renderboss-thumbnail/SKILL.md` | Steps for thumbnail drafts. |
@@ -714,6 +715,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.21.0 (2027-01-01, Release v0.21.0)</strong> Added support, overlap, facing and shadow checks to the review of result pictures. How well they catch real cases is unverified. Plugin files changed, so approve again only if <code>/hooks</code> shows 'modified'.</p>
 <p><strong>0.20.0 (2027-01-01, Release v0.20.0)</strong> Added thumbnail drafts (<code>scripts/thumb_make.py</code>, skill <code>renderboss-thumbnail</code>). The hint hook was not changed, and whether a new conversation picks it up is unverified. The plugin files changed, so approve again under <code>/hooks</code> only if it shows as 'modified'.</p>
 <p><strong>0.19.0 (2027-01-01, Release v0.19.0)</strong> Added video titles and before/after video (<code>scripts/video_motion.py</code>, skill <code>renderboss-motion</code>). There is no hint hook, and whether a new conversation picks it up is unverified. The plugin files changed, so approve again under <code>/hooks</code> only if it shows as 'modified'.</p>
 <p><strong>0.18.1 (2026-12-31, Release v0.18.1)</strong> Asking in plain words about shimmer or flicker in a building video now adds one line pointing to <code>renderboss-video</code>. It is meant to stay quiet for making a new video or ordinary editing with no shimmer mentioned, and for videos that are not about buildings. Whether a new conversation really picks up the skill is unverified. Plugin files changed, so approve again in <code>/hooks</code> only if it shows 'modified'.</p>

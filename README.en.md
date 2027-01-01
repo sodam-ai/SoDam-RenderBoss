@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> Status: Current Release **v0.20.0** (Claude 0.20.0 · Codex `0.20.0+codex.20270101042048` · Antigravity 0.19.0, 2027-01-01). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.21.0** (Claude 0.21.0 · Codex `0.21.0+codex.20270101113401` · Antigravity 0.20.0, 2027-01-01). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 <details>
 <summary>What changed since earlier versions</summary>
@@ -110,9 +110,9 @@ It does not invent new video with AI, and it does not watch a video in your plac
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (2027-01-01, Codex `0.20.0+codex.20270101042048`) |
+| Version | Current Release `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01, Codex `0.21.0+codex.20270101113401`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.20.0 has 1281 tests at the repository root, 1146 in `codex/` and 1061 in `agy/` (GitHub automated run on 2027-01-01, Windows, Python 3.14: 22 · 27 · 27 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.21.0 has 1289 tests at the repository root, 1146 in `codex/` and 1061 in `agy/` (GitHub automated run on 2027-01-01, Windows, Python 3.14: 22 · 27 · 27 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -486,7 +486,7 @@ Claude carries out the steps below by itself. You do not type any commands; you 
    - Codex and Antigravity: the commands and common rules in [`generators.md`](skills/renderboss/generators.md) are used, and the instruction is the job's `prompt_file` as is (images in order: original first, references 2+). The tool is started **as a new process**; nothing is sent to chat windows that are already open.
    - ComfyUI: `comfy_connector.py --check` confirms the connection. If it is off (the command ends with the number 3, meaning "cannot connect") it **is not started automatically** and you are asked to start it. If it is on and you agreed, the job is submitted with `--run` (about 22 GB of graphics memory for about 2 minutes). The default address is `http://127.0.0.1:8188`.
 4. Claude verifies the result with `render_guard.py --finalize`. With a mask it restores the area outside the mask from the original, matches the colours inside to the surroundings, measures the real size and writes the record file.
-5. `renderboss-reviewer` compares original and result by eye and reports. Before that review it does not claim that the building shape was preserved.
+5. `renderboss-reviewer` compares original and result by eye and reports. Before that review it does not claim that the building shape was preserved. From v0.21.0 it also checks support, overlap, facing, and shadow direction and length against the original.
 
 ### 6.5 Reading the result files
 
@@ -1389,7 +1389,14 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.20.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.21.0.
+
+<details>
+<summary><strong>Claude Code 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0</strong> (2027-01-01, Release v0.21.0) Four review checks</summary>
+
+- **Four checks are added to the review of result pictures.** Support (floating objects), overlap (things passing through each other), facing (turned to a side it cannot be used from) and shadows (direction and length against the original). What the original already had and changes you asked for do not fail. How well the reviewer AI applies them on real pictures is unverified. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0</strong> (2027-01-01, Release v0.20.0) Thumbnail drafts</summary>

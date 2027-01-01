@@ -4,6 +4,21 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.21.0 (2027-01-01, Release v0.21.0)
+
+<details>
+<summary>What changed in Claude Code 0.21.0</summary>
+
+Codex `0.21.0+codex.20270101113401` · Antigravity 0.20.0 · Current Release: `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01)
+
+- **Support, overlap, facing and shadow checks are added to the review of result pictures.** For every object the reviewer asks what holds it up and who uses it from which side, and looks for things passing through each other. A shadow direction or length that differs from the original fails. Whether the shadows within the result fit their objects and light is judged too, and what is covered or too dark to tell is unseen, not "not applicable". The reviewer is given the instruction file's path in every photo style. What the original already had, and changes you asked for directly (sun, time of day, camera view, avoid conditions and so on), are not failures.
+- **What stays the same.** The instructions that make the picture, the photo styles and the earlier check items. One exception: removing or setting down the things that rested on an object you asked to remove or move counts as part of that request only when you said nothing about those things. Your request, what you forbade, the protected area and the fails that have no exception come first.
+- **What was checked.** The procedure text and automated tests. How well a reviewing AI applies these checks to real pictures is not verified. Look at the result yourself too.
+- **After updating.** Files in the Codex plugin folder changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
+- **Tests.** 1289, 1146 and 1061 tests at the root, in `codex/` and in `agy/`.
+
+</details>
+
 ## Claude Code 0.20.0 (2027-01-01, Release v0.20.0)
 
 <details>

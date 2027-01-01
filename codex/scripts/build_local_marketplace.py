@@ -11,6 +11,7 @@ from pathlib import Path
 FILES = (
     ".codex-plugin/plugin.json",
     "skills/architectural-render-guard/SKILL.md",
+    "skills/architectural-render-guard/references/physical-review.md",
     "skills/renderboss-video/SKILL.md",
     "skills/renderboss-motion/SKILL.md",
     "skills/renderboss-thumbnail/SKILL.md",

@@ -41,13 +41,13 @@
 
 ## Read this first
 
-> Status: Current Release **v0.20.0** (Antigravity **0.19.0**, 2027-01-01).
+> Status: Current Release **v0.21.0** (Antigravity **0.20.0**, 2027-01-01).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (Thumbnail drafts; 2027-01-01) |
-| Previous Release | `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (Video titles and before/after video; 2027-01-01) |
-| AGY manifest version | `0.19.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (Four review checks; 2027-01-01) |
+| Previous Release | `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (Thumbnail drafts; 2027-01-01) |
+| AGY manifest version | `0.20.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
 
@@ -58,7 +58,7 @@ An **Antigravity plugin** for creating or editing building, architectural, and i
 - **Automatic hint hook (`PreInvocation`)**: Adds a single procedure reminder at the start of a turn (`invocationNum === 0`) when the prompt looks like architectural image work. Since 0.17.1, a message that reports shimmer or flicker in a building video or asks to fix it gets one line pointing to `renderboss-video` instead. It goes by words, so it can miss or over-add, and whether a new conversation really picks up the skill is unverified. The video hint is meant to stay quiet for: requests that neither say shimmer is happening nor ask to fix it (a new video with flickering windows, or just the words "building video shimmer"), a cut only described as already made from one photo, asking only for another job such as subtitles, trimming or music, or only for monitor settings, with no request to fix the shimmer; videos not about buildings (games, lectures, family); flicker of a screen, code, app or LED; camera shake; drawing, CAD and BIM requests, and work inside Blender, SketchUp or Revit. A request to fix shimmer in a video already rendered with these tools does get the hint. Not covered yet: a request to make a still-cut video from one photo, with no shimmer mentioned and no fix asked, gets no video hint (a follow-up task; call `renderboss-video` by name). The hook only picks the topic. A message that asks for a new video or refuses the fix may still get the hint when it mentions shimmer. The hint says to follow it only to check or fix the shimmer of an existing building video, and otherwise to ignore it and follow the user; the AI that reads it decides. Still, a message that asks for another job such as subtitles or file size, with no request to fix the shimmer, may get no hint even if it mentions shimmer. Nothing is added for unrelated tasks either. The picture hint has one exception: when the work now is a picture, the video is only a later use and there is a real-photo phrase, the video wording is set aside (for example "make the living room look like a real photo, I will put it in a video later" gets the hint). When a message that mentions a video also names video work such as subtitles, editing or shorts, the exception does not apply and nothing is added (this does not concern a "photo editing" request that mentions no video).
 - **Fixed-ratio pad & crop-back (`agy_ratio.py`)**: Antigravity's built-in image tool supports only 7 fixed ratios (`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`). For edits, the photo is centered on a neutral gray canvas of the nearest supported ratio and cropped back to its original size after generation.
 - **Alignment check & mask protection**: Measures pixel shift (`shift_px`) and protected-region differences between the original and cropped result. For masked jobs, `render_guard.py --finalize` composites original pixels outside the mask only after the alignment check passes. From 0.16.2, to reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original, so the inside is not pixel-for-pixel the generated picture (the received picture file is left as it was). Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain. If fewer than half of the surrounding pixels are close to the original, colour matching is skipped with a warning.
-- **Defect-first inspection**: Compares the original and result side by side and checks floors, windows, entrances, roofline, silhouette, signage text, and protected regions first.
+- **Defect-first inspection**: Compares the original and result side by side and checks floors, windows, entrances, roofline, silhouette, signage text, and protected regions first. From 0.20.0 it also checks support, overlap, facing, and shadow direction and length against the original.
 - **Less video shimmer (since 0.17.0)**: a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-shimmer-reduction-tool)).
 - **Video titles and before/after (since 0.18.0)**: puts your own title on a video or photo and makes a comparison video from two before/after pictures ([details](#video-title-and-beforeafter-tool)).
 - **Thumbnail drafts (since 0.19.0)**: two drafts for each place from your pictures and your own words ([details](#thumbnail-draft-tool)).
@@ -848,11 +848,12 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 ## Update summary
 
-The current edition is **Antigravity 0.19.0**. Details for each version are in the [changelog](../CHANGELOG.en.md).
+The current edition is **Antigravity 0.20.0**. Details for each version are in the [changelog](../CHANGELOG.en.md).
 
 <details>
 <summary>Updates that include the Antigravity edition (newest first)</summary>
 
+- Claude Code 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0 (2027-01-01, Release v0.21.0) Four review checks
 - Claude Code 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0 (2027-01-01, Release v0.20.0) Thumbnail drafts
 - Claude Code 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0 (2027-01-01, Release v0.19.0) Video titles and before/after video
 - Claude Code 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1 (2026-12-31, Release v0.18.1) The hint also appears for video shimmer
