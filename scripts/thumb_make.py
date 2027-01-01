@@ -52,8 +52,14 @@ MAX_LINE_CHARS = 60
 MAX_TITLE_LINES = 2
 PLAY_SIGNS = "▶▷►▻⏵⏯"  # a play button, or what looks like one
 FONT_NAMES = ("NotoSansKR-Bold.ttf", "NotoSansKR-VF.ttf")  # looked for; no font comes with this program
-LICENSE_STATEMENT = "this font software is licensed under the sil open font license"  # the license's own notice
-LICENSE_AGAINST = ("not licensed", "all rights reserved", "use is prohibited")  # words that take it back
+# The license's own notice in the forms that installed OFL fonts carry, spacing aside. Every record of the terms of use
+# has to be one of them from its first character to its last: an added sentence or another record refuses the font.
+OFL_NOTICE = re.compile(
+    r"This Font Software is licensed under the SIL Open Font License, Version 1\.1\."
+    r"(?: This license is available with a FAQ at: https?://(?:scripts\.sil\.org/OFL|openfontlicense\.org)\.?)?"
+    r"(?: This Font Software is distributed on an (?:\"AS IS\"|‘AS IS’) BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY "
+    r"KIND, either express or implied\. See the SIL Open Font License for the specific language, permissions and "
+    r"limitations governing your use of this Font Software\.)?", re.IGNORECASE | re.ASCII)
 
 MAX_UPSCALE = 1.25  # a small picture is enlarged this much at most
 SHAPE_TOLERANCE = 0.02  # before and after must have the same shape within this
@@ -162,9 +168,12 @@ def font_names(data: bytes) -> dict:
         _, records, strings = struct.unpack_from(">HHH", table, 0)
         for number in range(records):
             platform, _, _, name, size, at = struct.unpack_from(">6H", table, 6 + 12 * number)
-            if name in found and platform in (0, 1, 3):
+            if name == 13 or name == 0 and platform in (0, 1, 3):  # terms of use: a record of any platform counts
                 raw = table[strings + at:strings + at + size]
-                found[name].append(raw.decode("mac_roman" if platform == 1 else "utf-16-be", "replace"))
+                if len(raw) != size:  # a record cut short would be judged by its beginning only
+                    raise Refusal("font_unreadable")
+                encoding = "mac_roman" if platform == 1 else "utf-16-be" if platform in (0, 3) else "latin-1"
+                found[name].append(raw.decode(encoding, "replace"))
     except struct.error:
         raise Refusal("font_unreadable") from None
     return found
@@ -175,15 +184,13 @@ def printable(text: str, most: int = 200) -> str:
 
 
 def confirmed_font(path: str) -> tuple[bytes, dict] | None:
-    """The font and what it says, only when its own terms of use say it is under the SIL Open Font License."""
+    """The font and what it says, only when its terms of use are the SIL Open Font License notice and nothing else."""
     data = vm.load_font_file(path)
     names = font_names(data)
-    records = [" ".join(text.split()).lower() for text in names[13]]
-    terms = next((text for text, record in zip(names[13], records) if LICENSE_STATEMENT in record), None)
-    if terms is None or any(words in record for record in records for words in LICENSE_AGAINST):
+    if not names[13] or not all(OFL_NOTICE.fullmatch(" ".join(text.split())) for text in names[13]):
         return None
     return data, {"file": av.shown_name(path), "copyright": printable(names[0][0]) if names[0] else "",
-                  "license": printable(terms),
+                  "license": printable(names[13][0]),
                   "checked": "the font file's own words; not compared with the publisher of the font"}
 
 
@@ -787,7 +794,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--format", choices=FORMATS, default="png", help="png (default) or jpg")
     parser.add_argument("--tone", choices=TONES, help="background (default: light for linkedin, dark for the others)")
     parser.add_argument("--accent", type=color_value, help="#RRGGBB of the accent bar (default: from the main picture)")
-    parser.add_argument("--font", help="absolute path of a font whose own terms say it is under the SIL Open Font License")
+    parser.add_argument("--font", help="absolute path of a font whose terms of use are the SIL Open Font License notice")
     parser.add_argument("--check", action="store_true", help="only check that everything fits; no file is made")
     return parser
 

@@ -44,12 +44,16 @@ WORDS = {"title": "Garden House", "line": "plan, model, picture"}
 
 
 def renamed_font(data: bytes, terms: str | tuple, notice: str = NOTICE) -> bytes:
-    """The same font with a name table of its own: only what these tests read."""
+    """The same font with a name table of its own: only what these tests read.
+
+    A term is a text (a Windows record) or (platform, text)."""
     terms = (terms,) if isinstance(terms, str) else terms  # a font can say it more than once
-    strings = [(0, notice.encode("utf-16-be")), *((13, text.encode("utf-16-be")) for text in terms)]
+    terms = [(3, term) if isinstance(term, str) else term for term in terms]
+    strings = [(3, 0, notice.encode("utf-16-be")),
+               *((platform, 13, text.encode("utf-16-be" if platform == 3 else "latin-1")) for platform, text in terms)]
     records, storage = b"", b""
-    for name, raw in strings:
-        records += struct.pack(">6H", 3, 1, 0x409, name, len(raw), len(storage))
+    for platform, name, raw in strings:
+        records += struct.pack(">6H", platform, 1, 0x409, name, len(raw), len(storage))
         storage += raw
     table = struct.pack(">HHH", 0, len(strings), 6 + len(records)) + records + storage
     data = data + b"\0" * (-len(data) % 4)
@@ -391,20 +395,41 @@ class FontTests(Base):
         return path
 
     def test_words_that_deny_or_contradict_the_license_are_not_enough(self) -> None:
+        added = "Commercial use requires a separate license."
+        faq = " This license is available with a FAQ at: "
         for terms in ("This font is NOT licensed under the SIL Open Font License. All rights reserved.",
                       "This Font Software is not licensed under the SIL Open Font License.",
                       "See the SIL Open Font License for other fonts.",
                       "Any other use is prohibited. The following license, based on the SIL Open Font license, applies.",
                       OFL + " All rights reserved.", (OFL, "All rights reserved."),
-                      (OFL, "This font is NOT licensed for use outside the company.")):
+                      (OFL, "This font is NOT licensed for use outside the company."),
+                      (OFL, "Any other use is prohibited."),
+                      OFL + " " + added, (OFL, "For personal use only. " + added), added + " " + OFL,
+                      (OFL, (1, added)), (OFL, (2, added)), (OFL, ""), (),
+                      OFL + faq + "https://example.com/OFL", OFL + faq + "https://scripts.sil.org.example.com/OFL",
+                      "Copyright 2019 A Maker, with Reserved Font Name A Font. " + OFL,
+                      "This Font Software is licensed under the SIL Open Font License."):
             with self.subTest(terms=terms):
-                self.refused(self.make(font=self.font_saying(terms)), "font_terms_not_confirmed")
+                self.refused(self.make(font=self.font_saying(terms), check=True), "font_terms_not_confirmed")
+        cut = self.font_saying(OFL + " " + added)
+        data = bytearray(cut.read_bytes())  # the table is said to end before the added sentence does
+        at = next(12 + 16 * number for number in range(struct.unpack_from(">H", data, 4)[0])
+                  if data[12 + 16 * number:16 + 16 * number] == b"name")
+        length = struct.unpack_from(">I", data, at + 12)[0]
+        struct.pack_into(">I", data, at + 12, length - len((" " + added).encode("utf-16-be")))
+        cut.write_bytes(data)
+        self.refused(self.make(font=cut, check=True), "font_unreadable")
 
     def test_the_usual_words_of_an_open_font_are_enough(self) -> None:
-        faq = " This license is available with a FAQ at: https://scripts.sil.org/OFL"
-        full = ("Copyright 2019 A Maker, with Reserved Font Name A Font.\r\nTHIS FONT SOFTWARE IS LICENSED UNDER THE\r\n"
-                "SIL OPEN FONT LICENSE, Version 1.1.\r\n\"Reserved Font Name\" refers to any names specified as such.")
-        for terms in (OFL + faq, full, (OFL, "\uae00\uaf34 \uc548\ub0b4")):
+        faq = " This license is available with a FAQ at: "
+        as_is = (" This Font Software is distributed on an {}AS IS{} BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY "
+                 "KIND, either express or implied. See the SIL Open Font License for the specific language, "
+                 "permissions and limitations governing your use of this Font Software.")
+        for terms in (OFL, OFL + faq + "http://scripts.sil.org/OFL", OFL + faq + "https://scripts.sil.org/OFL",
+                      OFL + faq + "https://openfontlicense.org", OFL + as_is.format('"', '"'),
+                      OFL + faq + "http://scripts.sil.org/OFL." + as_is.format("\u2018", "\u2019"),
+                      "THIS FONT SOFTWARE IS LICENSED UNDER THE\r\nSIL  OPEN FONT LICENSE, Version 1.1.\r\n",
+                      (OFL, (1, OFL), (3, OFL + faq + "https://scripts.sil.org/OFL"))):
             with self.subTest(terms=terms):
                 code, report = self.make(font=self.font_saying(terms), check=True)
                 self.assertEqual(code, 0, report)
