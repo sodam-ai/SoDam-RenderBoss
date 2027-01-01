@@ -52,7 +52,8 @@ MAX_LINE_CHARS = 60
 MAX_TITLE_LINES = 2
 PLAY_SIGNS = "▶▷►▻⏵⏯"  # a play button, or what looks like one
 FONT_NAMES = ("NotoSansKR-Bold.ttf", "NotoSansKR-VF.ttf")  # looked for; no font comes with this program
-LICENSE_WORDS = "sil open font license"
+LICENSE_STATEMENT = "this font software is licensed under the sil open font license"  # the license's own notice
+LICENSE_AGAINST = ("not licensed", "all rights reserved", "use is prohibited")  # words that take it back
 
 MAX_UPSCALE = 1.25  # a small picture is enlarged this much at most
 SHAPE_TOLERANCE = 0.02  # before and after must have the same shape within this
@@ -174,11 +175,12 @@ def printable(text: str, most: int = 200) -> str:
 
 
 def confirmed_font(path: str) -> tuple[bytes, dict] | None:
-    """The font and what it says, only when its own terms of use name the SIL Open Font License."""
+    """The font and what it says, only when its own terms of use say it is under the SIL Open Font License."""
     data = vm.load_font_file(path)
     names = font_names(data)
-    terms = next((text for text in names[13] if LICENSE_WORDS in " ".join(text.split()).lower()), None)
-    if terms is None:
+    records = [" ".join(text.split()).lower() for text in names[13]]
+    terms = next((text for text, record in zip(names[13], records) if LICENSE_STATEMENT in record), None)
+    if terms is None or any(words in record for record in records for words in LICENSE_AGAINST):
         return None
     return data, {"file": av.shown_name(path), "copyright": printable(names[0][0]) if names[0] else "",
                   "license": printable(terms),
@@ -228,6 +230,15 @@ class Typeface:
             self.made[(size, weight)] = font
         return self.made[(size, weight)]
 
+    def missing(self, lines: list[str]) -> list[str]:
+        """The letters of these lines the font has no shape for."""
+        try:
+            return vm.missing_letters(self.at(40, "Regular"), 40, lines)
+        except Refusal:
+            raise
+        except Exception:  # noqa: BLE001 - whatever the font reader says stays inside
+            raise Refusal("font_unreadable") from None
+
 
 # ---------------------------------------------------------------- pictures
 
@@ -268,6 +279,9 @@ class Draft:
 
     def sized(self, lines: list[str], ratio: float, least: float, weight: str, room: int) -> tuple:
         """The largest size, from `ratio` down to `least`, at which every line fits in `room`."""
+        missing = self.typeface.missing(lines)  # here: only words that a draft asked for is going to draw
+        if missing:
+            raise Rejected("letters_missing_in_font", code_points=missing[:20])
         smallest = max(1, round(self.short * least))
         size = max(smallest, round(self.short * ratio))
         while True:
@@ -714,14 +728,6 @@ def run(args: argparse.Namespace) -> int:
     common, own = read_words(args.words_file)
     data, font = find_font(args.font)
     typeface = Typeface(data)
-    try:
-        missing = vm.missing_letters(typeface.at(40, "Regular"), 40, every_line(common, own))
-    except Refusal:
-        raise
-    except Exception:  # noqa: BLE001 - whatever the font reader says stays inside
-        raise Refusal("font_unreadable") from None
-    if missing:
-        raise Rejected("letters_missing_in_font", code_points=missing[:20])
     targets = target_paths(args, places) if args.out_dir and args.name else {}
     pictures = given_pictures(args)
     # every draft is laid out before anything is written: what cannot be done for one place leaves no file at all
@@ -740,26 +746,26 @@ def run(args: argparse.Namespace) -> int:
         av.emit(report)
         return 0
     order = [targets[(draft.place, variant)] for draft, variant in drafts]
-    with vs.work_folder(order[0], report) as folder:
-        made = []
-        for number, (draft, variant) in enumerate(drafts):
-            tone = args.tone or ("light" if draft.place in LIGHT_PLACES else "dark")
-            colors = palette(pictures[draft.main]["image"], tone, args.accent)
-            made.append(os.path.join(folder, f"{number}.{args.format}"))
-            try:
-                draw(draft, colors, made[-1], args.format)
-            except OSError:
-                raise Failed("write_failed") from None
-            report["outputs"][number]["bytes"] = os.path.getsize(made[-1])
-        written: list[str] = []
-        try:
+    written: list[str] = []
+    try:
+        with vs.work_folder(order[0], report) as folder:
+            made = []
+            for number, (draft, variant) in enumerate(drafts):
+                tone = args.tone or ("light" if draft.place in LIGHT_PLACES else "dark")
+                colors = palette(pictures[draft.main]["image"], tone, args.accent)
+                made.append(os.path.join(folder, f"{number}.{args.format}"))
+                try:
+                    draw(draft, colors, made[-1], args.format)
+                except OSError:
+                    raise Failed("write_failed") from None
+                report["outputs"][number]["bytes"] = os.path.getsize(made[-1])
             for number, (source, target) in enumerate(zip(made, order)):
                 vs.publish(source, target)
                 written.append(av.shown_name(target))
                 report["outputs"][number]["file"] = written[-1]
-        except BaseException as stopped:  # Ctrl+C too: what is already there is said
-            stopped.files_written = written
-            raise
+    except BaseException as stopped:  # Ctrl+C too, also while the work folder is removed: what is there is said
+        stopped.files_written = written
+        raise
     av.emit(report)
     return 0
 
@@ -781,7 +787,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--format", choices=FORMATS, default="png", help="png (default) or jpg")
     parser.add_argument("--tone", choices=TONES, help="background (default: light for linkedin, dark for the others)")
     parser.add_argument("--accent", type=color_value, help="#RRGGBB of the accent bar (default: from the main picture)")
-    parser.add_argument("--font", help="absolute path of a font whose own terms name the SIL Open Font License")
+    parser.add_argument("--font", help="absolute path of a font whose own terms say it is under the SIL Open Font License")
     parser.add_argument("--check", action="store_true", help="only check that everything fits; no file is made")
     return parser
 

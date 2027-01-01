@@ -43,9 +43,10 @@ CORNERS = ((255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0))  # top left, to
 WORDS = {"title": "Garden House", "line": "plan, model, picture"}
 
 
-def renamed_font(data: bytes, terms: str, notice: str = NOTICE) -> bytes:
+def renamed_font(data: bytes, terms: str | tuple, notice: str = NOTICE) -> bytes:
     """The same font with a name table of its own: only what these tests read."""
-    strings = [(0, notice.encode("utf-16-be")), (13, terms.encode("utf-16-be"))]
+    terms = (terms,) if isinstance(terms, str) else terms  # a font can say it more than once
+    strings = [(0, notice.encode("utf-16-be")), *((13, text.encode("utf-16-be")) for text in terms)]
     records, storage = b"", b""
     for name, raw in strings:
         records += struct.pack(">6H", 3, 1, 0x409, name, len(raw), len(storage))
@@ -345,6 +346,22 @@ class WordTests(Base):
         report = self.refused(self.make(words=self.write_words({"title": "정원"})), "letters_missing_in_font")
         self.assertEqual(report["code_points"], ["U+C6D0", "U+C815"])
 
+    def test_only_the_letters_that_are_drawn_are_looked_for_in_the_font(self) -> None:
+        # a place that is not asked for, a line a place does not draw, a label without its picture, a title replaced
+        for place, words in (("youtube", {"title": "Garden", "places": {"litly": {"title": "Garden \U0001F600"}}}),
+                             ("instagram", {"title": "Garden", "line": "a \U0001F600"}),
+                             ("youtube", {"title": "Garden", "labels": {"before": "\uc815\uc6d0"}}),
+                             ("youtube", {"title": "\uc815\uc6d0", "places": {"youtube": {"title": "Garden"}}})):
+            with self.subTest(place=place, words=words):
+                code, report = self.make(place, words=self.write_words(words), check=True)
+                self.assertEqual(code, 0, report)
+        for place, words in (("litly", {"title": "Garden", "places": {"litly": {"title": "Garden \U0001F600"}}}),
+                             ("youtube", {"title": "Garden", "line": "a \U0001F600"}),
+                             ("youtube", {"title": "Garden", "labels": {"after": "a \U0001F600"}})):
+            with self.subTest(place=place, words=words):
+                report = self.refused(self.make(place, words=self.write_words(words)), "letters_missing_in_font")
+                self.assertEqual(report["code_points"], ["U+1F600"])
+
     def test_korean_typed_as_separate_letters_is_put_together(self) -> None:
         self.assertEqual(mod.clean_line("\u1100\u1167\u110b\u116e\u11af"), "겨울")
 
@@ -367,6 +384,30 @@ class FontTests(Base):
         empty = self.inputs / "nameless.ttf"
         empty.write_bytes(b"\x00\x01\x00\x00\x00\x00" + b"\0" * 16)
         self.refused(self.make(font=empty), "font_terms_not_confirmed")
+
+    def font_saying(self, terms: str | tuple) -> Path:
+        path = self.inputs / "said.ttf"
+        path.write_bytes(renamed_font(ARIAL.read_bytes(), terms))
+        return path
+
+    def test_words_that_deny_or_contradict_the_license_are_not_enough(self) -> None:
+        for terms in ("This font is NOT licensed under the SIL Open Font License. All rights reserved.",
+                      "This Font Software is not licensed under the SIL Open Font License.",
+                      "See the SIL Open Font License for other fonts.",
+                      "Any other use is prohibited. The following license, based on the SIL Open Font license, applies.",
+                      OFL + " All rights reserved.", (OFL, "All rights reserved."),
+                      (OFL, "This font is NOT licensed for use outside the company.")):
+            with self.subTest(terms=terms):
+                self.refused(self.make(font=self.font_saying(terms)), "font_terms_not_confirmed")
+
+    def test_the_usual_words_of_an_open_font_are_enough(self) -> None:
+        faq = " This license is available with a FAQ at: https://scripts.sil.org/OFL"
+        full = ("Copyright 2019 A Maker, with Reserved Font Name A Font.\r\nTHIS FONT SOFTWARE IS LICENSED UNDER THE\r\n"
+                "SIL OPEN FONT LICENSE, Version 1.1.\r\n\"Reserved Font Name\" refers to any names specified as such.")
+        for terms in (OFL + faq, full, (OFL, "\uae00\uaf34 \uc548\ub0b4")):
+            with self.subTest(terms=terms):
+                code, report = self.make(font=self.font_saying(terms), check=True)
+                self.assertEqual(code, 0, report)
 
     def without_font_option(self) -> tuple[int, dict]:
         return self.run_words("--words-file", self.words, "--for", "youtube", "--after", self.after, "--check")
@@ -506,6 +547,13 @@ class SafetyTests(Base):
             code, report = self.make("youtube")
         self.assertEqual((code, report["cause"]), (3, "interrupted"), report)
         self.assertEqual(self.made(), [report["leftover_work_folder"]])
+
+    def test_an_interrupted_cleanup_still_says_what_was_written(self) -> None:
+        with mock.patch.object(mod.vs.shutil, "rmtree", side_effect=KeyboardInterrupt):
+            code, report = self.make("youtube")
+        self.assertEqual((code, report["cause"]), (3, "interrupted"), report)
+        self.assertEqual(report["files_written"], ["work-youtube-a.png", "work-youtube-b.png"])
+        self.assertEqual(self.made(), sorted([*report["files_written"], report["leftover_work_folder"]]))
 
     def test_the_text_of_a_failure_never_reaches_the_screen(self) -> None:
         with mock.patch.object(mod, "lay_out", side_effect=RuntimeError(str(self.root))):
