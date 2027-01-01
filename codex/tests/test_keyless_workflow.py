@@ -314,6 +314,9 @@ class KeylessWorkflowTests(unittest.TestCase):
         self.assertIn("av_check.py", listed)  # AV-CHECK-A
         self.assertIn("plan_compare.py", listed)  # RECOG-R1 PR1
         self.assertIn("send_copy.py", listed)  # RB-SEND-CLEAN
+        self.assertIn("video_steady.py", listed)  # RB-FLICKER
+        self.assertIn("video_motion.py", listed)  # MOTION-1231
+        self.assertIn("thumb_make.py", listed)  # THUMB-MAKE
 
     def test_plugin_folder_ships_no_readme_copies(self) -> None:
         # Codex hashes the whole installed plugin folder and compares it with the approved hook hash on every run,
@@ -350,6 +353,24 @@ class KeylessWorkflowTests(unittest.TestCase):
                                   encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
             self.assertEqual(pace.returncode, 0, pace.stderr)
             self.assertIn("pace", pace.stdout)
+            # RB-FLICKER: the video tool and its skill, from the same folder
+            self.assertTrue((plugin / "skills/renderboss-video/SKILL.md").is_file())
+            video = subprocess.run([sys.executable, "-X", "utf8", "scripts/video_steady.py", "-h"], text=True,
+                                   encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
+            self.assertEqual(video.returncode, 0, video.stderr)
+            self.assertIn("topaz", video.stdout)
+            # MOTION-1231: the title and before/after tool and its skill, from the same folder
+            self.assertTrue((plugin / "skills/renderboss-motion/SKILL.md").is_file())
+            motion = subprocess.run([sys.executable, "-X", "utf8", "scripts/video_motion.py", "-h"], text=True,
+                                    encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
+            self.assertEqual(motion.returncode, 0, motion.stderr)
+            self.assertIn("compare", motion.stdout)
+            # THUMB-MAKE: the thumbnail tool and its skill, from the same folder
+            self.assertTrue((plugin / "skills/renderboss-thumbnail/SKILL.md").is_file())
+            thumb = subprocess.run([sys.executable, "-X", "utf8", "scripts/thumb_make.py", "-h"], text=True,
+                                   encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
+            self.assertEqual(thumb.returncode, 0, thumb.stderr)
+            self.assertIn("--words-file", thumb.stdout)
             self.assertTrue((plugin / "scripts/plan_compare.py").is_file())  # RECOG-R1 PR1
             plans = subprocess.run([sys.executable, "-X", "utf8", "scripts/plan_compare.py", "-h"], text=True,
                                    encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))

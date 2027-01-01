@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2026-12-30 · Current Release: `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (plugin version `0.16.3+codex.20261230034130`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2027-01-01 · Current Release: `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (plugin version `0.21.0+codex.20270101113401`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -38,7 +38,10 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 - **Edit an image:** The first image is the building to edit. Additional images are references for materials, color, or surroundings.
 - **Preservation instructions:** The prompt calls out massing, floors, roofline, camera, door and window count and positions, entrance, stairs, ramp, rails, and signage.
 - **Local partial edits:** A same-size RGBA PNG mask makes **transparent pixels editable** and restores opaque pixels from the original at the end. Inspect the seam by eye.
-- **Review material:** Input and output previews, actual output dimensions, aspect-ratio checks, and errors are saved. A person must compare building details with the original. From the next version the review also checks support, overlap, facing, and shadow direction and length against the original.
+- **Review material:** Input and output previews, actual output dimensions, aspect-ratio checks, and errors are saved. A person must compare building details with the original. From v0.21.0 the review also checks support, overlap, facing, and shadow direction and length against the original.
+- **Less video shimmer (since v0.18.0):** a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-steady)).
+- **Video titles and before/after (since v0.19.0):** puts your own title on a video or photo and makes a comparison video from two before/after pictures. Codex runs it directly ([details](#video-motion)).
+- **Thumbnail drafts (since v0.20.0):** two drafts for each place from your pictures and your own words. Codex runs it directly ([details](#thumbnail)).
 
 **Limits:** The default `2K` is a request, not an output guarantee. The actual built-in-tool result is measured afterward. A live generation and edit on 2026-09-27 each produced `1672×941`. Exact pixels, perfect preservation of every building element, and streaming partial images are not guaranteed. You may upscale an approved result in another tool.
 
@@ -54,6 +57,8 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 | Pillow | Reads images and creates previews, masks, and PNG files. | Install with the `requirements.txt` command below. |
 | Git | Registers the GitHub marketplace or downloads the public repository. | Install [Git for Windows](https://git-scm.com/download/win). It is needed for direct installation from GitHub. |
 | Input image | Needed only when editing an existing building. | Prepare a PNG/JPEG or other supported image you own or have permission to use. |
+| ffmpeg (optional) | Used for video checks and shimmer reduction. | [Official FFmpeg download page](https://ffmpeg.org/download.html). The license depends on the build you get. |
+| Topaz Video AI (optional, Windows) | Only for reducing the shimmer of a moving cut. A separate commercial program, not distributed with this plugin. | [Topaz Labs](https://www.topazlabs.com/) |
 
 **Getting the keyless project:** Use this local folder or run `git clone https://github.com/sodam-ai/SoDam-RenderBoss.git`. You can also use Code → Download ZIP on the GitHub repository. After downloading, open the codex/ folder. Do not use public upstream as the keyless download. Check that `codex/plugins/architectural-render-guard/.codex-plugin/plugin.json` describes `Keyless` and `Codex built-in`; do not run installers from unknown sources.
 
@@ -83,7 +88,7 @@ codex plugin list
 
 Confirm that `architectural-render-guard@architectural-render-guard` is `installed, enabled`. The plugin is installed from GitHub's `codex/plugins/architectural-render-guard/` directory. If you registered the old marketplace, run `codex plugin marketplace remove architectural-render-guard`, add the new marketplace with the command above, and approve the hook once again. Open a **new Codex task** afterward. For a ZIP or offline transfer, build a local package with `python scripts/build_local_marketplace.py --out-dir "<new folder>"`, register the resulting folder with `codex plugin marketplace add "<output folder>"`, and install with `codex plugin add architectural-render-guard@architectural-render-guard-keyless-local`.
 
-**Trust approval for the guidance hook (0.2.2 or later).** This plugin includes a `UserPromptSubmit` hook that adds one line of guidance to requests that look like architectural-image work (where the skill file is, confirm with the user before generating, never overwrite the original). Detection is word-based, so an unrelated architecture question can also get the line; the line itself says to ignore it when the work is not about images. The hook only adds guidance: no blocking, no file writes, no network. Codex does not run a new hook until you trust it, so after installing or updating, open a new Codex session, choose `1. Review hooks` on the `Hooks need review` screen, check that the hook's source is `architectural-render-guard@architectural-render-guard` (its command loads `renderboss-hint-codex.mjs`), and press `t` to trust **only that hook** (`2. Trust all and continue` trusts every hook waiting for review at once, so check first). The official Codex documentation says the same review is available through `/hooks`. Without approval the plugin and skill stay installed, but the guidance line is not added. On 2026-12-08 on this PC, after GitHub `main` was updated and Codex fetched a fresh installed copy (so the folder fingerprint changed), the guidance line did not arrive. This is behavior seen on this PC at that time (the Codex version then is not confirmed) and is not a guarantee for every version or situation. This document does not guarantee what the real approval state (Trusted in `/hooks`) becomes when the folder fingerprint changes, so after installing or updating, check `/hooks` in a new Codex session and approve again the same way only if it shows 'modified' (needs review). This document lives outside that folder (`codex/plugins/architectural-render-guard/`), so editing the documentation alone does not change the folder fingerprint. After the trust entry was added, the same request delivered the guidance to the model; this was verified on 2026-12-08 with Codex CLI 0.174.0. In a new chat of the Codex desktop app (0.174.0-alpha.17) the same day, the guidance also arrived while the approval was valid (the app's first test ran after the installed copy had changed, so it did not arrive; the `/hooks` state at that time is not confirmed).
+**Trust approval for the guidance hook (0.2.2 or later).** This plugin includes a `UserPromptSubmit` hook that adds one line of guidance to requests that look like architectural-image work (where the skill file is, confirm with the user before generating, never overwrite the original). Detection is word-based, so an unrelated architecture question can also get the line; the line itself says to ignore it when the work is not about images. Since 0.18.1, a message that reports shimmer or flicker in a building video or asks to fix it gets a line pointing to `renderboss-video` instead. The video hint is meant to stay quiet for: requests that neither say shimmer is happening nor ask to fix it (a new video with flickering windows, or just the words "building video shimmer"), a cut only described as already made from one photo, asking only for another job such as subtitles, trimming or music, or only for monitor settings, with no request to fix the shimmer; videos not about buildings (games, lectures, family); flicker of a screen, code, app or LED; camera shake; drawing, CAD and BIM requests, and work inside Blender, SketchUp or Revit. A request to fix shimmer in a video already rendered with these tools does get the hint. Not covered yet: a request to make a still-cut video from one photo, with no shimmer mentioned and no fix asked, gets no video hint (a follow-up task; call `renderboss-video` by name). The hook only picks the topic. A message that asks for a new video or refuses the fix may still get the hint when it mentions shimmer. The hint says to follow it only to check or fix the shimmer of an existing building video, and otherwise to ignore it and follow the user; the AI that reads it decides. Still, a message that asks for another job such as subtitles or file size, with no request to fix the shimmer, may get no hint even if it mentions shimmer. It goes by words, so it can miss or over-add, and whether a new conversation really picks up the skill is unverified. The hook only adds guidance: no blocking, no file writes, no network. Codex does not run a new hook until you trust it, so after installing or updating, open a new Codex session, choose `1. Review hooks` on the `Hooks need review` screen, check that the hook's source is `architectural-render-guard@architectural-render-guard` (its command loads `renderboss-hint-codex.mjs`), and press `t` to trust **only that hook** (`2. Trust all and continue` trusts every hook waiting for review at once, so check first). The official Codex documentation says the same review is available through `/hooks`. Without approval the plugin and skill stay installed, but the guidance line is not added. On 2026-12-08 on this PC, after GitHub `main` was updated and Codex fetched a fresh installed copy (so the folder fingerprint changed), the guidance line did not arrive. This is behavior seen on this PC at that time (the Codex version then is not confirmed) and is not a guarantee for every version or situation. This document does not guarantee what the real approval state (Trusted in `/hooks`) becomes when the folder fingerprint changes, so after installing or updating, check `/hooks` in a new Codex session and approve again the same way only if it shows 'modified' (needs review). This document lives outside that folder (`codex/plugins/architectural-render-guard/`), so editing the documentation alone does not change the folder fingerprint. After the trust entry was added, the same request delivered the guidance to the model; this was verified on 2026-12-08 with Codex CLI 0.174.0. In a new chat of the Codex desktop app (0.174.0-alpha.17) the same day, the guidance also arrived while the approval was valid (the app's first test ran after the installed copy had changed, so it did not arrive; the `/hooks` state at that time is not confirmed).
 
 ### 3-3. Prepare Python and Pillow for actual image work
 
@@ -121,7 +126,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.16.3+codex.20261230034130`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.21.0+codex.20270101113401`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -255,11 +260,14 @@ When a 3D screen or draft picture is turned into a photograph, you are asked **o
 |---|---|---|
 | Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
 | Photo feel first (`photo_first`) | Structure and camera; the shape, construction and colour of furniture, built-in pieces and fixtures; the number and kind of objects. No new objects | Small things already in the picture may differ a little in grain, wrinkles, leaf shapes and how they have settled. The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
+| Like real products (`real_products`) | Place, size, count, kind and base colour of objects; building, windows, camera and large furniture positions. No cut-out or pasted-on look | The shape, construction and material of plain or box-like furniture and props change (books get covers, spines and page edges). The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
 
-- If you ask for an object to be added or changed, your request comes first. "Photo feel first" asks to keep the camera and composition of the original.
+- If you ask for an object to be added or changed, your request comes first. The exception: "like real products" asks for no cut-out look and for the same number of windows, floors and buildings even against a request. For requests this style can never meet (changing the number of windows, floors or buildings, pasting a cut-out and the like), the procedures say to tell you so, with what to use instead, before anything is generated. "Photo feel first" and "like real products" ask to keep the camera and composition of the original.
+- Choose "like real products" when 3D props or standing books would stay box-like. If shapes must stay as in the original, use one of the other two ways.
 
 - These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. With the v0.16.0 wording, "photo feel first" added new small items or changed a chair back and a ceiling vent in one indoor scene, so it was changed in 0.16.1. With the new wording, one indoor and one outdoor picture were made with each of GPT and Antigravity (4 in all) and compared by eye only. The furniture and building shapes stayed and no new separate object was identified (small items could not be judged). With either way, open the result and compare it with the original.
 - **Limits of "photo feel first".** Lights being on, floor board width, wall colour and material, and panels that look like screens may change. Check side by side with the original. If objects and materials must stay, use "keep the objects" (also a request, not a guarantee).
+- **Limits of "like real products".** It has not been tried with real pictures yet (only the instruction text is tested automatically). Because shapes are redrawn, the place, size, count or colour of objects may change with them, or new objects may appear. Open the result and check it side by side with the original.
 - Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
 - You are not asked for a partial change such as only the sky or only a material.
 
@@ -445,6 +453,159 @@ The input shape, the `refs` rules and the values from a real run are in `docs/pl
 
 **The picture is not a pass.** Kind, width, direction and thickness, rooms, text and names, pairs and other floors are not in it.
 
+<a id="video-steady"></a>
+### Video shimmer reduction tool (`scripts/video_steady.py`)
+
+In AI-made architecture videos, fine texture such as brick, tile or window bars can change a little from frame to frame (one picture of the video) and **shimmer**. `video_steady.py` reduces that shimmer (since v0.18.0; in the Antigravity edition since 0.17.0). It does not invent new scenes with AI, and it sends and downloads nothing. In a conversation you can say "The brick texture in this video is shimmering. Please reduce it" (skill `renderboss-video`; whether a new conversation really picks it up is **unverified**).
+
+| Situation | Command | Result |
+|---|---|---|
+| The camera does not move (default) | `still` | A new video (`.mp4`, no sound) made from one photo |
+| The camera moves, or people, water or leaves must move | `topaz` (Windows) | The source video redone with Topaz |
+| See how much a video shimmers before and after | `measure` | Numbers only |
+
+**Needed:** Python, an ffmpeg (a video program) you installed yourself (name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` variable), and Pillow for `still` and `measure`. ffmpeg is not searched for or installed.
+
+```powershell
+python scripts/video_steady.py still --photo "C:\work\cut01.png" --out "C:\work\cut01_still.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py topaz --check
+python scripts/video_steady.py topaz --video "C:\work\cut02.mp4" --out "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py measure --video "C:\work\cut02.mp4" --after "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples; use your own files and write full paths. Sources are only read, and nothing is made if a file with the `--out` name already exists.
+
+**`still` - a scene where nothing moves**
+
+- The original picture of the cut is sharper than a frame taken from the video.
+- `--move`: `none` (no motion, default), `zoom-in`, `zoom-out`, `pan-left`, `pan-right`, `pan-up`, `pan-down`. It moves in steps smaller than one pixel. `--amount` is how far it moves (1-10%, default 4).
+- Default 1920x1080, 24 frames per second, 4 seconds. The length (`--seconds`) is 1-60 seconds. The photo is centre-cropped to the shape of the video.
+- **Cost:** clouds, leaves, water and people in the picture stop too. A moving camera makes it a little less sharp. Colours can differ a little from the video cuts next to it. If the scene must move, choose `topaz`.
+
+**`topaz` - a moving cut**
+
+- **Topaz Video AI is a separate commercial (paid) program and is not distributed with this plugin.** The Proteus model of the copy already installed on this PC is used. Nothing is downloaded, signed in to, installed or paid.
+- Look first with `topaz --check`. It does not start, and says why, when: this is not Windows, Topaz or whole model files are missing, Blender or ComfyUI is running (including a Python `main.py` server that cannot be told from ComfyUI), less than 10 GB of memory is free, another Topaz job is running, or the check itself cannot be made. It checks once more right before Topaz runs; what changes after Topaz has started is not watched. It closes no other program.
+- The source video can have up to 1800 frames. Split a longer video into cuts.
+- **Cost:** shimmer is **reduced, not removed**, and fine texture can become smoother than the original. A source whose shape differs slightly from 16:9 is not stretched; a little is cut off the edges (more than 3% off is refused). A source whose pixels are not square is refused (`non_square_pixels`). Only the first sound stream is kept, encoded again as AAC (it is not copied as it was).
+
+**`measure` - shimmer numbers**
+
+- It gives `mean` (average change between neighbouring frames), `worst` (the worst moment) and `swing` (how much it goes up and down). Lower means less shimmer. With `--after` it compares before and after.
+- **It is not a pass or fail.** Camera motion is not removed, so zooms and pans raise the mean. Make the final decision by watching both videos.
+
+**Not checked yet:** whether the skill is picked up in a new conversation of Claude Code, Codex and Antigravity; the permission window Codex shows when ffmpeg or Topaz runs; the effect on real architecture videos (development tests used synthetic patterns).
+
+All exit codes and output fields are in the [video_steady call contract](../docs/video_steady-contract.en.md).
+
+**After a Codex update.** This tool and skill are added to the Codex plugin folder, so after updating, check the guide hook in `/hooks` of a new Codex session and approve only this plugin's hook again if it shows 'modified' (needs review).
+
+<a id="video-motion"></a>
+### Video title and before/after tool (`scripts/video_motion.py`)
+
+Puts **your own title or short description** on an architecture video or photo, or turns **two before/after pictures of the same view into a comparison video** (since v0.19.0; since 0.18.0 in the Antigravity edition). The text goes in exactly as you give it, no new video is invented with AI, and nothing is sent or downloaded. In words: "add a title to this video", "make a before/after video from these two pictures" (skill `renderboss-motion`).
+
+| Situation | Command | Result |
+|---|---|---|
+| Put a title or short description on a video or one photo | `title` | A new video (`.mp4`) |
+| Turn two before/after pictures of the same view into a comparison video | `compare` | A new video (`.mp4`, no sound) |
+
+**You need:** Python, Pillow (the picture library), and ffmpeg (a video program) that you installed yourself; name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` environment variable. Only `title --check` on a photo needs no ffmpeg. The tool does not search for ffmpeg or install it.
+
+```powershell
+python scripts/video_motion.py title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --check
+python scripts/video_motion.py title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --out "C:\work\cut01_title.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_motion.py compare --before "C:\work\before.png" --after "C:\work\after.png" --out "C:\work\compare.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples: use your own files, as full paths. The originals are only read, and nothing is made if a file named by `--out` already exists. The answer is one line of JSON and only exit code 0 means success (2 = not started, 3 = started but no result).
+
+**`title` — title and description text**
+
+- Give the text as a UTF-8 `.txt` file (`--text-file`). Up to 3 lines and 200 characters; lines break only where the file breaks them (no automatic wrapping). For one photo use `--photo` instead of `--video`.
+- `--check` creates nothing and reports whether the text fits, whether the font lacks any character, and which part of the picture would be covered.
+- `--place`: `strip` (default: the picture is made a little smaller and the text goes in a band below it, so **the building is not covered**), `top` or `bottom` (a half-transparent plate over the picture; the covered area and its share are reported).
+- **When it is refused:** nothing is made if the band or plate would be taller than 40% of the picture height (`title_too_tall`: cut down to `lines_that_fit` lines; if that is 0, use a larger video or photo), or if the short side of the picture shrunk for `strip` would be under 64 pixels (`picture_too_small_for_band`: `top` and `bottom` still work). `--check` refuses the same way.
+- `--motion`: `fade` (default) or `slide`. `--start` is the second the text appears, `--seconds` how long it stays. If not given, `strip` on a video stays to the end, `top` and `bottom` stay 4 seconds, and a photo lasts 4 seconds.
+- The font is Noto Sans KR found in Windows, otherwise Malgun Gothic. If neither exists the tool stops; name one with `--font "font file"`. No font is shipped. Malgun Gothic draws `\` as `₩`.
+- **Cost:** the video is compressed once more (H.264 8-bit; HDR is not kept). With `strip` the picture is smaller for the whole video. Only the first video stream and the sound are kept, not subtitle streams. Up to 18000 frames for a video and 60 seconds for a photo.
+
+**`compare` — before and after**
+
+- The two pictures must have **the same pixel size**. Otherwise nothing is made.
+- `--transition`: `wipe` (default: only a line moves, the building stays put), `push` (slides in) or `cross` (cross-fade).
+- `--hold` is how long each picture stands still (1–20 s, default 2), `--seconds` how long the change takes (1–10 s, default 2), `--fps` 1–60 (default 24). Without `--size` the picture's shape is kept and it is made no larger than 1920x1080.
+- **Cost:** compression can change very fine texture a little. If the shape given with `--size` differs from the pictures, the edges of both are cropped alike.
+
+**Limits you need to know**
+
+- **Plain wording may not call it.** This feature has no hint hook (the small program that adds one line of guidance when you type). If it is not picked up, call `renderboss-motion` by name.
+- **Sound may not be heard.** The sound is copied as it is, not compressed again; only when making the file with a copy fails is it turned into AAC (a common sound format). Copied sound such as vorbis or PCM may be silent in some players. Look at the `sound` field of the result, and play the finished video to check the sound yourself.
+- **`compare` cannot tell whether the two pictures show the same view.** A person has to check.
+- **The terms for using Malgun Gothic in a video have not been checked.** The same goes for a font you give with `--font`. Check before publishing or selling the video.
+- **Whether a new conversation really picks it up and runs it is unverified in all three: Claude Code, Codex and Antigravity.**
+
+There is no line-drawing effect, no route, dimension or material markers, and no 3D (Blender) work.
+
+**Codex update note.** This tool and skill are added to the Codex plugin folder, so after updating, check the hint hook under `/hooks` in a new Codex session and, if it shows as 'modified' (needs review), approve this one plugin hook once again.
+
+<a id="thumbnail"></a>
+### Thumbnail draft tool (`scripts/thumb_make.py`)
+
+In Codex, Codex runs `thumb_make.py` itself. The "What Claude Code does" part below is about using it in Claude Code. After making them, open the drafts, check them and let the user choose.
+
+**What it is.** From your finished picture, 3D view, drawing or before picture and **your own words**, it makes two thumbnail (cover) drafts, a and b, for each place you choose. The script is `thumb_make.py` and the skill is `renderboss-thumbnail`. It does not make or change pictures with AI, and it does not post, upload or send anything.
+
+| Place (`--for`) | Size | Description line | Before picture (`--before`) |
+|---|---|---|---|
+| `youtube` | 1280×720 | drawn | used |
+| `instagram` | 1920×1080 | not drawn | used |
+| `linkedin` | 1200×627 | drawn | not used when two or more of plan, model and finished picture are given |
+| `behance` | 1616×1264 | not drawn | not used |
+| `portfolio` (own website) | 1600×900 | drawn | used |
+| `litly` (link page) | 1080×1080 | not drawn | used |
+
+- Only LinkedIn shows the `plan` (drawing) and `model` (3D) steps together. The other places use one main picture (finished picture, then 3D, then drawing). `--detail` (small boxes, up to 2) is used only for YouTube.
+
+**What you need.** Python, Pillow, and a font whose terms of use, as written in the file, are **the standard notice of the SIL Open Font License 1.1 and nothing else** (an added sentence or another record of terms refuses the font, even an OFL one). It looks for Noto Sans KR on Windows and stops with `font_not_found` if there is none (give one with `--font "<font file>"`). It does not download or ship a font. The terms in the `font` part of the answer are the words of the font file; they were not compared with the publisher's text.
+
+**How to use it.**
+
+1. Write the words in a UTF-8 `.json` file. Only `title` (1 or 2 lines) is required. `line` (one description line), `labels` (names under the pictures) and `places` (different words for one place) are optional.
+
+   ```json
+   {"title": ["First title line"], "line": "One description line", "labels": {"before": "Before"},
+    "places": {"litly": {"title": "Short title"}}}
+   ```
+
+2. Check first. Nothing is made.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<words.json>" --for youtube litly --after "<finished picture>" --before "<before picture>" --check
+   ```
+
+3. If it says `ready: true`, make them.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<words.json>" --for youtube litly --after "<finished picture>" --before "<before picture>" --out-dir "<existing folder>" --name "<work name>"
+   ```
+
+4. Open a and b for each place; **you choose.**
+
+**What it keeps to.**
+
+- Each picture is placed **whole**. It is not cut, stretched or covered with words, and its colours are not changed. A small picture is enlarged by 1.25 at most (`picture_too_small`).
+- Words go in exactly as given. It does not wrap or shorten lines, refuses play-button signs, and refuses words that do not fit. The Litly title is one line.
+- **It cannot check that the before and after pictures show the same viewpoint.** It only looks at the proportions (more than 2% apart is refused). Open both pictures and check.
+- It never overwrites a file with the same name, and if one place fails, no file is made at all.
+- The answer is one JSON line. Only exit code 0 means success (2 = refused, 3 = no result).
+
+**What Claude Code does.** Claude writes the instruction and runs only `--check`. Making the drafts is handed to Codex or Antigravity, and Claude asks once per work which one.
+
+**Limits to know.** The hint hook was not changed, so plain words may not call the skill; if so, call `renderboss-thumbnail` by name. The upload size limits of the places were not checked. **Whether a new conversation really picks it up and runs it is unverified on all three: Claude Code, Codex and Antigravity.**
+
+**Codex update note.** The script and skill are added to the Codex plugin folder, so after updating, if the hint hook shows as 'modified' under `/hooks` in a new Codex session, approve this one plugin hook once again.
+
 <a id="workflow"></a>
 ## 6. How it works, workflow, and architecture
 
@@ -475,13 +636,17 @@ There are two kinds of checks. **Automatic checks** cover file existence, mask f
 | `../.agents/plugins/marketplace.json` | Repository-root marketplace configuration pointing at the public repository’s `codex/plugins/architectural-render-guard/` directory. |
 | `plugins/architectural-render-guard/` | The installable plugin files committed to GitHub. Documentation is deliberately not included: any change to files in this folder withdraws the hook approval. |
 | `skills/architectural-render-guard/SKILL.md` | Codex agent workflow instructions. |
+| `skills/architectural-render-guard/references/physical-review.md` | Support, overlap, facing and shadow checks of the review. |
+| `skills/renderboss-video/SKILL.md` | Steps for reducing video shimmer. |
+| `skills/renderboss-motion/SKILL.md` | Steps for video titles and before/after video. |
+| `skills/renderboss-thumbnail/SKILL.md` | Steps for thumbnail drafts. |
 | `scripts/render_guard.py` / `scripts/builtin_guard.py` | User CLI / supporting logic. |
 | `scripts/build_local_marketplace.py` | Creates the local install package. |
 | `scripts/publish.ps1` | Developer publication script; **do not run during normal installation.** Publish through a working branch and reviewed PR. |
 | `tests/` | Automated tests. |
 | `outputs/<job name>/` | Job JSON, prompt, PNG, manifest JSON, and JPEG files in `_previews/`. `outputs/` is Git-ignored. |
 
-The local package builder copies the plugin manifest, skill, hooks, seven scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `av_check`, `plan_compare` and `send_copy`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
+The local package builder copies the plugin manifest, skill, hooks, eleven scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `cut_compare`, `av_check`, `plan_compare`, `send_copy`, `video_steady`, `video_motion` and `thumb_make`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
 
 <a id="security"></a>
 ## 8. Security and data flow
@@ -550,12 +715,18 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.21.0 (2027-01-01, Release v0.21.0)</strong> Added support, overlap, facing and shadow checks to the review of result pictures. How well they catch real cases is unverified. Plugin files changed, so approve again only if <code>/hooks</code> shows 'modified'.</p>
+<p><strong>0.20.0 (2027-01-01, Release v0.20.0)</strong> Added thumbnail drafts (<code>scripts/thumb_make.py</code>, skill <code>renderboss-thumbnail</code>). The hint hook was not changed, and whether a new conversation picks it up is unverified. The plugin files changed, so approve again under <code>/hooks</code> only if it shows as 'modified'.</p>
+<p><strong>0.19.0 (2027-01-01, Release v0.19.0)</strong> Added video titles and before/after video (<code>scripts/video_motion.py</code>, skill <code>renderboss-motion</code>). There is no hint hook, and whether a new conversation picks it up is unverified. The plugin files changed, so approve again under <code>/hooks</code> only if it shows as 'modified'.</p>
+<p><strong>0.18.1 (2026-12-31, Release v0.18.1)</strong> Asking in plain words about shimmer or flicker in a building video now adds one line pointing to <code>renderboss-video</code>. It is meant to stay quiet for making a new video or ordinary editing with no shimmer mentioned, and for videos that are not about buildings. Whether a new conversation really picks up the skill is unverified. Plugin files changed, so approve again in <code>/hooks</code> only if it shows 'modified'.</p>
+<p><strong>0.18.0 (2026-12-31, Release v0.18.0)</strong> Added video shimmer reduction (<code>scripts/video_steady.py</code>, skill <code>renderboss-video</code>): a video of a still scene from one photo, redoing with the installed Topaz Video AI, and shimmer numbers. The effect on real architecture videos and the Codex permission window are unverified. Plugin files changed, so approve again in <code>/hooks</code> only if it shows 'modified'.</p>
+<p><strong>0.17.0 (2026-12-30, Release v0.17.0)</strong> A third photo style, <code>real_products</code>: place, size, count and kind stay, and only the look of plain furniture and props is redrawn like real products. Not checked with real pictures yet. The plugin scripts changed; approve the hook again only if <code>/hooks</code> shows 'modified'.</p>
 <p><strong>0.16.3 (2026-12-30, Release v0.16.3)</strong> Pictures handed to the drawing tool are copies without hidden information (text, EXIF and XMP that can hold PC folder paths). The plugin scripts changed: approve the hint hook again only if <code>/hooks</code> shows 'modified'.</p>
 <p><strong>0.16.2 (2026-12-29, Release v0.16.2)</strong> Less visible seams in masked edits: the original is kept outside the mask; inside, colours are matched to the surroundings and the edge is mixed.</p>
 <p><strong>0.16.1 (2026-12-28, Release v0.16.1)</strong> The <code>photo_first</code> wording changed: it asks to keep the design of furniture, built-in pieces and fixtures and to add nothing the original does not show. The <code>keep_objects</code> wording is unchanged. Checked by eye only on 4 real pictures (indoor and outdoor). The plugin scripts changed. If <code>/hooks</code> in a new Codex session shows 'modified', approve only this plugin's hook again.</p>
 <p><strong>0.16.0 (2026-12-27, Release v0.16.0)</strong> Two photo styles (<code>keep_objects</code>, <code>photo_first</code>), asked once per project with no default, and <code>scripts/cut_compare.py</code> to compare cuts of one space. Nothing is made again automatically. Not yet checked on real pictures. The plugin scripts changed. If <code>/hooks</code> in a new Codex session shows 'modified', approve only this plugin's hook again.</p>
 <p><strong>0.15.2 (2026-12-27, Release v0.15.2)</strong> If RenderBoss cannot confirm that the job file is in the folder where <code>--prepare</code> wrote it, it reads no picture or prompt, stops and says what to do (exit code 2). Job files made by earlier versions are checked too. A change of the picture folder alone is not noticed. When an input picture is missing, a folder cannot be written and the like, it now says what to do next. Updating. The reminder hook files did not change. If <code>/hooks</code> in a new Codex session shows 'modified' after the update, approve only this plugin's hook again.</p>
-<p><strong>0.15.1 (2026-12-27, Release v0.15.1)</strong> Everyday wording gets the hint too. Words that mean a real-photo look (for example &quot;실제 사진처럼&quot;, &quot;진짜 찍은 것처럼&quot;, &quot;photorealistic&quot;) next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing. Missing reference pictures. When a material or light reference is missing, preparing (<code>--prepare</code>) now also warns on the screen, and the skill text says to put it in the answer. Saying it in the answer is a wording rule; code cannot force it. Limits. The hint looks only at listed words. It can miss other wording and can show up on an unrelated sentence. How it behaves in installed Claude Code, Codex and Antigravity conversations is not verified for this version. Updating. The hint hook files changed, so after updating check <code>/hooks</code> in a new Codex session; if it shows as modified, approve only this plugin's hook again.</p>
+<p><strong>0.15.1 (2026-12-27, Release v0.15.1)</strong> Everyday wording gets the hint too. Words that mean a real-photo look (for example &quot;실제 사진처럼&quot;, &quot;진짜 찍은 것처럼&quot;, &quot;photorealistic&quot;) next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before (since 0.18.1 a request about shimmer in a building video gets the video hint). With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing. Missing reference pictures. When a material or light reference is missing, preparing (<code>--prepare</code>) now also warns on the screen, and the skill text says to put it in the answer. Saying it in the answer is a wording rule; code cannot force it. Limits. The hint looks only at listed words. It can miss other wording and can show up on an unrelated sentence. How it behaves in installed Claude Code, Codex and Antigravity conversations is not verified for this version. Updating. The hint hook files changed, so after updating check <code>/hooks</code> in a new Codex session; if it shows as modified, approve only this plugin's hook again.</p>
 <p><strong>0.15.0 (2026-12-26, Release v0.15.0)</strong> The cut list for the check before a video (<code>cuts.json</code>) has four new optional keys (<code>representative_people</code>, <code>lens_mm</code>, <code>lens_reason</code>, <code>people_none_reason</code>). You are told about missing reference pictures, contradicting light descriptions and results smaller than the original (nothing is blocked).</p>
 <p><strong>0.14.3 (2026-12-26, Release v0.14.3)</strong> Only some very obvious IT design wording, and the Korean word &quot;건설적&quot; (constructive), is filtered out. Other IT requests (for example &quot;of our new React app&quot;, &quot;of our platform&quot;, &quot;우리 앱의 architecture&quot;) may still get the hint line. Rarely, an architectural request gets none (for example a sentence ending in &quot;architecture of our system&quot;, or &quot;software architecture … new museum&quot;). Antigravity edition: With both a global and a project-folder install, the hint may appear twice. We recommend the global install only. Remove an existing project copy with <code>python agy/install.py --project "&lt;your-project-folder&gt;" --uninstall</code>. A project install of 0.13.2 or older keeps the old judgement. A building name outside the built-in list (for example &quot;Cloud Architecture Lab&quot;) can be read as IT design, so there may be no hint. Behavior in a signed-in Antigravity conversation, on desktop or IDE, and with workspace trust or exclusion settings is unverified. The hint hook files changed, so after updating check <code>/hooks</code> in a new Codex session and reapprove only this plugin's hook if it shows as modified.</p>
 <p><strong>0.14.2 (2026-12-26, Release v0.14.2)</strong> On FFmpeg 8 too, the video comparison (<code>av_check.py compare</code>) reports an odd-angle turn of the video stream selected for comparison as <code>video_rotation_unsupported</code>, and an answer cut off while it is sent gets nothing added and exit code 2. In the Claude Code edition, when something is unseen the review report gives the count and the list instead of calling the result ready to use. The plugin scripts changed, so check the reminder hook in <code>/hooks</code> in a new Codex session and approve only this plugin's hook again if it shows 'modified'.</p>

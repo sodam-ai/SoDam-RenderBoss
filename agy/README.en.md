@@ -19,6 +19,9 @@
 - [Render check tool](#render-check-tool)
 - [Pace check tool](#pace-check-tool)
 - [Drawing/model table comparison tool](#drawingmodel-table-comparison-tool)
+- [Video shimmer reduction tool](#video-shimmer-reduction-tool)
+- [Video title and before/after tool](#video-title-and-beforeafter-tool)
+- [Thumbnail draft tool](#thumbnail-draft-tool)
 - [The user approves once](#the-user-approves-once)
 - [Settings](#settings)
 - [Command list](#command-list)
@@ -38,13 +41,13 @@
 
 ## Read this first
 
-> Status: Current Release **v0.16.3** (Antigravity **0.15.3**, 2026-12-30).
+> Status: Current Release **v0.21.0** (Antigravity **0.20.0**, 2027-01-01).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.16.3 — Remove hidden information from pictures handed over (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30) |
-| Previous Release | `v0.16.2` (2026-12-29). Title translated into English (published in Korean): Reduce the square seams of masked edits (Claude 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2) |
-| AGY manifest version | `0.15.3` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (Four review checks; 2027-01-01) |
+| Previous Release | `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (Thumbnail drafts; 2027-01-01) |
+| AGY manifest version | `0.20.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
 
@@ -52,10 +55,13 @@ An **Antigravity plugin** for creating or editing building, architectural, and i
 
 ## What It Does
 
-- **Automatic hint hook (`PreInvocation`)**: Adds a single procedure reminder at the start of a turn (`invocationNum === 0`) when the prompt looks like architectural image work. Adds nothing for video/CAD/BIM/3D requests or unrelated tasks. There is one exception: when the work now is a picture, the video is only a later use and there is a real-photo phrase, the video wording is set aside (for example "make the living room look like a real photo, I will put it in a video later" gets the hint). When a message that mentions a video also names video work such as subtitles, editing or shorts, the exception does not apply and nothing is added (this does not concern a "photo editing" request that mentions no video).
+- **Automatic hint hook (`PreInvocation`)**: Adds a single procedure reminder at the start of a turn (`invocationNum === 0`) when the prompt looks like architectural image work. Since 0.17.1, a message that reports shimmer or flicker in a building video or asks to fix it gets one line pointing to `renderboss-video` instead. It goes by words, so it can miss or over-add, and whether a new conversation really picks up the skill is unverified. The video hint is meant to stay quiet for: requests that neither say shimmer is happening nor ask to fix it (a new video with flickering windows, or just the words "building video shimmer"), a cut only described as already made from one photo, asking only for another job such as subtitles, trimming or music, or only for monitor settings, with no request to fix the shimmer; videos not about buildings (games, lectures, family); flicker of a screen, code, app or LED; camera shake; drawing, CAD and BIM requests, and work inside Blender, SketchUp or Revit. A request to fix shimmer in a video already rendered with these tools does get the hint. Not covered yet: a request to make a still-cut video from one photo, with no shimmer mentioned and no fix asked, gets no video hint (a follow-up task; call `renderboss-video` by name). The hook only picks the topic. A message that asks for a new video or refuses the fix may still get the hint when it mentions shimmer. The hint says to follow it only to check or fix the shimmer of an existing building video, and otherwise to ignore it and follow the user; the AI that reads it decides. Still, a message that asks for another job such as subtitles or file size, with no request to fix the shimmer, may get no hint even if it mentions shimmer. Nothing is added for unrelated tasks either. The picture hint has one exception: when the work now is a picture, the video is only a later use and there is a real-photo phrase, the video wording is set aside (for example "make the living room look like a real photo, I will put it in a video later" gets the hint). When a message that mentions a video also names video work such as subtitles, editing or shorts, the exception does not apply and nothing is added (this does not concern a "photo editing" request that mentions no video).
 - **Fixed-ratio pad & crop-back (`agy_ratio.py`)**: Antigravity's built-in image tool supports only 7 fixed ratios (`1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9`). For edits, the photo is centered on a neutral gray canvas of the nearest supported ratio and cropped back to its original size after generation.
 - **Alignment check & mask protection**: Measures pixel shift (`shift_px`) and protected-region differences between the original and cropped result. For masked jobs, `render_guard.py --finalize` composites original pixels outside the mask only after the alignment check passes. From 0.16.2, to reduce the seam, the colours inside the mask are matched to the surroundings and the outermost few pixels (2 to 12) are mixed with the original, so the inside is not pixel-for-pixel the generated picture (the received picture file is left as it was). Draw the mask a little larger than what you want changed. A mark caused by shapes that do not line up may remain. If fewer than half of the surrounding pixels are close to the original, colour matching is skipped with a warning.
-- **Defect-first inspection**: Compares the original and result side by side and checks floors, windows, entrances, roofline, silhouette, signage text, and protected regions first. From the next version it also checks support, overlap, facing, and shadow direction and length against the original.
+- **Defect-first inspection**: Compares the original and result side by side and checks floors, windows, entrances, roofline, silhouette, signage text, and protected regions first. From 0.20.0 it also checks support, overlap, facing, and shadow direction and length against the original.
+- **Less video shimmer (since 0.17.0)**: a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-shimmer-reduction-tool)).
+- **Video titles and before/after (since 0.18.0)**: puts your own title on a video or photo and makes a comparison video from two before/after pictures ([details](#video-title-and-beforeafter-tool)).
+- **Thumbnail drafts (since 0.19.0)**: two drafts for each place from your pictures and your own words ([details](#thumbnail-draft-tool)).
 
 ## Requirements
 
@@ -76,7 +82,8 @@ python -m pip install --user "Pillow>=10,<13"
 | Required | Antigravity CLI (`agy`) and a signed-in account | Image generation uses your subscription allowance. Check the official Antigravity pages for plans. |
 | Required | Python 3.10 or later + Pillow | Free |
 | Required (for the automatic hint) | Node.js | Free |
-| Optional | ffmpeg (only for sound/video length and samples) | The license depends on the build you download. |
+| Optional | ffmpeg (video checks and shimmer reduction) | The license depends on the build you download. |
+| Optional | Topaz Video AI (Windows, shimmer reduction of moving cuts) | A separate commercial program, not distributed with this plugin. |
 | Optional | git (to get the repository) | Free |
 
 The tested operating system is Windows. Antigravity behavior on macOS and Linux is **unverified**.
@@ -106,7 +113,7 @@ git clone https://github.com/sodam-ai/SoDam-RenderBoss.git
 2. Check that `agy plugin list` shows `sodam-renderboss` as enabled, with its version.
 3. Start a **new `agy` conversation**.
 
-It is installed in `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` (`%USERPROFILE%` is your user folder). It contains the skill (the written procedure) and the hook (the automatic hint); the hint is designed not to be added to messages that are not building-image requests.
+It is installed in `%USERPROFILE%\.gemini\config\plugins\sodam-renderboss` (`%USERPROFILE%` is your user folder). It contains the skill (the written procedure) and the hook (the automatic hint); the hint is designed not to be added to messages that are neither building-image requests nor about shimmer in a building video.
 
 **What was checked:** install, reinstall, disable and uninstall were run with `agy` 1.6.4, a temporary user folder and plugin 0.13.2. In a signed-in conversation, which work folders get the skill and the hint hook, desktop or IDE behavior, and the effect of workspace trust or exclusion settings are **unverified**.
 
@@ -196,11 +203,14 @@ When a 3D screen or draft picture is turned into a photograph, you are asked **o
 |---|---|---|
 | Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
 | Photo feel first (`photo_first`) | Structure and camera; the shape, construction and colour of furniture, built-in pieces and fixtures; the number and kind of objects. No new objects | Small things already in the picture may differ a little in grain, wrinkles, leaf shapes and how they have settled. The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
+| Like real products (`real_products`) | Place, size, count, kind and base colour of objects; building, windows, camera and large furniture positions. No cut-out or pasted-on look | The shape, construction and material of plain or box-like furniture and props change (books get covers, spines and page edges). The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
 
-- If you ask for an object to be added or changed, your request comes first. "Photo feel first" asks to keep the camera and composition of the original.
+- If you ask for an object to be added or changed, your request comes first. The exception: "like real products" asks for no cut-out look and for the same number of windows, floors and buildings even against a request. For requests this style can never meet (changing the number of windows, floors or buildings, pasting a cut-out and the like), the procedures say to tell you so, with what to use instead, before anything is generated. "Photo feel first" and "like real products" ask to keep the camera and composition of the original.
+- Choose "like real products" when 3D props or standing books would stay box-like. If shapes must stay as in the original, use one of the other two ways.
 
 - These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. With the v0.16.0 wording, "photo feel first" added new small items or changed a chair back and a ceiling vent in one indoor scene, so it was changed in 0.16.1. With the new wording, one indoor and one outdoor picture were made with each of GPT and Antigravity (4 in all) and compared by eye only. The furniture and building shapes stayed and no new separate object was identified (small items could not be judged). With either way, open the result and compare it with the original.
 - **Limits of "photo feel first".** Lights being on, floor board width, wall colour and material, and panels that look like screens may change. Check side by side with the original. If objects and materials must stay, use "keep the objects" (also a request, not a guarantee).
+- **Limits of "like real products".** It has not been tried with real pictures yet (only the instruction text is tested automatically). Because shapes are redrawn, the place, size, count or colour of objects may change with them, or new objects may appear. Open the result and check it side by side with the original.
 - Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
 - You are not asked for a partial change such as only the sky or only a material.
 
@@ -386,6 +396,150 @@ The input shape, the `refs` rules and the values from a real run are in `docs/pl
 
 **The picture is not a pass.** Kind, width, direction and thickness, rooms, text and names, pairs and other floors are not in it.
 
+## Video shimmer reduction tool
+
+In AI-made architecture videos, fine texture such as brick, tile or window bars can change a little from frame to frame (one picture of the video) and **shimmer**. `video_steady.py` reduces that shimmer (since v0.18.0; in the Antigravity edition since 0.17.0). It does not invent new scenes with AI, and it sends and downloads nothing. In a conversation you can say "The brick texture in this video is shimmering. Please reduce it" (skill `renderboss-video`; whether a new conversation really picks it up is **unverified**).
+
+| Situation | Command | Result |
+|---|---|---|
+| The camera does not move (default) | `still` | A new video (`.mp4`, no sound) made from one photo |
+| The camera moves, or people, water or leaves must move | `topaz` (Windows) | The source video redone with Topaz |
+| See how much a video shimmers before and after | `measure` | Numbers only |
+
+**Needed:** Python, an ffmpeg (a video program) you installed yourself (name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` variable), and Pillow for `still` and `measure`. ffmpeg is not searched for or installed.
+
+```powershell
+python "<plugin folder>/scripts/video_steady.py" still --photo "C:\work\cut01.png" --out "C:\work\cut01_still.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python "<plugin folder>/scripts/video_steady.py" topaz --check
+python "<plugin folder>/scripts/video_steady.py" topaz --video "C:\work\cut02.mp4" --out "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python "<plugin folder>/scripts/video_steady.py" measure --video "C:\work\cut02.mp4" --after "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples; use your own files and write full paths. Sources are only read, and nothing is made if a file with the `--out` name already exists.
+
+**`still` - a scene where nothing moves**
+
+- The original picture of the cut is sharper than a frame taken from the video.
+- `--move`: `none` (no motion, default), `zoom-in`, `zoom-out`, `pan-left`, `pan-right`, `pan-up`, `pan-down`. It moves in steps smaller than one pixel. `--amount` is how far it moves (1-10%, default 4).
+- Default 1920x1080, 24 frames per second, 4 seconds. The length (`--seconds`) is 1-60 seconds. The photo is centre-cropped to the shape of the video.
+- **Cost:** clouds, leaves, water and people in the picture stop too. A moving camera makes it a little less sharp. Colours can differ a little from the video cuts next to it. If the scene must move, choose `topaz`.
+
+**`topaz` - a moving cut**
+
+- **Topaz Video AI is a separate commercial (paid) program and is not distributed with this plugin.** The Proteus model of the copy already installed on this PC is used. Nothing is downloaded, signed in to, installed or paid.
+- Look first with `topaz --check`. It does not start, and says why, when: this is not Windows, Topaz or whole model files are missing, Blender or ComfyUI is running (including a Python `main.py` server that cannot be told from ComfyUI), less than 10 GB of memory is free, another Topaz job is running, or the check itself cannot be made. It checks once more right before Topaz runs; what changes after Topaz has started is not watched. It closes no other program.
+- The source video can have up to 1800 frames. Split a longer video into cuts.
+- **Cost:** shimmer is **reduced, not removed**, and fine texture can become smoother than the original. A source whose shape differs slightly from 16:9 is not stretched; a little is cut off the edges (more than 3% off is refused). A source whose pixels are not square is refused (`non_square_pixels`). Only the first sound stream is kept, encoded again as AAC (it is not copied as it was).
+
+**`measure` - shimmer numbers**
+
+- It gives `mean` (average change between neighbouring frames), `worst` (the worst moment) and `swing` (how much it goes up and down). Lower means less shimmer. With `--after` it compares before and after.
+- **It is not a pass or fail.** Camera motion is not removed, so zooms and pans raise the mean. Make the final decision by watching both videos.
+
+**Not checked yet:** whether the skill is picked up in a new conversation of Claude Code, Codex and Antigravity; the permission window Codex shows when ffmpeg or Topaz runs; the effect on real architecture videos (development tests used synthetic patterns).
+
+All exit codes and output fields are in the [video_steady call contract](../docs/video_steady-contract.en.md).
+
+## Video title and before/after tool
+
+Puts **your own title or short description** on an architecture video or photo, or turns **two before/after pictures of the same view into a comparison video** (since v0.19.0; since 0.18.0 in the Antigravity edition). The text goes in exactly as you give it, no new video is invented with AI, and nothing is sent or downloaded. In words: "add a title to this video", "make a before/after video from these two pictures" (skill `renderboss-motion`).
+
+| Situation | Command | Result |
+|---|---|---|
+| Put a title or short description on a video or one photo | `title` | A new video (`.mp4`) |
+| Turn two before/after pictures of the same view into a comparison video | `compare` | A new video (`.mp4`, no sound) |
+
+**You need:** Python, Pillow (the picture library), and ffmpeg (a video program) that you installed yourself; name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` environment variable. Only `title --check` on a photo needs no ffmpeg. The tool does not search for ffmpeg or install it.
+
+```powershell
+python "<plugin folder>/scripts/video_motion.py" title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --check
+python "<plugin folder>/scripts/video_motion.py" title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --out "C:\work\cut01_title.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python "<plugin folder>/scripts/video_motion.py" compare --before "C:\work\before.png" --after "C:\work\after.png" --out "C:\work\compare.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples: use your own files, as full paths. The originals are only read, and nothing is made if a file named by `--out` already exists. The answer is one line of JSON and only exit code 0 means success (2 = not started, 3 = started but no result).
+
+**`title` — title and description text**
+
+- Give the text as a UTF-8 `.txt` file (`--text-file`). Up to 3 lines and 200 characters; lines break only where the file breaks them (no automatic wrapping). For one photo use `--photo` instead of `--video`.
+- `--check` creates nothing and reports whether the text fits, whether the font lacks any character, and which part of the picture would be covered.
+- `--place`: `strip` (default: the picture is made a little smaller and the text goes in a band below it, so **the building is not covered**), `top` or `bottom` (a half-transparent plate over the picture; the covered area and its share are reported).
+- **When it is refused:** nothing is made if the band or plate would be taller than 40% of the picture height (`title_too_tall`: cut down to `lines_that_fit` lines; if that is 0, use a larger video or photo), or if the short side of the picture shrunk for `strip` would be under 64 pixels (`picture_too_small_for_band`: `top` and `bottom` still work). `--check` refuses the same way.
+- `--motion`: `fade` (default) or `slide`. `--start` is the second the text appears, `--seconds` how long it stays. If not given, `strip` on a video stays to the end, `top` and `bottom` stay 4 seconds, and a photo lasts 4 seconds.
+- The font is Noto Sans KR found in Windows, otherwise Malgun Gothic. If neither exists the tool stops; name one with `--font "font file"`. No font is shipped. Malgun Gothic draws `\` as `₩`.
+- **Cost:** the video is compressed once more (H.264 8-bit; HDR is not kept). With `strip` the picture is smaller for the whole video. Only the first video stream and the sound are kept, not subtitle streams. Up to 18000 frames for a video and 60 seconds for a photo.
+
+**`compare` — before and after**
+
+- The two pictures must have **the same pixel size**. Otherwise nothing is made.
+- `--transition`: `wipe` (default: only a line moves, the building stays put), `push` (slides in) or `cross` (cross-fade).
+- `--hold` is how long each picture stands still (1–20 s, default 2), `--seconds` how long the change takes (1–10 s, default 2), `--fps` 1–60 (default 24). Without `--size` the picture's shape is kept and it is made no larger than 1920x1080.
+- **Cost:** compression can change very fine texture a little. If the shape given with `--size` differs from the pictures, the edges of both are cropped alike.
+
+**Limits you need to know**
+
+- **Plain wording may not call it.** This feature has no hint hook (the small program that adds one line of guidance when you type). If it is not picked up, call `renderboss-motion` by name.
+- **Sound may not be heard.** The sound is copied as it is, not compressed again; only when making the file with a copy fails is it turned into AAC (a common sound format). Copied sound such as vorbis or PCM may be silent in some players. Look at the `sound` field of the result, and play the finished video to check the sound yourself.
+- **`compare` cannot tell whether the two pictures show the same view.** A person has to check.
+- **The terms for using Malgun Gothic in a video have not been checked.** The same goes for a font you give with `--font`. Check before publishing or selling the video.
+- **Whether a new conversation really picks it up and runs it is unverified in all three: Claude Code, Codex and Antigravity.**
+
+There is no line-drawing effect, no route, dimension or material markers, and no 3D (Blender) work.
+
+## Thumbnail draft tool
+
+In Antigravity, Antigravity runs `thumb_make.py` itself. The "What Claude Code does" part below is about using it in Claude Code. After making them, open the drafts, check them and let the user choose.
+
+**What it is.** From your finished picture, 3D view, drawing or before picture and **your own words**, it makes two thumbnail (cover) drafts, a and b, for each place you choose. The script is `thumb_make.py` and the skill is `renderboss-thumbnail`. It does not make or change pictures with AI, and it does not post, upload or send anything.
+
+| Place (`--for`) | Size | Description line | Before picture (`--before`) |
+|---|---|---|---|
+| `youtube` | 1280×720 | drawn | used |
+| `instagram` | 1920×1080 | not drawn | used |
+| `linkedin` | 1200×627 | drawn | not used when two or more of plan, model and finished picture are given |
+| `behance` | 1616×1264 | not drawn | not used |
+| `portfolio` (own website) | 1600×900 | drawn | used |
+| `litly` (link page) | 1080×1080 | not drawn | used |
+
+- Only LinkedIn shows the `plan` (drawing) and `model` (3D) steps together. The other places use one main picture (finished picture, then 3D, then drawing). `--detail` (small boxes, up to 2) is used only for YouTube.
+
+**What you need.** Python, Pillow, and a font whose terms of use, as written in the file, are **the standard notice of the SIL Open Font License 1.1 and nothing else** (an added sentence or another record of terms refuses the font, even an OFL one). It looks for Noto Sans KR on Windows and stops with `font_not_found` if there is none (give one with `--font "<font file>"`). It does not download or ship a font. The terms in the `font` part of the answer are the words of the font file; they were not compared with the publisher's text.
+
+**How to use it.**
+
+1. Write the words in a UTF-8 `.json` file. Only `title` (1 or 2 lines) is required. `line` (one description line), `labels` (names under the pictures) and `places` (different words for one place) are optional.
+
+   ```json
+   {"title": ["First title line"], "line": "One description line", "labels": {"before": "Before"},
+    "places": {"litly": {"title": "Short title"}}}
+   ```
+
+2. Check first. Nothing is made.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<words.json>" --for youtube litly --after "<finished picture>" --before "<before picture>" --check
+   ```
+
+3. If it says `ready: true`, make them.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<words.json>" --for youtube litly --after "<finished picture>" --before "<before picture>" --out-dir "<existing folder>" --name "<work name>"
+   ```
+
+4. Open a and b for each place; **you choose.**
+
+**What it keeps to.**
+
+- Each picture is placed **whole**. It is not cut, stretched or covered with words, and its colours are not changed. A small picture is enlarged by 1.25 at most (`picture_too_small`).
+- Words go in exactly as given. It does not wrap or shorten lines, refuses play-button signs, and refuses words that do not fit. The Litly title is one line.
+- **It cannot check that the before and after pictures show the same viewpoint.** It only looks at the proportions (more than 2% apart is refused). Open both pictures and check.
+- It never overwrites a file with the same name, and if one place fails, no file is made at all.
+- The answer is one JSON line. Only exit code 0 means success (2 = refused, 3 = no result).
+
+**What Claude Code does.** Claude writes the instruction and runs only `--check`. Making the drafts is handed to Codex or Antigravity, and Claude asks once per work which one.
+
+**Limits to know.** The hint hook was not changed, so plain words may not call the skill; if so, call `renderboss-thumbnail` by name. The upload size limits of the places were not checked. **Whether a new conversation really picks it up and runs it is unverified on all three: Claude Code, Codex and Antigravity.**
+
 ## The user approves once
 
 Picture generation in Antigravity needs the user to **approve once** on the agy screen. This plugin never clicks the approval for them, never uses an option that skips approval, and never starts agy itself.
@@ -406,7 +560,7 @@ There is no settings file you have to edit. You give values in the conversation 
 |---|---|
 | Folder for results | `render_guard.py --prepare --out-dir "folder"` (default `outputs/renderboss`) |
 | Interior or exterior | `--space interior` or `--space exterior` |
-| Photo style | `--photo-style keep_objects` or `--photo-style photo_first` |
+| Photo style | `--photo-style keep_objects`, `--photo-style photo_first` or `--photo-style real_products` |
 | Ratio (new picture) | One of the 7 supported ratios, such as `--aspect-ratio 16:9` |
 | Location of ffmpeg (optional) | The `--ffmpeg "full path"` option or the environment variable (a setting that passes a value to programs) `RENDERBOSS_FFMPEG`. Current PowerShell window: `$env:RENDERBOSS_FFMPEG = "<full path of ffmpeg.exe>"` |
 | Turn the plugin off or on (global) | `agy plugin disable sodam-renderboss` · `agy plugin enable sodam-renderboss` |
@@ -424,6 +578,9 @@ In a conversation you ask in plain words and the AI runs the commands. To run th
 | `render_gate.py` | `check` `review` `video-check` | Render check, review records, check before a video |
 | `av_check.py` | `pace` `duration` `sheet` `compare` | Narration pace, length, video samples, start and end comparison |
 | `plan_compare.py` | see `--help` | Compare a drawing table with a 3D model table |
+| `video_steady.py` | `still` `topaz` `measure` | Video shimmer reduction and shimmer numbers |
+| `video_motion.py` | `title` `compare` | Titles on video, before/after video |
+| `thumb_make.py` | `--words-file` `--for` `--check` | Thumbnail drafts for each place |
 
 If Pillow is missing, `--init` may install it from the internet with `pip` (the Python installer). Use `--init --no-install` to only check. The installer `install.py` and the `agy plugin` commands are under [Installation](#installation) and [Uninstalling](#uninstalling).
 
@@ -493,7 +650,7 @@ flowchart LR
 
 | Part | What it does |
 |---|---|
-| Hook `hooks/` | Adds a one-line hint to building picture requests. |
+| Hook `hooks/` | Adds a one-line hint to building picture and video-shimmer requests. |
 | Procedure `skills/renderboss/SKILL.md` | The order and promises the AI follows. The detailed steps for comparing cuts and for the check before video are in `references/` next to it. |
 | Code `scripts/` | Job preparation, ratio fitting, verification and comparison tools. |
 | Built-in image generation | Draws the picture. It is a service outside this plugin. |
@@ -510,6 +667,9 @@ agy/
    ├─ plugin.json              version and name
    ├─ hooks.json, hooks/       automatic hint
    ├─ skills/renderboss/       procedure
+   ├─ skills/renderboss-video/ procedure for video shimmer
+   ├─ skills/renderboss-motion/ procedure for titles and before/after video
+   ├─ skills/renderboss-thumbnail/ procedure for thumbnail drafts
    ├─ scripts/                 tool code
    ├─ assets/logo.svg          logo
    ├─ requirements.txt         Python package needed
@@ -634,6 +794,9 @@ The code check is `python -m ruff check --no-cache scripts tests agy` from the r
 - **Whole-image redraw**: The built-in tool redraws the entire image. In one measured `pad → AGY edit → unpad` test run, post-crop shift was `0 px` and total runtime was `204 s` (including one HTTP 503 retry); typical runs take about 3–6 minutes depending on tool version and account state.
 - **Resolution not guaranteed**: Output pixel resolution is not guaranteed.
 - **The check before a video (`video-check`) only compares records**: a made-up record, a cut left out or a wrongly named kind is not noticed, and nothing is blocked if the video tool does not run it.
+- **Video shimmer reduction (`video_steady.py`, since 0.17.0) does not remove shimmer for sure.** With `still` everything in the picture stops; `topaz` only reduces it and fine texture can become smoother. The effect on real architecture videos is unverified, and the `measure` numbers are not a verdict.
+- **Limits of video titles and before/after (`video_motion.py`, since 0.18.0):** there is no hint hook, copied sound may be silent in some players, it cannot tell whether two pictures show the same view, and both the terms for Malgun Gothic in video and the behaviour in a new conversation are unverified.
+- **Limits of thumbnail drafts (`thumb_make.py`, since 0.19.0):** the hint hook was not changed, it cannot check that before and after show the same viewpoint, and the upload size limits of the places and the behaviour in a new conversation are unverified.
 - **A real generation with the interior instruction is unverified.**
 - **C2PA provenance is lost**: the C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). Keep the original JPG separately if you need it.
 - **Internal storage**: Input image copies and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
@@ -680,16 +843,22 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 | Does it stay 100% the same as the original? | Not guaranteed. The whole picture is redrawn, so compare the result with the original. |
 | Does it cost money? | The plugin code is free. Image generation uses your Antigravity subscription allowance. |
 | The hint does not appear. | See [Troubleshooting](#troubleshooting), or say "do it with the renderboss procedure". |
-| Does it make video or 3D? | No. It only has tools that check pictures meant for a video. |
+| Does it make video or 3D? | It does no AI video generation and no 3D. The [shimmer reduction tool](#video-shimmer-reduction-tool) makes a video from one photo or redoes an existing video, and there are a [title and before/after tool](#video-title-and-beforeafter-tool) and video check tools. |
 | May I use it commercially? | See [License and commercial use](#license-and-commercial-use). The code license and the rights to services and photos are separate. |
 
 ## Update summary
 
-The current edition is **Antigravity 0.15.3**. Details for each version are in the [changelog](../CHANGELOG.en.md).
+The current edition is **Antigravity 0.20.0**. Details for each version are in the [changelog](../CHANGELOG.en.md).
 
 <details>
 <summary>Updates that include the Antigravity edition (newest first)</summary>
 
+- Claude Code 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0 (2027-01-01, Release v0.21.0) Four review checks
+- Claude Code 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0 (2027-01-01, Release v0.20.0) Thumbnail drafts
+- Claude Code 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0 (2027-01-01, Release v0.19.0) Video titles and before/after video
+- Claude Code 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1 (2026-12-31, Release v0.18.1) The hint also appears for video shimmer
+- Claude Code 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0 (2026-12-31, Release v0.18.0) Less video shimmer
+- Claude Code 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0 (2026-12-30, Release v0.17.0) A photo style that redraws props like real products
 - Claude Code 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3 (2026-12-30, Release v0.16.3) Remove hidden information from pictures handed over
 - Claude Code 0.16.2 · Codex 0.16.2 · Antigravity 0.15.2 (2026-12-29, Release v0.16.2) Reduce the square seams of masked edits
 - Claude Code 0.16.1 · Codex 0.16.1 · Antigravity 0.15.1 (2026-12-28, Release v0.16.1) Photo feel first keeps the furniture and adds no new objects

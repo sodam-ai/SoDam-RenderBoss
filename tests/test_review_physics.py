@@ -21,10 +21,11 @@ KOREAN = (
     ROOT / "claude/plugins/sodam-renderboss/agents/renderboss-reviewer.md",
     AGY_SKILL / "references/physical-review.md",
 )
-ENGLISH = (
-    ROOT / "codex/skills/architectural-render-guard/SKILL.md",
-    ROOT / "codex/plugins/architectural-render-guard/skills/architectural-render-guard/SKILL.md",
+CODEX_SKILLS = (
+    ROOT / "codex/skills/architectural-render-guard",
+    ROOT / "codex/plugins/architectural-render-guard/skills/architectural-render-guard",
 )
+ENGLISH = tuple(skill / "references/physical-review.md" for skill in CODEX_SKILLS)
 # What each rule says, in the two languages of the documents.
 CHECKS = (
     ('"무엇이 받치나"', "ask what holds it up"),
@@ -72,6 +73,15 @@ class ReviewPhysicsTests(unittest.TestCase):
         skill = (AGY_SKILL / "SKILL.md").read_text(encoding="utf-8")
         step = skill.split("8. **검수", 1)[1].split("\n## ", 1)[0]
         self.assertRegex(step, re.escape("references/physical-review.md") + ".*확인 못 함")
+
+    def test_codex_reads_the_checks_from_its_review_step(self) -> None:
+        for folder in CODEX_SKILLS:
+            with self.subTest(skill=folder.relative_to(ROOT).as_posix()):
+                skill = (folder / "SKILL.md").read_text(encoding="utf-8")
+                step = skill.split("6. Check `aspect_ratio_pass`", 1)[1].split("\n7. ", 1)[0]
+                self.assertRegex(step, re.escape("references/physical-review.md") + ".*never as passed")
+        self.assertIn('"skills/architectural-render-guard/references/physical-review.md"',
+                      (ROOT / "codex/scripts/build_local_marketplace.py").read_text(encoding="utf-8"))
 
     def test_the_lines_the_review_reads_are_the_ones_the_instruction_has(self) -> None:
         for path in (*KOREAN, *ENGLISH):

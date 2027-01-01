@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2026-12-30 · 현재 Release: `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (플러그인 버전 `0.16.3+codex.20261230034130`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2027-01-01 · 현재 Release: `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (플러그인 버전 `0.21.0+codex.20270101113401`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -38,7 +38,10 @@
 - **기존 이미지 편집:** 첫 번째 이미지를 원본으로 사용하고, 두 번째 이후 이미지는 재료·색감·환경 등의 참고용으로 사용합니다.
 - **보존 지시:** 매스, 층수, 지붕선, 카메라 시점, 창·문 위치와 수, 출입구, 계단, 램프, 난간, 간판 등을 바꾸지 않도록 프롬프트에 명시합니다.
 - **부분 편집:** 원본과 크기가 같은 RGBA PNG 마스크의 **투명한 곳만 편집**하고, 불투명한 곳은 마지막에 원본 픽셀을 되돌립니다. 경계의 이음새는 눈으로 확인해야 합니다.
-- **검수 자료:** 입력·출력 미리보기, 실제 출력 크기, 가로세로 비율 검사, 오류 목록을 남깁니다. 건물 형태가 정확히 유지됐는지는 사람이 원본과 비교해야 합니다. 다음 판부터는 받침·겹침·방향과 원본 대비 그림자 방향·길이도 점검합니다.
+- **검수 자료:** 입력·출력 미리보기, 실제 출력 크기, 가로세로 비율 검사, 오류 목록을 남깁니다. 건물 형태가 정확히 유지됐는지는 사람이 원본과 비교해야 합니다. v0.21.0 부터는 받침·겹침·방향과 원본 대비 그림자 방향·길이도 점검합니다.
+- **영상 떨림 줄이기(v0.18.0 부터):** 지글거리는 건축 영상은 사진 1장으로 다시 만들거나, 이미 설치한 Topaz Video AI 로 다시 만들고, 떨림 수치를 잽니다. AI 영상 생성은 아닙니다([자세히](#video-steady)).
+- **영상 제목·전후 비교(v0.19.0 부터):** 영상이나 사진에 내가 쓴 제목을 넣고, 전·후 그림 두 장으로 비교 영상을 만듭니다. Codex 가 직접 실행합니다([자세히](#video-motion)).
+- **썸네일 시안(v0.20.0 부터):** 내 그림과 내가 쓴 글자로 올릴 곳마다 시안을 두 개 만듭니다. Codex 가 직접 실행합니다([자세히](#thumbnail)).
 
 **한계:** 기본값 `2K`는 생성 요청이지 출력 보장이 아닙니다. 실제 내장 도구 출력은 별도로 측정합니다. 2026-09-27 실제 생성·편집 점검에서 각각 `1672×941`이 나왔습니다. 정확한 픽셀 크기, 건축 요소의 완전한 동일성, 스트리밍 중간 이미지는 보장되지 않습니다. 필요하면 검수 후 별도 도구에서 업스케일할 수 있습니다.
 
@@ -54,6 +57,8 @@
 | Pillow | 이미지를 읽고 미리보기·마스크·PNG를 만듭니다. | 아래 `requirements.txt` 명령으로 설치합니다. |
 | Git | GitHub 마켓플레이스를 등록하거나 공개 저장소를 내려받습니다. | [Git for Windows](https://git-scm.com/download/win)에서 설치하세요. GitHub에서 바로 설치할 때 필요합니다. |
 | 사용할 이미지 | 기존 건물을 편집할 때만 필요합니다. | 본인 또는 사용 허가를 받은 PNG/JPEG 등의 이미지 파일을 준비하세요. |
+| ffmpeg (선택) | 영상 점검과 떨림 줄이기에 씁니다. | [ffmpeg 공식 내려받기](https://ffmpeg.org/download.html). 라이선스는 받은 빌드마다 다릅니다. |
+| Topaz Video AI (선택, Windows) | 움직이는 컷의 떨림 줄이기에만 씁니다. 별도의 상용 프로그램이며 함께 배포하지 않습니다. | [Topaz Labs](https://www.topazlabs.com/) |
 
 **무키 프로젝트를 받는 방법:** 이 로컬 폴더를 사용하거나 `git clone https://github.com/sodam-ai/SoDam-RenderBoss.git`을 실행하세요. GitHub 저장소의 Code → Download ZIP으로 받을 수도 있습니다. 내려받은 뒤 codex/ 폴더에서 작업하세요. 공개 원본을 무키 버전의 다운로드처로 쓰지 마세요. 패키지의 `codex/plugins/architectural-render-guard/.codex-plugin/plugin.json` 설명에 `Keyless`와 `Codex built-in`이 있는지 확인하고, 출처를 모르는 설치 스크립트는 실행하지 마세요.
 
@@ -83,7 +88,7 @@ codex plugin list
 
 목록에서 `architectural-render-guard@architectural-render-guard`가 `installed, enabled`인지 확인하세요. 플러그인은 GitHub의 `codex/plugins/architectural-render-guard/`에서 설치됩니다. 이전 마켓플레이스를 등록했다면 `codex plugin marketplace remove architectural-render-guard`로 제거하고 위 명령으로 새 마켓플레이스를 등록한 뒤 훅을 한 번 다시 승인하세요. 설치 후 Codex에서 **새 작업**을 시작하세요. ZIP으로 받았거나 오프라인으로 전달받았다면 `python scripts/build_local_marketplace.py --out-dir "<새 폴더>"`로 로컬 패키지를 만든 뒤 출력된 폴더를 `codex plugin marketplace add "<출력 폴더>"`로 등록하고 `codex plugin add architectural-render-guard@architectural-render-guard-keyless-local`로 설치하세요.
 
-**안내 훅 신뢰 승인(0.2.2 이상).** 이 플러그인은 건축 이미지 작업으로 보이는 요청에 한 줄 안내(스킬 파일 위치·사용자 확인 뒤 생성·원본 보존)를 더하는 `UserPromptSubmit` 훅을 포함합니다. 판별은 단어 기준이라 이미지와 무관한 건축 관련 질문에도 안내가 붙을 수 있고, 안내문에는 이미지 작업이 아니면 무시하라고 적혀 있습니다. 훅은 안내만 하며 차단·파일 쓰기·네트워크가 없습니다. Codex는 새 훅을 신뢰 승인 전에는 실행하지 않으므로, 설치·갱신 뒤 새 Codex 세션을 열면 나오는 `Hooks need review` 화면에서 `1. Review hooks`를 고르고, 출처가 `architectural-render-guard@architectural-render-guard`인 훅(명령이 `renderboss-hint-codex.mjs`를 읽음)을 확인한 뒤 `t`로 **그 훅만** 신뢰하세요(`2. Trust all and continue`는 검토 대기 중인 모든 훅을 한꺼번에 신뢰하므로 먼저 내용을 확인하세요). Codex 공식 문서는 같은 검토를 `/hooks`로도 할 수 있다고 안내합니다. 승인하지 않아도 플러그인과 스킬은 설치된 그대로 있지만 이 안내는 붙지 않습니다. 2026-12-08 이 PC에서 GitHub `main`이 갱신된 뒤 Codex가 설치본을 새로 받아 오자(폴더 지문이 달라진 뒤) 안내가 도착하지 않는 것을 관찰했습니다. 이는 그 시점 이 PC에서 본 동작이며(그때의 Codex 버전은 미확인), 모든 버전과 상황에 대한 보장은 아닙니다. 폴더 지문이 달라졌을 때 실제 승인 상태(`/hooks` 의 Trusted)가 어떻게 되는지는 이 문서가 보장하지 않으니, 설치·갱신 뒤에는 새 Codex 세션의 `/hooks` 에서 확인하고 'modified'(검토 필요)로 보일 때 같은 방법으로 다시 승인하세요. 이 문서는 그 폴더 밖(codex/)에 있어 문서만 고쳐도 폴더 지문은 달라지지 않습니다. 신뢰 항목이 추가된 뒤 같은 요청에서 안내가 모델 입력에 도착하는 것까지 2026-12-08 Codex CLI 0.174.0에서 확인했습니다. 같은 날 Codex 데스크톱 앱(0.174.0-alpha.17)의 새 대화에서도 승인이 유효한 상태에서 같은 안내가 도착했습니다(앱에서의 첫 시험은 설치본이 바뀐 뒤라 도착하지 않았습니다. 그때의 `/hooks` 상태는 미확인입니다).
+**안내 훅 신뢰 승인(0.2.2 이상).** 이 플러그인은 건축 이미지 작업으로 보이는 요청에 한 줄 안내(스킬 파일 위치·사용자 확인 뒤 생성·원본 보존)를 더하는 `UserPromptSubmit` 훅을 포함합니다. 판별은 단어 기준이라 이미지와 무관한 건축 관련 질문에도 안내가 붙을 수 있고, 안내문에는 이미지 작업이 아니면 무시하라고 적혀 있습니다. 0.18.1부터는 건축 영상의 떨림·지글거림·깜빡임이 생긴다고 말하거나 고쳐 달라면 `renderboss-video` 를 가리키는 안내가 대신 붙습니다. 영상 안내가 조용한 것: 떨림이 생긴다는 말도 고쳐 달라는 말도 없는 부탁(깜빡이는 새 영상 만들기, "건물 영상 떨림"처럼 낱말만 있는 말), 이미 사진 한 장으로 만든 컷을 설명만 하는 말, 떨림을 고쳐 달라는 말 없이 자막·자르기·음악 같은 다른 작업이나 모니터 설정만 묻는 부탁, 건축과 무관한 영상(게임·강의·가족 영상), 화면·코드·앱·LED 의 깜빡임, 손떨림, 도면·CAD·BIM 부탁과 블렌더·스케치업·레빗 안에서 하는 작업. 이 도구들로 이미 뽑은 영상의 떨림을 고쳐 달라는 말에는 붙습니다. 아직 안 되는 것: 떨림 말이나 고침 부탁 없이 사진 한 장으로 정지 컷 영상을 만들어 달라는 부탁에는 영상 안내가 붙지 않습니다(후속 과제이니 `renderboss-video` 를 이름으로 불러 주세요). 안내 훅은 주제만 고릅니다. 새 영상을 만들어 달라거나 고치지 말라는 말이 섞여도 떨림 이야기가 있으면 안내가 붙을 수 있습니다. 안내문에는 “기존 건축 영상의 떨림을 점검·고치려는 요청일 때만 따르고, 아니면 무시하고 사용자 말을 따르라”는 조건이 함께 적히며, 따를지는 그 글을 읽는 AI 가 판단합니다. 다만 떨림을 고쳐 달라는 말 없이 자막·용량 같은 다른 작업을 부탁하면 떨림 이야기가 있어도 조용할 수 있습니다. 낱말로 판단하므로 놓치거나 더 붙을 수 있고, 새 대화에서 스킬이 실제로 불리는지는 미확인입니다. 훅은 안내만 하며 차단·파일 쓰기·네트워크가 없습니다. Codex는 새 훅을 신뢰 승인 전에는 실행하지 않으므로, 설치·갱신 뒤 새 Codex 세션을 열면 나오는 `Hooks need review` 화면에서 `1. Review hooks`를 고르고, 출처가 `architectural-render-guard@architectural-render-guard`인 훅(명령이 `renderboss-hint-codex.mjs`를 읽음)을 확인한 뒤 `t`로 **그 훅만** 신뢰하세요(`2. Trust all and continue`는 검토 대기 중인 모든 훅을 한꺼번에 신뢰하므로 먼저 내용을 확인하세요). Codex 공식 문서는 같은 검토를 `/hooks`로도 할 수 있다고 안내합니다. 승인하지 않아도 플러그인과 스킬은 설치된 그대로 있지만 이 안내는 붙지 않습니다. 2026-12-08 이 PC에서 GitHub `main`이 갱신된 뒤 Codex가 설치본을 새로 받아 오자(폴더 지문이 달라진 뒤) 안내가 도착하지 않는 것을 관찰했습니다. 이는 그 시점 이 PC에서 본 동작이며(그때의 Codex 버전은 미확인), 모든 버전과 상황에 대한 보장은 아닙니다. 폴더 지문이 달라졌을 때 실제 승인 상태(`/hooks` 의 Trusted)가 어떻게 되는지는 이 문서가 보장하지 않으니, 설치·갱신 뒤에는 새 Codex 세션의 `/hooks` 에서 확인하고 'modified'(검토 필요)로 보일 때 같은 방법으로 다시 승인하세요. 이 문서는 그 폴더 밖(codex/)에 있어 문서만 고쳐도 폴더 지문은 달라지지 않습니다. 신뢰 항목이 추가된 뒤 같은 요청에서 안내가 모델 입력에 도착하는 것까지 2026-12-08 Codex CLI 0.174.0에서 확인했습니다. 같은 날 Codex 데스크톱 앱(0.174.0-alpha.17)의 새 대화에서도 승인이 유효한 상태에서 같은 안내가 도착했습니다(앱에서의 첫 시험은 설치본이 바뀐 뒤라 도착하지 않았습니다. 그때의 `/hooks` 상태는 미확인입니다).
 
 ### 3-3. 실제 이미지 작업에 필요한 Python·Pillow 준비
 
@@ -121,7 +126,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.16.3+codex.20261230034130`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.21.0+codex.20270101113401`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -255,11 +260,14 @@ python scripts/render_guard.py --prepare --image 'images/building.png' --locked-
 |---|---|---|
 | 물건 그대로 (`keep_objects`) | 큰 가구와 컵·꽃병·책·화분 같은 작은 물건의 개수·위치·모양·색. 새 물건을 넣지 않기 | 사진 느낌이 조금 약할 수 있습니다 |
 | 사진 느낌 우선 (`photo_first`) | 구조·카메라, 가구·붙박이·설비의 모양·구성·색, 물건의 개수·종류. 새 물건을 넣지 않기 | 이미 있는 작은 소품의 결·주름·잎 모양·놓인 느낌이 조금 달라질 수 있습니다. 창밖 풍경·하늘·유리 반사도 달라질 수 있습니다(외관은 배경·반사 제한 유지) |
+| 실제 제품처럼 (`real_products`) | 물건의 자리·크기·개수·종류·바탕색, 건물·창·카메라·큰 가구 자리. 오려 붙인 자국 금지 | 단순하거나 상자 같은 가구·소품의 모양·구조·재질이 달라집니다(책은 표지·책등·낱장 결). 창밖 풍경·하늘·유리 반사도 달라질 수 있습니다(외관은 배경·반사 제한 유지) |
 
-- 직접 물건을 넣거나 바꿔 달라고 하면 그 요청이 먼저입니다. 사진 느낌 우선은 카메라·구도를 원본대로 유지하라고 지시합니다.
+- 직접 물건을 넣거나 바꿔 달라고 하면 그 요청이 먼저입니다. 다만 '실제 제품처럼'의 오려 붙인 자국 금지와 창·층·건물 수 유지는 요청이 있어도 지시합니다. 이 방식으로 될 수 없는 요청(창·층·건물 수 바꾸기, 오려 붙이기 등)은 만들기 전에 '이 방식에서는 안 됩니다'와 대신 쓸 방법을 알리도록 절차서에 적었습니다. '사진 느낌 우선'과 '실제 제품처럼'은 카메라·구도를 원본대로 유지하라고 지시합니다.
+- 3D 소품이나 선 책이 상자처럼 남는 것이 싫으면 '실제 제품처럼'을 고르세요. 모양까지 원본대로여야 하면 다른 두 방식을 쓰세요.
 
 - 지시일 뿐 결과를 보장하지 않습니다. '물건 그대로' 시험(각 1장면)에서 실내는 21개 중 16개 그대로·5개 바뀜, 외관은 19개 중 18개 그대로·1개 바뀜, 낙엽이 새로 생겼습니다. v0.16.0 문장의 '사진 느낌 우선'은 실내 1장면에서 새 소품이 생기거나 의자 등받이·천장 환기구 모양이 바뀌어 0.16.1 에서 고쳤습니다. 고친 문장은 실내·외관에서 GPT·Antigravity 로 각 1장씩(총 4장) 만들어 눈으로만 비교했습니다. 가구·건물 형태는 유지됐고 새 독립 물건은 식별되지 않았습니다(작은 소품은 판정하지 못함). 어느 방식이든 결과를 열어 원본과 비교하세요.
 - **'사진 느낌 우선'의 한계.** 조명 켜짐, 바닥 널 폭, 벽 색·재질, 화면처럼 보이는 판이 달라질 수 있습니다. 원본과 나란히 놓고 확인하세요. 물건·재료를 지켜야 하면 '물건 그대로'를 쓰세요(이것도 지시일 뿐이라 보장은 아닙니다).
+- **'실제 제품처럼'의 한계.** 아직 실제 그림으로 시험하지 않았습니다(지시 문장만 자동 시험). 모양을 새로 그리게 하므로 물건의 자리·크기·개수·색이 함께 달라지거나 새 물건이 생길 수 있습니다. 결과를 열어 원본과 나란히 확인하세요.
 - 한 번 묻는 것은 AI가 따르는 절차입니다. 코드는 `--photo-style` 없이 `--prepare --image` 를 하면 알림만 내고 계속합니다. 고른 값은 job·manifest 의 `photo_style` 에 남습니다.
 - 하늘이나 재질처럼 일부만 고치는 일에는 묻지 않습니다.
 
@@ -445,6 +453,159 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 
 **그림은 합격 판정이 아닙니다.** 종류·폭·방향·두께, 방, 글자와 이름, 짝, 다른 층은 그림에 나오지 않습니다.
 
+<a id="video-steady"></a>
+### 영상 떨림 줄이기 도구 (`scripts/video_steady.py`)
+
+AI 로 만든 건축 영상은 벽돌·타일·창살 같은 잔무늬가 프레임(영상을 이루는 그림 한 장)마다 조금씩 달라져 **지글거릴** 수 있습니다. `video_steady.py` 는 이 떨림을 줄이는 도구입니다(v0.18.0 부터, Antigravity판은 0.17.0 부터). 새 장면을 AI 로 지어내지 않고, 아무것도 보내거나 내려받지 않습니다. 말로는 "이 영상 벽돌 무늬가 지글거려. 떨림 줄여 줘"처럼 부탁합니다(스킬 `renderboss-video`. 새 대화에서 실제로 불리는지는 **미확인**).
+
+| 상황 | 쓰는 명령 | 결과 |
+|---|---|---|
+| 카메라가 멈춘 장면 (기본) | `still` | 사진 1장으로 새 영상(`.mp4`, 소리 없음)을 만듭니다 |
+| 카메라가 돌거나, 사람·물·나뭇잎처럼 꼭 움직여야 함 | `topaz` (Windows) | 원본 영상을 Topaz 로 다시 만듭니다 |
+| 전·후가 얼마나 떨리는지 보기 | `measure` | 숫자만 알려 줍니다 |
+
+**필요한 것:** Python, 직접 설치한 ffmpeg(영상 처리 프로그램. `--ffmpeg "전체 경로"` 또는 환경변수 `RENDERBOSS_FFMPEG` 로 알려 줍니다), `still`·`measure` 는 Pillow. 도구가 ffmpeg 를 찾아 다니거나 설치하지 않습니다.
+
+```powershell
+python scripts/video_steady.py still --photo "C:\work\cut01.png" --out "C:\work\cut01_still.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py topaz --check
+python scripts/video_steady.py topaz --video "C:\work\cut02.mp4" --out "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py measure --video "C:\work\cut02.mp4" --after "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+경로는 예시이니 자기 파일로 바꾸고, 전체 경로로 적습니다. 원본은 읽기만 하고, `--out` 과 같은 이름의 파일이 있으면 만들지 않습니다.
+
+**`still` — 정지 사진 장면**
+
+- 사진은 영상에서 뽑은 프레임이 아니라 그 컷의 원본 그림을 쓰는 편이 선명합니다.
+- `--move`: `none`(움직임 없음, 기본) · `zoom-in`(당기기) · `zoom-out`(밀기) · `pan-left`(왼쪽) · `pan-right`(오른쪽) · `pan-up`(위) · `pan-down`(아래). 1픽셀보다 작은 단위로 움직입니다. `--amount` 는 움직이는 정도(1~10%, 기본 4).
+- 기본 1920x1080, 1초에 24장, 4초. 길이(`--seconds`)는 1~60초입니다. 사진은 영상 비율에 맞춰 가운데를 자릅니다.
+- **대가:** 그림 속 구름·나뭇잎·물·사람도 모두 멈춥니다. 카메라를 움직이면 조금 덜 선명해집니다. 옆 컷의 영상과 색이 약간 다를 수 있습니다. 움직여야 하는 장면이면 `topaz` 를 고르세요.
+
+**`topaz` — 움직이는 컷**
+
+- **Topaz Video AI 는 별도의 상용(돈을 내고 쓰는) 프로그램이며 함께 배포하지 않습니다.** 이 PC에 이미 설치한 것의 Proteus 모델을 씁니다. 내려받기·로그인·설치·결제를 하지 않습니다.
+- 먼저 `topaz --check` 로 봅니다. 다음 중 하나면 시작하지 않고 까닭을 알려 줍니다: Windows 가 아님, Topaz 나 온전한 모델 파일이 없음, Blender·ComfyUI 가 켜져 있음(ComfyUI 인지 구분할 수 없는 Python `main.py` 서버 포함), 여유 메모리 10GB 미만, 다른 Topaz 작업이 도는 중, 점검 자체를 못 함. Topaz 를 돌리기 바로 전에 한 번 더 점검하며, 돌기 시작한 뒤의 변화는 살피지 않습니다. 다른 프로그램을 대신 끄지 않습니다.
+- 원본 영상은 1800프레임까지입니다. 긴 영상은 컷으로 나눕니다.
+- **대가:** 떨림은 **줄어들 뿐 없어지지 않고**, 잔무늬가 원본보다 매끈해질 수 있습니다. 원본 비율이 16:9 와 조금 다르면 늘리지 않고 가장자리를 조금 자릅니다(3% 넘게 다르면 거절). 화소가 정사각형이 아닌 원본 영상은 받지 않습니다(`non_square_pixels`). 소리는 첫 줄기만, AAC 로 다시 압축해 담습니다(그대로 복사가 아닙니다).
+
+**`measure` — 떨림 수치**
+
+- `mean`(이웃 프레임 사이 변화의 평균), `worst`(가장 튄 순간), `swing`(오르내리는 폭)을 냅니다. 낮을수록 덜 떨립니다. `--after` 를 주면 전·후를 비교합니다.
+- **합격·불합격 판정이 아닙니다.** 카메라 움직임은 빼지 않으므로 당기기·밀기·좌우 이동은 평균을 올립니다. 마지막 판단은 두 영상을 눈으로 보고 하세요.
+
+**아직 확인하지 못한 것:** Claude Code·Codex·Antigravity 세 곳의 새 대화에서 스킬이 불리는지, Codex 에서 ffmpeg·Topaz 를 실행할 때 뜨는 권한 창, 실제 건축 영상에서의 효과(개발 시험은 합성 무늬 영상으로 했습니다).
+
+종료 코드와 출력 항목 전체는 [video_steady 호출 계약](../docs/video_steady-contract.md)에 있습니다.
+
+**Codex 갱신 안내.** 이 도구와 스킬이 Codex판 플러그인 폴더에 더해지므로 갱신한 뒤에는 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 다시 승인하세요.
+
+<a id="video-motion"></a>
+### 영상 제목과 전·후 비교 도구 (`scripts/video_motion.py`)
+
+건축 영상이나 사진에 **내가 쓴 제목·짧은 설명**을 넣거나, 같은 시점의 **전·후 그림 두 장을 비교 영상**으로 만듭니다(v0.19.0 부터, Antigravity판은 0.18.0 부터). 글자는 받은 그대로만 넣고, AI 로 영상을 새로 지어내지 않으며, 아무것도 보내거나 내려받지 않습니다. 말로는 "이 영상에 제목 넣어 줘", "전·후 그림으로 비교 영상 만들어 줘"처럼 부탁합니다(스킬 `renderboss-motion`).
+
+| 상황 | 쓰는 명령 | 결과 |
+|---|---|---|
+| 영상이나 사진 한 장에 제목·짧은 설명 글자 넣기 | `title` | 새 영상(`.mp4`) |
+| 같은 시점의 전·후 그림 두 장을 비교 영상으로 | `compare` | 새 영상(`.mp4`, 소리 없음) |
+
+**필요한 것:** Python, Pillow(그림 처리 부품), 직접 설치한 ffmpeg(영상 처리 프로그램. `--ffmpeg "전체 경로"` 또는 환경변수 `RENDERBOSS_FFMPEG` 로 알려 줍니다). 사진의 `title --check` 만은 ffmpeg 가 필요 없습니다. 도구가 ffmpeg 를 찾아 다니거나 설치하지 않습니다.
+
+```powershell
+python scripts/video_motion.py title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --check
+python scripts/video_motion.py title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --out "C:\work\cut01_title.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_motion.py compare --before "C:\work\before.png" --after "C:\work\after.png" --out "C:\work\compare.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+경로는 예시이니 자기 파일로 바꾸고, 전체 경로로 적습니다. 원본은 읽기만 하고, `--out` 과 같은 이름의 파일이 있으면 만들지 않습니다. 답은 JSON(항목 이름과 값을 적은 글) 한 줄이며 종료 코드 0 만 성공입니다(2 = 시작하지 않음, 3 = 시작했으나 결과 없음).
+
+**`title` — 제목·설명 글자**
+
+- 글은 UTF-8 `.txt` 파일로 줍니다(`--text-file`). 3줄, 200자까지이고, 줄은 파일에 쓴 대로만 바뀝니다(자동 줄바꿈 없음). 사진 한 장이면 `--video` 대신 `--photo` 를 씁니다.
+- `--check` 는 아무것도 만들지 않고 글자가 들어가는지, 글꼴에 없는 글자가 있는지, 그림을 가리는 자리를 알려 줍니다.
+- `--place`: `strip`(기본. 그림을 조금 줄이고 그 아래 바깥 띠에 글자를 넣어 **건물을 가리지 않습니다**) · `top` · `bottom`(그림 위에 반투명한 판. 가리는 자리와 비율을 함께 알려 줍니다).
+- **거절되는 경우:** 글자 띠나 판이 그림 높이의 40% 를 넘으면 만들지 않습니다(`title_too_tall`, 답의 `lines_that_fit` 줄까지 줄이고, 0 이면 더 큰 영상·사진이 필요합니다). `strip` 으로 줄인 그림의 짧은 변이 64픽셀보다 작아져도 만들지 않습니다(`picture_too_small_for_band`, `top`·`bottom` 은 됩니다). `--check` 도 똑같이 거절합니다.
+- `--motion`: `fade`(서서히 나타남, 기본) · `slide`(밀려 들어옴). `--start` 는 글자가 나오는 초, `--seconds` 는 머무는 초입니다. 정하지 않으면 영상의 `strip` 은 끝까지, `top`·`bottom` 은 4초이고, 사진은 4초입니다.
+- 글꼴은 Windows 에 있는 Noto Sans KR, 없으면 맑은 고딕을 씁니다. 둘 다 없으면 멈추며 `--font "글꼴 파일"` 로 알려 줍니다. 글꼴은 함께 배포하지 않습니다. 맑은 고딕은 `\` 를 `₩` 모양으로 그립니다.
+- **대가:** 영상은 한 번 더 압축됩니다(H.264 8비트, HDR 은 남지 않습니다). `strip` 은 영상 전체에서 그림이 작아집니다. 첫 영상 줄기와 소리만 담고 자막 줄기는 담지 않습니다. 영상은 18000프레임까지, 사진은 60초까지입니다.
+
+**`compare` — 전·후 비교**
+
+- **화소 크기가 같은** 두 그림이어야 합니다. 크기가 다르면 만들지 않습니다.
+- `--transition`: `wipe`(기본. 선만 지나가고 건물 위치는 그대로) · `push`(밀려 들어옴) · `cross`(겹쳐 바뀜).
+- `--hold` 는 각 그림이 멈춰 있는 초(1~20, 기본 2), `--seconds` 는 바뀌는 데 걸리는 초(1~10, 기본 2), `--fps` 는 1~60(기본 24). `--size` 를 정하지 않으면 그림의 비율을 지키며 1920x1080 을 넘지 않게 만듭니다.
+- **대가:** 압축 때문에 아주 가는 무늬는 원본 그림과 조금 다를 수 있습니다. `--size` 의 비율이 그림과 다르면 두 그림의 가장자리를 똑같이 자릅니다.
+
+**꼭 알아 둘 한계**
+
+- **평소 말로는 안 불릴 수 있습니다.** 이 기능에는 안내 훅(말을 입력할 때 안내 한 줄을 붙이는 작은 프로그램)이 없습니다. 안 불리면 `renderboss-motion` 을 이름으로 부르세요.
+- **소리가 안 들릴 수 있습니다.** 영상의 소리는 다시 압축하지 않고 그대로 복사하며, 복사로 만들기가 실패할 때만 AAC(흔히 쓰는 소리 형식)로 바꿉니다. 그대로 복사한 vorbis·PCM 같은 소리는 일부 재생기에서 안 들릴 수 있습니다. 결과의 `sound` 칸을 보고, 만든 영상을 직접 틀어 소리를 확인하세요.
+- **`compare` 는 두 그림이 같은 시점인지 판단하지 못합니다.** 사람이 확인하세요.
+- **맑은 고딕을 영상에 써도 되는 조건은 확인하지 않았습니다.** `--font` 로 준 글꼴도 마찬가지입니다. 영상을 공개·판매하기 전에 직접 확인하세요.
+- **새 대화에서 실제로 불려 동작하는지는 Claude Code·Codex·Antigravity 세 곳 모두 미확인입니다.**
+
+도면 선이 그려지는 효과, 동선·치수·재료 표시, 3D(Blender) 작업은 없습니다.
+
+**Codex 갱신 안내.** 이 도구와 스킬이 Codex판 플러그인 폴더에 더해지므로 갱신한 뒤에는 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 한 번 다시 승인하세요.
+
+<a id="thumbnail"></a>
+### 썸네일 시안 도구 (`scripts/thumb_make.py`)
+
+Codex 에서는 `thumb_make.py` 를 Codex 가 직접 실행합니다. 아래의 "Claude Code 의 역할" 은 Claude Code 에서 쓸 때의 이야기입니다. 만든 뒤에는 시안을 열어 확인하고 사용자가 고릅니다.
+
+**무엇인가.** 완성 그림·3D·도면·전 그림과 **내가 쓴 글자**로, 올릴 곳마다 썸네일(표지) 시안을 두 개(a·b) 만듭니다. 스크립트는 `thumb_make.py`, 스킬 이름은 `renderboss-thumbnail` 입니다. AI 로 그림을 만들거나 고치지 않고, 게시·업로드·전송하지 않습니다.
+
+| 올릴 곳 (`--for`) | 크기 | 설명 줄 | 전 그림(`--before`) |
+|---|---|---|---|
+| `youtube` (유튜브) | 1280×720 | 넣음 | 씀 |
+| `instagram` (인스타그램) | 1920×1080 | 안 넣음 | 씀 |
+| `linkedin` (링크드인) | 1200×627 | 넣음 | 도면·3D·완성 그림을 2장 이상 주면 안 씀 |
+| `behance` (비핸스) | 1616×1264 | 안 넣음 | 안 씀 |
+| `portfolio` (개인 홈페이지) | 1600×900 | 넣음 | 씀 |
+| `litly` (리틀리) | 1080×1080 | 안 넣음 | 씀 |
+
+- `plan`(도면)·`model`(3D) 단계를 함께 보여 주는 곳은 링크드인뿐입니다. 다른 곳은 대표 그림 한 장(완성 그림 > 3D > 도면 순서)을 씁니다. `--detail`(작은 칸, 2장까지)은 유튜브만 씁니다.
+
+**필요한 것.** Python, Pillow, 그리고 파일에 적힌 조건 문구가 **SIL Open Font License 1.1 표준 안내문 그대로**인 글꼴입니다(덧붙은 문장이나 다른 내용의 조건 기록이 하나라도 있으면, OFL 글꼴이어도 거절합니다). Windows 의 Noto Sans KR 을 찾고, 없으면 `font_not_found` 로 멈춥니다(`--font "<글꼴 파일>"` 로 알려 줍니다). 글꼴을 내려받거나 함께 배포하지 않습니다. 답의 `font` 에 적힌 조건 문구는 글꼴 파일의 것이며, 만든 곳의 원문과 대조하지 않았습니다.
+
+**쓰는 순서.**
+
+1. 글을 UTF-8 `.json` 파일에 적습니다. `title`(1~2줄)만 꼭 필요합니다. `line`(한 줄 설명), `labels`(그림 아래 이름표), `places`(곳마다 다른 글)는 선택입니다.
+
+   ```json
+   {"title": ["제목 첫 줄"], "line": "한 줄 설명", "labels": {"before": "고치기 전"},
+    "places": {"litly": {"title": "짧은 제목"}}}
+   ```
+
+2. 먼저 확인합니다. 아무것도 만들지 않습니다.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<글.json>" --for youtube litly --after "<완성 그림>" --before "<전 그림>" --check
+   ```
+
+3. `ready: true` 이면 만듭니다.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<글.json>" --for youtube litly --after "<완성 그림>" --before "<전 그림>" --out-dir "<있는 폴더>" --name "<작품 이름>"
+   ```
+
+4. 곳마다 a·b 를 열어 보고 **사용자가 고릅니다.**
+
+**지키는 것.**
+
+- 그림은 **통째로** 놓습니다. 자르거나 늘이지 않고 글자로 덮지 않으며, 색을 바꾸지 않습니다. 작은 그림은 1.25배까지만 키웁니다(`picture_too_small`).
+- 글자는 받은 그대로만 넣습니다. 스스로 줄을 나누거나 줄이지 않고, 재생 버튼 모양의 글자는 거절합니다. 글이 넘치면 거절합니다. 리틀리의 제목은 한 줄입니다.
+- **전·후 그림이 같은 시점인지는 도구가 확인하지 못합니다.** 가로세로 비율만 봅니다(2% 넘게 다르면 거절). 두 그림을 직접 열어 확인하세요.
+- 같은 이름의 파일이 있으면 덮어쓰지 않고, 한 곳이라도 안 되면 파일을 하나도 만들지 않습니다.
+- 답은 JSON 한 줄입니다. 종료코드 0 만 성공입니다(2 = 거절, 3 = 결과 없음).
+
+**Claude Code 의 역할.** Claude 는 지시서를 쓰고 `--check` 만 실행합니다. 만드는 일은 Codex 나 Antigravity 에 맡기며, 누가 할지 작품마다 한 번 묻습니다.
+
+**알아 둘 한계.** 안내 훅을 바꾸지 않았으므로 평소 말로는 스킬이 안 불릴 수 있습니다. 안 불리면 `renderboss-thumbnail` 을 이름으로 부르세요. 올리는 곳의 파일 용량 제한은 확인하지 않았습니다. **새 대화에서 실제로 불려 동작하는지는 Claude Code·Codex·Antigravity 세 곳 모두 미확인입니다.**
+
+**Codex 갱신 안내.** 스크립트와 스킬이 Codex판 플러그인 폴더에 더해졌으므로 갱신한 뒤 새 Codex 세션의 `/hooks` 에서 안내 훅이 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 한 번 다시 승인하세요.
+
 <a id="workflow"></a>
 ## 6. 작동 원리·워크플로우·아키텍처
 
@@ -475,13 +636,17 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 | `../.agents/plugins/marketplace.json` | 저장소 루트의 설정으로, 공개 저장소의 `codex/plugins/architectural-render-guard/`를 설치 대상으로 가리키는 마켓플레이스 설정. |
 | `plugins/architectural-render-guard/` | GitHub에 포함된 실제 설치용 플러그인 파일. 문서(README)는 일부러 넣지 않습니다. 이 폴더 안 파일이 바뀌면 훅 승인이 풀리기 때문입니다. |
 | `skills/architectural-render-guard/SKILL.md` | Codex 에이전트의 이미지 작업 순서. |
+| `skills/architectural-render-guard/references/physical-review.md` | 결과 검수의 받침·겹침·방향·그림자 점검. |
+| `skills/renderboss-video/SKILL.md` | 영상 떨림 줄이기 순서. |
+| `skills/renderboss-motion/SKILL.md` | 영상 제목·전후 비교 순서. |
+| `skills/renderboss-thumbnail/SKILL.md` | 썸네일 시안 순서. |
 | `scripts/render_guard.py` / `scripts/builtin_guard.py` | 사용자 CLI / 보조 로직. |
 | `scripts/build_local_marketplace.py` | 로컬 설치 패키지 생성. |
 | `scripts/publish.ps1` | 개발자용 발행 스크립트. **일반 설치에 실행하지 마세요.** 배포는 작업 branch push와 PR 검토를 사용하세요. |
 | `tests/` | 자동 테스트. |
 | `outputs/<작업 이름>/` | 작업 JSON, 프롬프트, 결과 PNG, manifest JSON, `_previews/` JPEG. `outputs/`는 Git에서 제외됩니다. |
 
-로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 7개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`av_check`·`plan_compare`·`send_copy`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 2개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
+로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 11개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`cut_compare`·`av_check`·`plan_compare`·`send_copy`·`video_steady`·`video_motion`·`thumb_make`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 2개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
 
 <a id="security"></a>
 ## 8. 보안과 데이터 흐름
@@ -550,12 +715,18 @@ cmd /c "python scripts\plan_compare.py < C:\work\pair.json"
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.21.0 (2027-01-01, Release v0.21.0)</strong> 결과 그림 검수에 받침·겹침·방향·그림자 점검을 더했습니다. 실제 그림에서 얼마나 잘 잡는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
+<p><strong>0.20.0 (2027-01-01, Release v0.20.0)</strong> 썸네일 시안(<code>scripts/thumb_make.py</code>, 스킬 <code>renderboss-thumbnail</code>)을 더했습니다. 안내 훅은 바꾸지 않았고, 새 대화에서 실제로 불리는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
+<p><strong>0.19.0 (2027-01-01, Release v0.19.0)</strong> 영상 제목 넣기와 전·후 비교 영상(<code>scripts/video_motion.py</code>, 스킬 <code>renderboss-motion</code>)을 더했습니다. 안내 훅이 없고, 새 대화에서 실제로 불리는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
+<p><strong>0.18.1 (2026-12-31, Release v0.18.1)</strong> 건축 영상의 떨림·지글거림·깜빡임을 평소 말로 부탁해도 <code>renderboss-video</code> 안내 한 줄이 붙습니다. 떨림 이야기가 없는 새 영상 만들기·일반 편집과 건축과 무관한 영상에는 붙지 않게 했습니다. 새 대화에서 실제로 불리는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
+<p><strong>0.18.0 (2026-12-31, Release v0.18.0)</strong> 영상 떨림 줄이기(<code>scripts/video_steady.py</code>, 스킬 <code>renderboss-video</code>)를 더했습니다. 사진 1장으로 멈춘 장면 영상 만들기, 설치한 Topaz Video AI 로 다시 만들기, 떨림 수치입니다. 실제 건축 영상의 효과와 Codex 의 실행 권한 창은 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
+<p><strong>0.17.0 (2026-12-30, Release v0.17.0)</strong> 사진 방식에 <code>real_products</code>(실제 제품처럼)를 더했습니다. 자리·크기·개수·종류는 지키고 단순한 가구·소품의 생김새만 실제 제품처럼 바꾸게 지시합니다. 실제 그림으로는 미확인입니다. 플러그인 스크립트가 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.16.3 (2026-12-30, Release v0.16.3)</strong> 그림 도구에 넘기는 그림에서 숨은 정보(PC 폴더 경로가 들어 있을 수 있는 글자·EXIF·XMP)를 뺀 사본을 씁니다. 플러그인 스크립트가 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.16.2 (2026-12-29, Release v0.16.2)</strong> 마스크 고침의 경계 자국을 줄입니다. 마스크 밖은 원본 그대로, 안쪽은 색을 둘레에 맞추고 가장자리를 섞습니다.</p>
 <p><strong>0.16.1 (2026-12-28, Release v0.16.1)</strong> <code>photo_first</code> 지시 문장을 고쳤습니다. 가구·붙박이·설비의 모양·구성·색을 지키고 원본에 없는 물건을 넣지 않게 지시합니다. <code>keep_objects</code> 문장은 그대로입니다. 실제 그림은 실내·외관 4장을 눈으로만 보았습니다. 플러그인 스크립트가 바뀌었습니다. 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'이 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.16.0 (2026-12-27, Release v0.16.0)</strong> 사진 방식 두 가지(<code>keep_objects</code>·<code>photo_first</code>)를 작품마다 한 번 묻고(기본값 없음), <code>scripts/cut_compare.py</code> 로 같은 공간의 컷을 나란히 비교합니다. 자동으로 다시 만들지 않습니다. 실제 그림으로는 미확인입니다. 플러그인 스크립트가 바뀌었습니다. 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'이 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.15.2 (2026-12-27, Release v0.15.2)</strong> 작업 파일이 준비(<code>--prepare</code>)한 폴더에 있다고 확인되지 않으면, 그림·지시문을 읽지 않고 멈추며 할 일을 알려 줍니다(종료 코드 2). 예전 판이 만든 작업 파일도 확인합니다. 작업 폴더는 두고 그림 폴더만 바꾼 경우는 알아채지 못합니다. 입력 그림이 없거나 폴더에 쓸 수 없을 때 등에는 다음에 할 일을 적습니다. 갱신 방법. 안내 훅 파일은 바뀌지 않았습니다. 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에 '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
-<p><strong>0.15.1 (2026-12-27, Release v0.15.1)</strong> 평소 말에도 안내. &quot;거실.png 를 실제 사진처럼&quot;, &quot;진짜 찍은 것처럼&quot;, &quot;실사화&quot; 처럼 실사를 뜻하는 말에 방·건물 낱말이 함께 있으면 안내 한 줄이 붙습니다. 실사를 뜻하는 말이 분명한 부탁은 만든 그림을 &quot;나중에 영상에 넣을 거&quot;라는 말이 있어도 조용해지지 않습니다. 다만 영상을 말하면서 자막·편집·쇼츠·릴스 같은 영상 작업까지 말하면 조용합니다. 그 밖에 영상을 말하는 부탁과 CAD·3D·블렌더 부탁은 전처럼 조용합니다. "음식 사진", "강아지 사진", "인물 사진" 같은 말이 있으면 새 규칙으로는 붙이지 않습니다. 빠진 참고 사진. 재질·빛 참고 사진이 없으면 준비(<code>--prepare</code>) 때 화면 경고로도 알리고, 스킬 설명에 &quot;답에 빼지 말고 적기&quot;를 더했습니다. 답에 적는 것은 문구 규칙이라 코드가 강제하지는 못합니다. 한계. 안내는 정해 둔 낱말만 봅니다. 목록에 없는 말투는 놓칠 수 있고, 무관한 문장에 붙을 수도 있습니다. 설치한 Claude Code·Codex·Antigravity 대화에서의 동작은 이 판에서 아직 미확인입니다. 갱신 방법. 안내 훅 파일이 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
+<p><strong>0.15.1 (2026-12-27, Release v0.15.1)</strong> 평소 말에도 안내. &quot;거실.png 를 실제 사진처럼&quot;, &quot;진짜 찍은 것처럼&quot;, &quot;실사화&quot; 처럼 실사를 뜻하는 말에 방·건물 낱말이 함께 있으면 안내 한 줄이 붙습니다. 실사를 뜻하는 말이 분명한 부탁은 만든 그림을 &quot;나중에 영상에 넣을 거&quot;라는 말이 있어도 조용해지지 않습니다. 다만 영상을 말하면서 자막·편집·쇼츠·릴스 같은 영상 작업까지 말하면 조용합니다. 그 밖에 영상을 말하는 부탁과 CAD·3D·블렌더 부탁은 전처럼 조용합니다(0.18.1부터는 건축 영상의 떨림 부탁에는 영상 안내가 붙습니다). "음식 사진", "강아지 사진", "인물 사진" 같은 말이 있으면 새 규칙으로는 붙이지 않습니다. 빠진 참고 사진. 재질·빛 참고 사진이 없으면 준비(<code>--prepare</code>) 때 화면 경고로도 알리고, 스킬 설명에 &quot;답에 빼지 말고 적기&quot;를 더했습니다. 답에 적는 것은 문구 규칙이라 코드가 강제하지는 못합니다. 한계. 안내는 정해 둔 낱말만 봅니다. 목록에 없는 말투는 놓칠 수 있고, 무관한 문장에 붙을 수도 있습니다. 설치한 Claude Code·Codex·Antigravity 대화에서의 동작은 이 판에서 아직 미확인입니다. 갱신 방법. 안내 훅 파일이 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code> 에서 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.15.0 (2026-12-26, Release v0.15.0)</strong> 영상 전 확인 목록(<code>cuts.json</code>)에 선택 칸 4개(<code>representative_people</code>·<code>lens_mm</code>·<code>lens_reason</code>·<code>people_none_reason</code>)를 더했습니다. 빠진 참고 사진, 어긋난 빛 설명, 원본보다 작은 결과를 알려 줍니다(막지 않음).</p>
 <p><strong>0.14.3 (2026-12-26, Release v0.14.3)</strong> 아주 뻔한 IT 설계 표현 일부와 &quot;건설적&quot; 같은 말만 거릅니다. 그 밖의 IT 요청(예: &quot;of our new React app&quot;, &quot;of our platform&quot;, &quot;우리 앱의 architecture&quot;)에는 안내가 붙을 수 있습니다. 건축 요청인데 안 붙는 문장도 드물게 있습니다(예: &quot;architecture of our system&quot;으로 끝나는 문장, &quot;software architecture … new museum&quot;). Antigravity판: 전역 설치와 프로젝트 폴더 설치를 둘 다 하면 안내가 2번 나올 수 있습니다. 전역 하나만 설치하기를 권장합니다. 이미 있는 프로젝트 사본은 <code>python agy/install.py --project "&lt;내 프로젝트 폴더&gt;" --uninstall</code> 로 지웁니다. 0.13.2 이하 프로젝트 설치본은 예전 판정 그대로입니다. 건물 이름 목록 밖의 이름(예: &quot;Cloud Architecture Lab&quot;)은 IT 설계 말로 보여 안내가 없을 수 있습니다. 로그인한 Antigravity 대화, 데스크톱·IDE, 작업공간 신뢰·제외 설정에서의 동작은 미확인입니다. 안내 훅 파일이 바뀌었으므로 갱신 뒤 새 Codex 세션의 <code>/hooks</code>에서 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>
 <p><strong>0.14.2 (2026-12-26, Release v0.14.2)</strong> 영상 비교(<code>av_check.py compare</code>)가 FFmpeg 8 에서도 비교 대상으로 고른 영상 줄기의 비스듬한 회전을 <code>video_rotation_unsupported</code> 로 알리고, 답이 보내는 중에 끊기면 아무것도 덧붙이지 않고 종료 코드 2로 끝납니다. Claude Code판 검수 보고는 미확인이 있으면 "사용 가능" 대신 건수와 목록을 적습니다. 플러그인 스크립트가 바뀌었으므로 새 Codex 세션의 <code>/hooks</code> 에서 안내 훅을 확인하고, '수정됨'으로 뜨면 이 플러그인 것만 다시 승인하세요.</p>

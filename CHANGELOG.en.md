@@ -4,11 +4,116 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
-## Next version (number not assigned)
+## Claude Code 0.21.0 (2027-01-01, Release v0.21.0)
+
+<details>
+<summary>What changed in Claude Code 0.21.0</summary>
+
+Codex `0.21.0+codex.20270101113401` · Antigravity 0.20.0 · Current Release: `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01)
 
 - **Support, overlap, facing and shadow checks are added to the review of result pictures.** For every object the reviewer asks what holds it up and who uses it from which side, and looks for things passing through each other. A shadow direction or length that differs from the original fails. What the original already had, and changes you asked for directly (sun, time of day, camera view, avoid conditions and so on), are not failures.
 - **What stays the same.** The instructions that make the picture, the photo styles and the earlier check items. One exception: removing or setting down the things that rested on an object you asked to remove or move counts as part of that request.
 - **What was checked.** The procedure text and automated tests. How well a reviewing AI applies these checks to real pictures is not verified. Look at the result yourself too.
+- **After updating.** Files in the Codex plugin folder changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
+- **Tests.** 1286, 1146 and 1061 tests at the root, in `codex/` and in `agy/`.
+
+</details>
+
+## Claude Code 0.20.0 (2027-01-01, Release v0.20.0)
+
+<details>
+<summary>What changed in Claude Code 0.20.0</summary>
+
+Codex `0.20.0+codex.20270101042048` · Antigravity 0.19.0 · Current Release: `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (2027-01-01)
+
+- **Thumbnail (cover) drafts.** Added `scripts/thumb_make.py` and the new skill `renderboss-thumbnail`; all three editions include them. It makes drafts a and b for each of YouTube (1280×720), Instagram (1920×1080), LinkedIn (1200×627), Behance (1616×1264), your own website (1600×900) and Litly (1080×1080).
+- **Pictures and words are not altered.** Pictures are placed whole, never cut or stretched, and words go in exactly as given. The description line is drawn only for YouTube, LinkedIn and your own website.
+- **Font.** Only a font whose records of terms of use (name table ID 13) all match the standard notice of the SIL Open Font License 1.1 from start to end is used; an added sentence or another record refuses it, even an OFL font (Noto Sans KR on Windows, otherwise `--font`). No font is downloaded or shipped.
+- **What Claude Code does.** Claude writes the instruction and checks (`--check`); making the drafts is handed to Codex/Antigravity.
+- **Needs.** Python and Pillow. Nothing is posted, uploaded or sent, and originals are only read.
+- **Limits to know.** It cannot check that before and after show the same viewpoint. The hint hook was not changed, so plain words may not call the skill.
+- **Not verified.** Whether a new conversation on any of the three picks the skill up and runs it, and the upload size limits of the places.
+- **Repository size test limit.** The limit for the whole repository in the tests was raised from 6 MiB to 6.5 MiB. The limit for one installation (768 KiB) is unchanged.
+- **After updating.** The Codex plugin folder changed. Check the hint hook under `/hooks` in a new Codex session and approve once again only if it shows as 'modified'.
+- **Tests.** Root, codex and agy have 1281, 1146 and 1061 tests.
+
+</details>
+
+## Claude Code 0.19.0 (2027-01-01, Release v0.19.0)
+
+<details>
+<summary>What changed in Claude Code 0.19.0</summary>
+
+Codex `0.19.0+codex.20270101045701` · Antigravity 0.18.0 · Current Release: `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (2027-01-01)
+
+- **Titles on video (`title`).** Added `scripts/video_motion.py` and the new skill `renderboss-motion`, which put your own title or short description on an architecture video or one photo. All three editions include them. The text goes in exactly as given, by default in a band that does not cover the building; characters the font lacks and text wider than the frame are refused before anything is made. So are a band or plate taller than 40% of the picture height and a shrunk picture that would be too small (short side under 64 pixels).
+- **Before/after video (`compare`).** Two pictures of the same pixel size become a video that changes by a moving line (default), a push or a cross-fade. It has no sound.
+- **What Claude Code does.** Claude writes the job instruction and checks (`title --check`); running `title` and `compare`, which make the video, is handed to Codex/Antigravity.
+- **A titled photo is not cut.** The photo that gets a title, and the before/after pictures of a comparison made without `--size`, are resized only; no edge is cropped.
+- **A leftover work folder is reported.** If a run ends with an error or is interrupted and its temporary work folder could not be removed, the answer names it in `leftover_work_folder` (the title and comparison tool and the video shimmer tool).
+- **What you need.** Python, Pillow and the ffmpeg you name (not needed for `title --check` on a photo). Nothing is installed or downloaded, originals are only read, and only a new `.mp4` is made.
+- **Limits to know.** There is no hint hook, so plain wording may not call the skill. Sound copied as it is (vorbis, PCM and so on) may be silent in some players. `compare` cannot tell whether two pictures show the same view. The terms for using Malgun Gothic in a video have not been checked. The video is compressed once more.
+- **Not verified.** Whether a new conversation in any of the three picks up and runs the skill.
+- **Not included.** Line-drawing effects, route, dimension or material markers, 3D (Blender) work.
+- **After updating.** The Codex plugin folder changed. In a new Codex session look at `/hooks` and, if the hint hook shows as 'modified' (needs review), approve it once again.
+- **Tests.** Root, codex and agy have 1239, 1104 and 1019 tests.
+
+</details>
+
+## Claude Code 0.18.1 (2026-12-31, Release v0.18.1)
+
+<details>
+<summary>What changed in Claude Code 0.18.1</summary>
+
+Codex `0.18.1+codex.20261231083041` · Antigravity 0.17.1 · Current Release: `v0.18.1 — 영상 떨림 요청에도 안내 붙이기 (Claude 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1)` (2026-12-31)
+
+- **The hint now appears when you ask about video shimmer in plain words.** Before, the hint hook (a small program that adds one line when you type a message) skipped every message that mentioned a video, so without naming the skill the request might not reach `renderboss-video`. Now a message with **a video + a building + shimmer or flicker that is reported or asked to be fixed** gets one line pointing to `renderboss-video`. All three editions use the same rule.
+- **Still quiet.** Requests that neither say shimmer is happening nor ask to fix it (a new video with flickering windows, or just the words "building video shimmer"), a cut only described as already made from one photo, asking only for another job such as subtitles, trimming or music, or only for monitor settings, with no request to fix the shimmer; videos not about buildings (games, lectures, family); flicker of a screen, code, app or LED; camera shake; drawing, CAD and BIM requests, and work inside Blender, SketchUp or Revit. A request to fix shimmer in a video already rendered with these tools does get the hint.
+- **Not covered yet.** A request to make a still-cut video from one photo, with no shimmer mentioned and no fix asked, gets no video hint (a follow-up task; call `renderboss-video` by name). The hook only picks the topic. A message that asks for a new video or refuses the fix may still get the hint when it mentions shimmer. The hint says to follow it only to check or fix the shimmer of an existing building video, and otherwise to ignore it and follow the user; the AI that reads it decides. Still, a message that asks for another job such as subtitles or file size, with no request to fix the shimmer, may get no hint even if it mentions shimmer.
+- **It goes by words.** So it can miss a request that needs the hint, or add it where it is not needed. If it does not appear, ask for `renderboss-video` by name.
+- **What the hint does.** One line only; it runs nothing and writes no file. Claude Code writes the instruction sheet and checks (`measure`, `topaz --check`); the `still` and `topaz` runs that make video go to Codex or Antigravity. The rule to confirm before making is unchanged.
+- **Not verified.** Whether the hint appears and the skill is really picked up in a new conversation of the three tools.
+- **After updating.** Codex plugin files changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
+- **Tests.** 1192, 1057 and 972 tests at the root, in `codex/` and in `agy/`.
+
+</details>
+
+## Claude Code 0.18.0 (2026-12-31, Release v0.18.0)
+
+<details>
+<summary>What changed in Claude Code 0.18.0</summary>
+
+Codex `0.18.0+codex.20261230232350` · Antigravity 0.17.0 · Current Release: `v0.18.0 — 영상 떨림 줄이기 (Claude 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0)` (2026-12-31)
+
+- **Less video shimmer.** A new tool `scripts/video_steady.py` and a new skill `renderboss-video` reduce the shimmer of fine texture in AI-made architecture videos. Both are in all three editions. [Call contract](docs/video_steady-contract.en.md)
+- **`still` (default for a scene where the camera does not move).** A video from one photo: no motion (default), zoom in, zoom out, pan left, right, up, down, in steps smaller than one pixel; default 1920x1080, 24 frames per second, 4 seconds; 1-60 seconds; no sound; centre-cropped to the shape of the video. Costs: everything in the picture stops, a moving camera makes it a little less sharp, and colours can differ a little.
+- **`topaz` (a moving cut, Windows).** Redone with Proteus of the Topaz Video AI already installed (separate commercial program, not distributed). No download, sign-in, install or payment. It does not start while Blender or ComfyUI is running, with less than 10 GB of free memory, during another Topaz job, or when the check cannot be made. Costs: shimmer is reduced, not removed; fine texture can become smoother; edges are cut when the shape differs slightly from 16:9; only the first sound stream is kept, as AAC. Source up to 1800 frames.
+- **`measure`.** Average, worst value and swing of the shimmer, with before and after comparison. Not a pass or fail; camera motion is not removed.
+- **Role of the Claude Code edition.** Claude writes the job instruction, checks, and runs `measure` (and `topaz --check`); the `still` and `topaz` runs that make video go to Codex or Antigravity.
+- **Needed.** Python, an ffmpeg you name, and Pillow for `still` and `measure`.
+- **Not verified.** Whether the skill is picked up in a new conversation of the three tools, the Codex permission window for running ffmpeg and Topaz, and the effect on real architecture videos (development tests used synthetic patterns).
+- **After updating.** Codex plugin files changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
+- **Tests.** 1186, 1055 and 971 tests at the root, in `codex/` and in `agy/`.
+
+</details>
+
+## Claude Code 0.17.0 (2026-12-30, Release v0.17.0)
+
+<details>
+<summary>What changed in Claude Code 0.17.0</summary>
+
+Codex `0.17.0+codex.20261230062950` · Antigravity 0.16.0 · Current Release: `v0.17.0 — 소품을 실제 제품처럼 바꾸는 사진 방식 (Claude 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0)` (2026-12-30)
+
+- **A third photo style, "like real products" (`real_products`).** When turning a 3D view into a photo, the other two styles also ask to keep the shape of furniture, so plain props could stay box-like. The new style keeps the place, size, count, kind and base colour of objects and the positions of the building, windows, camera and large furniture, and asks to redraw only shape, construction and material like real items. No cut-out or pasted-on look and the same number of windows, floors and buildings are asked for even against a request.
+- **Unchanged.** The instruction text of `keep_objects` and `photo_first` (pinned to the letter by an automated test). There is still no default.
+- **Review item for real products.** The reviewer AI and the Codex and Antigravity procedures have one item used only for `real_products` jobs. It allows changes in the look of furniture, fittings and props, in surface material and light, and in the window view, sky and glass reflections; place, size, count, kind, base colour, building, windows and camera are held. The reviewer reads the user's request from the instruction file; a move or added background named there passes for that thing only, and if the file cannot be read the result is "not checked". A changed number of windows, floors or buildings, a cut-out look, mask seams, copying a reference outside its role and a missing requested change fail without exception. The review of the other photo styles, and of jobs with none, is the one of v0.16.3.
+- **Requests this style cannot meet are told before generating.** Changing the number of windows, floors or buildings, pasting a cut-out picture, using a reference beyond its marked use, changing outside the mask or asking against `--avoid`: no `real_products` result could pass the review. The job JSON lists these in `request_limits` with what to use instead, and the procedures of all three editions compare the request with the list before generating and stop without generating when one applies. If it only shows up at review, the same conditions are not generated again. The comparison is made by the AI following the procedure; the code does not block it.
+- **The review sees the `--avoid` text.** A `real_products` job keeps it as `user_avoid` in the job file and the manifest, and it fails the result if it shows up.
+- **Not verified.** No real picture was made. Whether the generator follows the instruction, and whether the reviewer AI judges by these rules, is unchecked.
+- **After updating.** The Codex plugin scripts changed. In a new Codex session, open `/hooks` and approve the guide hook again only if it shows 'modified'.
+- **Tests.** 1148, 1017 and 933 tests at the root, in `codex/` and in `agy/`.
+
+</details>
 
 ## Claude Code 0.16.3 (2026-12-30, Release v0.16.3)
 

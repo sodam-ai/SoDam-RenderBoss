@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> Status: Current Release **v0.16.3** (Claude 0.16.3 · Codex `0.16.3+codex.20261230034130` · Antigravity 0.15.3, 2026-12-30). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.21.0** (Claude 0.21.0 · Codex `0.21.0+codex.20270101113401` · Antigravity 0.20.0, 2027-01-01). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 <details>
 <summary>What changed since earlier versions</summary>
@@ -69,14 +69,17 @@ Think of a building site:
 | Painter | The tool you choose (Codex, Antigravity, ComfyUI) | Reads the job sheet and draws the picture. |
 | Inspector | `render_guard.py` and `renderboss-reviewer` | Measures size and proportions and paints the area outside the mask back with the original photo's pixels (compositing). The review AI (`renderboss-reviewer`) then compares the original and the result side by side. |
 
-**Not included:** video, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution.
+**Not included:** AI video generation, CAD, BIM, 3D, starting ComfyUI for you, sending work to chat windows that are already open, guaranteed output resolution.
 
-It does not make videos, and it does not watch a video in your place. It only helps you **check**, with numbers (and sample pictures).
+It does not invent new video with AI, and it does not watch a video in your place. For video it offers the checks below (numbers and sample pictures) and, since 0.18.0, **shimmer reduction** ([8.9](#89-video_steadypy-less-video-shimmer)). Since 0.19.0 it also makes **titled videos and before/after videos** ([8.10](#810-video_motionpy-titles-and-beforeafter-video)). Since 0.20.0 it also makes **thumbnail (cover) drafts** ([8.11](#811-thumb_makepy-thumbnail-drafts)).
 
 - `av_check.py pace`: gives the pace of a narration sound in numbers.
 - `av_check.py duration`: only gives the length of a video or sound file and whether it has a video or sound stream (track). It writes no file, and it does not mean the video was watched.
 - `av_check.py sheet`: picks sample pictures out of a video and gives numbers. It does not mean the video was watched.
 - `av_check.py compare`: gives difference numbers between the start and end of a video and reference pictures. No verdict.
+- `video_steady.py`: reduces the shimmer of a video. It makes a video of a still scene from one photo, or redoes a video with the Topaz Video AI you already installed, and measures the shimmer. In Claude Code, Claude writes the job instruction, checks and measures (`measure`, `topaz --check`); the `still` and `topaz` runs that make video go to Codex or Antigravity.
+- `video_motion.py`: puts your own title on a video or photo and makes a comparison video from two before/after pictures. Claude Code does the job instruction and the check (`title --check`); making the video is handed to Codex/Antigravity.
+- `thumb_make.py`: makes two thumbnail drafts for each of six places from your pictures and your own words. Claude Code does the instruction and the check (`--check`); making them is handed to Codex/Antigravity.
 
 ### Glossary
 
@@ -107,9 +110,9 @@ It does not make videos, and it does not watch a video in your place. It only he
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.16.3 — 넘기는 그림에서 숨은 정보 빼기 (Claude 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3)` (2026-12-30, Codex `0.16.3+codex.20261230034130`) |
+| Version | Current Release `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01, Codex `0.21.0+codex.20270101113401`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.16.3 has 1130 tests at the repository root, 999 in `codex/` and 915 in `agy/` (GitHub automated run on 2026-12-30, Windows, Python 3.14: 17 · 22 · 22 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | v0.21.0 has 1286 tests at the repository root, 1146 in `codex/` and 1061 in `agy/` (GitHub automated run on 2027-01-01, Windows, Python 3.14: 22 · 27 · 27 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -130,8 +133,11 @@ It does not make videos, and it does not watch a video in your place. It only he
 | Video sample sheet | Picks a few small pictures out of a video and gives scene change candidates and brightness numbers ([8.7](#87-av_checkpy-narration-pace-check)). It writes no file and gives no verdict; the video stays unconfirmed, so a person has to look. |
 | Video start and end comparison | Tells only in numbers how far the start and end of a video are from two reference pictures ([8.7](#87-av_checkpy-narration-pace-check)). No verdict, no picture is made, and a person has to look. |
 | Pace check | Tells syllables per second and pauses in numbers from a narration sound (WAV) and its script ([8.7](#87-av_checkpy-narration-pace-check)). There is no speech recognition and no verdict, and a person has to listen. |
+| Less video shimmer | For a scene where the camera does not move it makes a video from one photo; a moving cut is redone with the installed Topaz Video AI; then before and after shimmer numbers are measured. Removal of shimmer is not guaranteed ([8.9](#89-video_steadypy-less-video-shimmer)). Claude Code does the job instruction, the checks and `measure` (and `topaz --check`); Codex/AGY run `still` and `topaz`. |
+| Video title and before/after | Puts your own title on a video or photo (by default in a band that does not cover the building), or turns two before/after pictures into a comparison video ([8.10](#810-video_motionpy-titles-and-beforeafter-video)). Claude Code writes the instruction and checks; Codex/AGY make it. |
+| Thumbnail drafts | From your finished picture, 3D view, drawing or before picture and your own words, two drafts for each of YouTube, Instagram, LinkedIn, Behance, your own website and Litly ([8.11](#811-thumb_makepy-thumbnail-drafts)). Claude Code writes the instruction and checks; Codex/AGY make them. |
 | Drawing/model table comparison | Counts the walls, doors and windows that form pairs between a table read from a drawing and a table read from the model, works out the offset, wall length gap, wall end distance and door and window width gap from the pairs and gives only the count, median and largest per category, in whole mm, and lists what was not seen ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)). It gives no verdict, a person must check. A partly read table gives a partial comparison, the two tables can also be seen as an overlay picture, and a table may carry the `rounded` cell, which marks walls rounded to 1 mm. |
-| Automatic hint | When you ask for architectural image work, one hint line is added. It never blocks your work. |
+| Automatic hint | When you ask for architectural image work, one hint line is added. It is also added when you report shimmer or flicker in a building video or ask to fix it (since 0.18.1). It never blocks your work. |
 
 <details>
 <summary>Versions in which the features above arrived</summary>
@@ -163,12 +169,13 @@ Before starting any tool, Claude asks you to confirm once and only runs it as a 
 | Recommended (the tested environment) | A Windows 11 PC | We also ran unit tests on Ubuntu under WSL. We did not test Windows 10, macOS or native Linux. | Behaviour on other systems is not guaranteed. | The PC |
 | Required | Claude Code (a plugin-capable version; tested with 2.1.337) | The program this plugin plugs into. | You cannot install it. | Needs an Anthropic account. Check the official pages for plans. |
 | Required | Python 3 + Pillow (`requirements.txt`: Pillow 10 or newer, below 13) | The scripts that measure size, composite masks and write records use them. Use **Python 3.10 or newer** (installation notes are below the table). | The script stops with "Pillow is missing" (the fix is below the table). | Free |
-| Recommended | Node.js (tested with v26.7.0; the minimum version is unknown) | Used by the hook that adds a hint line to architectural image requests. | Your work is not blocked; only the hint is missing. You may not be told ([chapter 13](#13-troubleshooting)). | Free |
+| Recommended | Node.js (tested with v26.7.0; the minimum version is unknown) | Used by the hook that adds a hint line to architectural image and video-shimmer requests. | Your work is not blocked; only the hint is missing. You may not be told ([chapter 13](#13-troubleshooting)). | Free |
 | Optional (at least one drawing tool) | Codex CLI | A drawing tool. Install it ([4.1](#41-official-download-addresses)), then sign in with `codex login` (how to check is below the table). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | Antigravity CLI (`agy`) | A drawing tool. Install the command-line tool `agy` and sign in. Where to get `agy` and how to check the sign-in are not in this repository's documents, so check Antigravity's official guide. If `agy --version` in a terminal prints a version number, it is installed (`1.5.30` was seen on the development PC on 2026-12-13). | You cannot use this tool. | Uses your own account and subscription quota. |
 | Optional (at least one drawing tool) | ComfyUI + the **ComfyUI-GGUF** extension + 4 model files + a graphics card | Draws on your own PC. The plugin **never starts** ComfyUI, so you must start it yourself. | You cannot use this tool. | The program and the models are published for free download (licenses in [chapter 17](#17-legal-and-license)). You need disk space and a graphics card. |
 | Optional [Developer / admin] | ruff, git | Code checks, getting the repository | Only development and documentation work is affected. | Free |
-| Optional | ffmpeg | Used by `duration`, `sheet` and `compare` of `av_check.py`. You install it yourself ([4.1](#41-official-download-addresses)). | Only these three commands cannot be used. | The license depends on the build you get ([chapter 17](#17-legal-and-license)). |
+| Optional | ffmpeg | Used by `duration`, `sheet` and `compare` of `av_check.py` and by `video_steady.py` and `video_motion.py` (except `title --check` on a photo). You install it yourself ([4.1](#41-official-download-addresses)). | Only these commands cannot be used. | The license depends on the build you get ([chapter 17](#17-legal-and-license)). |
+| Optional | Topaz Video AI (Windows) | Used by `video_steady.py topaz` to reduce the shimmer of a moving cut. It is not part of this repository. | Only `topaz` cannot be used. | A separate commercial program. Check the terms with Topaz Labs. |
 
 **Installing Python and the tested versions**
 
@@ -410,6 +417,9 @@ There is no separate program to start. Open `claude` in your work folder and spe
 - "Create an exterior image of a two-storey timber library in 16:9"
 - "Change only the sky of this photo to an overcast day" (to change only the sky, using a mask is the safe way)
 - "Change the finishes in this living room photo to light wood. Keep walls, windows, doors and the position of large furniture" (indoor photo)
+- "The brick texture in this video is shimmering. Please reduce it" (video shimmer, [8.9](#89-video_steadypy-less-video-shimmer); whether a new conversation really picks it up is unverified. Claude Code does the job instruction, the checks and `measure` (and `topaz --check`); Codex/AGY run `still` and `topaz`)
+- "Add the title 'Living room remodel' to this video", "Make a before/after video from these pictures" (title and comparison, [8.10](#810-video_motionpy-titles-and-beforeafter-video). There is no hint hook, so call `renderboss-motion` by name if it is not picked up)
+- "Make YouTube thumbnail drafts from these pictures" (thumbnails, [8.11](#811-thumb_makepy-thumbnail-drafts). If it is not picked up, call `renderboss-thumbnail` by name)
 
 ### 6.2 What Claude asks you
 
@@ -419,7 +429,7 @@ There is no separate program to start. Open `claude` in your work folder and spe
 | Indoor or outdoor | For an indoor photo the instruction keeps different things (`--space`). It is not detected automatically |
 | New image | What to draw, the proportions (default 16:9) |
 
-For video, CAD/BIM or 3D requests, the plugin is not used and Claude tells you so.
+For AI video generation, CAD/BIM or 3D requests, the plugin is not used and Claude tells you so (video shimmer reduction is [8.9](#89-video_steadypy-less-video-shimmer)). Video titles and before/after videos are in [8.10](#810-video_motionpy-titles-and-beforeafter-video). Thumbnail drafts are in [8.11](#811-thumb_makepy-thumbnail-drafts).
 
 **Photo style**
 
@@ -429,11 +439,14 @@ When a 3D screen or draft picture is turned into a photograph, you are asked **o
 |---|---|---|
 | Keep the objects (`keep_objects`) | The count, position, shape and colour of large furniture and small things such as cups, vases, books and pots. No new objects | The photo feel may be a little weaker |
 | Photo feel first (`photo_first`) | Structure and camera; the shape, construction and colour of furniture, built-in pieces and fixtures; the number and kind of objects. No new objects | Small things already in the picture may differ a little in grain, wrinkles, leaf shapes and how they have settled. The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
+| Like real products (`real_products`) | Place, size, count, kind and base colour of objects; building, windows, camera and large furniture positions. No cut-out or pasted-on look | The shape, construction and material of plain or box-like furniture and props change (books get covers, spines and page edges). The window view, sky and glass reflections may differ too (outdoors the limits on background and reflections stay) |
 
-- If you ask for an object to be added or changed, your request comes first. "Photo feel first" asks to keep the camera and composition of the original.
+- If you ask for an object to be added or changed, your request comes first. The exception: "like real products" asks for no cut-out look and for the same number of windows, floors and buildings even against a request. For requests this style can never meet (changing the number of windows, floors or buildings, pasting a cut-out and the like), the procedures say to tell you so, with what to use instead, before anything is generated. "Photo feel first" and "like real products" ask to keep the camera and composition of the original.
+- Choose "like real products" when 3D props or standing books would stay box-like. If shapes must stay as in the original, use one of the other two ways.
 
 - These are instructions, not a guarantee. In the "keep the objects" test (one scene each), 16 of 21 objects stayed and 5 changed indoors; outdoors 18 of 19 stayed, 1 changed, and fallen leaves newly appeared. With the v0.16.0 wording, "photo feel first" added new small items or changed a chair back and a ceiling vent in one indoor scene, so it was changed in 0.16.1. With the new wording, one indoor and one outdoor picture were made with each of GPT and Antigravity (4 in all) and compared by eye only. The furniture and building shapes stayed and no new separate object was identified (small items could not be judged). With either way, open the result and compare it with the original.
 - **Limits of "photo feel first".** Lights being on, floor board width, wall colour and material, and panels that look like screens may change. Check side by side with the original. If objects and materials must stay, use "keep the objects" (also a request, not a guarantee).
+- **Limits of "like real products".** It has not been tried with real pictures yet (only the instruction text is tested automatically). Because shapes are redrawn, the place, size, count or colour of objects may change with them, or new objects may appear. Open the result and check it side by side with the original.
 - Asking once is a step the AI follows. Running `--prepare --image` without `--photo-style` only prints a notice and goes on. The choice is written to `photo_style` in the job and manifest.
 - You are not asked for a partial change such as only the sky or only a material.
 
@@ -473,7 +486,7 @@ Claude carries out the steps below by itself. You do not type any commands; you 
    - Codex and Antigravity: the commands and common rules in [`generators.md`](skills/renderboss/generators.md) are used, and the instruction is the job's `prompt_file` as is (images in order: original first, references 2+). The tool is started **as a new process**; nothing is sent to chat windows that are already open.
    - ComfyUI: `comfy_connector.py --check` confirms the connection. If it is off (the command ends with the number 3, meaning "cannot connect") it **is not started automatically** and you are asked to start it. If it is on and you agreed, the job is submitted with `--run` (about 22 GB of graphics memory for about 2 minutes). The default address is `http://127.0.0.1:8188`.
 4. Claude verifies the result with `render_guard.py --finalize`. With a mask it restores the area outside the mask from the original, matches the colours inside to the surroundings, measures the real size and writes the record file.
-5. `renderboss-reviewer` compares original and result by eye and reports. Before that review it does not claim that the building shape was preserved. From the next version it also checks support, overlap, facing, and shadow direction and length against the original.
+5. `renderboss-reviewer` compares original and result by eye and reports. Before that review it does not claim that the building shape was preserved. From v0.21.0 it also checks support, overlap, facing, and shadow direction and length against the original.
 
 ### 6.5 Reading the result files
 
@@ -882,6 +895,152 @@ The input shape, the `refs` rules, the 8 alignment rejection reasons, the 11 uns
 
 **The picture is not a pass.** Kind, width, direction and thickness, rooms, text and names, pairs and other floors are not in it.
 
+### 8.9 video_steady.py (less video shimmer)
+
+In AI-made architecture videos, fine texture such as brick, tile or window bars can change a little from frame to frame (one picture of the video) and **shimmer**. `video_steady.py` reduces that shimmer (since v0.18.0; in the Antigravity edition since 0.17.0). It does not invent new scenes with AI, and it sends and downloads nothing. In a conversation you can say "The brick texture in this video is shimmering. Please reduce it" (skill `renderboss-video`; whether a new conversation really picks it up is **unverified**).
+
+**In Claude Code (the edition of this README), Claude only writes the job instruction, checks, and runs `measure` (and `topaz --check`). The `still` and `topaz` runs that make video go to Codex or Antigravity (AGY).** You are asked once per project, at the start, which of the two. Paste the instruction into a new conversation of Codex or Antigravity that has RenderBoss installed; it makes the video there, and Claude checks what comes back and measures it. The `still` and `topaz` commands below are run by that side.
+
+| Situation | Command | Result |
+|---|---|---|
+| The camera does not move (default) | `still` | A new video (`.mp4`, no sound) made from one photo |
+| The camera moves, or people, water or leaves must move | `topaz` (Windows) | The source video redone with Topaz |
+| See how much a video shimmers before and after | `measure` | Numbers only |
+
+**Needed:** Python, an ffmpeg (a video program) you installed yourself (name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` variable), and Pillow for `still` and `measure`. ffmpeg is not searched for or installed.
+
+```powershell
+python scripts/video_steady.py still --photo "C:\work\cut01.png" --out "C:\work\cut01_still.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py topaz --check
+python scripts/video_steady.py topaz --video "C:\work\cut02.mp4" --out "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_steady.py measure --video "C:\work\cut02.mp4" --after "C:\work\cut02_topaz.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples; use your own files and write full paths. Sources are only read, and nothing is made if a file with the `--out` name already exists.
+
+**`still` - a scene where nothing moves**
+
+- The original picture of the cut is sharper than a frame taken from the video.
+- `--move`: `none` (no motion, default), `zoom-in`, `zoom-out`, `pan-left`, `pan-right`, `pan-up`, `pan-down`. It moves in steps smaller than one pixel. `--amount` is how far it moves (1-10%, default 4).
+- Default 1920x1080, 24 frames per second, 4 seconds. The length (`--seconds`) is 1-60 seconds. The photo is centre-cropped to the shape of the video.
+- **Cost:** clouds, leaves, water and people in the picture stop too. A moving camera makes it a little less sharp. Colours can differ a little from the video cuts next to it. If the scene must move, choose `topaz`.
+
+**`topaz` - a moving cut**
+
+- **Topaz Video AI is a separate commercial (paid) program and is not distributed with this plugin.** The Proteus model of the copy already installed on this PC is used. Nothing is downloaded, signed in to, installed or paid.
+- Look first with `topaz --check`. It does not start, and says why, when: this is not Windows, Topaz or whole model files are missing, Blender or ComfyUI is running (including a Python `main.py` server that cannot be told from ComfyUI), less than 10 GB of memory is free, another Topaz job is running, or the check itself cannot be made. It checks once more right before Topaz runs; what changes after Topaz has started is not watched. It closes no other program.
+- The source video can have up to 1800 frames. Split a longer video into cuts.
+- **Cost:** shimmer is **reduced, not removed**, and fine texture can become smoother than the original. A source whose shape differs slightly from 16:9 is not stretched; a little is cut off the edges (more than 3% off is refused). A source whose pixels are not square is refused (`non_square_pixels`). Only the first sound stream is kept, encoded again as AAC (it is not copied as it was).
+
+**`measure` - shimmer numbers**
+
+- It gives `mean` (average change between neighbouring frames), `worst` (the worst moment) and `swing` (how much it goes up and down). Lower means less shimmer. With `--after` it compares before and after.
+- **It is not a pass or fail.** Camera motion is not removed, so zooms and pans raise the mean. Make the final decision by watching both videos.
+
+**Not checked yet:** whether the skill is picked up in a new conversation of Claude Code, Codex and Antigravity; the permission window Codex shows when ffmpeg or Topaz runs; the effect on real architecture videos (development tests used synthetic patterns).
+
+All exit codes and output fields are in the [video_steady call contract](docs/video_steady-contract.en.md).
+
+### 8.10 video_motion.py (titles and before/after video)
+
+Puts **your own title or short description** on an architecture video or photo, or turns **two before/after pictures of the same view into a comparison video** (since v0.19.0; since 0.18.0 in the Antigravity edition). The text goes in exactly as you give it, no new video is invented with AI, and nothing is sent or downloaded. In words: "add a title to this video", "make a before/after video from these two pictures" (skill `renderboss-motion`).
+
+**In Claude Code (this README's edition) Claude writes the job instruction, checks (`title --check`) and verifies the result. Running `title` and `compare`, which make the video, is handed to Codex or Antigravity (AGY).** Claude asks once per work who should do it. Paste the instruction into a new Codex or Antigravity conversation where RenderBoss is installed and it is made there.
+
+| Situation | Command | Result |
+|---|---|---|
+| Put a title or short description on a video or one photo | `title` | A new video (`.mp4`) |
+| Turn two before/after pictures of the same view into a comparison video | `compare` | A new video (`.mp4`, no sound) |
+
+**You need:** Python, Pillow (the picture library), and ffmpeg (a video program) that you installed yourself; name it with `--ffmpeg "full path"` or the `RENDERBOSS_FFMPEG` environment variable. Only `title --check` on a photo needs no ffmpeg. The tool does not search for ffmpeg or install it.
+
+```powershell
+python scripts/video_motion.py title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --check
+python scripts/video_motion.py title --video "C:\work\cut01.mp4" --text-file "C:\work\title.txt" --out "C:\work\cut01_title.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+python scripts/video_motion.py compare --before "C:\work\before.png" --after "C:\work\after.png" --out "C:\work\compare.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
+```
+
+The paths are examples: use your own files, as full paths. The originals are only read, and nothing is made if a file named by `--out` already exists. The answer is one line of JSON and only exit code 0 means success (2 = not started, 3 = started but no result).
+
+**`title` — title and description text**
+
+- Give the text as a UTF-8 `.txt` file (`--text-file`). Up to 3 lines and 200 characters; lines break only where the file breaks them (no automatic wrapping). For one photo use `--photo` instead of `--video`.
+- `--check` creates nothing and reports whether the text fits, whether the font lacks any character, and which part of the picture would be covered.
+- `--place`: `strip` (default: the picture is made a little smaller and the text goes in a band below it, so **the building is not covered**), `top` or `bottom` (a half-transparent plate over the picture; the covered area and its share are reported).
+- **When it is refused:** nothing is made if the band or plate would be taller than 40% of the picture height (`title_too_tall`: cut down to `lines_that_fit` lines; if that is 0, use a larger video or photo), or if the short side of the picture shrunk for `strip` would be under 64 pixels (`picture_too_small_for_band`: `top` and `bottom` still work). `--check` refuses the same way.
+- `--motion`: `fade` (default) or `slide`. `--start` is the second the text appears, `--seconds` how long it stays. If not given, `strip` on a video stays to the end, `top` and `bottom` stay 4 seconds, and a photo lasts 4 seconds.
+- The font is Noto Sans KR found in Windows, otherwise Malgun Gothic. If neither exists the tool stops; name one with `--font "font file"`. No font is shipped. Malgun Gothic draws `\` as `₩`.
+- **Cost:** the video is compressed once more (H.264 8-bit; HDR is not kept). With `strip` the picture is smaller for the whole video. Only the first video stream and the sound are kept, not subtitle streams. Up to 18000 frames for a video and 60 seconds for a photo.
+
+**`compare` — before and after**
+
+- The two pictures must have **the same pixel size**. Otherwise nothing is made.
+- `--transition`: `wipe` (default: only a line moves, the building stays put), `push` (slides in) or `cross` (cross-fade).
+- `--hold` is how long each picture stands still (1–20 s, default 2), `--seconds` how long the change takes (1–10 s, default 2), `--fps` 1–60 (default 24). Without `--size` the picture's shape is kept and it is made no larger than 1920x1080.
+- **Cost:** compression can change very fine texture a little. If the shape given with `--size` differs from the pictures, the edges of both are cropped alike.
+
+**Limits you need to know**
+
+- **Plain wording may not call it.** This feature has no hint hook (the small program that adds one line of guidance when you type). If it is not picked up, call `renderboss-motion` by name.
+- **Sound may not be heard.** The sound is copied as it is, not compressed again; only when making the file with a copy fails is it turned into AAC (a common sound format). Copied sound such as vorbis or PCM may be silent in some players. Look at the `sound` field of the result, and play the finished video to check the sound yourself.
+- **`compare` cannot tell whether the two pictures show the same view.** A person has to check.
+- **The terms for using Malgun Gothic in a video have not been checked.** The same goes for a font you give with `--font`. Check before publishing or selling the video.
+- **Whether a new conversation really picks it up and runs it is unverified in all three: Claude Code, Codex and Antigravity.**
+
+There is no line-drawing effect, no route, dimension or material markers, and no 3D (Blender) work.
+
+### 8.11 thumb_make.py: thumbnail drafts
+
+**What it is.** From your finished picture, 3D view, drawing or before picture and **your own words**, it makes two thumbnail (cover) drafts, a and b, for each place you choose. The script is `thumb_make.py` and the skill is `renderboss-thumbnail`. It does not make or change pictures with AI, and it does not post, upload or send anything.
+
+| Place (`--for`) | Size | Description line | Before picture (`--before`) |
+|---|---|---|---|
+| `youtube` | 1280×720 | drawn | used |
+| `instagram` | 1920×1080 | not drawn | used |
+| `linkedin` | 1200×627 | drawn | not used when two or more of plan, model and finished picture are given |
+| `behance` | 1616×1264 | not drawn | not used |
+| `portfolio` (own website) | 1600×900 | drawn | used |
+| `litly` (link page) | 1080×1080 | not drawn | used |
+
+- Only LinkedIn shows the `plan` (drawing) and `model` (3D) steps together. The other places use one main picture (finished picture, then 3D, then drawing). `--detail` (small boxes, up to 2) is used only for YouTube.
+
+**What you need.** Python, Pillow, and a font whose terms of use, as written in the file, are **the standard notice of the SIL Open Font License 1.1 and nothing else** (an added sentence or another record of terms refuses the font, even an OFL one). It looks for Noto Sans KR on Windows and stops with `font_not_found` if there is none (give one with `--font "<font file>"`). It does not download or ship a font. The terms in the `font` part of the answer are the words of the font file; they were not compared with the publisher's text.
+
+**How to use it.**
+
+1. Write the words in a UTF-8 `.json` file. Only `title` (1 or 2 lines) is required. `line` (one description line), `labels` (names under the pictures) and `places` (different words for one place) are optional.
+
+   ```json
+   {"title": ["First title line"], "line": "One description line", "labels": {"before": "Before"},
+    "places": {"litly": {"title": "Short title"}}}
+   ```
+
+2. Check first. Nothing is made.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<words.json>" --for youtube litly --after "<finished picture>" --before "<before picture>" --check
+   ```
+
+3. If it says `ready: true`, make them.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<words.json>" --for youtube litly --after "<finished picture>" --before "<before picture>" --out-dir "<existing folder>" --name "<work name>"
+   ```
+
+4. Open a and b for each place; **you choose.**
+
+**What it keeps to.**
+
+- Each picture is placed **whole**. It is not cut, stretched or covered with words, and its colours are not changed. A small picture is enlarged by 1.25 at most (`picture_too_small`).
+- Words go in exactly as given. It does not wrap or shorten lines, refuses play-button signs, and refuses words that do not fit. The Litly title is one line.
+- **It cannot check that the before and after pictures show the same viewpoint.** It only looks at the proportions (more than 2% apart is refused). Open both pictures and check.
+- It never overwrites a file with the same name, and if one place fails, no file is made at all.
+- The answer is one JSON line. Only exit code 0 means success (2 = refused, 3 = no result).
+
+**What Claude Code does.** Claude writes the instruction and runs only `--check`. Making the drafts is handed to Codex or Antigravity, and Claude asks once per work which one.
+
+**Limits to know.** The hint hook was not changed, so plain words may not call the skill; if so, call `renderboss-thumbnail` by name. The upload size limits of the places were not checked. **Whether a new conversation really picks it up and runs it is unverified on all three: Claude Code, Codex and Antigravity.**
+
 ## 9. How it works and workflow
 
 #### Diagram 1. Order of use
@@ -928,18 +1087,32 @@ Inside the mask a person has to check by eye.
 
 **Proportion check:** if the result's width-to-height proportions are within 3 % of the original's, the result is scaled to the original size and then composited. Beyond 3 % a **masked edit is rejected**: no result or record file is created and only the picture file you received is left as it was (the same job can be finalized again). An **edit without a mask** is not rejected; the result is saved but marked with `aspect_ratio_pass: false` and `errors`. In that case, to try again you raise `--attempt`.
 
-**When the automatic hint appears** (in any one of these cases):
+**When the picture hint appears** (in any one of these cases):
 - A message contains building, architecture or interior words together with picture, render or photo words (for example "change the building exterior render to sunset").
 - A phrase that is clear by itself, such as "architectural visualization".
 - Architecture words appear together with "AI" (it can appear even when the work is not about pictures).
 - Building words (building, exterior, elevation and so on), an editing word (change, edit and so on) and a visible target (lighting, sunset, sky and so on) appear together. No picture word is needed (for example "change the exterior to sunset").
 - A real-photo phrase such as "photorealistic" or "look like a real photo" appears together with a room or building word (living room, kitchen, apartment and so on), for example "make the living room look like a real photo". The food, pet and people exclusion applies only to this real-photo condition. A message that meets another condition above still gets the hint even for a food photo, for example "For architectural visualization, make this food photo look like a real photo".
 
-**When it does not appear:**
+**When the picture hint does not appear** (the video-shimmer hint is described below):
 - Words such as video, CAD, BIM, 3D, SketchUp, Blender, Revit, Rhino, DWG or DXF are present (also the Korean words for video and drawing).
 - The only architecture meant is IT design, not buildings, as in "software architecture".
 
 **A picture that goes into a video later is the exception.** When there is a real-photo phrase, the work now is a picture, and the video is only a later use ("to use in a video later"), the video word is set aside and the conditions above are checked as usual (for example "a photorealistic lobby image to use in a video later"). When a message that mentions a video also names video work such as subtitles, editing, shorts, narration or animation, the exception does not apply and no hint appears (this does not concern a "photo editing" request that mentions no video). Without a real-photo phrase there is no exception.
+
+**Video-shimmer hint (since 0.18.1).** When one message has all three below, one line pointing to `renderboss-video` is added.
+
+1. A video: video, footage, animation, still shot, an mp4 file name and so on.
+2. A building: architecture, building, interior, facade, brick, tile, window bars and so on. With only a room word, footage "shot in a living room" gets no hint.
+3. A problem: you say shimmer, flicker or jitter is happening ("the bricks shimmer", "there is some flicker"), or you ask to fix or check it. Words that only describe ("a new video with flickering windows") and unclear messages get no hint.
+
+Example: "The brick texture in this building video is shimmering. Please fix it".
+
+**Quiet:** requests that neither say shimmer is happening nor ask to fix it (a new video with flickering windows, or just the words "building video shimmer"), a cut only described as already made from one photo, asking only for another job such as subtitles, trimming or music, or only for monitor settings, with no request to fix the shimmer; videos not about buildings (games, lectures, family); flicker of a screen, code, app or LED; camera shake; drawing, CAD and BIM requests, and work inside Blender, SketchUp or Revit. A request to fix shimmer in a video already rendered with these tools does get the hint.
+
+**Not covered yet:** a request to make a still-cut video from one photo, with no shimmer mentioned and no fix asked, gets no video hint (a follow-up task; call `renderboss-video` by name). The hook only picks the topic. A message that asks for a new video or refuses the fix may still get the hint when it mentions shimmer. The hint says to follow it only to check or fix the shimmer of an existing building video, and otherwise to ignore it and follow the user; the AI that reads it decides. Still, a message that asks for another job such as subtitles or file size, with no request to fix the shimmer, may get no hint even if it mentions shimmer.
+
+It goes by words, so it can miss a request or add the line where it is not needed. If it does not appear, ask for `renderboss-video` by name. Claude Code writes the instruction sheet and checks only; making the video goes to Codex or Antigravity after your confirmation. Whether the hint appears and the skill is picked up in a new conversation is **unverified**.
 
 It looks only at the first 3,000 characters of the input, writes no files, uses no network and always ends normally (0). It does not appear when you work inside the plugin's own folder.
 
@@ -949,7 +1122,7 @@ It is split into three layers.
 
 | Layer | Job | Files |
 |---|---|---|
-| Procedure (skill) | The steps and promises Claude follows | `skills/renderboss/SKILL.md`, `generators.md` |
+| Procedure (skill) | The steps and promises Claude follows | `skills/renderboss/SKILL.md`, `generators.md`, `skills/renderboss-video/SKILL.md`, `skills/renderboss-motion/SKILL.md`, `skills/renderboss-thumbnail/SKILL.md` |
 | Code | Making job sheets, measuring size, mask compositing, records, ComfyUI connection | `scripts/*.py`, `workflows/*.json` |
 | Review and hint | Independent review by eye, the hint line | `agents/renderboss-reviewer.md`, `hooks/` |
 
@@ -995,17 +1168,20 @@ SoDam-RenderBoss/
   agents/            renderboss-reviewer.md            read-only reviewer
   hooks/             hooks.json, renderboss-hint.mjs   hint-line hook (Node.js)
   skills/renderboss/ SKILL.md, generators.md           procedure, per-tool commands and instruction templates
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py, send_copy.py
+  skills/renderboss-video/ SKILL.md                    procedure for video shimmer
+  skills/renderboss-motion/ SKILL.md                   procedure for titles and before/after video
+  skills/renderboss-thumbnail/ SKILL.md                 procedure for thumbnail drafts
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py, send_copy.py, video_steady.py, video_motion.py, thumb_make.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI job templates
   tests/             unit tests (unittest)
   docs/              transfer-and-delivery, platform-notes, av_check-contract, render_gate-contract,
-                     plan_compare-contract (each .md and .en.md), HANDOVER-archviz-router.md
+                     plan_compare-contract, video_steady-contract (each .md and .en.md), HANDOVER-archviz-router.md
   CHANGELOG.md, CHANGELOG.en.md
   LICENSE, NOTICE, LICENSES/MIT-upstream.txt, THIRD_PARTY_NOTICES.md, THIRD_PARTY_NOTICES.en.md
   requirements.txt   Pillow 10 or newer, below 13
   requirements-test.txt   PyYAML for tests
   README.md, README.en.md
-  claude/plugins/sodam-renderboss/   the folder Claude Code installs (exact copies of 22 root files)
+  claude/plugins/sodam-renderboss/   the folder Claude Code installs (exact copies of 25 root files)
   codex/             the Codex edition (guide: codex/README.md)
   agy/               the Antigravity edition (installer install.py, plugin plugins/sodam-renderboss/)
   .agents/plugins/   marketplace.json   the Codex edition's marketplace (points at the plugin inside codex/)
@@ -1023,7 +1199,7 @@ Claude Code installs only the `claude/plugins/sodam-renderboss/` folder. The roo
 | License | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`LICENSES/MIT-upstream.txt`](LICENSES/MIT-upstream.txt) | [chapter 17](#17-legal-and-license) |
 | Third-party notices | [`THIRD_PARTY_NOTICES.en.md`](THIRD_PARTY_NOTICES.en.md) | External programs, models and lineage |
 | Handover note | [`docs/HANDOVER-archviz-router.md`](docs/HANDOVER-archviz-router.md) | A request to correct another plugin's guide table (2026-11-20). Its note on the repository's visibility was corrected to the current state (public) on 2026-12-09. |
-| Check tool contracts | [`av_check`](docs/av_check-contract.en.md), [`render_gate`](docs/render_gate-contract.en.md), [`plan_compare`](docs/plan_compare-contract.en.md) | Input and output when another program calls them |
+| Check tool contracts | [`av_check`](docs/av_check-contract.en.md), [`render_gate`](docs/render_gate-contract.en.md), [`plan_compare`](docs/plan_compare-contract.en.md), [`video_steady`](docs/video_steady-contract.en.md) | Input and output when another program calls them |
 | Transfer and delivery | [`docs/transfer-and-delivery.en.md`](docs/transfer-and-delivery.en.md) | Notice per transfer and delivery checklist |
 | Platform notes | [`docs/platform-notes.en.md`](docs/platform-notes.en.md) | Windows-only parts and macOS checks |
 | Changelog | [`CHANGELOG.en.md`](CHANGELOG.en.md) | Changes by edition |
@@ -1130,6 +1306,9 @@ Please read these.
 - **A real generation with the interior instruction (`--space interior`) is unverified.**
 - **`check` and `review` of the render check tool are only reference marks.** A score or mark (finding) alone never blocks the work or changes the exit code (only a picture that could not be read gives exit 1), and no mark does not mean the picture is safe. Even a completely white picture scores about 886 for empty area, so 700 is only a "please look" hint, and the repeat pattern is seen only for 8 to 64 pixel periods. Whether a person appears is not judged (`unknown`), and a review record is only what was typed: the tool cannot know who looked. Reading from a shared (UNC) or remote folder (done by the operating system) and how folders are held on systems other than Windows were not run and checked on this PC (unverified). That nothing is sent to an image-generation service is checked in the code. An empty `unseen` list of `review` is not proof that everything was seen. Even when it passes, check by eye.
 - **The pace check tool (`av_check.py`) only gives numbers.** There is no speech recognition, so the pace is the number of script letters ÷ the length of the sound, pauses are found from 0.26 seconds only, and all limit values are start values (estimates). Digits and Latin letters are not counted, there is no verdict, and a person has to listen. `duration` (since v0.8.0) only gives the length and whether a video or sound stream exists; it does not mean the video was watched, and you must install ffmpeg yourself to use it. `sheet` (since v0.9.0) picks only some frames, its picture and numbers are not a verdict, and it cannot fully prevent a change of the file while it is read. `compare` (since v0.9.0) gives difference numbers for a few pictures only, does not check mirroring or cropping, and has not been measured with ffmpeg builds other than 7.1 or on macOS and Linux. The values in this document come from a synthetic tone sound and a synthetic solid-colour video and are unverified with a real human voice or a real architectural video.
+- **Video shimmer reduction (`video_steady.py`, since v0.18.0) does not remove shimmer for sure.** With `still` everything in the picture stops; `topaz` only reduces it and fine texture can become smoother. The effect on real architecture videos is unverified, and the `measure` numbers are not a verdict.
+- **Limits of video titles and before/after (`video_motion.py`, since v0.19.0):** there is no hint hook, copied sound may be silent in some players, it cannot tell whether two pictures show the same view, and both the terms for Malgun Gothic in video and the behaviour in a new conversation are unverified ([8.10](#810-video_motionpy-titles-and-beforeafter-video)).
+- **Limits of thumbnail drafts (`thumb_make.py`, since v0.20.0):** it cannot check that before and after show the same viewpoint, it only reads the font's terms from the font file, and the upload size limits of the places and the behaviour in a new conversation are unverified ([8.11](#811-thumb_makepy-thumbnail-drafts)).
 - **The numbers of the drawing/model table comparison tool (`plan_compare.py`) are hints.** A pair is the nearest neighbour and can be a wrong element, and a small largest value does not mean that the gaps are small. 20 mm is the line of the alignment check, so a gap of 20 mm or less is not caught by that check, and an alignment error that both tables share is not caught either. It does not compare rooms or wall thickness, the independent source is always unconfirmed, and exit 0 must not be read as a pass ([8.8](#88-plan_comparepy-comparing-a-drawing-table-and-a-model-table)).
 - **Tool speed and quality:** the numbers in the table in [chapter 2](#2-main-features) come from one measurement (one edit observed). They change with the tool version and your account.
 
@@ -1210,7 +1389,49 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.16.3.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.21.0.
+
+<details>
+<summary><strong>Claude Code 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0</strong> (2027-01-01, Release v0.21.0) Four review checks</summary>
+
+- **Four checks are added to the review of result pictures.** Support (floating objects), overlap (things passing through each other), facing (turned to a side it cannot be used from) and shadows (direction and length against the original). What the original already had and changes you asked for do not fail. How well the reviewer AI applies them on real pictures is unverified. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
+
+<details>
+<summary><strong>Claude Code 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0</strong> (2027-01-01, Release v0.20.0) Thumbnail drafts</summary>
+
+- **Makes two thumbnail drafts of an architecture work for each of six places.** Pictures are not cut or stretched, words go in exactly as given, and nothing is posted. Whether a new conversation picks it up is unverified. Details are in [8.11](#811-thumb_makepy-thumbnail-drafts) and the [changelog](CHANGELOG.en.md).
+
+</details>
+
+<details>
+<summary><strong>Claude Code 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0</strong> (2027-01-01, Release v0.19.0) Video titles and before/after video</summary>
+
+- **Put a title on an architecture video or photo, and make a comparison video from two before/after pictures.** The text goes in exactly as given, by default in a band that does not cover the building. Whether a new conversation picks it up is unverified. See [8.10](#810-video_motionpy-titles-and-beforeafter-video) and the [changelog](CHANGELOG.en.md).
+
+</details>
+
+<details>
+<summary><strong>Claude Code 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1</strong> (2026-12-31, Release v0.18.1) The hint also appears for video shimmer</summary>
+
+- **Saying "this building video is shimmering" now adds one hint line.** It is not added for making a new video or ordinary editing with no shimmer mentioned, or for videos that are not about buildings. It goes by words, and whether it is picked up in a new conversation is unverified. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
+
+<details>
+<summary><strong>Claude Code 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0</strong> (2026-12-31, Release v0.18.0) Less video shimmer</summary>
+
+- **A tool that reduces the shimmer of architecture videos.** A still scene is made into a video from one photo, a moving cut is redone with the installed Topaz Video AI, and before and after numbers are measured. Removal of shimmer is not guaranteed, and the effect on real architecture videos is unverified. Details are in [8.9](#89-video_steadypy-less-video-shimmer) and the [changelog](CHANGELOG.en.md).
+
+</details>
+
+<details>
+<summary><strong>Claude Code 0.17.0 · Codex 0.17.0 · Antigravity 0.16.0</strong> (2026-12-30, Release v0.17.0) A photo style that redraws props like real products</summary>
+
+- **A third photo style, "like real products" (`real_products`).** It asks to keep the place, size, count and kind of objects and the positions of the building, windows and large furniture, and to redraw plain or box-like furniture and props like real products. The wording of the other two styles is unchanged and there is no default. Not checked with real pictures yet. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.16.3 · Codex 0.16.3 · Antigravity 0.15.3</strong> (2026-12-30, Release v0.16.3) Remove hidden information from pictures handed over</summary>
@@ -1253,7 +1474,7 @@ See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.16.
 <details>
 <summary><strong>Claude Code 0.15.1 · Codex 0.15.1 · Antigravity 0.14.1</strong> (2026-12-27, Release v0.15.1) Hint for everyday wording, missing reference notice</summary>
 
-- **Everyday wording gets the hint too.** Words that mean a real-photo look (for example "실제 사진처럼", "진짜 찍은 것처럼", "photorealistic") next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing.
+- **Everyday wording gets the hint too.** Words that mean a real-photo look (for example "실제 사진처럼", "진짜 찍은 것처럼", "photorealistic") next to a room or building word now get the one hint line. In a request that clearly asks for a real-photo look, saying the picture will go into a video later no longer silences it. A request that mentions a video and also names video work such as subtitles, editing, shorts or reels stays quiet. Other requests that mention a video, and CAD, 3D or Blender requests, stay quiet as before. With words such as "food photo", "dog photo" or "portrait photo" the new rule adds nothing. (Since 0.18.1 a request about shimmer in a building video gets the video hint.)
 - **Missing reference pictures.** When a material or light reference is missing, preparing (`--prepare`) now also warns on the screen, and the skill text says to put it in the answer. Saying it in the answer is a wording rule; code cannot force it.
 
 </details>
@@ -1694,7 +1915,10 @@ You can request it with `--resolution`, but it is not guaranteed. ComfyUI edits 
 <details>
 <summary>Does it handle video, CAD or 3D?</summary>
 
-No. The plugin's scope is building, architecture and interior **images**. It makes no video; it only has two check tools. Neither judges a video in your place.
+It does not generate new video with AI and does not make CAD or 3D. For video it has a shimmer reduction tool, a tool for titles and before/after video ([8.10](#810-video_motionpy-titles-and-beforeafter-video)) and two check tools. None of them judges a video in your place.
+
+- `video_steady.py` ([8.9](#89-video_steadypy-less-video-shimmer)): a video of a still scene from one photo (`still`), redoing with the installed Topaz (`topaz`), shimmer numbers (`measure`).
+- `video_motion.py` ([8.10](#810-video_motionpy-titles-and-beforeafter-video)): a title on a video or photo (`title`), a before/after video (`compare`).
 
 - `av_check.py` ([8.7](#87-av_checkpy-narration-pace-check)): narration pace (`pace`), length of a video or sound file (`duration`), sample pictures of a video (`sheet`), difference numbers between the start and end of a video and reference pictures (`compare`).
 - `render_gate.py video-check` ([8.6](#86-render_gatepy-render-check)): checks for a pass record matching the current file of each listed picture, and a record of a person checking the representative cuts.
@@ -1782,6 +2006,7 @@ The Antigravity edition includes an SVG logo. The repository does not bundle cli
 | Model files (Qwen-Image family, GGUF conversions, text encoder and VAE) | Each repository card shows `apache-2.0` (Hugging Face official API, checked 2026-12-09 and again 2026-12-13) | The card is only a label; check the full terms before use |
 | Python, Node.js (installed separately) | Check at each official distribution site | |
 | ffmpeg (optional, installed separately) | Depends on the build you install, unverified ([third-party notices](THIRD_PARTY_NOTICES.en.md)) | Not bundled. Check the license of the build you get |
+| Topaz Video AI (optional, installed separately) | Commercial program; terms unverified ([third-party notices](THIRD_PARTY_NOTICES.en.md)) | Not bundled. Check the terms and your license with Topaz Labs |
 
 - **This plugin's license alone does not mean that every component may be used commercially.** Programs, models, services, photos and results must each be checked separately.
 - **Input photos and results:** the copyright, portrait rights and personal data of photos, and the copyright of the buildings and design documents in them (buildings and design documents can also be protected works), are not covered by this license. When you use someone else's photo, building or drawing, check whether the rights holder permits it.

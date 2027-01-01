@@ -54,6 +54,22 @@ SAME = (
     # the four copies are byte-identical.
     ("scripts/send_copy.py", "codex/scripts/send_copy.py", f"{CODEX_PLUGIN}/scripts/send_copy.py",
      f"{AGY_PLUGIN}/scripts/send_copy.py"),
+    # RB-FLICKER: video_steady.py (still-photo scenes, the installed Topaz stage, shimmer numbers) has no edition wording
+    # and loads the sibling av_check.py: the four copies are byte-identical.
+    ("scripts/video_steady.py", "codex/scripts/video_steady.py", f"{CODEX_PLUGIN}/scripts/video_steady.py",
+     f"{AGY_PLUGIN}/scripts/video_steady.py"),
+    # its skill: one English text for the two Codex copies. The Korean texts of Claude Code and Antigravity differ (PINNED).
+    ("codex/skills/renderboss-video/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-video/SKILL.md"),
+    # MOTION-1231: video_motion.py (titles and before/after videos) has no edition wording and loads the sibling
+    # video_steady.py: the four copies are byte-identical. Its English skill is one text for the two Codex copies.
+    ("scripts/video_motion.py", "codex/scripts/video_motion.py", f"{CODEX_PLUGIN}/scripts/video_motion.py",
+     f"{AGY_PLUGIN}/scripts/video_motion.py"),
+    ("codex/skills/renderboss-motion/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-motion/SKILL.md"),
+    # THUMB-MAKE: thumb_make.py (thumbnail drafts) has no edition wording and loads the sibling video_motion.py: the
+    # four copies are byte-identical. Its English skill is one text for the two Codex copies.
+    ("scripts/thumb_make.py", "codex/scripts/thumb_make.py", f"{CODEX_PLUGIN}/scripts/thumb_make.py",
+     f"{AGY_PLUGIN}/scripts/thumb_make.py"),
+    ("codex/skills/renderboss-thumbnail/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-thumbnail/SKILL.md"),
 )
 
 # RB-SIZE: a test that is the same for several editions is written once, in tests/. An edition that runs it has a file
@@ -70,12 +86,13 @@ SHARED_TESTS = {
     "codex": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "mask_blend",
         "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
-        "review6_notices", "send_copy", "send_summary", "space", "unseen_wording", "video_check",
+        "review6_notices", "send_copy", "send_summary", "space", "thumb_make", "unseen_wording", "video_check",
+        "video_motion", "video_steady",
     ),
     "agy": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "photo_style",
         "render_gate", "render_gate_contract", "render_gate_unseen", "review6_notices", "send_copy", "space",
-        "unseen_wording", "video_check",
+        "thumb_make", "unseen_wording", "video_check", "video_motion", "video_steady",
     ),
 }
 
@@ -119,6 +136,10 @@ SHARED_TESTS = {
 # 2026-12-18: R-052 rework 3: Claude and Codex render_guard.py only, the same change (SafeParser scrubs every typed value from argparse errors in all modes via scrub_arguments; summary_mode is only a convenience for a fixed sentence); the Antigravity render_guard.py is unchanged.
 # 2026-12-18: R-052 rework 4: Claude and Codex render_guard.py only, the same change (SafeParser.error throws the argparse text away and prints one fixed sentence plus the parser's own option names in every mode; the cleaning code scrub_arguments is deleted); the Antigravity render_guard.py is unchanged.
 # 2026-12-23: R-065: hooks/renderboss-hint.mjs only (the entry check also compares real paths, so the hook runs through a junction or a symlink); the Codex and Antigravity hook entries call main() directly and have no such check.
+# 2026-12-31: RB-HINT-VIDEO: hooks/renderboss-hint.mjs and codex/hooks/renderboss-hint-core.mjs, the same judgment added to both (a request about a shimmering building video gets a hint to the renderboss-video skill); the two hint sentences differ by edition on purpose (Claude Code writes the instruction sheet and checks, Codex makes the video); rework RB-HINT-VIDEO-1: both judge by what the request is for (fix an existing cut vs a new video or another target).
+# 2026-12-31: RB-HINT-VIDEO rework 2: the same two files, the same change to both (the video hint needs positive evidence: the complaint reported or its fix asked, or a still cut from one photo asked for; a word that only describes is silent).
+# 2026-12-31: RB-HINT-VIDEO rework 3: the same two files, the same change to both (scope narrowed: the still-cut-from-one-photo path is removed; a new video that is asked for or a refused fix is silent)
+# 2027-01-01: RB-HINT-VIDEO rework 4: the same two files, the same change to both (the two refusals are removed: the hook picks the topic only, and the hint states when to follow it)
 # 2026-12-25: R-072: builtin_guard.py and render_guard.py of all editions, the same change applied by hand (--space interior|exterior on --prepare; leaving it out writes the same instruction as before, checked by tests/test_space.py).
 # 2026-12-26: AGY-GLOBAL: the hint judgment of all editions, the same change (IT "architecture" and "건설적" no longer count as building words, because a
 # global install sees every folder). The Antigravity core stays byte-identical to the Codex one.
@@ -172,16 +193,48 @@ PINNED = {
     # 2026-12-30 RB-SEND-CLEAN rework 3, AGY only: --check-job and the handoff stop an edit whose restore note
     # (input_padded.pad.json, read later by unpad) is missing, unreadable or not this job's. The other editions have
     # no padding step, so there is nothing to apply to them.
-    "scripts/render_guard.py": "a06b049cf3beca2fa0a026e2816e6beab45767952f0fc92aa62bf64fee4e9cdd",
-    "codex/scripts/render_guard.py": "43cfecad13945ec625580b66b85c2a42fd639bc4b4076ad2afd5cb730f8fae86",
-    "scripts/builtin_guard.py": "ca11de8a5f06f9fb4deb92ca526f263bada3ef1bb6bfd30ecefe6201a563fecf",
-    "codex/scripts/builtin_guard.py": "9d813f4a2d8ab1924bc4df0a19c6f385203084ed0d942db82ddb2a608192a959",
-    "hooks/renderboss-hint.mjs": "ba2c83c3296609374baff28123e15cb52c4a23a8d7732e74bebecacb9ae00fbc",
-    "codex/hooks/renderboss-hint-core.mjs": "927eb2564c05aecccc6e7a1e3ad4e70ac4a78b7c26cfe8fd5ef41edfa183a2fb",
-    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "07b6e431526e8aea72d13682aa6191242bf8782108b8fd47b136afa332272f47",
-    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "6818e3f2675ac34167ed1d125f86f534bad8bd62daeb5fa0604d03f00cfa3946",
+    # 2026-12-30 RB-PROPS: builtin_guard.py of every edition, the same hand-applied change (third photo style
+    # real_products; keep_objects and photo_first instructions unchanged to the letter, tests/test_photo_style.py);
+    # render_guard.py of every edition: the --photo-style help text only. The differences between the editions did
+    # not move.
+    # RB-PROPS rework 4: builtin_guard.py of every edition, the same hand-applied change (one more real_products
+    # line: a request lifts neither the cut-out ban nor the window, floor and building counts).
+    # RB-PROPS rework 5: builtin_guard.py and render_guard.py of every edition, the same hand-applied change (real_products
+    # jobs list what no request lifts in request_limits and keep the --avoid text as user_avoid, which the manifest
+    # repeats). The instruction text of every style and the differences between the editions did not change.
+    "scripts/render_guard.py": "60bcf43a48ada8417abd8d0dc619e260266d347cb43b418dac453394226d7125",
+    "codex/scripts/render_guard.py": "eaed819644a03a589459e3be4b551f218abbf9fd31542c2db646b1f9976eebc6",
+    "scripts/builtin_guard.py": "5222da65a211f30cd9ef65279f082745362497dffc057fbe1d7ec3073c7d18d3",
+    "codex/scripts/builtin_guard.py": "8c91a94168ab7946fb11b219caa667f752b8fece8b064539d91dc36716dc142a",
+    "hooks/renderboss-hint.mjs": "603de9e734f0d34bc8e6529a1e71c11245472ec576a8a0d786a5d7280a9a104a",
+    "codex/hooks/renderboss-hint-core.mjs": "ac902930d6b1898941bec59795bd1c03d76c63ae2c18dccc3bbb3d9290709a82",
+    "agy/plugins/sodam-renderboss/scripts/builtin_guard.py": "b72844906658af0c6472fafe0ea122944721e5b0dd03414600ce3564d4996dd5",
+    "agy/plugins/sodam-renderboss/scripts/render_guard.py": "9b4c9f863d17e5ef9eeb8d022267b5b0f175154011ea5a20c33eb2c52a2cb974",
+    # RB-FLICKER rework 1: the video skill. Claude Code only writes the instruction sheet, checks and measures (making
+    # and converting go to Codex or Antigravity); the Antigravity copy runs the commands itself. The rest is one text.
+    "skills/renderboss-video/SKILL.md": "469d7777564c6cb51b595ad439a5256998d062d35607ac1268cf334b2baffe05",
+    "agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md":
+        "281fb91a93a5c0d4933aad203a7d0db8e5e32b8c8c7e9667243853b44a9ace2a",
+    # MOTION-1231: the motion skill, split the same way: Claude Code writes the instruction sheet and runs only the
+    # check that makes nothing; the Antigravity copy runs the commands itself. The rest is one text.
+    # RB-MOTION-1231-1: the same added line in all five: when a title is refused (too tall, picture too small).
+    "skills/renderboss-motion/SKILL.md": "4ef894196fc170b4cf20bab832aebd29bf65e8c00ef60dae6b859f5e3957adbd",
+    "agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md":
+        "e6c3e7e173cf8818ff68a4e468354de4e43f64090207793ee8c66a0a69357fa1",
+    # THUMB-MAKE: the thumbnail skill, split the same way: Claude Code writes the instruction sheet and runs only the
+    # check that makes nothing; the Antigravity copy runs the command itself. The rest is one text.
+    # RB-THUMB-MAKE-2: the font line changed in all five (only the exact SIL OFL 1.1 notice is accepted).
+    "skills/renderboss-thumbnail/SKILL.md": "2336a947bcb2418e5ed0d762cc7acad850e51eabd42b96e8b79d3b29c1593752",
+    "agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md":
+        "0fe2b90da81e8b93c6cae0e2bb6ced595df2fc0af9a969067bd418c6aa45ba91",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
+    "skills/renderboss-thumbnail/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md",),
+    "agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md": ("skills/renderboss-thumbnail/SKILL.md",),
+    "skills/renderboss-motion/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md",),
+    "agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md": ("skills/renderboss-motion/SKILL.md",),
+    "skills/renderboss-video/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md",),
+    "agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md": ("skills/renderboss-video/SKILL.md",),
     "scripts/render_guard.py": (
         "codex/scripts/render_guard.py",
         "agy/plugins/sodam-renderboss/scripts/render_guard.py",

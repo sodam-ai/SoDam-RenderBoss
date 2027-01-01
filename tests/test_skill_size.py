@@ -15,6 +15,21 @@ SKILLS = (
     "codex/skills/architectural-render-guard/SKILL.md",
     "codex/plugins/architectural-render-guard/skills/architectural-render-guard/SKILL.md",
     "agy/plugins/sodam-renderboss/skills/renderboss/SKILL.md",
+    "skills/renderboss-motion/SKILL.md",
+    "claude/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md",
+    "codex/skills/renderboss-motion/SKILL.md",
+    "codex/plugins/architectural-render-guard/skills/renderboss-motion/SKILL.md",
+    "agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md",
+    "skills/renderboss-thumbnail/SKILL.md",
+    "claude/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md",
+    "codex/skills/renderboss-thumbnail/SKILL.md",
+    "codex/plugins/architectural-render-guard/skills/renderboss-thumbnail/SKILL.md",
+    "agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md",
+    "skills/renderboss-video/SKILL.md",
+    "claude/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md",
+    "codex/skills/renderboss-video/SKILL.md",
+    "codex/plugins/architectural-render-guard/skills/renderboss-video/SKILL.md",
+    "agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md",
 )
 
 

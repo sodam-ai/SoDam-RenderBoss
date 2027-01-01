@@ -863,6 +863,7 @@ def finalize(args: argparse.Namespace) -> dict:
             "mask": job["mask_reference"],
             **({"references": job["references"]} if job.get("references") else {}),
             **({"photo_style": job["photo_style"]} if "photo_style" in job else {}),
+            **({"user_avoid": job["user_avoid"]} if "user_avoid" in job else {}),
             "attempt": job.get("attempt", 1),
             "engine": builtin_guard.resolve_engine(job, getattr(args, "engine", None)),
             "api_key_required": False,
@@ -929,7 +930,7 @@ def main() -> int:
     parser.add_argument("--prompt", default="")
     parser.add_argument("--locked-subject", default="")
     parser.add_argument("--space", choices=("interior", "exterior"), default=None, help="With --prepare only. interior: keep the walls, windows, doors, columns, ceiling, camera view and large furniture; materials, small things and people may change (with --photo-style, its rules about furniture and things apply instead). exterior, or leaving it out: the wording for the outside of a building")
-    parser.add_argument("--photo-style", choices=builtin_guard.PHOTO_STYLES, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). Both are requests the generator may not follow, so check the result. keep_objects: no object is moved, added or removed. photo_first: furniture and fixtures in the same design and no new objects; fine details of small things, the window view, sky and reflections may differ")
+    parser.add_argument("--photo-style", choices=builtin_guard.PHOTO_STYLES, default=None, help="With --prepare and --image only. How image 1 becomes a photograph, chosen by the user (no default). All are requests the generator may not follow, so check the result. keep_objects: no object is moved, added or removed. photo_first: furniture and fixtures in the same design and no new objects; fine details of small things, the window view, sky and reflections may differ. real_products: place, size, count and kind of things are kept; plain shapes are redrawn as real products")
     parser.add_argument("--style", default="")
     parser.add_argument("--edit-area", default="")
     parser.add_argument("--keep-text", default="")
