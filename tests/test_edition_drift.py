@@ -65,6 +65,11 @@ SAME = (
     ("scripts/video_motion.py", "codex/scripts/video_motion.py", f"{CODEX_PLUGIN}/scripts/video_motion.py",
      f"{AGY_PLUGIN}/scripts/video_motion.py"),
     ("codex/skills/renderboss-motion/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-motion/SKILL.md"),
+    # THUMB-MAKE: thumb_make.py (thumbnail drafts) has no edition wording and loads the sibling video_motion.py: the
+    # four copies are byte-identical. Its English skill is one text for the two Codex copies.
+    ("scripts/thumb_make.py", "codex/scripts/thumb_make.py", f"{CODEX_PLUGIN}/scripts/thumb_make.py",
+     f"{AGY_PLUGIN}/scripts/thumb_make.py"),
+    ("codex/skills/renderboss-thumbnail/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-thumbnail/SKILL.md"),
 )
 
 # RB-SIZE: a test that is the same for several editions is written once, in tests/. An edition that runs it has a file
@@ -81,13 +86,13 @@ SHARED_TESTS = {
     "codex": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "mask_blend",
         "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
-        "review6_notices", "send_copy", "send_summary", "space", "unseen_wording", "video_check", "video_motion",
-        "video_steady",
+        "review6_notices", "send_copy", "send_summary", "space", "thumb_make", "unseen_wording", "video_check",
+        "video_motion", "video_steady",
     ),
     "agy": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "photo_style",
         "render_gate", "render_gate_contract", "render_gate_unseen", "review6_notices", "send_copy", "space",
-        "unseen_wording", "video_check", "video_motion", "video_steady",
+        "thumb_make", "unseen_wording", "video_check", "video_motion", "video_steady",
     ),
 }
 
@@ -216,8 +221,16 @@ PINNED = {
     "skills/renderboss-motion/SKILL.md": "4ef894196fc170b4cf20bab832aebd29bf65e8c00ef60dae6b859f5e3957adbd",
     "agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md":
         "e6c3e7e173cf8818ff68a4e468354de4e43f64090207793ee8c66a0a69357fa1",
+    # THUMB-MAKE: the thumbnail skill, split the same way: Claude Code writes the instruction sheet and runs only the
+    # check that makes nothing; the Antigravity copy runs the command itself. The rest is one text.
+    # RB-THUMB-MAKE-2: the font line changed in all five (only the exact SIL OFL 1.1 notice is accepted).
+    "skills/renderboss-thumbnail/SKILL.md": "2336a947bcb2418e5ed0d762cc7acad850e51eabd42b96e8b79d3b29c1593752",
+    "agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md":
+        "0fe2b90da81e8b93c6cae0e2bb6ced595df2fc0af9a969067bd418c6aa45ba91",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
+    "skills/renderboss-thumbnail/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md",),
+    "agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md": ("skills/renderboss-thumbnail/SKILL.md",),
     "skills/renderboss-motion/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md",),
     "agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md": ("skills/renderboss-motion/SKILL.md",),
     "skills/renderboss-video/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-video/SKILL.md",),

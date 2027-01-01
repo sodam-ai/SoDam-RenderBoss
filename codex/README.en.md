@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2027-01-01 · Current Release: `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (plugin version `0.19.0+codex.20270101045701`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2027-01-01 · Current Release: `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (plugin version `0.20.0+codex.20270101042048`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -41,6 +41,7 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 - **Review material:** Input and output previews, actual output dimensions, aspect-ratio checks, and errors are saved. A person must compare building details with the original.
 - **Less video shimmer (since v0.18.0):** a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-steady)).
 - **Video titles and before/after (since v0.19.0):** puts your own title on a video or photo and makes a comparison video from two before/after pictures. Codex runs it directly ([details](#video-motion)).
+- **Thumbnail drafts (since v0.20.0):** two drafts for each place from your pictures and your own words. Codex runs it directly ([details](#thumbnail)).
 
 **Limits:** The default `2K` is a request, not an output guarantee. The actual built-in-tool result is measured afterward. A live generation and edit on 2026-09-27 each produced `1672×941`. Exact pixels, perfect preservation of every building element, and streaming partial images are not guaranteed. You may upscale an approved result in another tool.
 
@@ -125,7 +126,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.19.0+codex.20270101045701`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.20.0+codex.20270101042048`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -548,6 +549,63 @@ There is no line-drawing effect, no route, dimension or material markers, and no
 
 **Codex update note.** This tool and skill are added to the Codex plugin folder, so after updating, check the hint hook under `/hooks` in a new Codex session and, if it shows as 'modified' (needs review), approve this one plugin hook once again.
 
+<a id="thumbnail"></a>
+### Thumbnail draft tool (`scripts/thumb_make.py`)
+
+In Codex, Codex runs `thumb_make.py` itself. The "What Claude Code does" part below is about using it in Claude Code. After making them, open the drafts, check them and let the user choose.
+
+**What it is.** From your finished picture, 3D view, drawing or before picture and **your own words**, it makes two thumbnail (cover) drafts, a and b, for each place you choose. The script is `thumb_make.py` and the skill is `renderboss-thumbnail`. It does not make or change pictures with AI, and it does not post, upload or send anything.
+
+| Place (`--for`) | Size | Description line | Before picture (`--before`) |
+|---|---|---|---|
+| `youtube` | 1280×720 | drawn | used |
+| `instagram` | 1920×1080 | not drawn | used |
+| `linkedin` | 1200×627 | drawn | not used when two or more of plan, model and finished picture are given |
+| `behance` | 1616×1264 | not drawn | not used |
+| `portfolio` (own website) | 1600×900 | drawn | used |
+| `litly` (link page) | 1080×1080 | not drawn | used |
+
+- Only LinkedIn shows the `plan` (drawing) and `model` (3D) steps together. The other places use one main picture (finished picture, then 3D, then drawing). `--detail` (small boxes, up to 2) is used only for YouTube.
+
+**What you need.** Python, Pillow, and a font whose terms of use, as written in the file, are **the standard notice of the SIL Open Font License 1.1 and nothing else** (an added sentence or another record of terms refuses the font, even an OFL one). It looks for Noto Sans KR on Windows and stops with `font_not_found` if there is none (give one with `--font "<font file>"`). It does not download or ship a font. The terms in the `font` part of the answer are the words of the font file; they were not compared with the publisher's text.
+
+**How to use it.**
+
+1. Write the words in a UTF-8 `.json` file. Only `title` (1 or 2 lines) is required. `line` (one description line), `labels` (names under the pictures) and `places` (different words for one place) are optional.
+
+   ```json
+   {"title": ["First title line"], "line": "One description line", "labels": {"before": "Before"},
+    "places": {"litly": {"title": "Short title"}}}
+   ```
+
+2. Check first. Nothing is made.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<words.json>" --for youtube litly --after "<finished picture>" --before "<before picture>" --check
+   ```
+
+3. If it says `ready: true`, make them.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<words.json>" --for youtube litly --after "<finished picture>" --before "<before picture>" --out-dir "<existing folder>" --name "<work name>"
+   ```
+
+4. Open a and b for each place; **you choose.**
+
+**What it keeps to.**
+
+- Each picture is placed **whole**. It is not cut, stretched or covered with words, and its colours are not changed. A small picture is enlarged by 1.25 at most (`picture_too_small`).
+- Words go in exactly as given. It does not wrap or shorten lines, refuses play-button signs, and refuses words that do not fit. The Litly title is one line.
+- **It cannot check that the before and after pictures show the same viewpoint.** It only looks at the proportions (more than 2% apart is refused). Open both pictures and check.
+- It never overwrites a file with the same name, and if one place fails, no file is made at all.
+- The answer is one JSON line. Only exit code 0 means success (2 = refused, 3 = no result).
+
+**What Claude Code does.** Claude writes the instruction and runs only `--check`. Making the drafts is handed to Codex or Antigravity, and Claude asks once per work which one.
+
+**Limits to know.** The hint hook was not changed, so plain words may not call the skill; if so, call `renderboss-thumbnail` by name. The upload size limits of the places were not checked. **Whether a new conversation really picks it up and runs it is unverified on all three: Claude Code, Codex and Antigravity.**
+
+**Codex update note.** The script and skill are added to the Codex plugin folder, so after updating, if the hint hook shows as 'modified' under `/hooks` in a new Codex session, approve this one plugin hook once again.
+
 <a id="workflow"></a>
 ## 6. How it works, workflow, and architecture
 
@@ -580,13 +638,14 @@ There are two kinds of checks. **Automatic checks** cover file existence, mask f
 | `skills/architectural-render-guard/SKILL.md` | Codex agent workflow instructions. |
 | `skills/renderboss-video/SKILL.md` | Steps for reducing video shimmer. |
 | `skills/renderboss-motion/SKILL.md` | Steps for video titles and before/after video. |
+| `skills/renderboss-thumbnail/SKILL.md` | Steps for thumbnail drafts. |
 | `scripts/render_guard.py` / `scripts/builtin_guard.py` | User CLI / supporting logic. |
 | `scripts/build_local_marketplace.py` | Creates the local install package. |
 | `scripts/publish.ps1` | Developer publication script; **do not run during normal installation.** Publish through a working branch and reviewed PR. |
 | `tests/` | Automated tests. |
 | `outputs/<job name>/` | Job JSON, prompt, PNG, manifest JSON, and JPEG files in `_previews/`. `outputs/` is Git-ignored. |
 
-The local package builder copies the plugin manifest, skill, hooks, ten scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `cut_compare`, `av_check`, `plan_compare`, `send_copy`, `video_steady` and `video_motion`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
+The local package builder copies the plugin manifest, skill, hooks, eleven scripts (`render_guard`, `builtin_guard`, `retouch_check`, `render_gate`, `cut_compare`, `av_check`, `plan_compare`, `send_copy`, `video_steady`, `video_motion` and `thumb_make`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt` and `NOTICE`. It creates `.agents/plugins/marketplace.json` separately. The two README files and the transfer notice and delivery checklist are not included in the local package. Read them in the repository. After moving a project, use `--prepare` to create a new job because existing job JSON files may still contain old absolute paths.
 
 <a id="security"></a>
 ## 8. Security and data flow
@@ -655,6 +714,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.20.0 (2027-01-01, Release v0.20.0)</strong> Added thumbnail drafts (<code>scripts/thumb_make.py</code>, skill <code>renderboss-thumbnail</code>). The hint hook was not changed, and whether a new conversation picks it up is unverified. The plugin files changed, so approve again under <code>/hooks</code> only if it shows as 'modified'.</p>
 <p><strong>0.19.0 (2027-01-01, Release v0.19.0)</strong> Added video titles and before/after video (<code>scripts/video_motion.py</code>, skill <code>renderboss-motion</code>). There is no hint hook, and whether a new conversation picks it up is unverified. The plugin files changed, so approve again under <code>/hooks</code> only if it shows as 'modified'.</p>
 <p><strong>0.18.1 (2026-12-31, Release v0.18.1)</strong> Asking in plain words about shimmer or flicker in a building video now adds one line pointing to <code>renderboss-video</code>. It is meant to stay quiet for making a new video or ordinary editing with no shimmer mentioned, and for videos that are not about buildings. Whether a new conversation really picks up the skill is unverified. Plugin files changed, so approve again in <code>/hooks</code> only if it shows 'modified'.</p>
 <p><strong>0.18.0 (2026-12-31, Release v0.18.0)</strong> Added video shimmer reduction (<code>scripts/video_steady.py</code>, skill <code>renderboss-video</code>): a video of a still scene from one photo, redoing with the installed Topaz Video AI, and shimmer numbers. The effect on real architecture videos and the Codex permission window are unverified. Plugin files changed, so approve again in <code>/hooks</code> only if it shows 'modified'.</p>

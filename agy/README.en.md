@@ -21,6 +21,7 @@
 - [Drawing/model table comparison tool](#drawingmodel-table-comparison-tool)
 - [Video shimmer reduction tool](#video-shimmer-reduction-tool)
 - [Video title and before/after tool](#video-title-and-beforeafter-tool)
+- [Thumbnail draft tool](#thumbnail-draft-tool)
 - [The user approves once](#the-user-approves-once)
 - [Settings](#settings)
 - [Command list](#command-list)
@@ -40,13 +41,13 @@
 
 ## Read this first
 
-> Status: Current Release **v0.19.0** (Antigravity **0.18.0**, 2027-01-01).
+> Status: Current Release **v0.20.0** (Antigravity **0.19.0**, 2027-01-01).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (Video titles and before/after video; 2027-01-01) |
-| Previous Release | `v0.18.1 — 영상 떨림 요청에도 안내 붙이기 (Claude 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1)` (The hint also appears for video shimmer; 2026-12-31) |
-| AGY manifest version | `0.18.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (Thumbnail drafts; 2027-01-01) |
+| Previous Release | `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (Video titles and before/after video; 2027-01-01) |
+| AGY manifest version | `0.19.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
 
@@ -60,6 +61,7 @@ An **Antigravity plugin** for creating or editing building, architectural, and i
 - **Defect-first inspection**: Compares the original and result side by side and checks floors, windows, entrances, roofline, silhouette, signage text, and protected regions first.
 - **Less video shimmer (since 0.17.0)**: a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-shimmer-reduction-tool)).
 - **Video titles and before/after (since 0.18.0)**: puts your own title on a video or photo and makes a comparison video from two before/after pictures ([details](#video-title-and-beforeafter-tool)).
+- **Thumbnail drafts (since 0.19.0)**: two drafts for each place from your pictures and your own words ([details](#thumbnail-draft-tool)).
 
 ## Requirements
 
@@ -484,6 +486,60 @@ The paths are examples: use your own files, as full paths. The originals are onl
 
 There is no line-drawing effect, no route, dimension or material markers, and no 3D (Blender) work.
 
+## Thumbnail draft tool
+
+In Antigravity, Antigravity runs `thumb_make.py` itself. The "What Claude Code does" part below is about using it in Claude Code. After making them, open the drafts, check them and let the user choose.
+
+**What it is.** From your finished picture, 3D view, drawing or before picture and **your own words**, it makes two thumbnail (cover) drafts, a and b, for each place you choose. The script is `thumb_make.py` and the skill is `renderboss-thumbnail`. It does not make or change pictures with AI, and it does not post, upload or send anything.
+
+| Place (`--for`) | Size | Description line | Before picture (`--before`) |
+|---|---|---|---|
+| `youtube` | 1280×720 | drawn | used |
+| `instagram` | 1920×1080 | not drawn | used |
+| `linkedin` | 1200×627 | drawn | not used when two or more of plan, model and finished picture are given |
+| `behance` | 1616×1264 | not drawn | not used |
+| `portfolio` (own website) | 1600×900 | drawn | used |
+| `litly` (link page) | 1080×1080 | not drawn | used |
+
+- Only LinkedIn shows the `plan` (drawing) and `model` (3D) steps together. The other places use one main picture (finished picture, then 3D, then drawing). `--detail` (small boxes, up to 2) is used only for YouTube.
+
+**What you need.** Python, Pillow, and a font whose terms of use, as written in the file, are **the standard notice of the SIL Open Font License 1.1 and nothing else** (an added sentence or another record of terms refuses the font, even an OFL one). It looks for Noto Sans KR on Windows and stops with `font_not_found` if there is none (give one with `--font "<font file>"`). It does not download or ship a font. The terms in the `font` part of the answer are the words of the font file; they were not compared with the publisher's text.
+
+**How to use it.**
+
+1. Write the words in a UTF-8 `.json` file. Only `title` (1 or 2 lines) is required. `line` (one description line), `labels` (names under the pictures) and `places` (different words for one place) are optional.
+
+   ```json
+   {"title": ["First title line"], "line": "One description line", "labels": {"before": "Before"},
+    "places": {"litly": {"title": "Short title"}}}
+   ```
+
+2. Check first. Nothing is made.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<words.json>" --for youtube litly --after "<finished picture>" --before "<before picture>" --check
+   ```
+
+3. If it says `ready: true`, make them.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<words.json>" --for youtube litly --after "<finished picture>" --before "<before picture>" --out-dir "<existing folder>" --name "<work name>"
+   ```
+
+4. Open a and b for each place; **you choose.**
+
+**What it keeps to.**
+
+- Each picture is placed **whole**. It is not cut, stretched or covered with words, and its colours are not changed. A small picture is enlarged by 1.25 at most (`picture_too_small`).
+- Words go in exactly as given. It does not wrap or shorten lines, refuses play-button signs, and refuses words that do not fit. The Litly title is one line.
+- **It cannot check that the before and after pictures show the same viewpoint.** It only looks at the proportions (more than 2% apart is refused). Open both pictures and check.
+- It never overwrites a file with the same name, and if one place fails, no file is made at all.
+- The answer is one JSON line. Only exit code 0 means success (2 = refused, 3 = no result).
+
+**What Claude Code does.** Claude writes the instruction and runs only `--check`. Making the drafts is handed to Codex or Antigravity, and Claude asks once per work which one.
+
+**Limits to know.** The hint hook was not changed, so plain words may not call the skill; if so, call `renderboss-thumbnail` by name. The upload size limits of the places were not checked. **Whether a new conversation really picks it up and runs it is unverified on all three: Claude Code, Codex and Antigravity.**
+
 ## The user approves once
 
 Picture generation in Antigravity needs the user to **approve once** on the agy screen. This plugin never clicks the approval for them, never uses an option that skips approval, and never starts agy itself.
@@ -524,6 +580,7 @@ In a conversation you ask in plain words and the AI runs the commands. To run th
 | `plan_compare.py` | see `--help` | Compare a drawing table with a 3D model table |
 | `video_steady.py` | `still` `topaz` `measure` | Video shimmer reduction and shimmer numbers |
 | `video_motion.py` | `title` `compare` | Titles on video, before/after video |
+| `thumb_make.py` | `--words-file` `--for` `--check` | Thumbnail drafts for each place |
 
 If Pillow is missing, `--init` may install it from the internet with `pip` (the Python installer). Use `--init --no-install` to only check. The installer `install.py` and the `agy plugin` commands are under [Installation](#installation) and [Uninstalling](#uninstalling).
 
@@ -612,6 +669,7 @@ agy/
    ├─ skills/renderboss/       procedure
    ├─ skills/renderboss-video/ procedure for video shimmer
    ├─ skills/renderboss-motion/ procedure for titles and before/after video
+   ├─ skills/renderboss-thumbnail/ procedure for thumbnail drafts
    ├─ scripts/                 tool code
    ├─ assets/logo.svg          logo
    ├─ requirements.txt         Python package needed
@@ -738,6 +796,7 @@ The code check is `python -m ruff check --no-cache scripts tests agy` from the r
 - **The check before a video (`video-check`) only compares records**: a made-up record, a cut left out or a wrongly named kind is not noticed, and nothing is blocked if the video tool does not run it.
 - **Video shimmer reduction (`video_steady.py`, since 0.17.0) does not remove shimmer for sure.** With `still` everything in the picture stops; `topaz` only reduces it and fine texture can become smoother. The effect on real architecture videos is unverified, and the `measure` numbers are not a verdict.
 - **Limits of video titles and before/after (`video_motion.py`, since 0.18.0):** there is no hint hook, copied sound may be silent in some players, it cannot tell whether two pictures show the same view, and both the terms for Malgun Gothic in video and the behaviour in a new conversation are unverified.
+- **Limits of thumbnail drafts (`thumb_make.py`, since 0.19.0):** the hint hook was not changed, it cannot check that before and after show the same viewpoint, and the upload size limits of the places and the behaviour in a new conversation are unverified.
 - **A real generation with the interior instruction is unverified.**
 - **C2PA provenance is lost**: the C2PA provenance in Antigravity's original JPG (a record inside the file saying who made it and with what) is gone after saving as PNG or running `--finalize` (observed in 2 real calls on 2026-12-17). Keep the original JPG separately if you need it.
 - **Internal storage**: Input image copies and generated outputs may remain in Antigravity's internal folders; be cautious with sensitive images.
@@ -789,11 +848,12 @@ Use the [transfer notice and delivery checklist](../docs/transfer-and-delivery.e
 
 ## Update summary
 
-The current edition is **Antigravity 0.18.0**. Details for each version are in the [changelog](../CHANGELOG.en.md).
+The current edition is **Antigravity 0.19.0**. Details for each version are in the [changelog](../CHANGELOG.en.md).
 
 <details>
 <summary>Updates that include the Antigravity edition (newest first)</summary>
 
+- Claude Code 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0 (2027-01-01, Release v0.20.0) Thumbnail drafts
 - Claude Code 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0 (2027-01-01, Release v0.19.0) Video titles and before/after video
 - Claude Code 0.18.1 · Codex 0.18.1 · Antigravity 0.17.1 (2026-12-31, Release v0.18.1) The hint also appears for video shimmer
 - Claude Code 0.18.0 · Codex 0.18.0 · Antigravity 0.17.0 (2026-12-31, Release v0.18.0) Less video shimmer

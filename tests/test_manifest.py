@@ -17,7 +17,7 @@ MARKET_JSON = ROOT / ".claude-plugin" / "marketplace.json"
 SEMVER = re.compile(r"\d+\.\d+\.\d+")
 TEXT_SUFFIXES = {".py", ".md", ".json", ".mjs", ".txt", ".html", ".toml", ".yml", ".yaml", ".gitattributes"}
 PER_INSTALL_LIMIT = 768 * 1024  # 786,432 bytes: what one user downloads for one edition
-REPOSITORY_LIMIT = 6 * 1024 * 1024  # 6,291,456 bytes: every tracked file together
+REPOSITORY_LIMIT = 13 * 512 * 1024  # 6,815,744 bytes (6.5 MiB): every tracked file together
 
 
 def load(path: Path) -> dict:
@@ -374,6 +374,9 @@ class PackageContentTests(unittest.TestCase):
         # edition, and each must stay below 768 KiB. The repository total is a second, looser cap (6 MiB): the Claude
         # Code install folder is a second copy of the root files it needs (about 451 KB), so the tracked total went
         # from 4,717,620 to about 5.19 million bytes. Size budgets, not safety checks.
+        # 2027-01-01 THUMB-MAKE: the repository total was raised from 6 MiB to 6.5 MiB (6,815,744 bytes). main held
+        # 6,256,785 bytes; thumb_make.py (about 40 KB, 5 copies), its test (31 KB) and its skills add about 261 KB:
+        # measured 6,523,201 bytes before the documents. The limit of one install folder (768 KiB) is unchanged.
         sizes = {}
         for name, folder in install_folders().items():
             sizes[name] = sum(path.stat().st_size for path in self.files
@@ -384,7 +387,7 @@ class PackageContentTests(unittest.TestCase):
         self.assertEqual(over_budget(sizes, total), [])
 
     def test_size_budgets_refuse_the_limit_itself(self) -> None:
-        self.assertEqual((PER_INSTALL_LIMIT, REPOSITORY_LIMIT), (786432, 6291456))
+        self.assertEqual((PER_INSTALL_LIMIT, REPOSITORY_LIMIT), (786432, 6815744))
         self.assertEqual(over_budget({"one": PER_INSTALL_LIMIT - 1}, REPOSITORY_LIMIT - 1), [])
         for name, installs, repository in (("install", {"one": PER_INSTALL_LIMIT}, 0),
                                            ("repository", {"one": 1}, REPOSITORY_LIMIT)):

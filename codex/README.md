@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2027-01-01 · 현재 Release: `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (플러그인 버전 `0.19.0+codex.20270101045701`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2027-01-01 · 현재 Release: `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (플러그인 버전 `0.20.0+codex.20270101042048`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -41,6 +41,7 @@
 - **검수 자료:** 입력·출력 미리보기, 실제 출력 크기, 가로세로 비율 검사, 오류 목록을 남깁니다. 건물 형태가 정확히 유지됐는지는 사람이 원본과 비교해야 합니다.
 - **영상 떨림 줄이기(v0.18.0 부터):** 지글거리는 건축 영상은 사진 1장으로 다시 만들거나, 이미 설치한 Topaz Video AI 로 다시 만들고, 떨림 수치를 잽니다. AI 영상 생성은 아닙니다([자세히](#video-steady)).
 - **영상 제목·전후 비교(v0.19.0 부터):** 영상이나 사진에 내가 쓴 제목을 넣고, 전·후 그림 두 장으로 비교 영상을 만듭니다. Codex 가 직접 실행합니다([자세히](#video-motion)).
+- **썸네일 시안(v0.20.0 부터):** 내 그림과 내가 쓴 글자로 올릴 곳마다 시안을 두 개 만듭니다. Codex 가 직접 실행합니다([자세히](#thumbnail)).
 
 **한계:** 기본값 `2K`는 생성 요청이지 출력 보장이 아닙니다. 실제 내장 도구 출력은 별도로 측정합니다. 2026-09-27 실제 생성·편집 점검에서 각각 `1672×941`이 나왔습니다. 정확한 픽셀 크기, 건축 요소의 완전한 동일성, 스트리밍 중간 이미지는 보장되지 않습니다. 필요하면 검수 후 별도 도구에서 업스케일할 수 있습니다.
 
@@ -125,7 +126,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.19.0+codex.20270101045701`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.20.0+codex.20270101042048`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |
@@ -548,6 +549,63 @@ python scripts/video_motion.py compare --before "C:\work\before.png" --after "C:
 
 **Codex 갱신 안내.** 이 도구와 스킬이 Codex판 플러그인 폴더에 더해지므로 갱신한 뒤에는 새 Codex 세션의 `/hooks` 에서 안내 훅 상태를 확인하고, 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 한 번 다시 승인하세요.
 
+<a id="thumbnail"></a>
+### 썸네일 시안 도구 (`scripts/thumb_make.py`)
+
+Codex 에서는 `thumb_make.py` 를 Codex 가 직접 실행합니다. 아래의 "Claude Code 의 역할" 은 Claude Code 에서 쓸 때의 이야기입니다. 만든 뒤에는 시안을 열어 확인하고 사용자가 고릅니다.
+
+**무엇인가.** 완성 그림·3D·도면·전 그림과 **내가 쓴 글자**로, 올릴 곳마다 썸네일(표지) 시안을 두 개(a·b) 만듭니다. 스크립트는 `thumb_make.py`, 스킬 이름은 `renderboss-thumbnail` 입니다. AI 로 그림을 만들거나 고치지 않고, 게시·업로드·전송하지 않습니다.
+
+| 올릴 곳 (`--for`) | 크기 | 설명 줄 | 전 그림(`--before`) |
+|---|---|---|---|
+| `youtube` (유튜브) | 1280×720 | 넣음 | 씀 |
+| `instagram` (인스타그램) | 1920×1080 | 안 넣음 | 씀 |
+| `linkedin` (링크드인) | 1200×627 | 넣음 | 도면·3D·완성 그림을 2장 이상 주면 안 씀 |
+| `behance` (비핸스) | 1616×1264 | 안 넣음 | 안 씀 |
+| `portfolio` (개인 홈페이지) | 1600×900 | 넣음 | 씀 |
+| `litly` (리틀리) | 1080×1080 | 안 넣음 | 씀 |
+
+- `plan`(도면)·`model`(3D) 단계를 함께 보여 주는 곳은 링크드인뿐입니다. 다른 곳은 대표 그림 한 장(완성 그림 > 3D > 도면 순서)을 씁니다. `--detail`(작은 칸, 2장까지)은 유튜브만 씁니다.
+
+**필요한 것.** Python, Pillow, 그리고 파일에 적힌 조건 문구가 **SIL Open Font License 1.1 표준 안내문 그대로**인 글꼴입니다(덧붙은 문장이나 다른 내용의 조건 기록이 하나라도 있으면, OFL 글꼴이어도 거절합니다). Windows 의 Noto Sans KR 을 찾고, 없으면 `font_not_found` 로 멈춥니다(`--font "<글꼴 파일>"` 로 알려 줍니다). 글꼴을 내려받거나 함께 배포하지 않습니다. 답의 `font` 에 적힌 조건 문구는 글꼴 파일의 것이며, 만든 곳의 원문과 대조하지 않았습니다.
+
+**쓰는 순서.**
+
+1. 글을 UTF-8 `.json` 파일에 적습니다. `title`(1~2줄)만 꼭 필요합니다. `line`(한 줄 설명), `labels`(그림 아래 이름표), `places`(곳마다 다른 글)는 선택입니다.
+
+   ```json
+   {"title": ["제목 첫 줄"], "line": "한 줄 설명", "labels": {"before": "고치기 전"},
+    "places": {"litly": {"title": "짧은 제목"}}}
+   ```
+
+2. 먼저 확인합니다. 아무것도 만들지 않습니다.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<글.json>" --for youtube litly --after "<완성 그림>" --before "<전 그림>" --check
+   ```
+
+3. `ready: true` 이면 만듭니다.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<글.json>" --for youtube litly --after "<완성 그림>" --before "<전 그림>" --out-dir "<있는 폴더>" --name "<작품 이름>"
+   ```
+
+4. 곳마다 a·b 를 열어 보고 **사용자가 고릅니다.**
+
+**지키는 것.**
+
+- 그림은 **통째로** 놓습니다. 자르거나 늘이지 않고 글자로 덮지 않으며, 색을 바꾸지 않습니다. 작은 그림은 1.25배까지만 키웁니다(`picture_too_small`).
+- 글자는 받은 그대로만 넣습니다. 스스로 줄을 나누거나 줄이지 않고, 재생 버튼 모양의 글자는 거절합니다. 글이 넘치면 거절합니다. 리틀리의 제목은 한 줄입니다.
+- **전·후 그림이 같은 시점인지는 도구가 확인하지 못합니다.** 가로세로 비율만 봅니다(2% 넘게 다르면 거절). 두 그림을 직접 열어 확인하세요.
+- 같은 이름의 파일이 있으면 덮어쓰지 않고, 한 곳이라도 안 되면 파일을 하나도 만들지 않습니다.
+- 답은 JSON 한 줄입니다. 종료코드 0 만 성공입니다(2 = 거절, 3 = 결과 없음).
+
+**Claude Code 의 역할.** Claude 는 지시서를 쓰고 `--check` 만 실행합니다. 만드는 일은 Codex 나 Antigravity 에 맡기며, 누가 할지 작품마다 한 번 묻습니다.
+
+**알아 둘 한계.** 안내 훅을 바꾸지 않았으므로 평소 말로는 스킬이 안 불릴 수 있습니다. 안 불리면 `renderboss-thumbnail` 을 이름으로 부르세요. 올리는 곳의 파일 용량 제한은 확인하지 않았습니다. **새 대화에서 실제로 불려 동작하는지는 Claude Code·Codex·Antigravity 세 곳 모두 미확인입니다.**
+
+**Codex 갱신 안내.** 스크립트와 스킬이 Codex판 플러그인 폴더에 더해졌으므로 갱신한 뒤 새 Codex 세션의 `/hooks` 에서 안내 훅이 'modified'(검토 필요)로 보이면 이 플러그인 훅 하나만 한 번 다시 승인하세요.
+
 <a id="workflow"></a>
 ## 6. 작동 원리·워크플로우·아키텍처
 
@@ -580,13 +638,14 @@ python scripts/video_motion.py compare --before "C:\work\before.png" --after "C:
 | `skills/architectural-render-guard/SKILL.md` | Codex 에이전트의 이미지 작업 순서. |
 | `skills/renderboss-video/SKILL.md` | 영상 떨림 줄이기 순서. |
 | `skills/renderboss-motion/SKILL.md` | 영상 제목·전후 비교 순서. |
+| `skills/renderboss-thumbnail/SKILL.md` | 썸네일 시안 순서. |
 | `scripts/render_guard.py` / `scripts/builtin_guard.py` | 사용자 CLI / 보조 로직. |
 | `scripts/build_local_marketplace.py` | 로컬 설치 패키지 생성. |
 | `scripts/publish.ps1` | 개발자용 발행 스크립트. **일반 설치에 실행하지 마세요.** 배포는 작업 branch push와 PR 검토를 사용하세요. |
 | `tests/` | 자동 테스트. |
 | `outputs/<작업 이름>/` | 작업 JSON, 프롬프트, 결과 PNG, manifest JSON, `_previews/` JPEG. `outputs/`는 Git에서 제외됩니다. |
 
-로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 10개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`cut_compare`·`av_check`·`plan_compare`·`send_copy`·`video_steady`·`video_motion`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 2개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
+로컬 패키지 빌더는 플러그인 설정, 스킬, 훅, 스크립트 11개(`render_guard`·`builtin_guard`·`retouch_check`·`render_gate`·`cut_compare`·`av_check`·`plan_compare`·`send_copy`·`video_steady`·`video_motion`·`thumb_make`), `requirements.txt`, `LICENSE`, `LICENSES/MIT-upstream.txt`, `NOTICE`를 복사하고 `.agents/plugins/marketplace.json`을 새로 만듭니다. 한영 README 2개와 전송별 고지·납품 확인표는 로컬 패키지에 포함되지 않으므로 저장소에서 확인하세요. 폴더를 옮기면 기존 작업 JSON에는 이전 절대경로가 남을 수 있으므로 새 `--prepare` 작업을 만드세요.
 
 <a id="security"></a>
 ## 8. 보안과 데이터 흐름
@@ -655,6 +714,7 @@ python scripts/video_motion.py compare --before "C:\work\before.png" --after "C:
 <details>
 <summary>펼쳐 보기: 현재 로컬 무키 버전에서 달라진 점</summary>
 <div>
+<p><strong>0.20.0 (2027-01-01, Release v0.20.0)</strong> 썸네일 시안(<code>scripts/thumb_make.py</code>, 스킬 <code>renderboss-thumbnail</code>)을 더했습니다. 안내 훅은 바꾸지 않았고, 새 대화에서 실제로 불리는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.19.0 (2027-01-01, Release v0.19.0)</strong> 영상 제목 넣기와 전·후 비교 영상(<code>scripts/video_motion.py</code>, 스킬 <code>renderboss-motion</code>)을 더했습니다. 안내 훅이 없고, 새 대화에서 실제로 불리는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.18.1 (2026-12-31, Release v0.18.1)</strong> 건축 영상의 떨림·지글거림·깜빡임을 평소 말로 부탁해도 <code>renderboss-video</code> 안내 한 줄이 붙습니다. 떨림 이야기가 없는 새 영상 만들기·일반 편집과 건축과 무관한 영상에는 붙지 않게 했습니다. 새 대화에서 실제로 불리는지는 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>
 <p><strong>0.18.0 (2026-12-31, Release v0.18.0)</strong> 영상 떨림 줄이기(<code>scripts/video_steady.py</code>, 스킬 <code>renderboss-video</code>)를 더했습니다. 사진 1장으로 멈춘 장면 영상 만들기, 설치한 Topaz Video AI 로 다시 만들기, 떨림 수치입니다. 실제 건축 영상의 효과와 Codex 의 실행 권한 창은 미확인입니다. 플러그인 파일이 바뀌었으니 <code>/hooks</code> 에서 'modified'로 보일 때만 다시 승인하세요.</p>

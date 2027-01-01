@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> 상태: 현재 Release **v0.19.0** (Claude 0.19.0 · Codex `0.19.0+codex.20270101045701` · Antigravity 0.18.0, 2027-01-01). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.20.0** (Claude 0.20.0 · Codex `0.20.0+codex.20270101042048` · Antigravity 0.19.0, 2027-01-01). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 <details>
 <summary>이전 판부터의 변화 보기</summary>
@@ -71,7 +71,7 @@ Claude Code를 쓰면 Claude Code판, Codex만 쓰면 Codex판, Antigravity만 �
 
 **하지 않는 일:** AI 영상 생성, CAD·BIM·3D, ComfyUI를 대신 켜는 일, 이미 열려 있는 다른 대화창에 작업을 보내는 일, 이미지 해상도 보장.
 
-AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 주지도 않습니다. 영상 쪽에서 돕는 일은 아래 점검(숫자와 견본 사진)과, 0.18.0부터의 **떨림 줄이기**([8.9](#89-video_steadypy-영상-떨림-줄이기))입니다. 0.19.0부터는 **제목 넣기와 전·후 비교 영상**([8.10](#810-video_motionpy-영상-제목과-전후-비교))도 만듭니다.
+AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 주지도 않습니다. 영상 쪽에서 돕는 일은 아래 점검(숫자와 견본 사진)과, 0.18.0부터의 **떨림 줄이기**([8.9](#89-video_steadypy-영상-떨림-줄이기))입니다. 0.19.0부터는 **제목 넣기와 전·후 비교 영상**([8.10](#810-video_motionpy-영상-제목과-전후-비교))도 만듭니다. 0.20.0부터는 **썸네일(표지) 시안**([8.11](#811-thumb_makepy-썸네일-시안))도 만듭니다.
 
 - `av_check.py pace`: 나레이션 소리의 속도를 숫자로 냅니다.
 - `av_check.py duration`: 영상·소리 파일의 길이와 영상·소리 줄기(트랙)가 있는지만 냅니다. 파일을 쓰지 않으며, 영상을 봤다는 뜻이 아닙니다.
@@ -79,6 +79,7 @@ AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 �
 - `av_check.py compare`: 영상의 처음·끝을 참고그림과 견줘 차이 숫자를 냅니다. 판정은 없습니다.
 - `video_steady.py`: 지글거리는 영상의 떨림을 줄입니다. 사진 1장으로 멈춘 장면 영상을 만들거나, 이미 설치한 Topaz Video AI 로 영상을 다시 만들고, 떨림 수치를 잽니다. Claude Code 는 지시서·확인·수치 재기(`measure`, `topaz --check`)를 맡고, 영상을 만드는 `still`·`topaz` 실행은 Codex/Antigravity 에 맡깁니다.
 - `video_motion.py`: 영상·사진에 내가 쓴 제목을 넣고, 전·후 그림 두 장으로 비교 영상을 만듭니다. Claude Code 는 지시서·확인(`title --check`)을 맡고, 영상 만들기는 Codex/Antigravity 에 맡깁니다.
+- `thumb_make.py`: 내 그림과 내가 쓴 글자로 올릴 곳 6곳의 썸네일 시안을 곳마다 두 개씩 만듭니다. Claude Code 는 지시서·확인(`--check`)을 맡고, 만들기는 Codex/Antigravity 에 맡깁니다.
 
 ### 용어 풀이
 
@@ -109,9 +110,9 @@ AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.19.0 — 건축 영상에 제목 넣기와 전·후 비교 영상 (Claude 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0)` (2027-01-01, Codex `0.19.0+codex.20270101045701`) |
+| 버전 | 현재 Release `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (2027-01-01, Codex `0.20.0+codex.20270101042048`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| 자동 시험 | v0.19.0 의 시험 수는 저장소 루트 1239개 · `codex/` 1104개 · `agy/` 1019개입니다(2027-01-01, GitHub 자동 시험의 Windows · Python 3.14, 건너뜀 22·27·27, 단위 시험 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
+| 자동 시험 | v0.20.0 의 시험 수는 저장소 루트 1281개 · `codex/` 1146개 · `agy/` 1061개입니다(2027-01-01, GitHub 자동 시험의 Windows · Python 3.14, 건너뜀 22·27·27, 단위 시험 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
 | 라이선스 | Apache-2.0 (새로 만든 부분), 업스트림 MIT 고지 보존 → [17장](#17-법률과-라이선스) |
 | 시험하지 못한 것 | macOS · 독립 설치한 Linux, 22GB보다 작은 그래픽카드, 다른 PC |
@@ -134,6 +135,7 @@ AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 �
 | 소리 속도 확인 | 나레이션 소리(WAV)와 대본으로 초당 음절 수와 쉼을 숫자로 알려 줍니다([8.7](#87-av_checkpy-소리-속도-확인)). 음성 인식이 없고 판정도 없으며 사람이 들어야 합니다. |
 | 영상 떨림 줄이기 | 카메라가 멈춘 장면은 사진 1장으로 영상을 만들고, 움직이는 컷은 이미 설치한 Topaz Video AI 로 다시 만든 뒤 전·후 떨림 수치를 잽니다. 떨림이 없어진다고 보장하지 않습니다([8.9](#89-video_steadypy-영상-떨림-줄이기)). Claude Code 는 지시서·확인·`measure`(와 `topaz --check`), `still`·`topaz` 실행은 Codex/AGY 입니다. |
 | 영상 제목·전후 비교 | 영상이나 사진에 내가 쓴 제목을 넣거나(기본은 건물을 가리지 않는 바깥 띠), 전·후 그림 두 장을 비교 영상으로 만듭니다([8.10](#810-video_motionpy-영상-제목과-전후-비교)). Claude Code 는 지시서·확인, 만들기는 Codex/AGY 입니다. |
+| 썸네일 시안 | 완성 그림·3D·도면·전 그림과 내가 쓴 글자로 유튜브·인스타그램·링크드인·비핸스·개인 홈페이지·리틀리용 시안을 곳마다 두 개 만듭니다([8.11](#811-thumb_makepy-썸네일-시안)). Claude Code 는 지시서·확인, 만들기는 Codex/AGY 입니다. |
 | 도면·모델 표 비교 | 도면에서 읽은 표와 모델에서 읽은 표에서 벽·문·창이 짝이 되는 수를 세고, 짝에서 위치 차·벽 길이 차·끝점 거리·문·창 폭 차를 계산해 범주별 개수·중앙값·최댓값(정수 mm)으로만 알려 주며 못 본 것을 적습니다([8.8](#88-plan_comparepy-도면모델-표-비교)). 판정이 없고 사람이 확인해야 합니다. 일부만 읽은 표는 부분 비교를 하고, 두 표를 겹친 그림도 볼 수 있으며, 좌표를 1 mm 에 맞춘 벽을 표시하는 `rounded` 칸을 받습니다. |
 | 자동 안내 | "건물 외관 렌더링을 석양으로 바꿔줘"처럼 건축 이미지 작업을 말하면 한 줄 안내가 붙습니다. 건축 영상이 떨리거나 지글거리거나 깜빡인다고 말하거나 고쳐 달라면 붙습니다(0.18.1부터). 작업을 막지 않습니다. |
 
@@ -417,6 +419,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 - "이 거실 사진의 마감재를 밝은 원목으로 바꿔줘. 벽·창·문과 큰 가구 위치는 그대로" (실내 사진)
 - "이 영상 벽돌 무늬가 지글거려. 떨림 줄여 줘" (영상 떨림, [8.9](#89-video_steadypy-영상-떨림-줄이기). 새 대화에서 실제로 불리는지는 미확인. Claude Code 는 지시서·확인·`measure`(와 `topaz --check`), `still`·`topaz` 실행은 Codex/AGY)
 - "이 영상에 '거실 리모델링' 제목 넣어 줘", "전·후 그림으로 비교 영상 만들어 줘" (영상 제목·비교, [8.10](#810-video_motionpy-영상-제목과-전후-비교). 안내 훅이 없어 안 불리면 `renderboss-motion` 을 이름으로 부르세요)
+- "이 그림들로 유튜브 썸네일 시안 만들어 줘" (썸네일, [8.11](#811-thumb_makepy-썸네일-시안). 안 불리면 `renderboss-thumbnail` 을 이름으로 부르세요)
 
 ### 6.2 Claude가 물어보는 것
 
@@ -426,7 +429,7 @@ claude plugin install sodam-renderboss@sodam-renderboss-marketplace
 | 실내인지 실외인지 | 실내면 지시문이 지키는 것이 달라집니다(`--space`). 자동으로 알아내지 않습니다 |
 | 새 이미지 | 무엇을 그릴지, 비율(기본 16:9) |
 
-AI 영상 생성·CAD/BIM·3D 요청이면 이 플러그인을 쓰지 않고 알려 줍니다(영상 떨림 줄이기는 [8.9](#89-video_steadypy-영상-떨림-줄이기)). 영상 제목과 전·후 비교는 [8.10](#810-video_motionpy-영상-제목과-전후-비교)입니다.
+AI 영상 생성·CAD/BIM·3D 요청이면 이 플러그인을 쓰지 않고 알려 줍니다(영상 떨림 줄이기는 [8.9](#89-video_steadypy-영상-떨림-줄이기)). 영상 제목과 전·후 비교는 [8.10](#810-video_motionpy-영상-제목과-전후-비교)입니다. 썸네일 시안은 [8.11](#811-thumb_makepy-썸네일-시안)입니다.
 
 **사진 방식 고르기**
 
@@ -986,6 +989,58 @@ python scripts/video_motion.py compare --before "C:\work\before.png" --after "C:
 
 도면 선이 그려지는 효과, 동선·치수·재료 표시, 3D(Blender) 작업은 없습니다.
 
+### 8.11 thumb_make.py (썸네일 시안)
+
+**무엇인가.** 완성 그림·3D·도면·전 그림과 **내가 쓴 글자**로, 올릴 곳마다 썸네일(표지) 시안을 두 개(a·b) 만듭니다. 스크립트는 `thumb_make.py`, 스킬 이름은 `renderboss-thumbnail` 입니다. AI 로 그림을 만들거나 고치지 않고, 게시·업로드·전송하지 않습니다.
+
+| 올릴 곳 (`--for`) | 크기 | 설명 줄 | 전 그림(`--before`) |
+|---|---|---|---|
+| `youtube` (유튜브) | 1280×720 | 넣음 | 씀 |
+| `instagram` (인스타그램) | 1920×1080 | 안 넣음 | 씀 |
+| `linkedin` (링크드인) | 1200×627 | 넣음 | 도면·3D·완성 그림을 2장 이상 주면 안 씀 |
+| `behance` (비핸스) | 1616×1264 | 안 넣음 | 안 씀 |
+| `portfolio` (개인 홈페이지) | 1600×900 | 넣음 | 씀 |
+| `litly` (리틀리) | 1080×1080 | 안 넣음 | 씀 |
+
+- `plan`(도면)·`model`(3D) 단계를 함께 보여 주는 곳은 링크드인뿐입니다. 다른 곳은 대표 그림 한 장(완성 그림 > 3D > 도면 순서)을 씁니다. `--detail`(작은 칸, 2장까지)은 유튜브만 씁니다.
+
+**필요한 것.** Python, Pillow, 그리고 파일에 적힌 조건 문구가 **SIL Open Font License 1.1 표준 안내문 그대로**인 글꼴입니다(덧붙은 문장이나 다른 내용의 조건 기록이 하나라도 있으면, OFL 글꼴이어도 거절합니다). Windows 의 Noto Sans KR 을 찾고, 없으면 `font_not_found` 로 멈춥니다(`--font "<글꼴 파일>"` 로 알려 줍니다). 글꼴을 내려받거나 함께 배포하지 않습니다. 답의 `font` 에 적힌 조건 문구는 글꼴 파일의 것이며, 만든 곳의 원문과 대조하지 않았습니다.
+
+**쓰는 순서.**
+
+1. 글을 UTF-8 `.json` 파일에 적습니다. `title`(1~2줄)만 꼭 필요합니다. `line`(한 줄 설명), `labels`(그림 아래 이름표), `places`(곳마다 다른 글)는 선택입니다.
+
+   ```json
+   {"title": ["제목 첫 줄"], "line": "한 줄 설명", "labels": {"before": "고치기 전"},
+    "places": {"litly": {"title": "짧은 제목"}}}
+   ```
+
+2. 먼저 확인합니다. 아무것도 만들지 않습니다.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<글.json>" --for youtube litly --after "<완성 그림>" --before "<전 그림>" --check
+   ```
+
+3. `ready: true` 이면 만듭니다.
+
+   ```bash
+   python "<thumb_make.py>" --words-file "<글.json>" --for youtube litly --after "<완성 그림>" --before "<전 그림>" --out-dir "<있는 폴더>" --name "<작품 이름>"
+   ```
+
+4. 곳마다 a·b 를 열어 보고 **사용자가 고릅니다.**
+
+**지키는 것.**
+
+- 그림은 **통째로** 놓습니다. 자르거나 늘이지 않고 글자로 덮지 않으며, 색을 바꾸지 않습니다. 작은 그림은 1.25배까지만 키웁니다(`picture_too_small`).
+- 글자는 받은 그대로만 넣습니다. 스스로 줄을 나누거나 줄이지 않고, 재생 버튼 모양의 글자는 거절합니다. 글이 넘치면 거절합니다. 리틀리의 제목은 한 줄입니다.
+- **전·후 그림이 같은 시점인지는 도구가 확인하지 못합니다.** 가로세로 비율만 봅니다(2% 넘게 다르면 거절). 두 그림을 직접 열어 확인하세요.
+- 같은 이름의 파일이 있으면 덮어쓰지 않고, 한 곳이라도 안 되면 파일을 하나도 만들지 않습니다.
+- 답은 JSON 한 줄입니다. 종료코드 0 만 성공입니다(2 = 거절, 3 = 결과 없음).
+
+**Claude Code 의 역할.** Claude 는 지시서를 쓰고 `--check` 만 실행합니다. 만드는 일은 Codex 나 Antigravity 에 맡기며, 누가 할지 작품마다 한 번 묻습니다.
+
+**알아 둘 한계.** 안내 훅을 바꾸지 않았으므로 평소 말로는 스킬이 안 불릴 수 있습니다. 안 불리면 `renderboss-thumbnail` 을 이름으로 부르세요. 올리는 곳의 파일 용량 제한은 확인하지 않았습니다. **새 대화에서 실제로 불려 동작하는지는 Claude Code·Codex·Antigravity 세 곳 모두 미확인입니다.**
+
 ## 9. 작동 방법과 워크플로우
 
 #### 그림 1. 쓰는 순서
@@ -1067,7 +1122,7 @@ flowchart TD
 
 | 겹 | 맡은 일 | 파일 |
 |---|---|---|
-| 절차서(스킬) | Claude가 따를 순서와 약속 | `skills/renderboss/SKILL.md`, `generators.md`, `skills/renderboss-video/SKILL.md`, `skills/renderboss-motion/SKILL.md` |
+| 절차서(스킬) | Claude가 따를 순서와 약속 | `skills/renderboss/SKILL.md`, `generators.md`, `skills/renderboss-video/SKILL.md`, `skills/renderboss-motion/SKILL.md`, `skills/renderboss-thumbnail/SKILL.md` |
 | 코드 | 지시서 만들기, 크기 측정, 마스크 합성, 기록, ComfyUI 연결 | `scripts/*.py`, `workflows/*.json` |
 | 검수·안내 | 분리된 눈 검수, 안내 한 줄 | `agents/renderboss-reviewer.md`, `hooks/` |
 
@@ -1115,7 +1170,8 @@ SoDam-RenderBoss/
   skills/renderboss/ SKILL.md, generators.md           절차서, 도구별 명령·지시문 틀
   skills/renderboss-video/ SKILL.md                    영상 떨림 줄이기 절차서
   skills/renderboss-motion/ SKILL.md                   영상 제목·전후 비교 절차서
-  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py, send_copy.py, video_steady.py, video_motion.py
+  skills/renderboss-thumbnail/ SKILL.md                 썸네일 시안 순서
+  scripts/           render_guard.py, builtin_guard.py, comfy_connector.py, retouch_check.py, render_gate.py, av_check.py, plan_compare.py, cut_compare.py, send_copy.py, video_steady.py, video_motion.py, thumb_make.py
   workflows/         qwen-image-edit-2511.api.json, qwen-image-2512.api.json   ComfyUI 작업 설계도 틀
   tests/             단위 시험 (unittest)
   docs/              transfer-and-delivery, platform-notes, av_check-contract, render_gate-contract,
@@ -1252,6 +1308,7 @@ sequenceDiagram
 - **소리 속도 확인 도구(`av_check.py`)는 숫자만 줍니다.** 음성 인식이 없어 속도는 대본 글자 수 ÷ 소리 길이이고, 쉼은 0.26초 이상만 찾으며, 기준값은 모두 시작값(추정)입니다. 숫자·영문은 세지 않고, 판정은 없으며, 사람이 들어야 합니다. `duration`(v0.8.0 부터)은 길이와 영상·소리 줄기 유무만 내며 영상을 봤다는 뜻이 아니고, 쓰려면 ffmpeg 를 따로 설치해야 합니다. `sheet`(v0.9.0 부터)는 일부 프레임만 뽑으며 그림과 숫자는 판정이 아니고, 읽는 도중 파일이 바뀌는 것을 모두 막지는 못합니다. `compare`(v0.9.0 부터)는 몇 장만 견주는 차이 숫자이고 거울 뒤집힘·잘라내기는 검사하지 않으며, 7.1 외의 ffmpeg 빌드와 macOS·Linux 에서는 미실측입니다. 이 문서의 실행값은 합성 톤 소리와 단색 합성 영상으로 낸 것이고 실제 사람 목소리·실제 건축 영상에서는 미확인입니다.
 - **영상 떨림 줄이기(`video_steady.py`, v0.18.0 부터)는 떨림을 없애 주지 않습니다.** `still` 은 그림 속 움직임이 모두 멈추고, `topaz` 는 줄일 뿐이며 잔무늬가 매끈해질 수 있습니다. 실제 건축 영상에서의 효과는 미확인이고, `measure` 숫자는 판정이 아닙니다.
 - **영상 제목·전후 비교(`video_motion.py`, v0.19.0 부터)의 한계:** 안내 훅이 없고, 그대로 복사한 소리는 일부 재생기에서 안 들릴 수 있으며, 두 그림이 같은 시점인지 판단하지 못하고, 맑은 고딕의 영상 사용 조건과 새 대화에서의 동작은 미확인입니다([8.10](#810-video_motionpy-영상-제목과-전후-비교)).
+- **썸네일 시안(`thumb_make.py`, v0.20.0 부터)의 한계:** 전·후 그림이 같은 시점인지 확인하지 못하고, 글꼴 조건 문구는 글꼴 파일의 것을 읽을 뿐이며, 올리는 곳의 용량 제한과 새 대화에서의 동작은 미확인입니다([8.11](#811-thumb_makepy-썸네일-시안)).
 - **도면·모델 표 비교 도구(`plan_compare.py`)의 수치는 힌트입니다.** 짝은 가장 가까운 이웃이어서 엉뚱한 요소와 짝이 될 수 있고, 최댓값이 작아도 어긋남이 작다는 뜻이 아닙니다. 20 mm 는 맞춤 검사의 기준이라 20 mm 이하의 어긋남은 그 검사로 잡지 못하고, 두 표가 같이 틀린 맞춤 오류도 잡지 못합니다. 방과 벽 두께는 견주지 않고 독립 출처는 언제나 미확인이며, 종료 0 을 통과로 읽으면 안 됩니다([8.8](#88-plan_comparepy-도면모델-표-비교)).
 - **도구 속도·품질:** [2장](#2-주요-기능) 표의 수치는 1회 측정(1회 관측)입니다. 도구 버전과 계정 상태에 따라 달라집니다.
 
@@ -1332,7 +1389,14 @@ claude plugin validate .
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.19.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.20.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.20.0 · Codex판 0.20.0 · Antigravity판 0.19.0</strong> (2027-01-01, Release v0.20.0) 썸네일 시안</summary>
+
+- **건축 작업의 썸네일 시안을 올릴 곳 6곳에 맞춰 곳마다 두 개씩 만듭니다.** 그림은 자르거나 늘이지 않고 글자는 받은 그대로만 넣으며, 게시하지 않습니다. 새 대화에서 실제로 불리는지는 미확인입니다. 자세한 내용은 [8.11](#811-thumb_makepy-썸네일-시안)과 [변경 이력](CHANGELOG.md)에 있습니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.19.0 · Codex판 0.19.0 · Antigravity판 0.18.0</strong> (2027-01-01, Release v0.19.0) 영상 제목과 전·후 비교</summary>
