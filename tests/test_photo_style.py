@@ -25,8 +25,9 @@ SCRIPT_DIRS = [path for path in (HERE / "scripts", HERE / "claude" / "plugins" /
                if (path / "builtin_guard.py").is_file()]
 ENTRIES = ("builtin_guard.py", "render_guard.py")
 STYLES = ("keep_objects", "photo_first", "real_products")
-# skills that make no picture with an AI (they work on video): held by test_video_motion.SkillTests
-NO_PICTURE_SKILLS = ("renderboss-video", "renderboss-motion")
+# skills that make no picture with an AI (video work and thumbnail layout): held by test_video_motion.SkillTests
+# and test_thumb_make.SkillTests
+NO_PICTURE_SKILLS = ("renderboss-video", "renderboss-motion", "renderboss-thumbnail")
 ASK = "--photo-style"
 
 # photo_first: furniture and fixtures keep their design, nothing is added, only fine details of what is there may differ

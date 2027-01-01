@@ -137,10 +137,10 @@ def input_file(text: object, extensions: tuple[str, ...], limit: int) -> str:
     return av.walk_file(text, extensions, limit)[1]
 
 
-def output_file(text: object) -> str:
+def output_file(text: object, extensions: tuple[str, ...] = (".mp4",)) -> str:
     """The checked path of a file that does not exist yet, in an existing folder, no link on the way."""
     drive, parts = av.split_absolute(text)
-    if os.path.splitext(parts[-1])[1].lower() != ".mp4":
+    if os.path.splitext(parts[-1])[1].lower() not in extensions:
         raise Refusal("extension_not_allowed")
     if av.is_remote_drive(drive):
         raise Refusal("remote_drive_rejected")
@@ -292,8 +292,8 @@ def pillow():
     return Image, ImageChops, ImageCms, ImageFilter, ImageOps, ImageStat
 
 
-def prepare_photo(path: str, size: tuple[int, int], target: str) -> list[str]:
-    """Write the photo as the picture the camera looks at (turned upright, sRGB, centre-cropped). Returns notes."""
+def load_photo(path: str):
+    """The whole photo as it is looked at (turned upright, sRGB, transparency on white) and notes. Nothing is cut."""
     Image, _, ImageCms, _, ImageOps, _ = pillow()
     handle, _, _ = av.open_input(path, PHOTO_EXTENSIONS, MAX_PHOTO_BYTES)
     notes: list[str] = []
@@ -324,7 +324,13 @@ def prepare_photo(path: str, size: tuple[int, int], target: str) -> list[str]:
                                                 ImageCms.createProfile("sRGB"), outputMode="RGB")
         except Exception:  # noqa: BLE001 - a broken profile: the numbers of the file are used as they are
             notes.append("color_profile_not_converted")
-    picture = upright.convert("RGB")
+    return upright.convert("RGB"), notes
+
+
+def prepare_photo(path: str, size: tuple[int, int], target: str) -> list[str]:
+    """Write the photo as the picture the camera looks at (turned upright, sRGB, centre-cropped). Returns notes."""
+    Image, _, _, _, ImageOps, _ = pillow()
+    picture, notes = load_photo(path)
     if abs(picture.width * size[1] - picture.height * size[0]) > max(size):
         notes.append("cropped_to_shape_of_video")
     if picture.width < size[0] or picture.height < size[1]:
