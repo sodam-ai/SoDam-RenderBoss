@@ -14,9 +14,10 @@ from pathlib import Path
 
 from PIL import Image
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "render_guard.py"
-DEFAULT_ENGINE = "unknown"
-OUTPUT_FILE_IS_RAW = True  # False in the Antigravity edition: its output file is restored first, so the raw size is unknown
+HERE = Path(__file__).resolve().parents[1]  # the edition this file is run as
+SCRIPT = HERE / ("scripts" if (HERE / "scripts").is_dir() else "plugins/sodam-renderboss/scripts") / "render_guard.py"
+DEFAULT_ENGINE = "Codex built-in image_gen" if HERE.name == "codex" else "unknown"
+OUTPUT_FILE_IS_RAW = HERE.name != "agy"  # Antigravity restores its output file first, so the raw size is unknown
 RISKY = ("--dangerously", "bypass", "--yolo", "--full-auto", "danger-full-access", "approval_policy")
 
 

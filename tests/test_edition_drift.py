@@ -90,14 +90,15 @@ exec(compile(_SHARED.read_bytes(), str(_SHARED), "exec"))  # noqa: S102 (our own
 SHARED_TESTS = {
     "codex": (
         "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "intent_page",
-        "mask_blend", "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
+        "manifest_prompt", "mask_blend", "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
         "review6_notices", "send_copy", "send_summary", "space", "thumb_make", "unseen_wording", "video_check",
         "video_motion", "video_steady",
     ),
     "agy": (
-        "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "intent_page", "photo_style",
-        "render_gate", "render_gate_contract", "render_gate_unseen", "review6_notices", "send_copy", "space",
-        "thumb_make", "unseen_wording", "video_check", "video_motion", "video_steady",
+        "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "intent_page",
+        "manifest_prompt", "mask_blend", "photo_style", "references", "render_gate", "render_gate_contract",
+        "render_gate_unseen", "retouch_check", "review6_notices", "send_copy", "space", "thumb_make",
+        "unseen_wording", "video_check", "video_motion", "video_steady",
     ),
 }
 
@@ -234,9 +235,10 @@ PINNED = {
     "agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md":
         "0fe2b90da81e8b93c6cae0e2bb6ced595df2fc0af9a969067bd418c6aa45ba91",
     # RB-INTENT: both explain which results allow a note; only Claude Code hands off the checked snapshot.
-    "skills/renderboss-intent/SKILL.md": "90f9b7f7e68f967d5ae0dd7acf1975faa0923695c0a5d3fef0f2ecf915fc84f6",
+    # RB-LINES: both gained the same section: the line drawing is a PNG, or coordinates in the record, or absent.
+    "skills/renderboss-intent/SKILL.md": "4f175f2f33fe0c9ca21c7c96eae7879f86ff0acd389693cdab23f9f1493c2e11",
     "agy/plugins/sodam-renderboss/skills/renderboss-intent/SKILL.md":
-        "2dc1f0b8fc5030cd1d2c1ef930b6fd9f47904bfab55fff18d18d4a59bec7c532",
+        "38f0abb854aa094b851e09bf7f1797fcad7d6bcce2368abdb32d78aa8a4efc2f",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "skills/renderboss-intent/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-intent/SKILL.md",),

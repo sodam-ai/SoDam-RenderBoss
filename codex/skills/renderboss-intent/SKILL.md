@@ -18,7 +18,18 @@ Check existing read permission and the work folder and files designated by the u
 | `마지막 한 장` | `넣기` | `--last-page 넣기` |
 | `실사화` | `GPT(Codex)` or `AGY` (not `3D 렌더 그대로`) | `--finish ai` |
 
-Also take `의도 한 줄` (up to 60 characters) and `한 순간 선 그림` (a PNG path relative to the work folder; make it absolute) from the table. `한 순간` is for reference only. Before reading an image or passing it to a command, check existing read permission, the designated file within the work folder and its role for each of the line drawing, 3D and finished scene.
+Also take `의도 한 줄` (up to 60 characters) and `한 순간 선 그림` (a PNG path relative to the work folder; make it absolute) from the table. `한 순간` is for reference only. Before reading an image or passing it to a command, check existing read permission, the designated file within the work folder and its role for each of the line drawing (when it is a PNG file), 3D and finished scene.
+
+### The line drawing: only one of three
+| What you got | Where it goes |
+|---|---|
+| a PNG file | `--sketch "<line drawing.png>"` |
+| line coordinates as chat text | `lines` and `lines_note` of the record. Leave out `--sketch` |
+| nothing | leave out `--sketch`, `lines` stays `null`. That cell holds the intent line alone |
+
+- `lines` is `[[x1,y1,x2,y2],...]`, 1 to 200 of them, on an 800×500 canvas with the origin at the top left (x 0 to 800, y 0 to 500). Copy the values as they were given. Never make coordinates up; when one is outside the canvas or there are more than 200, ask instead of changing or dropping any. The program draws the lines into the cell itself; make no PNG for them.
+- `lines_note` is the one line shown under the drawing (up to 60 characters) and always goes with `lines`. Ask when none was given.
+- A PNG and `lines` together are refused (`sketch_and_lines_both`). JPG is not taken.
 
 ## 2) Get the record
 ```
@@ -45,7 +56,7 @@ Check first (nothing is made).
 ```
 python "<plugin root>/scripts/intent_page.py" make --brief "<02_Brief.md>" --record "<record.json>" --sketch "<line drawing.png>" --model "<3D>" --after "<finished scene>" --check
 ```
-Show the images by role, intent, view and ratio, the full table (`checks`), whether the words are set (`badge`), and any reasons (`reasons`) from this check. **Keep the `checked_snapshot` value from the check the user confirmed.** If handing off, pass that exact value, the same brief, record, picture paths and font choice, and the new output path. The receiving agent checks existing read permission and the files first. If the brief, table, role-specific image or another input changes, or the command returns `checked_snapshot_changed`, repeat the process starting with permission and the brief. Never substitute a new check value without user confirmation.
+Put `--sketch` in the two commands only when a PNG file was given. Show the images by role, where the line drawing comes from (`sketch_source`: `png`, `lines` with the count and the note, or `none`), intent, view and ratio, the full table (`checks`), whether the words are set (`badge`), and any reasons (`reasons`) from this check. **Keep the `checked_snapshot` value from the check the user confirmed.** If handing off, pass that exact value, the same brief, record, picture paths and font choice, and the new output path. The receiving agent checks existing read permission and the files first. If the brief, table, role-specific image or another input changes, or the command returns `checked_snapshot_changed`, repeat the process starting with permission and the brief. Never substitute a new check value without user confirmation.
 ```
 python "<plugin root>/scripts/intent_page.py" make --brief "<02_Brief.md>" --record "<record.json>" --sketch "<line drawing.png>" --model "<3D>" --after "<finished scene>" --checked-snapshot "<confirmed value>" --out "<work folder>/<new name>.png"
 ```
