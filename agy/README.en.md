@@ -62,6 +62,7 @@ An **Antigravity plugin** for creating or editing building, architectural, and i
 - **Less video shimmer (since 0.17.0)**: a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-shimmer-reduction-tool)).
 - **Video titles and before/after (since 0.18.0)**: puts your own title on a video or photo and makes a comparison video from two before/after pictures ([details](#video-title-and-beforeafter-tool)).
 - **Thumbnail drafts (since 0.19.0)**: two drafts for each place from your pictures and your own words ([details](#thumbnail-draft-tool)).
+- **Intent to scene (since 0.21.0)**: after finishing your own work with AI, call `renderboss-intent` by name to make its final page. Record what you saw in the two images. [What to prepare, caption rules, and video review](../README.en.md#intent-page)
 
 ## Requirements
 
@@ -853,6 +854,7 @@ The current edition is **Antigravity 0.20.0**. Details for each version are in t
 <details>
 <summary>Updates that include the Antigravity edition (newest first)</summary>
 
+- Claude Code 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0 (2027-01-02, Release v0.22.0) Intent-to-scene page and video samples for review
 - Claude Code 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0 (2027-01-01, Release v0.21.0) Four review checks
 - Claude Code 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0 (2027-01-01, Release v0.20.0) Thumbnail drafts
 - Claude Code 0.19.0 · Codex 0.19.0 · Antigravity 0.18.0 (2027-01-01, Release v0.19.0) Video titles and before/after video

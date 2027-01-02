@@ -12,7 +12,7 @@
 5. [Quick start](#5-quick-start)
 6. [How to use](#6-how-to-use)
 7. [Settings](#7-settings)
-8. [Command reference](#8-command-reference)
+8. [Command reference](#8-command-reference) · [Intent to scene and video review](#intent-page)
 9. [How it works and workflow](#9-how-it-works-and-workflow)
 10. [Architecture and file locations](#10-architecture-and-file-locations)
 11. [Security and data flow](#11-security-and-data-flow)
@@ -1041,6 +1041,22 @@ There is no line-drawing effect, no route, dimension or material markers, and no
 **What Claude Code does.** Claude writes the instruction and runs only `--check`. Making the drafts is handed to Codex or Antigravity, and Claude asks once per work which one.
 
 **Limits to know.** The hint hook was not changed, so plain words may not call the skill; if so, call `renderboss-thumbnail` by name. The upload size limits of the places were not checked. **Whether a new conversation really picks it up and runs it is unverified on all three: Claude Code, Codex and Antigravity.**
+
+<a id="intent-page"></a>
+
+### 8.12 Intent to scene and video review
+
+Use the page for your own architectural work if you chose to include a final page in the brief and finished the scene with GPT (Codex) or AGY. Client work and projects that keep the 3D render as is are excluded.
+
+1. Call `renderboss-intent` by name in the chat. Prepare one line of intent, a PNG line drawing, the 3D image before the AI finish, and the finished scene.
+2. Look at the two images side by side and record the floor count, windows and doors, materials, and large furniture. Mark hidden details **Unverified**. Mark an item **Not applicable** only if you can see that it is absent from both images.
+3. Once you confirm the record and whether the caption will appear, Codex or Antigravity lays out four panels in a 1920×1080 PNG: **intent and line drawing / 3D before the finish / finished scene / checks**. Claude Code prepares the record and instructions and checks the result. Laying out the images requires Pillow.
+
+The caption **“AI로 완성, 설계는 그대로”** (“Finished with AI, design preserved”) appears only when all four items **match** or are **not applicable**, and the two images have the same viewpoint and aspect ratio. The program compares the values a person entered. The caption covers visible details and cannot establish whether the design can be built or meets legal requirements.
+
+To review a video transition, use `frames` in `renderboss-motion` to extract and visually compare the first, middle, and last frames. Each image shows the video name and an approximate time. The tool stops with **Too few samples to compare** if the three frames are too similar. These samples cannot replace a review of the full video. This check requires ffmpeg and Pillow.
+
+Use on real projects and in new Claude Code, Codex, and Antigravity conversations is unverified.
 
 ## 9. How it works and workflow
 

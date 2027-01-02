@@ -42,7 +42,7 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 - **Less video shimmer (since v0.18.0):** a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-steady)).
 - **Video titles and before/after (since v0.19.0):** puts your own title on a video or photo and makes a comparison video from two before/after pictures. Codex runs it directly ([details](#video-motion)).
 - **Thumbnail drafts (since v0.20.0):** two drafts for each place from your pictures and your own words. Codex runs it directly ([details](#thumbnail)).
-- **From the intent to the scene (since v0.22.0):** the last page of your own work, skill `renderboss-intent`. The four checks compare only what a person typed.
+- **Intent to scene (since v0.22.0):** after finishing your own work with AI, call `renderboss-intent` by name to make its final page. Record what you saw in the two images. [What to prepare, caption rules, and video review](../README.en.md#intent-page)
 
 **Limits:** The default `2K` is a request, not an output guarantee. The actual built-in-tool result is measured afterward. A live generation and edit on 2026-09-27 each produced `1672×941`. Exact pixels, perfect preservation of every building element, and streaming partial images are not guaranteed. You may upscale an approved result in another tool.
 
@@ -716,6 +716,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.22.0 (2027-01-02, Release v0.22.0)</strong> Added the intent-to-scene page and first, middle, and last video frames for review.</p>
 <p><strong>0.21.0 (2027-01-01, Release v0.21.0)</strong> Added support, overlap, facing and shadow checks to the review of result pictures. How well they catch real cases is unverified. Plugin files changed, so approve again only if <code>/hooks</code> shows 'modified'.</p>
 <p><strong>0.20.0 (2027-01-01, Release v0.20.0)</strong> Added thumbnail drafts (<code>scripts/thumb_make.py</code>, skill <code>renderboss-thumbnail</code>). The hint hook was not changed, and whether a new conversation picks it up is unverified. The plugin files changed, so approve again under <code>/hooks</code> only if it shows as 'modified'.</p>
 <p><strong>0.19.0 (2027-01-01, Release v0.19.0)</strong> Added video titles and before/after video (<code>scripts/video_motion.py</code>, skill <code>renderboss-motion</code>). There is no hint hook, and whether a new conversation picks it up is unverified. The plugin files changed, so approve again under <code>/hooks</code> only if it shows as 'modified'.</p>
