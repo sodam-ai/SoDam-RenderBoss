@@ -55,8 +55,9 @@ inputs = [args[i + 1][5:] for i, word in enumerate(args) if word == "-i"]
 if "framecrc" in args:
     width, height, frames, *shape = config["probe"][os.path.basename(inputs[0])]
     print("#tb 0: 1/24\n#dimensions 0: %%dx%%d\n#sar 0: %%s" %% (width, height, shape[0] if shape else "1/1"))
-    for number in range(min(frames, int(args[args.index("-frames:v") + 1]))):
-        print("0, %%d, %%d, 1, 8, 0x00000000" %% (number, number))
+    stamps = shape[1] if len(shape) > 1 else [(number, 1) for number in range(frames)]
+    for number, (pts, duration) in enumerate(stamps[:int(args[args.index("-frames:v") + 1])]):
+        print("0, %%d, %%d, %%d, 8, 0x00000000" %% (number, pts, duration))
     sys.exit(0)
 made = args[-1][5:]
 if made.endswith(".png"):  # written by hand: the small environment of the program may not reach Pillow
@@ -667,6 +668,24 @@ class FrameTests(FakeProgram):
                 self.assertIn("비교 표본 부족", answer["say"])
                 self.assertEqual(self.left_in_out(), [])
 
+    def test_variable_timing_uses_relative_pts_for_the_selection_and_labels(self) -> None:
+        for ticks, expected in (
+            ([(0, 24), (24, 192), (216, 24)], [(0, 0.0), (1, 1.0), (2, 9.0)]),
+            ([(240, 24), (264, 24), (288, 120), (408, 48), (456, 24)],
+             [(0, 0.0), (3, 7.0), (4, 9.0)]),
+        ):
+            with self.subTest(ticks=ticks):
+                with mock.patch.object(mod, "labelled", wraps=mod.labelled) as labelled:
+                    code, answer = self.frames(probe=[320, 240, len(ticks), "1/1", ticks])
+                self.assertEqual(code, 0, answer)
+                self.assertEqual([(frame["frame"], frame["second"]) for frame in answer["frames"]], expected)
+                self.assertEqual([call.args[1].split(" · ")[1].split("초")[0] for call in labelled.call_args_list],
+                                 [f"{second:.2f}" for _, second in expected])
+                for frame in answer["frames"]:
+                    with Image.open(self.out / frame["file"]) as page:
+                        self.assertEqual(page.getpixel((0, 0)), (10 + frame["frame"] * 2, 60, 90))
+                    (self.out / frame["file"]).unlink()
+
     def test_a_file_that_is_there_is_not_replaced(self) -> None:
         (self.out / "walk-3-end.png").write_bytes(b"mine")
         code, answer = self.frames()
@@ -743,6 +762,18 @@ class RealFfmpegTests(Base):
         for moment, path in zip((answer["frames"][0], answer["frames"][2]), (self.photo, after)):
             with Image.open(self.out / moment["file"]) as taken, Image.open(path) as wanted:
                 self.assertLess(self.far(taken.convert("RGB").crop((0, 0, 320, 240)), wanted), 4)
+
+    def test_a_real_variable_rate_cut_keeps_its_presentation_times(self) -> None:
+        video = self.inputs / "variable.mp4"
+        self.run_ffmpeg("-f", "lavfi", "-i", "testsrc2=size=320x240:rate=1:duration=10", "-vf",
+                        r"select=eq(n\,0)+eq(n\,1)+eq(n\,9)", "-fps_mode", "passthrough", "-c:v", "libx264",
+                        "-bf", "0", str(video))
+        with mock.patch.object(mod, "missing_letters", return_value=[]):
+            code, answer = self.run_words("frames", "--video", video, "--out-dir", self.out, "--name", "vfr",
+                                          "--font", self.font)
+        self.assertEqual(code, 0, answer)
+        self.assertEqual([(frame["frame"], frame["second"]) for frame in answer["frames"]],
+                         [(0, 0.0), (1, 1.0), (2, 9.0)])
 
 
 class SkillTests(unittest.TestCase):

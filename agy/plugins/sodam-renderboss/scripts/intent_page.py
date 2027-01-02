@@ -2,8 +2,9 @@
 
   record  --work-kind own --last-page 넣기 --finish ai --model <3D picture> --after <finished picture>
           prints the record to fill in, bound to the two pictures. Nothing is written.
-  make    --record <record.json> --sketch <line drawing.png> --model <3D> --after <finished> --out <page.png>
-          [--font <font>] [--check]
+  make    --brief <02_Brief.md> --record <record.json> --sketch <line drawing.png> --model <3D> --after <finished>
+          [--font <font>] --check
+          After review, make with --checked-snapshot <value from --check> --out <new page.png> instead of --check.
 
 The page has the one line of intent, the line drawing, the 3D before the finish, the finished scene and four checks
 (floors, windows and doors, materials, large furniture). The words "AI로 완성, 설계는 그대로" are set only when the record
@@ -23,6 +24,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import unicodedata
 import warnings
 from pathlib import Path
@@ -39,6 +41,7 @@ SIZE = (1920, 1080)
 MARGIN, GAP = 48, 32
 GROUND, INK, FRAME = (245, 245, 242), (24, 24, 24), (20, 60, 110)
 MAX_RECORD_BYTES = 16384
+MAX_BRIEF_BYTES = 256 * 1024
 MAX_COUNT, MAX_NAMES, MAX_NAME_CHARS, MAX_NOTE_CHARS = 999, 20, 80, 200
 MAX_UPSCALE = tm.MAX_UPSCALE
 
@@ -55,8 +58,10 @@ UNDER_BADGE = "보이는 네 항목을 원본 3D와 대조"
 PANELS = ("한 순간 선 그림", "실사화 전 3D", "완성 장면", "확인")
 RECORD_KEYS = ("schema", "intent", *CONDITIONS, "model_sha256", "after_sha256", "same_view", "checks")
 SOURCE = ("this program did not look at what the pictures show: it only compared the values typed in the record. The "
-          "record and its hashes are no proof that a person confirmed it or that the finished picture was made from "
+          "record and the checked snapshot are no proof that a person confirmed it or that the finished picture was made from "
           "this 3D. Other views and hidden sides are not compared")
+DIFFERENCES = {"floors": "층수 기록이 다름", "openings": "개수·위치·크기 기록이 다름",
+               "materials": "이름·적용 위치 기록이 다름", "furniture": "이름·개수·배치 기록이 다름"}
 
 
 def not_understood(field: str) -> Rejected:
@@ -73,20 +78,25 @@ def check_conditions(given: dict) -> None:
             raise Rejected(NOT_THIS[key])
 
 
-def load(path: str, extensions: tuple[str, ...]) -> tuple:
-    """The picture, the sha256 of the very bytes it was decoded from, and notes."""
-    handle, _, _ = av.open_input(path, extensions, vs.MAX_PHOTO_BYTES)
+def read_bytes(path: str, extensions: tuple[str, ...], limit: int) -> tuple[bytes, str]:
+    handle, _, checked = av.open_input(path, extensions, limit)
     with handle:
-        data = handle.read(vs.MAX_PHOTO_BYTES + 1)
-    if len(data) > vs.MAX_PHOTO_BYTES:
+        data = handle.read(limit + 1)
+    if len(data) > limit:
         raise Refusal("changed_while_reading")
+    return data, checked
+
+
+def load(path: str, extensions: tuple[str, ...]) -> tuple:
+    """The picture and the identity of the very bytes it was decoded from."""
+    data, checked = read_bytes(path, extensions, vs.MAX_PHOTO_BYTES)
     picture, notes = vs.load_photo(path, data)
-    return picture, hashlib.sha256(data).hexdigest(), notes
+    return picture, hashlib.sha256(data).hexdigest(), notes, checked
 
 
 def loaded(paths: dict) -> dict:
     found = {role: load(path, (".png",) if role == "sketch" else vs.PHOTO_EXTENSIONS) for role, path in paths.items()}
-    if len({digest for _, digest, _ in found.values()}) != len(found):
+    if len({picture[1] for picture in found.values()}) != len(found):
         raise Refusal("same_picture_twice")
     return found
 
@@ -98,11 +108,7 @@ def shapes_differ(found: dict) -> bool:
 
 # ---------------------------------------------------------------- the record
 
-def read_record(path: str) -> dict:
-    handle, _, _ = av.open_input(path, (".json",), MAX_RECORD_BYTES)
-    with handle:
-        data = handle.read(MAX_RECORD_BYTES + 1)
-
+def read_record(data: bytes) -> dict:
     def once(items):
         if len(items) != len({key for key, _ in items}):
             raise not_understood("written twice")
@@ -117,12 +123,9 @@ def read_record(path: str) -> dict:
     return record
 
 
-def intent_line(record: dict) -> str:
-    text = tm.clean_line(record.get("intent", ""))
+def contains_check_words(text: str) -> bool:
     squeezed = "".join(letter for letter in unicodedata.normalize("NFKC", text) if letter.isalnum()).casefold()
-    if "설계는그대로" in squeezed or "ai로완성" in squeezed:  # only the checks may say this
-        raise Rejected("intent_says_the_check_words")
-    return text
+    return "설계는그대로" in squeezed or "ai로완성" in squeezed
 
 
 def words(value: object, field: str, most: int) -> str:
@@ -140,49 +143,89 @@ def count(value: object, field: str) -> int:
     return value
 
 
+def descriptors(item: str, value: object, fields: tuple[str, ...]) -> list[dict]:
+    if not isinstance(value, list) or len(value) > MAX_NAMES:
+        raise not_understood(item)
+    result = []
+    for entry in value:
+        if not isinstance(entry, dict) or set(entry) != set(fields):
+            raise not_understood(item)
+        row = {key: count(entry[key], item) if key == "count" else words(entry[key], item, MAX_NAME_CHARS)
+               for key in fields}
+        if not all(row.values()):
+            raise not_understood(item)
+        result.append(row)
+    return sorted(result, key=lambda row: tuple(row.values()))
+
+
 def seen(item: str, value: object):
-    """What was written down as seen in one picture: None, a number, two numbers, or names in one order."""
+    """Normalize the observations so that their order does not decide the comparison."""
     if value is None:
         return None
     if item == "floors":
         return count(value, item)
     if item == "openings":
-        if not isinstance(value, dict) or set(value) != {"windows", "doors"}:
+        if not isinstance(value, dict) or not {"windows", "doors"} <= set(value) <= {
+                "windows", "doors", "window_details", "door_details"}:
             raise not_understood(item)
-        return {key: count(value[key], item) for key in ("windows", "doors")}
-    if not isinstance(value, list) or len(value) > MAX_NAMES:
-        raise not_understood(item)
-    names = [words(name, item, MAX_NAME_CHARS) for name in value]
-    if not all(names):
-        raise not_understood(item)
-    return sorted(names)
+        result = {}
+        for name in ("window", "door"):
+            amount = count(value[name + "s"], item)
+            key = name + "_details"
+            details = descriptors(item, value[key], ("position", "size")) if key in value else None
+            if details is not None and len(details) > amount:
+                raise not_understood(item)
+            result.update({name + "s": amount, key: details})
+        return result
+    fields = ("name", "location") if item == "materials" else ("name", "count", "placement")
+    return descriptors(item, value, fields)
+
+
+def complete(item: str, observation: object) -> bool:
+    if observation is None:
+        return False
+    if item != "openings":
+        return True
+    return all(observation[name + "_details"] is not None
+               and len(observation[name + "_details"]) == observation[name + "s"] for name in ("window", "door"))
 
 
 def judged(item: str, entry: object) -> dict:
     """The value shown for one item. What was written for the two pictures counts over the typed result."""
-    if entry is None:
-        return {"value": UNSEEN, "why": "missing", "note": ""}
-    if not isinstance(entry, dict) or not set(entry) <= {"result", "model", "finished", "note"}:
+    missing = entry is None
+    if missing:
+        entry = {}
+    fields = {"result", "model", "finished", "note", "model_visible", "finished_visible"}
+    if not isinstance(entry, dict) or not set(entry) <= fields:
         raise not_understood(item)
     typed = entry.get("result", UNSEEN)
     if typed not in VALUES or (item == "floors" and typed == NOTHING):
         raise not_understood(item)
     model, finished = seen(item, entry.get("model")), seen(item, entry.get("finished"))
-    both = model is not None and finished is not None
-    if both and model != finished or typed == OTHER:
+    visible = [entry.get(side + "_visible", False) for side in ("model", "finished")]
+    if any(type(value) is not bool for value in visible):
+        raise not_understood(item)
+    both = all(visible) and model is not None and finished is not None
+    fully_seen = both and complete(item, model) and complete(item, finished)
+    counts_differ = both and item == "openings" and any(model[key] != finished[key] for key in ("windows", "doors"))
+    if typed == OTHER or counts_differ or (fully_seen and model != finished):
         value = OTHER
-    elif not both or typed == UNSEEN:
+    elif not fully_seen or typed == UNSEEN:
         value = UNSEEN
     else:
-        nothing = not (any(model.values()) if isinstance(model, dict) else model)
+        nothing = not (model["windows"] or model["doors"]) if item == "openings" else not model
         if nothing != (typed == NOTHING):  # 해당 없음 is for nothing on both sides, 일치 for something on both
             raise not_understood(item)
         value = typed
-    answer = {"value": value, "note": words(entry.get("note", ""), item, MAX_NOTE_CHARS)}
+    note = words(entry.get("note", ""), item, MAX_NOTE_CHARS)
+    if contains_check_words(note):
+        raise Rejected("note_says_the_check_words", field=item)
+    answer = {"value": value, "note": note, "model": model, "finished": finished,
+              "model_visible": visible[0], "finished_visible": visible[1]}
     if value != typed:
         answer["typed"] = typed
     if value in (OTHER, UNSEEN):
-        answer["why"] = "differs" if value == OTHER else "not_seen"
+        answer["why"] = "differs" if value == OTHER else "missing" if missing else "not_seen"
     return answer
 
 
@@ -204,9 +247,16 @@ def judge(record: dict, found: dict) -> tuple[dict, list[dict]]:
 
 # ---------------------------------------------------------------- the page
 
-def page_of(intent: str, results: dict, badge: bool, found: dict, typeface) -> tuple:
+def page_of(intent: str, results: dict, view: str, shape: str, badge: bool, found: dict, typeface) -> tuple:
     """The drawn page (in memory) and where its parts are. A line that does not fit is refused, never cut."""
-    missing = typeface.missing([intent, BADGE, UNDER_BADGE, *PANELS, *ITEMS.values(), *VALUES, ":"])
+    geometry = f"시점: {view} / 비율: {shape}"
+    details = {}
+    for item, result in results.items():
+        if "why" in result:
+            reason = {"differs": DIFFERENCES[item], "missing": "기록 없음", "not_seen": "양쪽 관찰 기록이 충분하지 않음"}
+            details[item] = reason[result["why"]] + (f" / {result['note']}" if result["note"] else "")
+    lines = [f"{label}: {results[item]['value']}" for item, label in ITEMS.items()]
+    missing = typeface.missing([intent, geometry, *PANELS, *lines, *details.values(), *([BADGE, UNDER_BADGE] if badge else [])])
     if missing:
         raise Rejected("letters_missing_in_font", code_points=missing[:20])
     Image, ImageDraw, _ = vm.drawing_tools()
@@ -237,11 +287,16 @@ def page_of(intent: str, results: dict, badge: bool, found: dict, typeface) -> t
         at = x + (cell_wide - shown[0]) // 2, y + 46 + (high_room - shown[1]) // 2
         page.paste(picture.resize(shown, Image.Resampling.LANCZOS), at)
         spots.append({"role": role, "x": at[0], "y": at[1], "width": shown[0], "height": shown[1],
-                      "scale_percent": round(100 * factor, 1)})
+                      "scale_percent": round(100 * factor, 1), "file": av.shown_name(found[role][3]),
+                      "sha256": found[role][1]})
     x, y = cells[3]
-    for number, (item, label) in enumerate(ITEMS.items()):
+    for number, (item, line) in enumerate(zip(ITEMS, lines)):
         value = results[item]["value"]
-        text((x + cell_wide // 2, y + 70 + 48 * number), f"{label}: {value}", 32, "Regular", cell_wide, "mm", COLORS[value])
+        row = y + 67 + (42 if badge else 63) * number
+        text((x + cell_wide // 2, row), line, 30, "Regular", cell_wide, "mm", COLORS[value])
+        if item in details:
+            text((x + cell_wide // 2, row + 27), details[item], 22, "Regular", cell_wide - 32, "mm", COLORS[value])
+    text((x + cell_wide // 2, y + (229 if badge else 328)), geometry, 24, "Regular", cell_wide, "mm")
     box = {"x": x, "y": y + 258, "width": cell_wide, "height": 80}
     if badge:
         pen.rectangle((box["x"], box["y"], box["x"] + box["width"] - 1, box["y"] + box["height"] - 1), fill=FRAME)
@@ -256,7 +311,8 @@ def record_command(args: argparse.Namespace) -> int:
     given = {key: getattr(args, key) for key in CONDITIONS}
     check_conditions(given)
     found = loaded({"model": args.model, "after": args.after})
-    empty = {"result": UNSEEN, "model": None, "finished": None, "note": ""}
+    empty = {"result": UNSEEN, "model": None, "finished": None, "model_visible": False,
+             "finished_visible": False, "note": ""}
     skeleton = {"schema": SCHEMA, "intent": "", **given, "model_sha256": found["model"][1],
                 "after_sha256": found["after"][1], "same_view": UNSEEN, "checks": {item: empty for item in ITEMS}}
     av.emit({"schema": SCHEMA, "tool": "intent_page", "command": "record", "record_skeleton": skeleton,
@@ -265,12 +321,19 @@ def record_command(args: argparse.Namespace) -> int:
 
 
 def make_command(args: argparse.Namespace) -> int:
-    vm.drawing_tools()
     if not args.check and not args.out:
         raise Refusal("usage")
-    record = read_record(args.record)
+    raw_record, record_path = read_bytes(args.record, (".json",), MAX_RECORD_BYTES)
+    record = read_record(raw_record)
     check_conditions(record)
-    intent = intent_line(record)
+    if not args.check and not re.fullmatch("[0-9a-f]{64}", args.checked_snapshot or ""):
+        raise Rejected("checked_snapshot_required")
+    if args.check and args.checked_snapshot is not None:
+        raise Refusal("usage")
+    intent = tm.clean_line(record.get("intent", ""))
+    if contains_check_words(intent):
+        raise Rejected("intent_says_the_check_words")
+    brief, brief_path = read_bytes(args.brief, (".md",), MAX_BRIEF_BYTES)
     target = None
     if args.out:
         try:
@@ -287,14 +350,28 @@ def make_command(args: argparse.Namespace) -> int:
                            what_to_do="run record again, look at both pictures again and ask the user again")
     results, reasons = judge(record, found)
     badge = not reasons
-    page, spots, box = page_of(intent, results, badge, found, tm.Typeface(data))
+    view = record.get("same_view", UNSEEN)
+    shape = OTHER if shapes_differ(found) else SAME
+    page, spots, box = page_of(intent, results, view, shape, badge, found, tm.Typeface(data))
+    snapshot_inputs = {
+        "format": SCHEMA,
+        "brief": (os.path.normcase(brief_path), hashlib.sha256(brief).hexdigest()),
+        "record": (os.path.normcase(record_path), hashlib.sha256(raw_record).hexdigest()),
+        "pictures": {role: (os.path.normcase(path), digest) for role, (_, digest, _, path) in found.items()},
+        "font": hashlib.sha256(data).hexdigest(),
+        "pixels": hashlib.sha256(page.tobytes()).hexdigest(),
+    }
+    checked_snapshot = hashlib.sha256(json.dumps(snapshot_inputs, sort_keys=True).encode("utf-8")).hexdigest()
     report = {"schema": SCHEMA, "tool": "intent_page", "command": "make", "size": f"{SIZE[0]}x{SIZE[1]}",
               "badge": badge, "badge_box": box, "checks": results, "reasons": reasons, "pictures": spots, "font": font,
-              "notes": [f"{role}:{note}" for role, (_, _, notes) in found.items() for note in notes],
+              "intent": intent, "same_view": view, "picture_ratio": shape, "checked_snapshot": checked_snapshot,
+              "notes": [f"{role}:{note}" for role, (_, _, notes, _) in found.items() for note in notes],
               "source": SOURCE, "human_review_required": True}
     if args.check:
         av.emit({**report, "check": True, "ready": True})
         return 0
+    if args.checked_snapshot != checked_snapshot:
+        raise Rejected("checked_snapshot_changed", what_to_do="run make --check and ask the user again")
     written: list[str] = []
     try:
         with vs.work_folder(target, report) as folder:
@@ -333,12 +410,14 @@ def build_parser() -> argparse.ArgumentParser:
         record.add_argument("--" + key.replace("_", "-"), action=Once, help=" or ".join(allowed))
     make = commands.add_parser("make", allow_abbrev=False, help="check the record and make the page")
     make.set_defaults(run=make_command)
+    make.add_argument("--brief", action=Once, required=True, help="absolute path of the current planning brief (.md)")
     make.add_argument("--record", action=Once, required=True, help="absolute path of the filled record (.json)")
     make.add_argument("--sketch", action=Once, required=True, help="absolute path of the line drawing (.png)")
     make.add_argument("--out", action=Once, help="absolute path of the new .png (not needed with --check)")
     make.add_argument("--font", action=Once,
                       help="absolute path of a font whose terms of use are the SIL Open Font License notice")
     make.add_argument("--check", action="store_true", help="only check; no file is made")
+    make.add_argument("--checked-snapshot", action=Once, help="snapshot from the reviewed make --check answer")
     for command in (record, make):
         command.add_argument("--model", action=Once, required=True, help="absolute path of the 3D before the finish")
         command.add_argument("--after", action=Once, required=True, help="absolute path of the finished picture")

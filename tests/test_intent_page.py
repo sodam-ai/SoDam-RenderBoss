@@ -39,6 +39,9 @@ OFL = "This Font Software is licensed under the SIL Open Font License, Version 1
 OWN = ("--work-kind", "own", "--last-page", "넣기", "--finish", "ai")
 INTENT = "아침 빛이 마루 끝까지 들어오는 집"
 FOUR_WINDOWS = {"windows": 4, "doors": 1}
+OPENINGS = {**FOUR_WINDOWS,
+            "window_details": [{"position": f"외벽 {number}", "size": "140x160"} for number in range(1, 5)],
+            "door_details": [{"position": "현관", "size": "120x250"}]}
 
 
 def renamed_font(data: bytes, terms: str) -> bytes:
@@ -68,7 +71,8 @@ def house(path: Path, wall: tuple[int, int, int], windows: int = 4, size: tuple[
 
 
 def same(value: object, result: str = "일치", note: str = "") -> dict:
-    return {"result": result, "model": value, "finished": value, "note": note}
+    return {"result": result, "model": value, "finished": value, "model_visible": True, "finished_visible": True,
+            "note": note}
 
 
 @unittest.skipUnless(ARIAL.is_file(), "Arial of Windows stands in for a font here")
@@ -86,6 +90,8 @@ class Base(unittest.TestCase):
         self.inputs, self.out = self.root / "in", self.root / "out"
         self.inputs.mkdir()
         self.out.mkdir()
+        self.brief = self.inputs / "02_Brief.md"
+        self.brief.write_text(f"| 의도 한 줄 | {INTENT} |\n| 마지막 한 장 | 넣기 |\n", encoding="utf-8")
         self.font = self.inputs / "font.ttf"
         self.font.write_bytes(self.font_bytes)
         self.sketch = house(self.inputs / "sketch.png", (255, 255, 255))
@@ -116,7 +122,7 @@ class Base(unittest.TestCase):
         """The record of a person who saw the same four things in both pictures."""
         record = self.skeleton()
         record.update({"intent": INTENT, "same_view": "일치", "checks": {
-            "floors": same(1), "openings": same(FOUR_WINDOWS), "materials": same(["벽돌: 외벽"]),
+            "floors": same(1), "openings": same(OPENINGS), "materials": same([{"name": "벽돌", "location": "외벽"}]),
             "furniture": same([], "해당 없음")}})
         record.update(changes)
         return record
@@ -125,10 +131,16 @@ class Base(unittest.TestCase):
         record = self.filled() if record is None else record
         path = self.inputs / "record.json"
         path.write_text(record if isinstance(record, str) else json.dumps(record, ensure_ascii=False), encoding="utf-8")
-        command = ["make", "--record", path, "--sketch", self.sketch, "--model", self.model, "--after", self.after,
-                   "--font", self.font]
-        command += ["--check"] if check else ["--out", self.page]
-        return self.run_words(*command, *extra)
+        command = ["make", "--brief", self.brief, "--record", path, "--sketch", self.sketch, "--model", self.model,
+                   "--after", self.after, "--font", self.font]
+        if check:
+            return self.run_words(*command, "--check", *extra)
+        if "--checked-snapshot" not in extra:
+            dry = self.run_words(*command, "--check")
+            if dry[0]:
+                return dry
+            extra = ("--checked-snapshot", dry[1]["checked_snapshot"], *extra)
+        return self.run_words(*command, "--out", self.page, *extra)
 
     def made(self) -> list[str]:
         return sorted(path.name for path in self.out.iterdir())
@@ -154,6 +166,95 @@ class Base(unittest.TestCase):
 
 
 class PageTests(Base):
+    def test_make_requires_the_checked_snapshot(self) -> None:
+        record = self.filled()
+        path = self.inputs / "record.json"
+        path.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+        answer = self.run_words("make", "--brief", self.brief, "--record", path, "--sketch", self.sketch, "--model", self.model,
+                                "--after", self.after, "--font", self.font, "--out", self.page)
+        self.refused(answer, "checked_snapshot_required")
+
+    def test_changed_inputs_invalidate_the_checked_snapshot(self) -> None:
+        record = self.filled()
+        code, checked = self.make(record, check=True)
+        self.assertEqual(code, 0, checked)
+        token = checked.get("checked_snapshot")
+        self.assertRegex(token or "", r"^[0-9a-f]{64}$")
+        for key, value in (("intent", "건물"), ("same_view", "다름"),
+                           ("checks", {**record["checks"], "floors": same(2)})):
+            with self.subTest(key=key):
+                self.refused(self.make({**record, key: value}, "--checked-snapshot", token), "checked_snapshot_changed")
+        for role in ("sketch", "model", "after"):
+            with self.subTest(role=role):
+                old = getattr(self, role)
+                copy = old.with_stem(role + "-copy")
+                copy.write_bytes(old.read_bytes())
+                setattr(self, role, copy)
+                try:
+                    self.refused(self.make(record, "--checked-snapshot", token), "checked_snapshot_changed")
+                finally:
+                    setattr(self, role, old)
+        original_brief = self.brief.read_bytes()
+        self.brief.write_bytes(original_brief + b"\n| finish | AGY |\n")
+        self.refused(self.make(record, "--checked-snapshot", token), "checked_snapshot_changed")
+        self.brief.write_bytes(original_brief)
+        self.refused(self.make(record, "--checked-snapshot", "0" * 64), "checked_snapshot_changed")
+        self.assertTrue(self.words_on_the_page(self.make(record, "--checked-snapshot", token)))
+        house(self.sketch, (100, 100, 100))
+        self.refused(self.make(record, "--checked-snapshot", token), "checked_snapshot_changed")
+
+    def test_unobserved_openings_are_not_an_observed_absence(self) -> None:
+        record = self.filled()
+        empty = {"windows": 0, "doors": 0, "window_details": [], "door_details": []}
+        record["checks"]["openings"] = {**same(empty, "해당 없음"), "finished_visible": False, "note": "가려짐"}
+        code, checked = self.make(record, check=True)
+        self.assertEqual(code, 0, checked)
+        self.assertFalse(checked["badge"])
+        self.assertEqual(checked["checks"]["openings"]["value"], "확인 못 함")
+        record["checks"]["openings"]["finished_visible"] = True
+        self.assertTrue(self.words_on_the_page(self.make(record)))
+        record["checks"]["openings"] = same(FOUR_WINDOWS)
+        self.assertFalse(self.words_on_the_page(self.make(record)))
+
+    def test_structured_disagreement_overrides_the_same_label(self) -> None:
+        for item, before, after in (
+            ("openings",
+             {"windows": 1, "doors": 0, "window_details": [{"position": "좌측", "size": "중간"}], "door_details": []},
+             {"windows": 1, "doors": 0, "window_details": [{"position": "우측", "size": "큰"}], "door_details": []}),
+            ("materials", [{"name": "벽돌", "location": "벽"}], [{"name": "벽돌", "location": "바닥"}]),
+            ("furniture", [{"name": "식탁", "count": 1, "placement": "창 앞"}],
+             [{"name": "식탁", "count": 1, "placement": "문 앞"}]),
+        ):
+            with self.subTest(item=item):
+                record = self.filled()
+                record["checks"][item] = {"result": "일치", "model": before, "finished": after,
+                                          "model_visible": True, "finished_visible": True}
+                code, checked = self.make(record, check=True)
+                self.assertEqual(code, 0, checked)
+                self.assertFalse(checked["badge"])
+                self.assertEqual(checked["checks"][item]["value"], "다름")
+
+    def test_the_png_draws_view_shape_and_reasons(self) -> None:
+        house(self.after, (180, 110, 80), size=(1600, 1200))
+        record = self.filled(same_view="다름")
+        record["checks"]["materials"] = {"result": "확인 못 함", "note": "나무에 가려짐"}
+        drawn = []
+        draw_text = ImageDraw.ImageDraw.text
+
+        def watch(pen, at, text, **kwargs):
+            drawn.append(text)
+            return draw_text(pen, at, text, **kwargs)
+
+        with mock.patch.object(ImageDraw.ImageDraw, "text", watch):
+            answer = self.make(record)
+        self.assertFalse(self.words_on_the_page(answer))
+        for phrase in ("시점: 다름", "비율: 다름", "나무에 가려짐"):
+            self.assertTrue(any(phrase in line for line in drawn), drawn)
+        record["checks"]["materials"]["note"] = "W" * 200
+        self.refused(self.make(record), "text_too_wide")
+        record["checks"]["materials"]["note"] = "설계는 그대로"
+        self.refused(self.make(record), "note_says_the_check_words")
+
     def test_four_things_alike_set_the_words(self) -> None:
         before = {path: path.read_bytes() for path in (self.sketch, self.model, self.after)}
         answer = self.make()
@@ -173,7 +274,8 @@ class PageTests(Base):
         report = self.refused(self.make(record), "record_is_for_other_pictures")
         self.assertEqual(report["picture"], "after")
         record = self.filled()  # made again for the new picture, and what is seen is written down
-        record["checks"]["openings"] = {"result": "일치", "model": FOUR_WINDOWS, "finished": {"windows": 3, "doors": 1}}
+        record["checks"]["openings"] = {**same(OPENINGS), "finished": {
+            **OPENINGS, "windows": 3, "window_details": OPENINGS["window_details"][:3]}}
         answer = self.make(record)
         self.assertFalse(self.words_on_the_page(answer))
         self.assertEqual((answer[1]["checks"]["openings"]["value"], answer[1]["checks"]["openings"]["typed"]),
@@ -186,7 +288,7 @@ class PageTests(Base):
         self.assertEqual(self.refused(self.make(record), "record_is_for_other_pictures")["picture"], "model")
 
     def test_another_place_hidden_or_unsaid_gets_no_words(self) -> None:
-        moved = {"result": "다름", "model": FOUR_WINDOWS, "finished": FOUR_WINDOWS, "note": "왼쪽 창이 아래로 내려감"}
+        moved = same(OPENINGS, "다름", "왼쪽 창이 아래로 내려감")
         cases = {"openings": (moved, "다름"),
                  "materials": ({"result": "확인 못 함", "note": "나무에 가려짐"}, "확인 못 함"),
                  "floors": ({"result": "일치", "model": 1}, "확인 못 함"),
@@ -207,10 +309,10 @@ class PageTests(Base):
 
     def test_names_are_compared_whatever_their_order_and_spacing(self) -> None:
         record = self.filled()
-        record["checks"]["materials"] = {"result": "일치", "model": ["벽돌: 외벽", "나무:  바닥"],
-                                         "finished": ["나무: 바닥", "벽돌: 외벽"]}
+        brick, wood = {"name": "벽돌", "location": "외벽"}, {"name": "나무", "location": "바닥"}
+        record["checks"]["materials"] = {**same([brick, {**wood, "location": " 바닥 "}]), "finished": [wood, brick]}
         self.assertTrue(self.words_on_the_page(self.make(record)))
-        record["checks"]["materials"]["finished"] = ["나무: 벽", "벽돌: 외벽"]
+        record["checks"]["materials"]["finished"] = [{**wood, "location": "벽"}, brick]
         self.assertFalse(self.words_on_the_page(self.make(record)))
 
     def test_another_view_or_shape_gets_no_words(self) -> None:
@@ -346,6 +448,10 @@ class SkillTests(unittest.TestCase):
                 self.assertIn(said, text)
                 self.assertTrue((path.parents[2] / "scripts" / "intent_page.py").is_file())
                 self.assertLess(text.index("02_Brief"), text.index(" record --work-kind"))  # the conditions come first
+                permission = "read permission" if "<plugin root>" in text else "열람 권한"
+                self.assertIn(permission, text)
+                self.assertLess(text.index(permission), text.index("02_Brief"))
+                self.assertIn("--checked-snapshot", text)
                 for word in ("image_gen", "generate_image", "--photo-style", "--send-copy", "--prepare"):
                     self.assertNotIn(word, text)
                 # TEAM-RULES 2-2: Claude Code writes the instructions and checks; making is for Codex or Antigravity

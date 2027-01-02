@@ -259,10 +259,12 @@ def whole_photo(path: str, size: tuple[int, int], target: str) -> list[str]:
     return notes
 
 
-def timeline(ffmpeg: str, path: str, kind: str, frames: int) -> dict:
+def timeline(ffmpeg: str, path: str, kind: str, frames: int, *, keep_pts: bool = False) -> dict:
     """Decode at most `frames` pictures of the first video stream: their size, number and times."""
+    time_base = ["-enc_time_base", "demux"] if keep_pts else []
     command = vs.base(ffmpeg) + vs.input_words(path, kind) + [
-        "-map", "0:v:0", "-frames:v", str(frames), "-fps_mode", "passthrough", "-c:v", "rawvideo", "-f", "framecrc", "-"]
+        "-map", "0:v:0", "-frames:v", str(frames), "-fps_mode", "passthrough", *time_base,
+        "-c:v", "rawvideo", "-f", "framecrc", "-"]
     done = av.run_limited(command, vs.PROBE_TIMEOUT_SECONDS, vs.MAX_PROBE_BYTES, 4096)
     if done["state"] == "timeout":
         raise Failed("video_read_timed_out")
@@ -279,9 +281,13 @@ def timeline(ffmpeg: str, path: str, kind: str, frames: int) -> dict:
     across, down = (int(shape.group(1)), int(shape.group(2))) if shape else (0, 0)
     unit = Fraction(int(base_time.group(1)), int(base_time.group(2)))
     last, length = max(stamps)
-    seconds = float((last + length - min(stamps)[0]) * unit)
-    return {"width": int(size.group(1)), "height": int(size.group(2)), "frames": len(stamps), "seconds": seconds,
-            "square": not across or not down or across == down}
+    start = min(stamps)[0]
+    duration = (last + length - start) * unit
+    result = {"width": int(size.group(1)), "height": int(size.group(2)), "frames": len(stamps),
+              "seconds": float(duration), "square": not across or not down or across == down}
+    if keep_pts:
+        result.update({"presentation_times": [(pts - start) * unit for pts, _ in stamps], "duration": duration})
+    return result
 
 
 def check_frame(width: int, height: int) -> None:
@@ -524,7 +530,7 @@ def run_frames(args: argparse.Namespace) -> int:
     data, font = find_font(args.font)
     ffmpeg = vs.find_ffmpeg(args.ffmpeg, os.path.dirname(video), os.path.dirname(outs[0]))
     kind = vs.video_kind(video)
-    source = timeline(ffmpeg, video, kind, MAX_TITLE_FRAMES + 1)
+    source = timeline(ffmpeg, video, kind, MAX_TITLE_FRAMES + 1, keep_pts=True)
     total = source["frames"]
     if total > MAX_TITLE_FRAMES:
         raise Rejected("video_too_long", most_frames=MAX_TITLE_FRAMES)
@@ -532,12 +538,20 @@ def run_frames(args: argparse.Namespace) -> int:
         raise Refusal("non_square_pixels")
     if total < len(MOMENTS):
         raise Rejected("not_enough_different_frames", say=TOO_FEW)
+    times = source["presentation_times"]
+    if times != sorted(times) or source["duration"] <= 0:
+        raise Failed("video_unreadable")
+    midpoint = source["duration"] / 2
+    interior = (index for index in range(1, total - 1) if 0 < times[index] < times[-1])
+    middle = min(interior, key=lambda index: abs(times[index] - midpoint), default=None)
+    if middle is None:
+        raise Rejected("not_enough_different_frames", say=TOO_FEW)
     report: dict = {"schema": SCHEMA, "tool": "video_motion", "command": "frames"}
     written: list[str] = []
     try:
         with vs.work_folder(outs[0], report) as folder:
             pictures, moments = [], []
-            for number, ((moment, word), at) in enumerate(zip(MOMENTS, (0, total // 2, total - 1))):
+            for number, ((moment, word), at) in enumerate(zip(MOMENTS, (0, middle, total - 1))):
                 made = os.path.join(folder, f"taken{number}.png")
                 command = vs.base(ffmpeg) + vs.input_words(video, kind) + [
                     "-map", "0:v:0", "-vf", f"select=eq(n\\,{at})", "-fps_mode", "passthrough", "-frames:v", "1",
@@ -548,7 +562,7 @@ def run_frames(args: argparse.Namespace) -> int:
                         pictures.append(taken.convert("RGB"))
                 except Exception:  # noqa: BLE001 - whatever the decoder says stays inside
                     raise Failed("frame_unreadable") from None
-                second = round(at * source["seconds"] / total, 2)
+                second = round(float(times[at]), 2)
                 moments.append({"moment": moment, "frame": at, "second": second,
                                 "line": f"원본: {av.shown_name(video)} · {second:.2f}초 ({word})"})
             for first, other in ((0, 1), (1, 2), (0, 2)):
