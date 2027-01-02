@@ -206,7 +206,7 @@ class PageTests(Base):
     def test_unobserved_openings_are_not_an_observed_absence(self) -> None:
         record = self.filled()
         empty = {"windows": 0, "doors": 0, "window_details": [], "door_details": []}
-        record["checks"]["openings"] = {**same(empty, "해당 없음"), "finished_visible": False, "note": "가려짐"}
+        record["checks"]["openings"] = {**same(empty, "해당 없음"), "finished_visible": False}
         code, checked = self.make(record, check=True)
         self.assertEqual(code, 0, checked)
         self.assertFalse(checked["badge"])
@@ -234,9 +234,25 @@ class PageTests(Base):
                 self.assertFalse(checked["badge"])
                 self.assertEqual(checked["checks"][item]["value"], "다름")
 
+    def test_notes_require_a_difference_or_an_unverified_observation(self) -> None:
+        record = self.filled()
+        code, checked = self.make(record, check=True)
+        self.assertEqual(code, 0, checked)
+        for item, note in (("openings", "왼쪽 창이 아래로 이동"), ("furniture", "가구 일부가 가려짐")):
+            with self.subTest(item=item):
+                record["checks"][item]["note"] = note
+                checks = (self.make(record, check=True),
+                          self.make(record, "--checked-snapshot", checked["checked_snapshot"]))
+                for answer in checks:
+                    report = self.refused(answer, "note_requires_difference_or_unverified")
+                    self.assertEqual(report["field"], item)
+                    self.assertIn("note", report["what_to_do"])
+                record["checks"][item]["note"] = ""
+
     def test_the_png_draws_view_shape_and_reasons(self) -> None:
         house(self.after, (180, 110, 80), size=(1600, 1200))
         record = self.filled(same_view="다름")
+        record["checks"]["openings"] = same(OPENINGS, "다름", "왼쪽 창 이동")
         record["checks"]["materials"] = {"result": "확인 못 함", "note": "나무에 가려짐"}
         drawn = []
         draw_text = ImageDraw.ImageDraw.text
@@ -248,7 +264,7 @@ class PageTests(Base):
         with mock.patch.object(ImageDraw.ImageDraw, "text", watch):
             answer = self.make(record)
         self.assertFalse(self.words_on_the_page(answer))
-        for phrase in ("시점: 다름", "비율: 다름", "나무에 가려짐"):
+        for phrase in ("시점: 다름", "비율: 다름", "왼쪽 창 이동", "나무에 가려짐"):
             self.assertTrue(any(phrase in line for line in drawn), drawn)
         record["checks"]["materials"]["note"] = "W" * 200
         self.refused(self.make(record), "text_too_wide")
@@ -257,9 +273,12 @@ class PageTests(Base):
 
     def test_four_things_alike_set_the_words(self) -> None:
         before = {path: path.read_bytes() for path in (self.sketch, self.model, self.after)}
-        answer = self.make()
+        record = self.filled()
+        record["checks"]["openings"]["note"] = " \t\n "
+        answer = self.make(record)
         report = answer[1]
         self.assertTrue(self.words_on_the_page(answer), report)
+        self.assertEqual(report["checks"]["openings"]["note"], "")
         self.assertEqual(report["reasons"], [])
         self.assertIn("did not look at what the pictures show", report["source"])
         self.assertTrue(report["human_review_required"])
@@ -452,6 +471,8 @@ class SkillTests(unittest.TestCase):
                 self.assertIn(permission, text)
                 self.assertLess(text.index(permission), text.index("02_Brief"))
                 self.assertIn("--checked-snapshot", text)
+                rule = "Leave `note` empty" if "<plugin root>" in text else "`note`를 비웁니다"
+                self.assertIn(rule, text)
                 for word in ("image_gen", "generate_image", "--photo-style", "--send-copy", "--prepare"):
                     self.assertNotIn(word, text)
                 # TEAM-RULES 2-2: Claude Code writes the instructions and checks; making is for Codex or Antigravity

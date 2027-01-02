@@ -38,7 +38,7 @@ Copy `record_skeleton` of the answer into a UTF-8 `.json` file in the work folde
 
 - `result`: `일치` (same), `다름` (differs), `확인 못 함` (could not check), `해당 없음` (none). Use **`해당 없음`** only when both sides are visible and empty (`[]` or zero windows and doors with empty detail lists, never for floors). A hidden area is unverified even if both counts are zero. Missing fields such as the position or size leave a visible item unverified.
 - Hidden, or a different view so that it cannot be compared: `확인 못 함`. Fill `same_view` (is it the same view in both pictures) by looking.
-- `note` is a short reason. The PNG check cell shows view and ratio judgments and reasons for differences or missing observations. A reason that does not fit on one line is refused before saving.
+- Leave `note` empty for `일치` or `해당 없음`. Short reasons for `다름` or `확인 못 함` appear in the PNG with the view and ratio judgments. A reason that does not fit on one line is refused before saving.
 
 ## 4) Ask the user, then make
 Check first (nothing is made).

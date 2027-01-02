@@ -233,10 +233,10 @@ PINNED = {
     "skills/renderboss-thumbnail/SKILL.md": "2336a947bcb2418e5ed0d762cc7acad850e51eabd42b96e8b79d3b29c1593752",
     "agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md":
         "0fe2b90da81e8b93c6cae0e2bb6ced595df2fc0af9a969067bd418c6aa45ba91",
-    # RB-INTENT: Claude Code hands off the confirmed snapshot with its instructions; Antigravity can save the page.
-    "skills/renderboss-intent/SKILL.md": "d1ec82f1d2e835f249514ed4b0fbbf60db6ae5832689349750fcb940d6f34c5e",
+    # RB-INTENT: both explain which results allow a note; only Claude Code hands off the checked snapshot.
+    "skills/renderboss-intent/SKILL.md": "90f9b7f7e68f967d5ae0dd7acf1975faa0923695c0a5d3fef0f2ecf915fc84f6",
     "agy/plugins/sodam-renderboss/skills/renderboss-intent/SKILL.md":
-        "055a240b6e45b5b3ca9624f7c8c837fdfbd52b2a5ad781da86792a8c769bbe28",
+        "2dc1f0b8fc5030cd1d2c1ef930b6fd9f47904bfab55fff18d18d4a59bec7c532",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
     "skills/renderboss-intent/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-intent/SKILL.md",),

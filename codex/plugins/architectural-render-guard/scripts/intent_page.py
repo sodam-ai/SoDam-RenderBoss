@@ -218,6 +218,9 @@ def judged(item: str, entry: object) -> dict:
             raise not_understood(item)
         value = typed
     note = words(entry.get("note", ""), item, MAX_NOTE_CHARS)
+    if typed in (SAME, NOTHING) and note:
+        raise Rejected("note_requires_difference_or_unverified", field=item,
+                       what_to_do="leave note empty for 일치 or 해당 없음, or set result to what was observed")
     if contains_check_words(note):
         raise Rejected("note_says_the_check_words", field=item)
     answer = {"value": value, "note": note, "model": model, "finished": finished,
