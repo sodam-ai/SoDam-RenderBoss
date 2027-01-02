@@ -70,6 +70,11 @@ SAME = (
     ("scripts/thumb_make.py", "codex/scripts/thumb_make.py", f"{CODEX_PLUGIN}/scripts/thumb_make.py",
      f"{AGY_PLUGIN}/scripts/thumb_make.py"),
     ("codex/skills/renderboss-thumbnail/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-thumbnail/SKILL.md"),
+    # RB-INTENT: intent_page.py (the last page) has no edition wording and loads the sibling thumb_make.py: the four
+    # copies are byte-identical. Its English skill is one text for the two Codex copies.
+    ("scripts/intent_page.py", "codex/scripts/intent_page.py", f"{CODEX_PLUGIN}/scripts/intent_page.py",
+     f"{AGY_PLUGIN}/scripts/intent_page.py"),
+    ("codex/skills/renderboss-intent/SKILL.md", f"{CODEX_PLUGIN}/skills/renderboss-intent/SKILL.md"),
 )
 
 # RB-SIZE: a test that is the same for several editions is written once, in tests/. An edition that runs it has a file
@@ -84,13 +89,13 @@ exec(compile(_SHARED.read_bytes(), str(_SHARED), "exec"))  # noqa: S102 (our own
 '''
 SHARED_TESTS = {
     "codex": (
-        "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "mask_blend",
-        "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
+        "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "intent_page",
+        "mask_blend", "photo_style", "references", "render_gate", "render_gate_contract", "render_gate_unseen", "retouch_check",
         "review6_notices", "send_copy", "send_summary", "space", "thumb_make", "unseen_wording", "video_check",
         "video_motion", "video_steady",
     ),
     "agy": (
-        "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "photo_style",
+        "av_check", "av_check_compare", "av_check_ffmpeg", "av_check_sheet", "cut_compare", "intent_page", "photo_style",
         "render_gate", "render_gate_contract", "render_gate_unseen", "review6_notices", "send_copy", "space",
         "thumb_make", "unseen_wording", "video_check", "video_motion", "video_steady",
     ),
@@ -218,17 +223,24 @@ PINNED = {
     # MOTION-1231: the motion skill, split the same way: Claude Code writes the instruction sheet and runs only the
     # check that makes nothing; the Antigravity copy runs the commands itself. The rest is one text.
     # RB-MOTION-1231-1: the same added line in all five: when a title is refused (too tall, picture too small).
-    "skills/renderboss-motion/SKILL.md": "4ef894196fc170b4cf20bab832aebd29bf65e8c00ef60dae6b859f5e3957adbd",
+    # RB-INTENT: both gained the `frames` section; Claude Code runs it, as it only makes checking pictures.
+    "skills/renderboss-motion/SKILL.md": "a1d88d960451cd1f7a8344e1fdaa25acafbe6b4ba8ed4b171d245ef676426405",
     "agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md":
-        "e6c3e7e173cf8818ff68a4e468354de4e43f64090207793ee8c66a0a69357fa1",
+        "c2e50615f3d7506dfade0759681849d9816cab78271445392e37c06e6d376352",
     # THUMB-MAKE: the thumbnail skill, split the same way: Claude Code writes the instruction sheet and runs only the
     # check that makes nothing; the Antigravity copy runs the command itself. The rest is one text.
     # RB-THUMB-MAKE-2: the font line changed in all five (only the exact SIL OFL 1.1 notice is accepted).
     "skills/renderboss-thumbnail/SKILL.md": "2336a947bcb2418e5ed0d762cc7acad850e51eabd42b96e8b79d3b29c1593752",
     "agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md":
         "0fe2b90da81e8b93c6cae0e2bb6ced595df2fc0af9a969067bd418c6aa45ba91",
+    # RB-INTENT: both explain which results allow a note; only Claude Code hands off the checked snapshot.
+    "skills/renderboss-intent/SKILL.md": "90f9b7f7e68f967d5ae0dd7acf1975faa0923695c0a5d3fef0f2ecf915fc84f6",
+    "agy/plugins/sodam-renderboss/skills/renderboss-intent/SKILL.md":
+        "2dc1f0b8fc5030cd1d2c1ef930b6fd9f47904bfab55fff18d18d4a59bec7c532",
 }
 COUNTERPART: dict[str, tuple[str, ...]] = {
+    "skills/renderboss-intent/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-intent/SKILL.md",),
+    "agy/plugins/sodam-renderboss/skills/renderboss-intent/SKILL.md": ("skills/renderboss-intent/SKILL.md",),
     "skills/renderboss-thumbnail/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md",),
     "agy/plugins/sodam-renderboss/skills/renderboss-thumbnail/SKILL.md": ("skills/renderboss-thumbnail/SKILL.md",),
     "skills/renderboss-motion/SKILL.md": ("agy/plugins/sodam-renderboss/skills/renderboss-motion/SKILL.md",),

@@ -159,6 +159,11 @@ class InstallerTests(unittest.TestCase):
             thumb = subprocess.run([sys.executable, "-X", "utf8", "scripts/thumb_make.py", "-h"], text=True,
                                    encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
             self.assertEqual(thumb.returncode, 0, thumb.stderr)
+            self.assertIn("skills/renderboss-intent/SKILL.md", marker["files"])  # RB-INTENT
+            self.assertIn("scripts/intent_page.py", marker["files"])
+            page = subprocess.run([sys.executable, "-X", "utf8", "scripts/intent_page.py", "-h"], text=True,
+                                  encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))
+            self.assertEqual(page.returncode, 0, page.stderr)
             self.assertIn("scripts/plan_compare.py", marker["files"])  # RECOG-R1 PR1: the plan comparison is installed too
             plans = subprocess.run([sys.executable, "-X", "utf8", "scripts/plan_compare.py", "-h"], text=True,
                                    encoding="utf-8", capture_output=True, check=False, cwd=str(marker_path.parent))

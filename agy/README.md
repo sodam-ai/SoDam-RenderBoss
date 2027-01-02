@@ -41,13 +41,13 @@
 
 ## 먼저 읽어 주세요
 
-> 상태: 현재 Release **v0.21.0** (Antigravity **0.20.0**, 2027-01-01).
+> 상태: 현재 Release **v0.22.0** (Antigravity **0.21.0**, 2027-01-02).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01) |
-| 이전 Release | `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (2027-01-01) |
-| AGY 매니페스트 버전 | `0.20.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.22.0 — 마지막 한 장 '의도 → 장면'과 네 칸 확인 (Claude 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0)` (2027-01-02) |
+| 이전 Release | `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01) |
+| AGY 매니페스트 버전 | `0.21.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 플러그인**입니다.
 
@@ -60,6 +60,7 @@
 - **영상 떨림 줄이기(0.17.0 부터)**: 지글거리는 건축 영상은 사진 1장으로 다시 만들거나, 이미 설치한 Topaz Video AI 로 다시 만들고, 떨림 수치를 잽니다. AI 영상 생성은 아닙니다([자세히](#영상-떨림-줄이기-도구)).
 - **영상 제목·전후 비교(0.18.0 부터)**: 영상이나 사진에 내가 쓴 제목을 넣고, 전·후 그림 두 장으로 비교 영상을 만듭니다([자세히](#영상-제목과-전후-비교-도구)).
 - **썸네일 시안(0.19.0 부터)**: 내 그림과 내가 쓴 글자로 올릴 곳마다 시안을 두 개 만듭니다([자세히](#썸네일-시안-도구)).
+- **의도 → 장면 한 장(0.21.0부터)**: 내 작품을 AI로 실사화한 뒤 `renderboss-intent`를 이름으로 불러 마지막 한 장을 만듭니다. 사람의 대조 결과를 기록합니다. [준비물·문구 조건·영상 확인](../README.md#intent-page)
 
 ## 필요한 것
 
@@ -277,12 +278,8 @@ python "<플러그인 폴더>/scripts/render_gate.py" video-check --root work --
 python "<플러그인 폴더>/scripts/av_check.py" pace --audio "C:\work\narration.wav" --script "C:\work\script.txt"
 ```
 
-- **`pace` 가 읽는 파일.** 두 개뿐입니다. `--audio` 는 `.wav`, `--script` 는 UTF-8 글 파일 `.txt`(BOM 허용)입니다. 둘 다 **절대 경로**(드라이브 문자로 시작)여야 합니다. 상대 경로·`..`·네트워크 공유(UNC)·링크·`CON` 같은 특수 이름·같은 파일을 두 번 주는 것은 거부합니다. 드라이브 문자 바로 뒤(`C:\`)가 아닌 곳의 콜론(`a.wav:x` 같은 숨은 데이터 줄, `C:a.wav` 같은 드라이브 상대 경로)과 네트워크 드라이브(연결해 둔 것 포함)도 거부합니다(`path_colon_rejected`·`remote_drive_rejected`). 이 규칙은 `duration` 의 경로에도 같습니다.
-- **쓰는 것은 없습니다.** 어떤 파일도 쓰지 않고(`__pycache__` 도 만들지 않음) 인터넷을 쓰지 않으며, `pace` 는 다른 프로그램도 쓰지 않습니다(`duration` 만 아래의 ffmpeg 하나를 따로 실행합니다). 코드가 쓰는 모듈에 네트워크가 없는 것을 코드로 확인했습니다. 결과는 화면에 JSON 한 줄이며, 파일 **이름**만 나오고 폴더 경로는 나오지 않습니다.
-- **음성 인식이 없습니다.** 속도는 "대본의 한글 글자 수 ÷ 소리 길이(초)"입니다. 한글 한 글자를 한 음절로 셉니다. 대본이 실제로 읽은 말과 다르면 숫자도 틀립니다.
-- **나오는 숫자.** 대본 음절 수, 소리 길이, 쉼 목록(시작 초·길이 초, 최대 200개)과 쉼 개수·합계, 초당 음절 수 세 가지(`…_with_pauses` 쉼 포함 = 처음 소리부터 마지막 소리까지 기준, `…_without_pauses` 쉼 제외, `…_whole_file` 파일 전체). 괄호 안 글자를 뺀 값(`…_excl_brackets`)도 함께 나옵니다. 못 잰 것은 `null` 이고, `measured`(잰 것)·`unmeasured`(못 잰 것)·`numbers.causes`(이유 코드)에 적힙니다.
-- **읽을 수 있는 소리.** 정수(PCM) WAV: 8·16·24·32비트, 1~8채널, 8000~192000 Hz, 1 GiB·2시간 이하. 소수점(float)·압축 WAV 는 읽지 못합니다(`audio_format_unsupported`). 대본은 1 MiB 이하, 경로는 240자 이하입니다. 24비트 등에 쓰이는 확장형(WAVE_FORMAT_EXTENSIBLE) WAV 는 Python 3.12 이상에서만 읽히고, 3.10 에서는 읽지 못했습니다(`audio_format_unsupported`, 3.11 은 미확인). 1 GiB 파일을 읽는 데는 30초 안팎이 걸릴 수 있습니다(추정: 11.5 MB 를 0.36초에 읽은 값을 단순히 늘린 것이며 1 GiB 는 재지 않았습니다).
-- **종료 코드.** 0: 숫자가 하나라도 나왔습니다(**전부 잰 것은 아닙니다**: `measured`·`unmeasured` 를 보세요). 2: 입력을 거부했습니다(아무것도 재지 않고 아무것도 쓰지 않음, 화면에 고정 원인 한 줄 JSON `{"cause": …, "command": "pace", "error": "input_rejected", …}`, 입력한 경로·내용은 되풀이하지 않음). 3: 입력은 받았지만 아무것도 못 쟀습니다(JSON 한 줄은 나옴). 3 은 `av_check.py` 에만 있는 코드입니다.
+- 종료 코드 0이어도 일부만 쟀을 수 있습니다. `measured`와 `unmeasured`를 확인하세요.
+- [입력 형식·측정값·종료 코드](../README.md#87-av_checkpy-소리-속도-확인) · [공식 저장소에서 보기](https://github.com/sodam-ai/SoDam-RenderBoss/blob/main/README.md#87-av_checkpy-소리-속도-확인)
 
 **길이 확인 `duration` (v0.8.0 에서 더했습니다)**
 
@@ -292,12 +289,8 @@ python "<플러그인 폴더>/scripts/av_check.py" pace --audio "C:\work\narrati
 python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
 ```
 
-- **ffmpeg 는 따로 설치하는 별도 프로그램입니다.** 이 저장소와 플러그인에 들어 있지 않습니다. 직접 설치한 `ffmpeg.exe` 의 절대 경로를 `--ffmpeg` 나 환경변수 `RENDERBOSS_FFMPEG` 로 알려 주세요. 안 주면 종료 3(`ffmpeg_not_given`)입니다. 이 프로그램은 사용자가 믿고 실행하는 것이며, 도구는 받은 경로를 그대로 실행합니다. 이름은 `ffmpeg.exe` 여야 하고, 링크가 있으면 안 되며, 현재 작업 폴더나 입력 파일이 있는 폴더 안에 있어도 안 됩니다(`ffmpeg_name_rejected`·`ffmpeg_path_in_work_area`).
-- **읽는 파일.** `--input` 하나입니다: `.mp4` `.m4v` `.mov` `.m4a` `.mkv` `.webm` `.avi` `.wav` `.mp3` `.aac` `.flac`. 이름만 맞고 앞 바이트가 다르면(목록 파일이나 재생 목록의 이름을 `.mp4` 로 바꾼 것 등) ffmpeg 를 부르기 전에 거부합니다(`format_not_recognized`).
-- **나오는 숫자.** `numbers.duration` 의 `seconds`(길이), `has_video_stream`, `has_audio_stream` 입니다. 못 잰 값은 `null` 입니다. 길이 조회 한 번은 60초 안에 끝나지 않으면 끝내고, 그 출력(stdout)이 64 MiB 를 넘으면 중간에 멈춥니다. 앞선 `-version` 확인은 따로 10초·64 KiB 한도입니다.
-- **종료 코드.** `pace` 와 뜻이 같습니다. 0: 길이를 쟀습니다. 2: 입력을 거부했습니다. 3: 입력은 받았지만 길이를 못 쟀습니다. 이유는 `numbers.causes` 에 닫힌 코드 하나로 나옵니다: `ffmpeg_not_given`(ffmpeg 경로를 안 줌), `ffmpeg_not_runnable`(실행하지 못함·ffmpeg 가 아님·이상 종료), `ffmpeg_timeout`(시간 초과), `ffmpeg_output_too_large`(출력이 너무 큼), `duration_unknown`(머리글에서 길이를 찾지 못함). 길이는 읽었는데 영상 줄기도 소리 줄기도 없는 파일은 길이를 쟀으므로 종료 0 이며, 이때 `numbers.causes` 에 `video_no_stream` 이 적히고 못 본 것 목록에는 `unknown_value`(`what` 은 `other`)가 나옵니다.
-- **경로 검사는 보안 통제가 아닙니다.** 링크·콜론·네트워크 드라이브·작업 폴더 안의 ffmpeg 를 거부하는 검사는 실수나 누군가 심어 둔 파일을 줄이려는 것입니다. 해로운 ffmpeg 를 막아 주지 못하며, 경로를 검사한 뒤 파일을 여는 사이에 파일이 바뀔 수 있는 짧은 틈이 남아 있습니다. ffmpeg 에게 `-version` 을 물어 이름이 맞는지 보는 것도 오타를 막는 정도입니다.
-- 출력에는 파일 **이름**만 나옵니다. 폴더 경로·ffmpeg 의 오류 글·환경변수는 나오지 않습니다.
+- 직접 설치한 신뢰할 수 있는 ffmpeg의 절대 경로를 쓰세요. 경로 검사는 보안 통제가 아닙니다.
+- [길이 확인 상세](../README.md#87-av_checkpy-소리-속도-확인)
 
 **견본 시트 `sheet` (v0.9.0 에서 더했습니다)**
 
@@ -307,16 +300,8 @@ python scripts/av_check.py duration --input "C:\work\clip.mp4" --ffmpeg "C:\tool
 python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe" --every 10 --max-tiles 24 --scene-threshold 28 --picture > C:\work\sheet.json
 ```
 
-- **저장은 부르는 쪽의 일입니다.** 위의 `> C:\work\sheet.json` 은 도구가 아니라 부르는 쪽(터미널·에이전트)이 파일에 쓰는 것입니다. 큰 JSON 을 대화창에 그대로 찍지 말고 파일로 받으세요. **JSON 이 끝까지 읽히면 완성**이고, 중간에 끊겼거나 읽히지 않으면 쓰지 마세요. PNG 는 `numbers.sheet.picture.base64` 를 base64 로 풀어 `.png` 로 저장하면 됩니다(Python: `base64.b64decode(...)`).
-- **고르는 값.** `--every`(고르게 뽑는 간격, 1~3600초, 기본 10), `--max-tiles`(견본 최대 장수, 1~48, 기본 24), `--scene-threshold`(장면 바뀜 기준 1~255, 기본 28), `--picture`(그림도 받기). ffmpeg 경로와 `--input` 규칙은 `duration` 과 같습니다.
-- **견본을 고르는 법.** 처음부터 `--every` 초마다 고르게 뽑고, 장면이 바뀐 듯한 곳(후보)도 뽑습니다. 후보 가까이(0.5초 안)의 고른 견본은 뺍니다. 합쳐서 `--max-tiles` 를 넘으면 차이가 큰 후보부터 남기되 자리의 절반은 고른 견본에 남깁니다(`tiles_capped`). 견본에 적힌 시간은 **요청한 시간**이고, 실제 사진은 그 시간 바로 뒤의 가장 가까운 한 장입니다.
-- **장면 바뀜 후보.** 영상을 초당 4장, 64×36 흑백 작은 그림으로 줄여, **기준 그림**(처음엔 첫 장, 후보가 생기면 그 후보)과 비교한 평균 밝기 차(0~255)가 `--scene-threshold` 이상이고 앞 후보에서 1초 넘게 떨어져 있으면 후보로 칩니다. **바로 앞 장이 아니라 기준 그림과 비교**하므로 서서히 바뀌는 장면도 같은 규칙으로 잡히고, 반대로 한 장면 안의 큰 움직임이 후보가 되기도 합니다. 28 은 시작값(추정)이며 합격선이 아닙니다. 장면 분석과 견본 뽑기는 **첫 진짜 영상 줄기**만 쓰고 파일에 붙은 표지 그림(첨부 그림)은 영상으로 보지 않으며(길이 조회는 입력 전체의 요약을 읽습니다), 시간은 파일 시계(`start_time=0`)에 맞추고 영상 길이를 넘는 후보는 뺍니다. 분석은 **앞 30분**까지만 하며, 더 긴 영상은 `scene_analysis_first_30_minutes` 한계가 붙습니다.
-- **견본마다 나오는 숫자.** 요청 시간, 종류(`interval` 고른 것·`scene` 장면 후보), 장면 차이(`scene_diff`), 평균 밝기(`mean_luma`)와 밝기 퍼짐(`luma_stddev`)(둘 다 0~255), 그림이 있는지(`has_picture`). `tiles_total` 은 시도한 견본 항목 수이고, 뽑기에 실패해 그림이 없는 항목(`has_picture` 가 `false`)도 들어 있으니 그림 수는 `has_picture` 가 `true` 인 개수로 세세요. 요약으로 아주 어두운 견본 수(`dark_tile_count`, 밝기 16 미만)와 거의 한 색인 견본 수(`uniform_tile_count`, 퍼짐 4 미만)가 나옵니다. 기준값은 모두 시작값(추정)이며 `numbers.thresholds` 에 다시 적힙니다.
-- **그림의 한계.** 견본 한 장은 192×108 점이고 한 줄에 6장씩 놓으며 장마다 **아래쪽 띠**에 요청 시간(분:초)을 막대로 그려 넣습니다(장면 후보는 파란 띠). 기본 24장·최대 48장, PNG 는 3 MiB 이하, `--picture` 를 붙인 전체 JSON 은 4.25 MiB 이하, 숫자만 받을 때는 256 KiB 이하입니다. 넘으면 **그림만** 빼고(`picture_too_big`) 숫자는 그대로 두며 종료 0 입니다. 색은 ffmpeg 빌드에 따라 달라질 수 있습니다.
-- **시간 한도.** 240초는 **입력 파일을 읽는 ffmpeg 호출들**(길이 조회·장면 분석·견본 뽑기)과 `-version` 확인이 나눠 쓰는 기한이고, ffmpeg 한 번은 60초까지입니다. 이름이 맞는지 보는 `-version` 확인(입력을 읽지 않음, 10초·64 KiB 한도)은 입력 전후 검사 대상이 아니지만, 기한은 그보다 먼저 시작하므로 그 경과 시간은 240초에 들어갑니다. 시간이 모자라면 **일부만 잰 결과**(`partial: true`, `ffmpeg_timeout`)가 나옵니다. 길이 조회에서 시간이 끝나도 같고, 그림이 있는 견본이 한 장도 없으면 종료 3 입니다.
-- **파일이 바뀌지 않았는지 봅니다.** 입력을 읽는 ffmpeg 호출 한 번의 전과 후마다 입력 파일의 경로·크기·수정 시각을 다시 확인하고, 다르면 **전체를 거부**합니다(`changed_while_reading`, 종료 2, 일부만 낸 시트 없음). **막지 못하는 것:** 두 확인 사이에 흔적 없이 바뀌는 경우, 우리가 확인한 뒤 ffmpeg 가 파일을 여는 사이의 틈. 읽는 동안 파일을 바꾸지 마세요.
-- **종료 코드.** 0: 그림이 있는 견본(`has_picture` 가 `true`)이 한 장 이상입니다(**전부 잰 것은 아닙니다**: `measured`·`unmeasured` 를 보세요). 2: 입력을 거부했습니다. 3: 입력은 받았지만 그림이 있는 견본이 하나도 없습니다(`ffmpeg_not_given`·`ffmpeg_not_runnable`·`ffmpeg_timeout`·`ffmpeg_output_too_large`·`duration_unknown`·`video_no_stream`·`no_frame_decoded`).
-- **못 본 것.** 영상이면 `unseen_report` 에 `measured_only`(숫자로만 잼)·`video_not_played`(재생하지 않음)·`frames_not_sampled`(모든 프레임을 보지 않음)가 나옵니다. **견본 그림이 JSON 에 들어 있다고 누가 그 그림을 본 것은 아닙니다**(`picture_not_looked_at`).
+- 예시의 `>`는 기존 파일을 덮어쓸 수 있습니다. 새 출력 경로를 쓰고, 종료 코드가 0이어도 `measured`와 `unmeasured`를 확인하세요.
+- [견본 선택·옵션·출력](../README.md#87-av_checkpy-소리-속도-확인)
 
 **견본 시트의 한계(꼭 알아 두세요)**
 
@@ -333,25 +318,15 @@ python scripts/av_check.py sheet --input "C:\work\clip.mp4" --ffmpeg "C:\tools\f
 python "<플러그인 폴더>/scripts/av_check.py" compare --input "C:\work\clip.mp4" --first "C:\work\start.png" --last "C:\work\end.png" --ffmpeg "C:\tools\ffmpeg\bin\ffmpeg.exe"
 ```
 
-- **넣는 것.** `--input`(영상), `--first`(처음 참고그림), `--last`(끝 참고그림) 세 개는 모두 필수이고 절대 경로입니다. 참고그림은 `.png`·`.jpg`·`.jpeg`, 50 MB(50×1024×1024 바이트) 이하, 4천만 화소 이하입니다. Pillow(그림 읽는 부품)가 필요합니다. `--ffmpeg` 가 없으면 환경변수 `RENDERBOSS_FFMPEG` 를 씁니다. ffmpeg 는 영상 폴더·참고그림 폴더·현재 작업 폴더 안에 있으면 거부합니다.
-- **뽑는 곳.** 처음은 0·0.5·1·1.5·2초, 끝은 `길이 − 0.2초` 에서 0.5초씩 거슬러 올라간 5장입니다. 영상 밖 시각은 뺍니다(`sample_time_out_of_range`, 짧은 영상은 처음과 끝이 겹칠 수 있습니다). 끝 시각은 파일에 적힌 길이를 기준으로 합니다. 위 시각은 **요청한 시각**이라 실제로 뽑힌 장면의 시각은 다를 수 있습니다(`actual_seconds`).
-- **나오는 숫자.** 장마다 평균 색 차이 `mean_abs_diff_rgb`(0~255, 클수록 다름), 달라진 화소 비율 `changed_area_ratio`(0~1, 채널 평균 차이가 40 넘는 화소), 가장 많이 다른 3칸 `worst_blocks`(16×9 칸), 밝기 숫자. 처음·끝마다 최소·평균·최대도 나옵니다. 그림은 256×144 로 맞춘 뒤 128×72 로 줄여 견주며, 기준값은 모두 시작값(추정)입니다.
-- **비교하지 않는 경우.** 화면 비율(회전·화소 모양 반영)이 참고그림과 2% 넘게 다르면 그 장은 차이값을 주지 않습니다(`reference_aspect_mismatch`, 정확히 2%는 비교). 투명한 화소가 있거나 16비트·팔레트·CMYK 인 그림(`reference_color_unsupported`), 회전 표시가 있는 그림, 가로·세로 밀도가 다른 그림, 비교 대상으로 고른 영상 줄기에 0·90·180도가 아닌 회전이 적힌 영상도 비교하지 않고 원인을 적습니다.
-- **종료 코드.** 0: 비교한 장이 1장 이상(**전부 잰 것은 아닙니다**: `measured`·`unmeasured`·`cause` 를 보세요). 3: 비교한 장이 0(ffmpeg 없음 포함). 2: 입력 거부(`image_unreadable`·`image_too_many_pixels`·`image_multi_frame`·`image_library_missing` 등).
-- **시간 한도.** 240초는 ffmpeg 에 주는 시간(`-version` 확인에 걸린 시간 포함)이고, 입력을 읽는 ffmpeg 한 번은 60초까지입니다. 넘으면 `partial: true` 이고 읽은 것만 답합니다. 입력 영상은 **입력을 읽는 ffmpeg 호출**의 전후마다 다시 확인하고(`-version` 확인은 제외) 바뀌었으면 전체를 거부합니다.
-- **한계(꼭 알아 두세요).** 뽑은 몇 장만 견주므로 그 사이에서 일어난 일은 모릅니다. 거울처럼 뒤집힌 영상인지, 파일의 잘라내기 정보가 있는지는 검사하지 않습니다. 압축 잡음·검은 띠(레터박스)·줄이는 방식 차이·색 정보(프로파일) 미적용 때문에 같은 장면이어도 0 이 아닐 수 있습니다. 색은 ffmpeg 빌드에 따라 달라질 수 있고, **다른 ffmpeg 빌드(7.1 외)와 macOS·Linux 에서는 미실측**입니다. 실제 건축 영상에서의 정확도도 미확인이며 사람이 직접 봐야 합니다.
+- 표본 사이의 변화는 알 수 없어 사람이 영상을 봐야 합니다. 종료 코드 0이어도 일부만 비교했을 수 있습니다.
+- [비교 입력·출력·한계](../README.md#87-av_checkpy-소리-속도-확인)
 
 **꼭 알아 둘 한계**
 
-- 쉼은 **최소 0.26초**(20 ms 창 13개)부터 찾습니다. 더 짧은 쉼은 못 찾고, 소리가 0.5초보다 짧으면 쉼을 찾지 않습니다(`audio_too_short`).
-- 쉼을 가르는 소리 크기는 그 소리 안에서 추정합니다(큰 구간 수준에서 30 dB 아래, 단 −55 dBFS 아래로는 내리지 않음). 쉼 0.26초, 정상 속도 범위(초당 1~12음절), 세지 않은 글자 5% 같은 **모든 기준값은 시작값(추정)**이며 합격선이 아닙니다. 출력의 `thresholds` 에 그대로 다시 적힙니다.
-- 큰 구간과 조용한 구간의 차이가 15 dB 보다 작으면(음악·잡음이 깔린 소리) 쉼을 못 찾고(`no_clear_pauses`), 거의 무음이면 `audio_silent` 입니다.
-- 괄호 목록은 닫혀 있습니다: `( )` `[ ]` `（ ）` `［ ］` `【 】` `「 」` `『 』` 7쌍(겹쳐 써도 됨). `{ }`·`< >` 는 괄호로 보지 않습니다. 괄호 짝이 맞지 않으면 괄호를 뺀 값은 비웁니다(`script_brackets_unbalanced`).
-- **숫자·영문·낱자모(ㅋㅋ 같은 것)·한자·기호는 세지 않습니다**(읽는 법을 알 수 없어서). 개수만 `script_uncounted_chars` 로 알려 주고, 5%를 넘으면 `script_has_uncounted_text` 가 붙습니다. 이런 글이 많으면 속도가 실제보다 느리게 나옵니다.
-- 속도가 초당 1~12음절 밖이면 대본과 소리가 맞지 않는 것으로 보고(`script_audio_mismatch`) 속도 세 값을 비웁니다. 잰 길이와 음절 수는 남깁니다.
-- **사람이 들어야 합니다.** 판정(빠름·느림·합격)이 없고 소리를 듣지도 못합니다. 이 숫자만으로 "자연스럽다"고 말할 수 없습니다.
+- 나레이션 속도를 판단하려면 사람이 들어야 합니다.
+- [소리 속도 측정의 상세 한계](../README.md#87-av_checkpy-소리-속도-확인)
 
-**합성 소리로 실제 실행한 값.** 16 kHz 합성 톤 8.5초(소리 2.0초·쉼 0.6초·소리 2.5초·쉼 0.4초·소리 3.0초)와 대본 57음절(괄호 안 5음절, 숫자 5개·영문 3개는 세지 않음)로 돌렸더니 종료 0, 쉼 2개(0.6초·0.4초, 합계 1.0초), 초당 음절 수는 쉼 포함 6.706·쉼 제외 7.6·파일 전체 6.706, 괄호를 뺀 파일 전체는 6.118 이었습니다. 읽을 수 없는 입력(WAV 머리글만 흉내 낸 깨진 파일과 한글 없는 대본)은 종료 3, 상대 경로는 종료 2(`path_not_absolute`)였습니다. 합성 톤이라 실제 사람 목소리에서도 같다는 보장은 아닙니다(미확인). 전체 출력과 필드 설명은 `docs/av_check-contract.md` 에 있습니다.
+- [합성 소리 실행 예](../README.md#87-av_checkpy-소리-속도-확인)
 
 필드 하나하나의 설명과 실제 출력 예시는 저장소 루트의 `docs/av_check-contract.md` 에 있습니다.
 
@@ -846,11 +821,12 @@ python -B -X utf8 -m unittest discover -s tests
 
 ## 업데이트 내용 요약
 
-현재 판은 **Antigravity 0.20.0** 입니다. 판별 자세한 내용은 [변경 기록](../CHANGELOG.md)에 있습니다.
+현재 판은 **Antigravity 0.21.0** 입니다. 판별 자세한 내용은 [변경 기록](../CHANGELOG.md)에 있습니다.
 
 <details>
 <summary>Antigravity판이 들어간 업데이트 목록 (새것부터)</summary>
 
+- Claude Code판 0.22.0 · Codex판 0.22.0 · Antigravity판 0.21.0 (2027-01-02, Release v0.22.0) 의도 → 장면 한 장과 영상 표본 확인
 - Claude Code판 0.21.0 · Codex판 0.21.0 · Antigravity판 0.20.0 (2027-01-01, Release v0.21.0) 검수 점검 네 가지
 - Claude Code판 0.20.0 · Codex판 0.20.0 · Antigravity판 0.19.0 (2027-01-01, Release v0.20.0) 썸네일 시안
 - Claude Code판 0.19.0 · Codex판 0.19.0 · Antigravity판 0.18.0 (2027-01-01, Release v0.19.0) 영상 제목과 전·후 비교

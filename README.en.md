@@ -12,7 +12,7 @@
 5. [Quick start](#5-quick-start)
 6. [How to use](#6-how-to-use)
 7. [Settings](#7-settings)
-8. [Command reference](#8-command-reference)
+8. [Command reference](#8-command-reference) · [Intent to scene and video review](#intent-page)
 9. [How it works and workflow](#9-how-it-works-and-workflow)
 10. [Architecture and file locations](#10-architecture-and-file-locations)
 11. [Security and data flow](#11-security-and-data-flow)
@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> Status: Current Release **v0.21.0** (Claude 0.21.0 · Codex `0.21.0+codex.20270101113401` · Antigravity 0.20.0, 2027-01-01). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
+> Status: Current Release **v0.22.0** (Claude 0.22.0 · Codex `0.22.0+codex.20270102022103` · Antigravity 0.21.0, 2027-01-02). The picture job can go to ComfyUI, Codex or Antigravity, and this repository also contains the Codex edition and the Antigravity edition (table below). The GitHub repository is **public** (checked 2026-12-09). The "Measured results" below come from one development PC and do not guarantee quality for every building or every machine.
 
 <details>
 <summary>What changed since earlier versions</summary>
@@ -80,6 +80,7 @@ It does not invent new video with AI, and it does not watch a video in your plac
 - `video_steady.py`: reduces the shimmer of a video. It makes a video of a still scene from one photo, or redoes a video with the Topaz Video AI you already installed, and measures the shimmer. In Claude Code, Claude writes the job instruction, checks and measures (`measure`, `topaz --check`); the `still` and `topaz` runs that make video go to Codex or Antigravity.
 - `video_motion.py`: puts your own title on a video or photo and makes a comparison video from two before/after pictures. Claude Code does the job instruction and the check (`title --check`); making the video is handed to Codex/Antigravity.
 - `thumb_make.py`: makes two thumbnail drafts for each of six places from your pictures and your own words. Claude Code does the instruction and the check (`--check`); making them is handed to Codex/Antigravity.
+- `intent_page.py`: the last page "from the intent to the scene" for your own work. The four checks compare only what a person typed (the program does not recognize pictures). `video_motion.py frames` takes the first, middle and last picture of a video.
 
 ### Glossary
 
@@ -110,9 +111,9 @@ It does not invent new video with AI, and it does not watch a video in your plac
 
 | Item | Details |
 |---|---|
-| Version | Current Release `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01, Codex `0.21.0+codex.20270101113401`) |
+| Version | Current Release `v0.22.0 — 마지막 한 장 '의도 → 장면'과 네 칸 확인 (Claude 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0)` (2027-01-02, Codex `0.22.0+codex.20270102022103`) |
 | Tested environment | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13 (isolated venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
-| Automated tests | v0.21.0 has 1289 tests at the repository root, 1146 in `codex/` and 1061 in `agy/` (GitHub automated run on 2027-01-01, Windows, Python 3.14: 22 · 27 · 27 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
+| Automated tests | The v0.22.0 candidate has 1318 tests at the root, 1175 in `codex/` and 1090 in `agy/`. Results for the final isolated run are unverified. v0.21.0 has 1289 tests at the repository root, 1146 in `codex/` and 1061 in `agy/` (GitHub automated run on 2027-01-01, Windows, Python 3.14: 22 · 27 · 27 skipped, 0 unit tests failed). The run results below are from v0.13.0. The v0.13.0 code was run on the development PC with Python 3.14 and a real ffmpeg (2026-12-24): repository root 945 · `codex/` 847 · `agy/` 739 tests. These are total counts: 1 · 7 · 7 skipped, 0 failed. Python 3.10, root only: 2 of 945 skipped, 0 failed. On a machine where Pillow is visible in isolated mode, one more root test is skipped; see the unit tests row. GitHub runs these tests on Windows for every pull request and every change to `main` ([chapter 14](#14-testing-and-release)) |
 | Repository | `sodam-ai/SoDam-RenderBoss` (GitHub, public) |
 | License | Apache-2.0 (new work), upstream MIT notice preserved → [chapter 17](#17-legal-and-license) |
 | Not tested | macOS · native Linux, graphics cards smaller than 22 GB, other PCs |
@@ -1041,6 +1042,22 @@ There is no line-drawing effect, no route, dimension or material markers, and no
 
 **Limits to know.** The hint hook was not changed, so plain words may not call the skill; if so, call `renderboss-thumbnail` by name. The upload size limits of the places were not checked. **Whether a new conversation really picks it up and runs it is unverified on all three: Claude Code, Codex and Antigravity.**
 
+<a id="intent-page"></a>
+
+### 8.12 Intent to scene and video review
+
+Use the page for your own architectural work if you chose to include a final page in the brief and finished the scene with GPT (Codex) or AGY. Client work and projects that keep the 3D render as is are excluded.
+
+1. Call `renderboss-intent` by name in the chat. Prepare one line of intent, a PNG line drawing, the 3D image before the AI finish, and the finished scene.
+2. Look at the two images side by side and record the floor count, windows and doors, materials, and large furniture. Mark hidden details **Unverified**. Mark an item **Not applicable** only if you can see that it is absent from both images.
+3. Run `make --check` to review the intent, images, comparison and whether the caption will appear. After the user confirms, Codex or Antigravity uses the approved `checked_snapshot` and the same inputs to lay out a 1920×1080 PNG with four panels for the **intent and line drawing / 3D before the finish / finished scene / checks**. If the inputs change, ask the user to confirm again. Claude Code prepares the record and instructions and checks the result. Laying out the images requires Pillow.
+
+The caption **“AI로 완성, 설계는 그대로”** (“Finished with AI, design preserved”) appears only when all four items **match** or are **not applicable**, and the two images have the same viewpoint and aspect ratio. The program compares the values a person entered. The caption covers visible details and cannot establish whether the design can be built or meets legal requirements.
+
+To review a video transition, use `frames` in `renderboss-motion` to extract and visually compare the first, middle, and last frames. Each image shows the video name and an approximate time. The tool stops with **Too few samples to compare** if the three frames are too similar. These samples cannot replace a review of the full video. This check requires ffmpeg and Pillow.
+
+Use on real projects and in new Claude Code, Codex, and Antigravity conversations is unverified.
+
 ## 9. How it works and workflow
 
 #### Diagram 1. Order of use
@@ -1389,7 +1406,14 @@ Users install from `main` after a pull request is merged. Keep the Claude Code v
 
 Taken from the Git history (merge commits and individual commit titles). A change that leaves no trace in Git, such as a GitHub screen setting, is marked inside its own entry. Click an item to expand it.
 
-See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.21.0.
+See the [changelog by edition](CHANGELOG.en.md) for versions 0.2.0 through 0.22.0.
+
+<details>
+<summary><strong>Claude Code edition 0.22.0 · Codex edition 0.22.0 · Antigravity edition 0.21.0</strong> (2027-01-02, Release v0.22.0) from the intent to the scene</summary>
+
+- **The last page, from the intent to the scene.** The new skill `renderboss-intent` puts the intent with its line drawing, the 3D before the finish, the finished scene and four checks on one page. Details are in the [changelog](CHANGELOG.en.md).
+
+</details>
 
 <details>
 <summary><strong>Claude Code 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0</strong> (2027-01-01, Release v0.21.0) Four review checks</summary>

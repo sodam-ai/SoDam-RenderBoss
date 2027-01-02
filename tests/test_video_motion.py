@@ -55,10 +55,23 @@ inputs = [args[i + 1][5:] for i, word in enumerate(args) if word == "-i"]
 if "framecrc" in args:
     width, height, frames, *shape = config["probe"][os.path.basename(inputs[0])]
     print("#tb 0: 1/24\n#dimensions 0: %%dx%%d\n#sar 0: %%s" %% (width, height, shape[0] if shape else "1/1"))
-    for number in range(min(frames, int(args[args.index("-frames:v") + 1]))):
-        print("0, %%d, %%d, 1, 8, 0x00000000" %% (number, number))
+    stamps = shape[1] if len(shape) > 1 else [(number, 1) for number in range(frames)]
+    for number, (pts, duration) in enumerate(stamps[:int(args[args.index("-frames:v") + 1])]):
+        print("0, %%d, %%d, %%d, 8, 0x00000000" %% (number, pts, duration))
     sys.exit(0)
 made = args[-1][5:]
+if made.endswith(".png"):  # written by hand: the small environment of the program may not reach Pillow
+    import struct, zlib
+    number = int(args[args.index("-vf") + 1].split(",")[1].rstrip(")"))
+    video = os.path.basename(inputs[0])
+    shade = 10 if video in config.get("still", []) else (10 + number * 2) %% 256
+    wide, high = config["probe"][video][:2]
+    chunk = lambda name, data: struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+    rows = (b"\x00" + bytes((shade, 60, 90)) * wide) * high
+    with open(made, "wb") as handle:
+        handle.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", wide, high, 8, 2, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+    sys.exit(0)
 with open(made, "wb") as handle:
     handle.write(b"made by the fake program")
 sys.exit(config["fail"].get(os.path.basename(made), 0))
@@ -110,10 +123,11 @@ class Base(unittest.TestCase):
 
 
 class FakeProgram(Base):
-    def fake(self, probe: dict | None = None, fail: dict | None = None) -> None:
+    def fake(self, probe: dict | None = None, fail: dict | None = None, still: list | None = None) -> None:
         config = self.root / "fake.json"
         self.log = self.root / "fake.log"
-        config.write_text(json.dumps({"log": str(self.log), "probe": probe or {}, "fail": fail or {}}), encoding="utf-8")
+        config.write_text(json.dumps({"log": str(self.log), "probe": probe or {}, "fail": fail or {},
+                                      "still": still or []}), encoding="utf-8")
         code = FAKE % str(config)
         self.log.unlink(missing_ok=True)
 
@@ -617,6 +631,75 @@ class CompareTests(FakeProgram):
         self.assertEqual((code, answer["notes"]), (0, ["cropped_to_shape_of_video"]), answer)
 
 
+class FrameTests(FakeProgram):
+    def frames(self, *extra: object, probe: list | None = None, still: bool = False) -> tuple[int, dict]:
+        self.fake({"clip.mp4": probe or [320, 240, 49]}, still=["clip.mp4"] if still else None)
+        return self.run_words("frames", "--video", self.clip, "--out-dir", self.out, "--name", "walk",
+                              "--ffmpeg", self.exe, "--font", self.font, *extra)
+
+    def setUp(self) -> None:
+        super().setUp()
+        patcher = mock.patch.object(mod, "missing_letters", return_value=[])  # Arial has no Korean letters
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_first_middle_and_last_with_the_video_and_time_under_each(self) -> None:
+        before = self.clip.read_bytes()
+        code, answer = self.frames()
+        self.assertEqual(code, 0, answer)
+        names = ["walk-1-start.png", "walk-2-middle.png", "walk-3-end.png"]
+        self.assertEqual(self.left_in_out(), names)
+        self.assertEqual([(f["file"], f["frame"], f["second"]) for f in answer["frames"]],
+                         [(names[0], 0, 0.0), (names[1], 24, 1.0), (names[2], 48, 2.0)])
+        self.assertIn("between them was not looked at", answer["limits"][0])
+        self.assertTrue(answer["human_review_required"])
+        self.assertEqual(self.clip.read_bytes(), before)
+        with Image.open(self.out / names[1]) as page:
+            self.assertGreater(page.height, 240)  # the line is under the picture, not on it
+            self.assertEqual(page.getpixel((0, 0)), (58, 60, 90))
+            self.assertEqual(page.getpixel((319, 239)), (58, 60, 90))
+            self.assertGreater(max(page.crop((0, 240, 320, page.height)).convert("L").getextrema()), 200)
+
+    def test_a_still_or_too_short_video_is_too_few_samples(self) -> None:
+        for extra in ({"still": True}, {"probe": [320, 240, 2]}):
+            with self.subTest(**extra):
+                code, answer = self.frames(**extra)
+                self.assertEqual((code, answer["cause"]), (2, "not_enough_different_frames"), answer)
+                self.assertIn("비교 표본 부족", answer["say"])
+                self.assertEqual(self.left_in_out(), [])
+
+    def test_variable_timing_uses_relative_pts_for_the_selection_and_labels(self) -> None:
+        for ticks, expected in (
+            ([(0, 24), (24, 192), (216, 24)], [(0, 0.0), (1, 1.0), (2, 9.0)]),
+            ([(240, 24), (264, 24), (288, 120), (408, 48), (456, 24)],
+             [(0, 0.0), (3, 7.0), (4, 9.0)]),
+        ):
+            with self.subTest(ticks=ticks):
+                with mock.patch.object(mod, "labelled", wraps=mod.labelled) as labelled:
+                    code, answer = self.frames(probe=[320, 240, len(ticks), "1/1", ticks])
+                self.assertEqual(code, 0, answer)
+                self.assertEqual([(frame["frame"], frame["second"]) for frame in answer["frames"]], expected)
+                self.assertEqual([call.args[1].split(" · ")[1].split("초")[0] for call in labelled.call_args_list],
+                                 [f"{second:.2f}" for _, second in expected])
+                for frame in answer["frames"]:
+                    with Image.open(self.out / frame["file"]) as page:
+                        self.assertEqual(page.getpixel((0, 0)), (10 + frame["frame"] * 2, 60, 90))
+                    (self.out / frame["file"]).unlink()
+
+    def test_a_file_that_is_there_is_not_replaced(self) -> None:
+        (self.out / "walk-3-end.png").write_bytes(b"mine")
+        code, answer = self.frames()
+        self.assertEqual((code, answer["cause"]), (2, "output_exists"), answer)
+        self.assertEqual(self.left_in_out(), ["walk-3-end.png"])
+        self.assertEqual((self.out / "walk-3-end.png").read_bytes(), b"mine")
+
+    def test_a_name_that_is_no_file_name_is_refused(self) -> None:
+        for name in ("../up", ".hidden", "a:b", "x" * 61, "two\nlines"):
+            with self.subTest(name=name):
+                code, answer = self.frames("--name", name)
+                self.assertEqual((code, answer["cause"]), (2, "name_not_usable"), answer)
+
+
 @unittest.skipUnless(os.environ.get("RENDERBOSS_FFMPEG"), "RENDERBOSS_FFMPEG does not name a real ffmpeg")
 class RealFfmpegTests(Base):
     def setUp(self) -> None:
@@ -665,6 +748,32 @@ class RealFfmpegTests(Base):
                 self.assertLess(self.far(self.frame(out, number, (320, 240)), wanted), 4)
         middle = self.frame(out, 18, (320, 240))  # half way: one picture on each side of the line
         self.assertGreater(self.far(middle.crop((0, 0, 100, 240)), middle.crop((220, 0, 320, 240))), 20)
+
+    def test_three_moments_of_a_real_comparison_video(self) -> None:
+        after = self.picture("after.png", (320, 240), (60, 90, 40))
+        video = self.out / "c.mp4"
+        code, answer = self.run_words("compare", "--before", self.photo, "--after", after, "--out", video,
+                                      "--hold", 1, "--seconds", 1, "--fps", 12)
+        self.assertEqual(code, 0, answer)
+        with mock.patch.object(mod, "missing_letters", return_value=[]):
+            code, answer = self.run_words("frames", "--video", video, "--out-dir", self.out, "--name", "c",
+                                          "--font", self.font)
+        self.assertEqual((code, [f["frame"] for f in answer["frames"]]), (0, [0, 18, 35]), answer)
+        for moment, path in zip((answer["frames"][0], answer["frames"][2]), (self.photo, after)):
+            with Image.open(self.out / moment["file"]) as taken, Image.open(path) as wanted:
+                self.assertLess(self.far(taken.convert("RGB").crop((0, 0, 320, 240)), wanted), 4)
+
+    def test_a_real_variable_rate_cut_keeps_its_presentation_times(self) -> None:
+        video = self.inputs / "variable.mp4"
+        self.run_ffmpeg("-f", "lavfi", "-i", "testsrc2=size=320x240:rate=1:duration=10", "-vf",
+                        r"select=eq(n\,0)+eq(n\,1)+eq(n\,9)", "-fps_mode", "passthrough", "-c:v", "libx264",
+                        "-bf", "0", str(video))
+        with mock.patch.object(mod, "missing_letters", return_value=[]):
+            code, answer = self.run_words("frames", "--video", video, "--out-dir", self.out, "--name", "vfr",
+                                          "--font", self.font)
+        self.assertEqual(code, 0, answer)
+        self.assertEqual([(frame["frame"], frame["second"]) for frame in answer["frames"]],
+                         [(0, 0.0), (1, 1.0), (2, 9.0)])
 
 
 class SkillTests(unittest.TestCase):
