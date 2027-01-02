@@ -11,7 +11,8 @@ from pathlib import Path
 
 from PIL import Image
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "render_guard.py"
+HERE = Path(__file__).resolve().parents[1]  # the edition this file is run as
+SCRIPT = HERE / ("scripts" if (HERE / "scripts").is_dir() else "plugins/sodam-renderboss/scripts") / "render_guard.py"
 OLD_SENTENCE = "Images 2+ are references for style, material, environment, facade details, or requested composition only."
 
 

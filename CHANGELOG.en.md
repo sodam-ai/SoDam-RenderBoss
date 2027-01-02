@@ -4,6 +4,22 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.23.0 (2027-01-02, Release v0.23.0)
+
+<details>
+<summary>What changed in Claude Code 0.23.0</summary>
+
+Codex `0.23.0+codex.20270102081059` · Antigravity 0.22.0 · Current Release: `v0.23.0 — 선 좌표를 받아 '의도 → 장면' 한 장에 직접 그리기 (Claude 0.23.0 · Codex 0.23.0 · Antigravity 0.22.0)` (2027-01-02)
+
+- **Line drawing from coordinates.** `renderboss-intent` now draws line coordinates typed in the chat (on an 800 × 500 area, 1 to 200 lines) and one line of description directly on the page. No PNG is needed.
+- **The line drawing is optional.** Without one, that panel holds only the intent text and has no title. A PNG line drawing works as before.
+- **Refused input.** Giving both a PNG and coordinates is refused, and a JPG line drawing is not accepted. A description wider than the panel is also refused.
+- **Limit.** `make --check` does not preview a drawing given as coordinates; it reports the number of lines and the description.
+- **Tests.** The full suites on this PC (Windows) have 1330 tests at the root, 1187 in `codex/` and 1102 in `agy/` (23, 29 and 29 skipped, 0 failed).
+- **After updating.** Files in the Codex plugin folder changed. In a new Codex conversation, approve the hint hook again only if `/hooks` shows it as 'modified'.
+
+</details>
+
 ## Claude Code 0.22.0 (2027-01-02, Release v0.22.0)
 
 <details>

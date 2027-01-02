@@ -20,7 +20,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parents[1]
 SCRIPT_DIR = HERE / "scripts" if (HERE / "scripts" / "intent_page.py").is_file() else \
@@ -131,7 +131,8 @@ class Base(unittest.TestCase):
         record = self.filled() if record is None else record
         path = self.inputs / "record.json"
         path.write_text(record if isinstance(record, str) else json.dumps(record, ensure_ascii=False), encoding="utf-8")
-        command = ["make", "--brief", self.brief, "--record", path, "--sketch", self.sketch, "--model", self.model,
+        drawing = () if self.sketch is None else ("--sketch", self.sketch)
+        command = ["make", "--brief", self.brief, "--record", path, *drawing, "--model", self.model,
                    "--after", self.after, "--font", self.font]
         if check:
             return self.run_words(*command, "--check", *extra)
@@ -438,6 +439,174 @@ class PageTests(Base):
         self.refused(self.make(), "extension_not_allowed")
 
 
+class LinesTests(Base):
+    """RB-LINES: the chosen line drawing arrives as coordinates in the record, or not at all."""
+
+    NOTE = "남쪽 창으로 빛이 드는 선"
+    FLOOR = ([100, 250, 700, 250],)
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.sketch_file, self.sketch = self.sketch, None
+
+    def with_lines(self, lines: object = None, note: object = NOTE, **changes: object) -> dict:
+        return self.filled(lines=self.FLOOR if lines is None else lines, lines_note=note, **changes)
+
+    def drawn_words(self, record: dict) -> tuple[tuple[int, dict], list[str]]:
+        drawn = []
+        draw_text = ImageDraw.ImageDraw.text
+
+        def watch(pen, at, text, **kwargs):
+            drawn.append(text)
+            return draw_text(pen, at, text, **kwargs)
+
+        with mock.patch.object(ImageDraw.ImageDraw, "text", watch):
+            answer = self.make(record)
+        return answer, drawn
+
+    def darkness(self, page: Image.Image, spot: dict, x: float, y: float) -> int:
+        """The darkest pixel next to the canvas point (x, y): the canvas is 800x500 with a margin of 4 around it."""
+        scale = spot["width"] / (800 + 2 * 4)
+        at = spot["x"] + round((x + 4) * scale), spot["y"] + round((y + 4) * scale)
+        return min(sum(page.getpixel((at[0] + right, at[1] + down))) // 3
+                   for right in (-1, 0, 1) for down in (-1, 0, 1))
+
+    def test_the_lines_are_drawn_in_the_sketch_cell(self) -> None:
+        answer, drawn = self.drawn_words(self.with_lines([[100, 250, 700, 250], [400, 50, 400, 450]]))
+        code, report = answer
+        self.assertEqual(code, 0, report)
+        self.assertEqual((report["sketch_source"], report["lines_count"], report["lines_note"]),
+                         ("lines", 2, self.NOTE))
+        spot = report["pictures"][0]
+        self.assertEqual((spot["role"], spot["source"]), ("sketch", "lines"))
+        self.assertLessEqual(abs(spot["width"] / spot["height"] - 808 / 508), 0.02)
+        self.assertIn("한 순간 선 그림", drawn)
+        self.assertIn(self.NOTE, drawn)
+        with Image.open(self.page) as made:
+            page = made.convert("RGB")
+        for x, y in ((200, 250), (600, 250), (400, 100), (400, 400)):
+            self.assertLess(self.darkness(page, spot, x, y), 140, (x, y))
+        for x, y in ((200, 100), (600, 400)):
+            self.assertGreater(self.darkness(page, spot, x, y), 240, (x, y))
+
+    def test_the_edges_of_the_canvas_are_whole(self) -> None:
+        border = [[0, 0, 800, 0], [800, 0, 800, 500], [800, 500, 0, 500], [0, 500, 0, 0], [0.5, 0.5, 0.5, 0.5]]
+        code, report = self.make(self.with_lines(border))
+        self.assertEqual(code, 0, report)
+        with Image.open(self.page) as made:
+            page = made.convert("RGB")
+        for x, y in ((400, 0), (800, 250), (400, 500), (0, 250)):
+            self.assertLess(self.darkness(page, report["pictures"][0], x, y), 170, (x, y))
+
+    def test_the_number_of_lines(self) -> None:
+        for number in (1, 200):
+            with self.subTest(number=number):
+                code, report = self.make(self.with_lines(self.FLOOR * number), check=True)
+                self.assertEqual((code, report.get("lines_count")), (0, number), report)
+        for number in (0, 201):
+            with self.subTest(number=number):
+                report = self.refused(self.make(self.with_lines(self.FLOOR * number)), "record_not_understood")
+                self.assertEqual(report["field"], "lines")
+
+    def test_lines_that_are_not_understood(self) -> None:
+        bad_values = (-1, -0.1, 800.5, "1", True, None, float("nan"), float("inf"), 10 ** 400, [1])
+        cases = [[[value, 0, 10, 10]] for value in bad_values] + [[[0, 0, 801, 0]], [[0, 501, 0, 0]],
+                 [[0, 0, 0, 500.5]], [[0, 0, 10]], [[0, 0, 10, 10, 10]], [[0, 0, 10, 10], "0,0,1,1"], [0, 0, 10, 10],
+                 {"0": [0, 0, 1, 1]}, "[[0,0,1,1]]", 5]
+        for lines in cases:
+            with self.subTest(lines=repr(lines)[:60]):
+                report = self.refused(self.make(self.with_lines(lines)), "record_not_understood")
+                self.assertEqual(report["field"], "lines")
+        code, report = self.make(self.with_lines([[0, 0, 800, 500], [800.0, 0, 0, 500.0]]), check=True)
+        self.assertEqual(code, 0, report)
+
+    def test_the_line_note(self) -> None:
+        missing = self.with_lines()
+        del missing["lines_note"]
+        for record in (missing, self.with_lines(note=""), self.with_lines(note=None)):
+            with self.subTest(note=record.get("lines_note", "absent")):
+                self.refused(self.make(record), "lines_note_required")
+        for note, cause in (("   ", "text_empty"), ("두 줄\n설명", "text_control_characters"),
+                            ("가" * 61, "text_too_long"), ("W" * 60, "text_too_wide"), (5, "words_not_understood")):
+            with self.subTest(note=note):
+                report = self.refused(self.make(self.with_lines(note=note)), cause)
+                self.assertEqual(report["field"], "lines_note")
+        for note in ("AI로 완성한 선", "설계 는 그 대 로"):
+            with self.subTest(note=note):
+                self.refused(self.make(self.with_lines(note=note)), "lines_note_says_the_check_words")
+        for lines in (None, "absent"):  # a note for a drawing that is not there
+            with self.subTest(lines=lines):
+                record = self.filled(lines=None, lines_note=self.NOTE)
+                if lines == "absent":
+                    del record["lines"]
+                self.assertEqual(self.refused(self.make(record), "record_not_understood")["field"], "lines_note")
+
+    def test_a_sketch_file_and_lines_together(self) -> None:
+        jpg = self.inputs / "sketch.jpg"
+        with Image.open(self.sketch_file) as picture:
+            picture.save(jpg)
+        for sketch in (self.sketch_file, jpg):
+            with self.subTest(sketch=sketch.name):
+                self.sketch = sketch
+                for check in (False, True):
+                    self.refused(self.make(self.with_lines(), check=check), "sketch_and_lines_both")
+
+    def test_without_a_drawing_the_cell_shows_the_intent_alone(self) -> None:
+        answer, drawn = self.drawn_words(self.filled())
+        code, report = answer
+        self.assertEqual(code, 0, report)
+        self.assertEqual((report["sketch_source"], [spot["role"] for spot in report["pictures"]]),
+                         ("none", ["model", "after"]))
+        self.assertNotIn("한 순간 선 그림", drawn)
+        self.assertEqual(drawn.count(INTENT), 4)  # the title and the cell, in the check run and in the making run
+        self.assertTrue(self.words_on_the_page(answer))
+
+    def test_a_long_intent_is_broken_into_lines_and_never_cut(self) -> None:
+        draw_text, fonts = ImageDraw.ImageDraw.text, []
+
+        def watch(pen, at, text, **kwargs):
+            fonts.append((at, text, kwargs["font"]))
+            return draw_text(pen, at, text, **kwargs)
+
+        for intent in ("아침 빛이 " * 9 + "마루", "가" * 60):
+            with self.subTest(intent=intent):
+                fonts.clear()
+                with mock.patch.object(ImageDraw.ImageDraw, "text", watch), \
+                        mock.patch.object(mod.tm.Typeface, "at", lambda _self, size, weight: ImageFont.truetype(
+                            str(ARIAL), size)):
+                    code, report = self.make(self.filled(intent=intent), check=True)
+                self.assertEqual(code, 0, report)
+                rows = [(at, line, font) for at, line, font in fonts if at[0] < 960 and 200 < at[1] < 560
+                        and line != "실사화 전 3D"]
+                self.assertEqual("".join(line for _, line, _ in rows).replace(" ", ""), intent.replace(" ", ""))
+                for _, line, font in rows:
+                    self.assertLessEqual(font.getlength(line), 896)
+
+    def test_a_changed_line_needs_a_new_check(self) -> None:
+        code, checked = self.make(self.with_lines(), check=True)
+        self.assertEqual(code, 0, checked)
+        token = checked["checked_snapshot"]
+        for record in (self.with_lines([[100, 251, 700, 250]]), self.with_lines(note="다른 설명"), self.filled()):
+            self.refused(self.make(record, "--checked-snapshot", token), "checked_snapshot_changed")
+        code, report = self.make(self.with_lines(), "--checked-snapshot", token)
+        self.assertEqual(code, 0, report)
+
+    def test_the_record_to_fill_in_has_the_two_places(self) -> None:
+        skeleton = self.skeleton()
+        self.assertEqual((skeleton["lines"], skeleton["lines_note"]), (None, ""))
+
+    def test_two_hundred_written_out_lines_fit_in_a_record(self) -> None:
+        record = self.with_lines([[799.125, 499.125, 700.125, 400.125]] * 200)
+        code, report = self.make(json.dumps(record, ensure_ascii=False, indent=4), check=True)
+        self.assertEqual(code, 0, report)
+
+    def test_the_letters_of_the_note_are_looked_for(self) -> None:
+        with mock.patch.object(mod.tm.Typeface, "missing", return_value=[]) as missing:
+            code, report = self.make(self.with_lines(), check=True)
+        self.assertEqual(code, 0, report)
+        self.assertIn(self.NOTE, missing.call_args.args[0])
+
+
 class LetterTests(Base):
     letters_are_there = False
 
@@ -473,6 +642,8 @@ class SkillTests(unittest.TestCase):
                 self.assertIn("--checked-snapshot", text)
                 rule = "Leave `note` empty" if "<plugin root>" in text else "`note`를 비웁니다"
                 self.assertIn(rule, text)
+                for word in ("`lines`", "`lines_note`", "800×500", "1~200" if "<plugin root>" not in text else "1 to 200"):
+                    self.assertIn(word, text)
                 for word in ("image_gen", "generate_image", "--photo-style", "--send-copy", "--prepare"):
                     self.assertNotIn(word, text)
                 # TEAM-RULES 2-2: Claude Code writes the instructions and checks; making is for Codex or Antigravity
