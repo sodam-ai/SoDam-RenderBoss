@@ -317,6 +317,7 @@ class KeylessWorkflowTests(unittest.TestCase):
         self.assertIn("video_steady.py", listed)  # RB-FLICKER
         self.assertIn("video_motion.py", listed)  # MOTION-1231
         self.assertIn("thumb_make.py", listed)  # THUMB-MAKE
+        self.assertIn("intent_page.py", listed)  # RB-INTENT
 
     def test_plugin_folder_ships_no_readme_copies(self) -> None:
         # Codex hashes the whole installed plugin folder and compares it with the approved hook hash on every run,
@@ -371,6 +372,10 @@ class KeylessWorkflowTests(unittest.TestCase):
                                    encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
             self.assertEqual(thumb.returncode, 0, thumb.stderr)
             self.assertIn("--words-file", thumb.stdout)
+            self.assertTrue((plugin / "skills/renderboss-intent/SKILL.md").is_file())  # RB-INTENT
+            page = subprocess.run([sys.executable, "-X", "utf8", "scripts/intent_page.py", "-h"], text=True,
+                                  encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))
+            self.assertEqual(page.returncode, 0, page.stderr)
             self.assertTrue((plugin / "scripts/plan_compare.py").is_file())  # RECOG-R1 PR1
             plans = subprocess.run([sys.executable, "-X", "utf8", "scripts/plan_compare.py", "-h"], text=True,
                                    encoding="utf-8", capture_output=True, check=False, cwd=str(plugin))

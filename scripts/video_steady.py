@@ -51,6 +51,7 @@ import tempfile
 import threading
 import time
 import warnings
+from io import BytesIO
 from pathlib import Path
 
 _SPEC = importlib.util.spec_from_file_location("renderboss_av_check", Path(__file__).resolve().with_name("av_check.py"))
@@ -292,10 +293,11 @@ def pillow():
     return Image, ImageChops, ImageCms, ImageFilter, ImageOps, ImageStat
 
 
-def load_photo(path: str):
-    """The whole photo as it is looked at (turned upright, sRGB, transparency on white) and notes. Nothing is cut."""
+def load_photo(path: str, data: bytes | None = None):
+    """The whole photo as it is looked at (turned upright, sRGB, transparency on white) and notes. Nothing is cut.
+    With `data`, those bytes are decoded and the path is not opened: for a caller that has hashed them."""
     Image, _, ImageCms, _, ImageOps, _ = pillow()
-    handle, _, _ = av.open_input(path, PHOTO_EXTENSIONS, MAX_PHOTO_BYTES)
+    handle = BytesIO(data) if data is not None else av.open_input(path, PHOTO_EXTENSIONS, MAX_PHOTO_BYTES)[0]
     notes: list[str] = []
     with handle:
         try:
@@ -318,7 +320,6 @@ def load_photo(path: str):
         upright = Image.alpha_composite(Image.new("RGBA", upright.size, (255, 255, 255, 255)), upright)
     if profile:
         try:
-            from io import BytesIO
             source = ImageCms.ImageCmsProfile(BytesIO(profile))
             upright = ImageCms.profileToProfile(upright if upright.mode == "CMYK" else upright.convert("RGB"), source,
                                                 ImageCms.createProfile("sRGB"), outputMode="RGB")

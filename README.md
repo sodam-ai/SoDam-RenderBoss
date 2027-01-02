@@ -30,7 +30,7 @@
 
 <a id="release-status"></a>
 
-> 상태: 현재 Release **v0.21.0** (Claude 0.21.0 · Codex `0.21.0+codex.20270101113401` · Antigravity 0.20.0, 2027-01-01). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
+> 상태: 현재 Release **v0.22.0** (Claude 0.22.0 · Codex `0.22.0+codex.20270102022103` · Antigravity 0.21.0, 2027-01-02). 그림 작업은 ComfyUI·Codex·Antigravity에 넘길 수 있고, 이 저장소에는 Codex판과 Antigravity판도 함께 있습니다(아래 표). GitHub 저장소는 **공개(PUBLIC)** 상태입니다(2026-12-09 확인). 아래 "실측 결과"는 개발 PC 1대에서 잰 값이며 모든 건물·모든 PC에서의 품질을 보장하지 않습니다.
 
 <details>
 <summary>이전 판부터의 변화 보기</summary>
@@ -80,6 +80,7 @@ AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 �
 - `video_steady.py`: 지글거리는 영상의 떨림을 줄입니다. 사진 1장으로 멈춘 장면 영상을 만들거나, 이미 설치한 Topaz Video AI 로 영상을 다시 만들고, 떨림 수치를 잽니다. Claude Code 는 지시서·확인·수치 재기(`measure`, `topaz --check`)를 맡고, 영상을 만드는 `still`·`topaz` 실행은 Codex/Antigravity 에 맡깁니다.
 - `video_motion.py`: 영상·사진에 내가 쓴 제목을 넣고, 전·후 그림 두 장으로 비교 영상을 만듭니다. Claude Code 는 지시서·확인(`title --check`)을 맡고, 영상 만들기는 Codex/Antigravity 에 맡깁니다.
 - `thumb_make.py`: 내 그림과 내가 쓴 글자로 올릴 곳 6곳의 썸네일 시안을 곳마다 두 개씩 만듭니다. Claude Code 는 지시서·확인(`--check`)을 맡고, 만들기는 Codex/Antigravity 에 맡깁니다.
+- `intent_page.py`: 내 작품의 마지막 한 장 "의도 → 장면"을 만듭니다. 네 칸 확인은 사람이 적은 값만 견줍니다(그림을 알아보지 않습니다). `video_motion.py frames` 는 영상의 처음·가운데·끝 그림을 뽑습니다.
 
 ### 용어 풀이
 
@@ -110,7 +111,7 @@ AI 로 영상을 새로 지어내지 않습니다. 사람 대신 영상을 봐 �
 
 | 항목 | 내용 |
 |---|---|
-| 버전 | 현재 Release `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01, Codex `0.21.0+codex.20270101113401`) |
+| 버전 | 현재 Release `v0.22.0 — 마지막 한 장 '의도 → 장면'과 네 칸 확인 (Claude 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0)` (2027-01-02, Codex `0.22.0+codex.20270102022103`) |
 | 시험한 환경 | Windows 11, Claude Code 2.1.337, Python 3.14.7 · 3.13.7 · 3.12.9 · 3.11.13(격리 venv, 2026-12-14) · 3.10.11, Node.js v26.7.0 (2026-12-09) |
 | 자동 시험 | v0.21.0 의 시험 수는 저장소 루트 1289개 · `codex/` 1146개 · `agy/` 1061개입니다(2027-01-01, GitHub 자동 시험의 Windows · Python 3.14, 건너뜀 22·27·27, 단위 시험 실패 0). 아래 실행 결과는 v0.13.0 의 것입니다. v0.13.0 코드를 개발 PC에서 Python 3.14와 실제 ffmpeg 로 실행했습니다(2026-12-24). 저장소 루트 945개 · `codex/` 847개 · `agy/` 739개입니다. 전체 시험 수 가운데 건너뜀 1·7·7개, 실패 0개입니다. Python 3.10은 루트만: 945개 중 건너뜀 2, 실패 0개. Pillow가 보이는 환경에서는 루트 시험 1개를 더 건너뜁니다. 아래 단위 시험 줄 참고. Pull Request와 `main` 변경마다 GitHub가 Windows에서 이 시험을 자동으로 돌립니다([14장](#14-테스트와-배포-방법)) |
 | 저장소 | `sodam-ai/SoDam-RenderBoss` (GitHub, 공개) |
@@ -1389,7 +1390,14 @@ claude plugin validate .
 
 Git 기록(병합 커밋과 개별 커밋 제목)에서 가져왔습니다. GitHub 화면 설정처럼 Git 기록에 남지 않는 변경은 해당 항목에 따로 적었습니다. 항목을 눌러 펼치세요.
 
-0.2.0부터 0.21.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+0.2.0부터 0.22.0까지의 변경 사항은 [판별 변경 이력](CHANGELOG.md)에서 볼 수 있습니다.
+
+<details>
+<summary><strong>Claude Code판 0.22.0 · Codex판 0.22.0 · Antigravity판 0.21.0</strong> (2027-01-02, Release v0.22.0) 의도 → 장면 한 장</summary>
+
+- **마지막 한 장 "의도 → 장면".** 새 스킬 `renderboss-intent` 로 의도·선 그림, 실사화 전 3D, 완성 장면, 확인 네 칸을 한 장에 놓습니다. 자세한 내용은 [변경 이력](CHANGELOG.md)에 있습니다.
+
+</details>
 
 <details>
 <summary><strong>Claude Code판 0.21.0 · Codex판 0.21.0 · Antigravity판 0.20.0</strong> (2027-01-01, Release v0.21.0) 검수 점검 네 가지</summary>

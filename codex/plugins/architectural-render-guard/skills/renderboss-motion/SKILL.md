@@ -5,7 +5,7 @@ description: Put a title or a short description written by the user on a buildin
 
 # RenderBoss - titles and before/after for architectural video
 
-`<plugin root>/scripts/video_motion.py` does two things: (1) `title`: the lines of a text file on a video or on one photo, (2) `compare`: two pictures, before and after, as one video.
+`<plugin root>/scripts/video_motion.py` does two things: (1) `title`: the lines of a text file on a video or on one photo, (2) `compare`: two pictures, before and after, as one video. (3) `frames`, for checking: the first, middle and last picture of a video.
 
 - Use it only when the user asks for words or a comparison video. Do not add them on your own.
 - Use only the ffmpeg the user names (`--ffmpeg "<absolute path>"` or the `RENDERBOSS_FFMPEG` variable). Do not search for one, install or download it.
@@ -42,3 +42,13 @@ python "<plugin root>/scripts/video_motion.py" compare --before "<picture before
 - `--transition`: `wipe` (default: only a line moves and the building stays where it is), `push` (the new picture pushes in), `cross` (one fades into the other).
 - `--hold` is how long each picture stands still (default 2 seconds), `--seconds` how long the change takes (default 2), `--fps` default 24. Without `--size` the shape of the pictures is kept, no larger than 1920x1080. There is no sound.
 - **Tell the costs before making it**: because of the encoding, very fine texture can differ a little from the pictures. When `--size` has another shape than the pictures, the edges of both are cut alike (`notes`).
+
+## 3) First, middle and last - `frames` (for checking)
+Use it to compare by eye, for example, a video that changes from the 3D to the finished scene.
+```
+python "<plugin root>/scripts/video_motion.py" frames --video "<video>" --out-dir "<work folder>" --name "<cut name>" --ffmpeg "<ffmpeg.exe>"
+```
+- It writes three new `.png` files (`<cut name>-1-start`, `-2-middle`, `-3-end`), each with the name of the video and the time in a band under the picture (nothing of the picture is covered).
+- On `not_enough_different_frames`, say that there are **too few samples to compare** (the video is too short or stands still). Do not judge them the same.
+- To compare a 3D video with a finished one, take the frames of both, give them to `cut_compare.py sheet` of the same scripts folder in the order three of the 3D, then three of the finished (`--root` is that work folder), look at the pictures yourself and then make the `table`.
+- Only three moments were seen. Say that what happens between them, and objects that are not in the record, were **not checked**.

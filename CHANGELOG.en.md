@@ -4,6 +4,21 @@
 
 Each entry lists the versions of all three editions on the date of the change.
 
+## Claude Code 0.22.0 (2027-01-02, Release v0.22.0)
+
+<details>
+<summary>What changed in Claude Code 0.22.0</summary>
+
+Codex `0.22.0+codex.20270102022103` · Antigravity 0.21.0 · Current Release: `v0.22.0 — 마지막 한 장 '의도 → 장면'과 네 칸 확인 (Claude 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0)` (2027-01-02)
+
+- **The last page, from the intent to the scene.** A new script `intent_page.py` and skill `renderboss-intent` in all three editions. One 1920×1080 page holds the line of intent with its line drawing, the 3D before the finish, the finished scene and four checks (floors, windows and doors, materials, large furniture). Only for your own work, when the last page is wanted and the finish was made with AI.
+- **The words only when the conditions hold.** "AI로 완성, 설계는 그대로" is set only when all four are recorded as the same and the view and shape of the two pictures agree. **The program does not recognize pictures**; it compares what a person typed. The record and its hashes are no proof that the user confirmed it.
+- **First, middle and last of a video.** `video_motion.py frames` takes three pictures marked with the video name and time. Without three different pictures it makes none and says there are too few samples to compare.
+- **What was checked.** Automated tests with made-up pictures and videos only. Use with real works and in a new conversation is not checked.
+- **After updating.** Files in the Codex plugin folder changed. In a new Codex conversation, approve the hint hook again only if `/hooks` shows it as 'modified'.
+
+</details>
+
 ## Claude Code 0.21.0 (2027-01-01, Release v0.21.0)
 
 <details>

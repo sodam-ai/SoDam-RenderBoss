@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> 문서 기준: 2027-01-01 · 현재 Release: `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (플러그인 버전 `0.21.0+codex.20270101113401`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
+> 문서 기준: 2027-01-02 · 현재 Release: `v0.22.0 — 마지막 한 장 '의도 → 장면'과 네 칸 확인 (Claude 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0)` (플러그인 버전 `0.22.0+codex.20270102022103`) · `sodam-ai/SoDam-RenderBoss`의 `codex/` 폴더
 
 이 플러그인은 **Codex의 내장 이미지 생성 도구**로 건축 이미지를 새로 만들거나 기존 이미지를 편집할 때, 건물의 형태와 출입 요소를 지키도록 작업을 준비하고 결과를 점검합니다. **사용자 API 키와 Gemini는 필요하지 않습니다.** 단, Codex 로그인과 해당 작업에서 내장 이미지 생성 도구를 사용할 수 있는 권한·연결은 필요합니다. Python 명령만 실행해서 이미지를 생성하는 프로그램은 아닙니다.
 
@@ -42,6 +42,7 @@
 - **영상 떨림 줄이기(v0.18.0 부터):** 지글거리는 건축 영상은 사진 1장으로 다시 만들거나, 이미 설치한 Topaz Video AI 로 다시 만들고, 떨림 수치를 잽니다. AI 영상 생성은 아닙니다([자세히](#video-steady)).
 - **영상 제목·전후 비교(v0.19.0 부터):** 영상이나 사진에 내가 쓴 제목을 넣고, 전·후 그림 두 장으로 비교 영상을 만듭니다. Codex 가 직접 실행합니다([자세히](#video-motion)).
 - **썸네일 시안(v0.20.0 부터):** 내 그림과 내가 쓴 글자로 올릴 곳마다 시안을 두 개 만듭니다. Codex 가 직접 실행합니다([자세히](#thumbnail)).
+- **의도 → 장면 한 장(v0.22.0 부터):** 내 작품의 마지막 한 장을 만듭니다. 스킬 `renderboss-intent`. 확인 네 칸은 사람이 적은 값만 견줍니다.
 
 **한계:** 기본값 `2K`는 생성 요청이지 출력 보장이 아닙니다. 실제 내장 도구 출력은 별도로 측정합니다. 2026-09-27 실제 생성·편집 점검에서 각각 `1672×941`이 나왔습니다. 정확한 픽셀 크기, 건축 요소의 완전한 동일성, 스트리밍 중간 이미지는 보장되지 않습니다. 필요하면 검수 후 별도 도구에서 업스케일할 수 있습니다.
 
@@ -126,7 +127,7 @@ Ruff는 개발자용 검사 도구입니다. 없으면 `python -m pip install ru
 
 | 하려는 일 | 명령 | 확인한 내용 |
 |---|---|---|
-| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.21.0+codex.20270101113401`)이 나옵니다. |
+| 설치 상태 확인 | `codex plugin list -m architectural-render-guard` | `installed, enabled`와 버전(예: `0.22.0+codex.20270102022103`)이 나옵니다. |
 | 등록된 마켓 보기 | `codex plugin marketplace list` | 등록 이름과 위치가 나옵니다. |
 | 마켓 목록 새로 받기(갱신 1단계) | `codex plugin marketplace upgrade architectural-render-guard` | **Git으로 등록한 마켓에만** 적용됩니다. 로컬 폴더로 등록한 마켓에는 "not configured as a Git marketplace" 오류가 납니다. |
 | 플러그인 제거 | `codex plugin remove architectural-render-guard@architectural-render-guard` | 플러그인을 지우고 로컬 캐시를 정리합니다. 마켓 등록은 그대로 남습니다. |

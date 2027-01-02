@@ -51,9 +51,11 @@ PAYLOAD = (
     "scripts/retouch_check.py",
     "scripts/send_copy.py",
     "scripts/thumb_make.py",
+    "scripts/intent_page.py",
     "scripts/video_motion.py",
     "scripts/video_steady.py",
     "skills/renderboss/SKILL.md",
+    "skills/renderboss-intent/SKILL.md",
     "skills/renderboss-motion/SKILL.md",
     "skills/renderboss-thumbnail/SKILL.md",
     "skills/renderboss-video/SKILL.md",
@@ -273,7 +275,7 @@ class StandAloneTests(unittest.TestCase):
 
     def test_every_script_starts(self) -> None:
         scripts = [name for name in PAYLOAD if name.startswith("scripts/")]
-        self.assertEqual(len(scripts), 12)  # THUMB-MAKE added thumb_make.py (before: video_motion.py)
+        self.assertEqual(len(scripts), 13)  # RB-INTENT added intent_page.py (before: thumb_make.py)
         for name in scripts:
             with self.subTest(script=name):
                 done = self.python(str(self.plugin / name), "--help")

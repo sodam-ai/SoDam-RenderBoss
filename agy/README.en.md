@@ -41,13 +41,13 @@
 
 ## Read this first
 
-> Status: Current Release **v0.21.0** (Antigravity **0.20.0**, 2027-01-01).
+> Status: Current Release **v0.22.0** (Antigravity **0.21.0**, 2027-01-02).
 
 | Item | Details |
 |---|---|
-| Current Release | `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (Four review checks; 2027-01-01) |
-| Previous Release | `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (Thumbnail drafts; 2027-01-01) |
-| AGY manifest version | `0.20.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| Current Release | `v0.22.0 — 마지막 한 장 '의도 → 장면'과 네 칸 확인 (Claude 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0)` (From the intent to the scene; 2027-01-02) |
+| Previous Release | `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (Four review checks; 2027-01-01) |
+| AGY manifest version | `0.21.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 The release titles on GitHub are written in Korean; the table shows them in English.
 

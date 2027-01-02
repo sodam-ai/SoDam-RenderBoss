@@ -41,13 +41,13 @@
 
 ## 먼저 읽어 주세요
 
-> 상태: 현재 Release **v0.21.0** (Antigravity **0.20.0**, 2027-01-01).
+> 상태: 현재 Release **v0.22.0** (Antigravity **0.21.0**, 2027-01-02).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01) |
-| 이전 Release | `v0.20.0 — 건축 작업 썸네일 시안 만들기 (Claude 0.20.0 · Codex 0.20.0 · Antigravity 0.19.0)` (2027-01-01) |
-| AGY 매니페스트 버전 | `0.20.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.22.0 — 마지막 한 장 '의도 → 장면'과 네 칸 확인 (Claude 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0)` (2027-01-02) |
+| 이전 Release | `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01) |
+| AGY 매니페스트 버전 | `0.21.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 플러그인**입니다.
 

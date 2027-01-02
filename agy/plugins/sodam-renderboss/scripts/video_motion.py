@@ -1,11 +1,12 @@
-"""video_motion.py: a title on an architectural video or photo, and a before and after video.
+"""video_motion.py: a title on an architectural video or photo, a before and after video, and frames to compare.
 
   title    the lines of a text file, written by the user, on a video or on one photo, as a new .mp4
   compare  two pictures of one view, before and after, joined by a wipe, a push or a cross fade, as a new .mp4
+  frames   the first, middle and last picture of a video as three new .png, each with the video's name and time under it
 
 Only the words of the text file are drawn: nothing is made up, shortened or broken into new lines. The building is not
-covered unless the user chooses a place on the picture (--place top or bottom). The files given are only read; --out is
-a new .mp4 file. One JSON line is the answer (exit 0 done, 2 refused, 3 no result). Nothing is sent anywhere.
+covered unless the user chooses a place on the picture (--place top or bottom). The files given are only read; only new
+files are written. One JSON line is the answer (exit 0 done, 2 refused, 3 no result). Nothing is sent anywhere.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ Refusal, Failed = vs.Refusal, vs.Failed
 
 PROGRAM_NAME = "video_motion.py"
 SCHEMA = 1
-COMMANDS = ("title", "compare")
+COMMANDS = ("title", "compare", "frames")
 PLACES = ("strip", "top", "bottom")
 MOTIONS = ("fade", "slide")
 TRANSITIONS = {"wipe": "wipeleft", "push": "slideleft", "cross": "fade"}
@@ -478,6 +479,106 @@ def run_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- frames
+
+MOMENTS = (("start", "처음"), ("middle", "가운데"), ("end", "끝"))
+STILL_LEVEL = 0.5  # two pictures whose mean difference is under this (of 255) show the same moment
+TOO_FEW = "비교 표본 부족: 서로 다른 처음·가운데·끝 장면 세 개가 없습니다 (너무 짧거나 멈춘 화면)"
+FRAMES_LIMITS = ("only these three moments: what happens between them was not looked at",
+                 "nothing was compared here; objects that are not in a comparison record were not checked")
+
+
+def labelled(picture, line: str, data: bytes):
+    """The whole picture with one line in a band under it (nothing of the picture is covered)."""
+    Image, ImageDraw, ImageFont = drawing_tools()
+    wide, high = picture.size
+    size = max(MIN_TEXT_SIZE, round(min(wide, high) * 0.035))
+    try:
+        font = ImageFont.truetype(BytesIO(data), size)
+        while font.getlength(line) > wide * 0.96 and size > MIN_TEXT_SIZE:
+            size -= 1
+            font = ImageFont.truetype(BytesIO(data), size)
+        missing, length = missing_letters(font, size, [line]), font.getlength(line)
+    except Exception:  # noqa: BLE001 - whatever the font reader says stays inside
+        raise Refusal("font_unreadable") from None
+    if missing:
+        raise Rejected("letters_missing_in_font", code_points=missing[:20])
+    if length > wide * 0.96:
+        raise Refusal("source_name_too_long")
+    band = round(size * 1.8)
+    page = Image.new("RGB", (wide, high + band), BAND_COLOR)
+    page.paste(picture, (0, 0))
+    ImageDraw.Draw(page).text((wide / 2, high + band / 2), line, font=font, fill=TEXT_COLOR[:3], anchor="mm")
+    return page
+
+
+def run_frames(args: argparse.Namespace) -> int:
+    Image = drawing_tools()[0]
+    from PIL import ImageChops, ImageStat
+
+    video = vs.input_file(args.video, vs.VIDEO_EXTENSIONS, vs.MAX_VIDEO_BYTES)
+    if not re.fullmatch(r'[^\\/:*?"<>|\x00-\x1f]{1,60}', args.name) or args.name.startswith("."):
+        raise Refusal("name_not_usable")
+    names = [f"{args.name}-{number}-{moment}.png" for number, (moment, _) in enumerate(MOMENTS, 1)]
+    outs = [vs.output_file(os.path.join(args.out_dir, name), (".png",)) for name in names]
+    data, font = find_font(args.font)
+    ffmpeg = vs.find_ffmpeg(args.ffmpeg, os.path.dirname(video), os.path.dirname(outs[0]))
+    kind = vs.video_kind(video)
+    source = timeline(ffmpeg, video, kind, MAX_TITLE_FRAMES + 1)
+    total = source["frames"]
+    if total > MAX_TITLE_FRAMES:
+        raise Rejected("video_too_long", most_frames=MAX_TITLE_FRAMES)
+    if not source["square"]:
+        raise Refusal("non_square_pixels")
+    if total < len(MOMENTS):
+        raise Rejected("not_enough_different_frames", say=TOO_FEW)
+    report: dict = {"schema": SCHEMA, "tool": "video_motion", "command": "frames"}
+    written: list[str] = []
+    try:
+        with vs.work_folder(outs[0], report) as folder:
+            pictures, moments = [], []
+            for number, ((moment, word), at) in enumerate(zip(MOMENTS, (0, total // 2, total - 1))):
+                made = os.path.join(folder, f"taken{number}.png")
+                command = vs.base(ffmpeg) + vs.input_words(video, kind) + [
+                    "-map", "0:v:0", "-vf", f"select=eq(n\\,{at})", "-fps_mode", "passthrough", "-frames:v", "1",
+                    "-f", "image2", "-update", "1", "-n", "file:" + made]
+                vs.run_step(command, vs.ENCODE_TIMEOUT_SECONDS, "frame")
+                try:
+                    with Image.open(made) as taken:
+                        pictures.append(taken.convert("RGB"))
+                except Exception:  # noqa: BLE001 - whatever the decoder says stays inside
+                    raise Failed("frame_unreadable") from None
+                second = round(at * source["seconds"] / total, 2)
+                moments.append({"moment": moment, "frame": at, "second": second,
+                                "line": f"원본: {av.shown_name(video)} · {second:.2f}초 ({word})"})
+            for first, other in ((0, 1), (1, 2), (0, 2)):
+                difference = ImageChops.difference(pictures[first], pictures[other])
+                if max(ImageStat.Stat(difference).mean) < STILL_LEVEL:
+                    raise Rejected("not_enough_different_frames", say=TOO_FEW)
+            ready = []
+            for number, (picture, moment) in enumerate(zip(pictures, moments)):
+                ready.append(os.path.join(folder, f"{number}.png"))
+                labelled(picture, moment.pop("line"), data).save(ready[-1])
+            for made, out, name, moment in zip(ready, outs, names, moments):
+                vs.publish(made, out)
+                written.append(name)
+                moment["file"] = name
+    except BaseException as stopped:  # what is there is said
+        if written:
+            stopped.files_written = written
+        raise
+    report.update({"video": av.shown_name(video), "video_frames": total, "frames": moments, "font": font,
+                   "size_of_video": f"{source['width']}x{source['height']}", "limits": list(FRAMES_LIMITS),
+                   "human_review_required": True})
+    av.emit(report)
+    return 0
+
+
+def left_behind(stopped: BaseException) -> dict:
+    written = getattr(stopped, "files_written", None)
+    return {**vs.left_behind(stopped), **({"files_written": written} if written else {})}
+
+
 # ---------------------------------------------------------------- command line
 
 def build_parser() -> argparse.ArgumentParser:
@@ -510,7 +611,12 @@ def build_parser() -> argparse.ArgumentParser:
                          help="length of the change from one to the other (1..10, default 2)")
     compare.add_argument("--size", type=vs.parse_size, help="WIDTHxHEIGHT (default: the shape of the pictures)")
     compare.add_argument("--fps", type=av.whole_number(1, 60), default=24, help="frames per second (default 24)")
-    for command, run in ((title, run_title), (compare, run_compare)):
+    frames = commands.add_parser("frames", help="three moments of a video to compare", allow_abbrev=False)
+    frames.add_argument("--video", required=True, help="absolute path of the video (only read)")
+    frames.add_argument("--out-dir", required=True, help="absolute path of an existing folder for the three .png")
+    frames.add_argument("--name", required=True, help="the start of the file names: <name>-<1|2|3>-<moment>.png")
+    frames.add_argument("--font", help="absolute path of a font for the line under each picture (default: of Windows)")
+    for command, run in ((title, run_title), (compare, run_compare), (frames, run_frames)):
         command.add_argument("--ffmpeg", help="absolute path of ffmpeg (else the RENDERBOSS_FFMPEG variable)")
         command.set_defaults(run=run)
     return parser
@@ -534,19 +640,19 @@ def main(argv: list[str] | None = None) -> int:
             return args.run(args)
         except Refusal as refusal:
             answer(command, {"error": "input_rejected", "cause": refusal.cause, **getattr(refusal, "detail", {}),
-                             **vs.left_behind(refusal)})
+                             **left_behind(refusal)})
             return 2
         except Failed as failure:
             answer(command, {"error": "no_result", "cause": failure.cause, "program_exit_code": failure.code,
-                             "output_written": False, **vs.left_behind(failure)})
+                             "output_written": bool(getattr(failure, "files_written", None)), **left_behind(failure)})
             return 3
         except KeyboardInterrupt as stopped:
             if not av._started:
-                answer(command, {"error": "no_result", "cause": "interrupted", **vs.left_behind(stopped)})
+                answer(command, {"error": "no_result", "cause": "interrupted", **left_behind(stopped)})
             return 3
         except Exception as stopped:  # noqa: BLE001 - one fixed answer: no text of the failure can reach the screen
             if not av._started:
-                answer(command, {"error": "no_result", "cause": "internal", **vs.left_behind(stopped)})
+                answer(command, {"error": "no_result", "cause": "internal", **left_behind(stopped)})
             return 3
 
 
