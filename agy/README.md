@@ -41,13 +41,13 @@
 
 ## 먼저 읽어 주세요
 
-> 상태: 현재 Release **v0.22.0** (Antigravity **0.21.0**, 2027-01-02).
+> 상태: 현재 Release **v0.23.0** (Antigravity **0.22.0**, 2027-01-02).
 
 | 항목 | 내용 |
 |---|---|
-| 현재 Release | `v0.22.0 — 마지막 한 장 '의도 → 장면'과 네 칸 확인 (Claude 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0)` (2027-01-02) |
-| 이전 Release | `v0.21.0 — 결과 그림 검수에 받침·겹침·방향·그림자 점검 (Claude 0.21.0 · Codex 0.21.0 · Antigravity 0.20.0)` (2027-01-01) |
-| AGY 매니페스트 버전 | `0.21.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
+| 현재 Release | `v0.23.0 — 선 좌표를 받아 '의도 → 장면' 한 장에 직접 그리기 (Claude 0.23.0 · Codex 0.23.0 · Antigravity 0.22.0)` (2027-01-02) |
+| 이전 Release | `v0.22.0 — 마지막 한 장 '의도 → 장면'과 네 칸 확인 (Claude 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0)` (2027-01-02) |
+| AGY 매니페스트 버전 | `0.22.0` (`agy/plugins/sodam-renderboss/plugin.json`) |
 
 건물·건축·인테리어 이미지를 Antigravity 내장 이미지 생성으로 만들거나 편집할 때, 작업지시서 준비(`render_guard.py`), 고정 비율 패딩·원래 크기 복원·정렬 확인(`agy_ratio.py`), 결과 검증과 결함 점검까지 순서대로 안내하는 **Antigravity 플러그인**입니다.
 
@@ -60,7 +60,7 @@
 - **영상 떨림 줄이기(0.17.0 부터)**: 지글거리는 건축 영상은 사진 1장으로 다시 만들거나, 이미 설치한 Topaz Video AI 로 다시 만들고, 떨림 수치를 잽니다. AI 영상 생성은 아닙니다([자세히](#영상-떨림-줄이기-도구)).
 - **영상 제목·전후 비교(0.18.0 부터)**: 영상이나 사진에 내가 쓴 제목을 넣고, 전·후 그림 두 장으로 비교 영상을 만듭니다([자세히](#영상-제목과-전후-비교-도구)).
 - **썸네일 시안(0.19.0 부터)**: 내 그림과 내가 쓴 글자로 올릴 곳마다 시안을 두 개 만듭니다([자세히](#썸네일-시안-도구)).
-- **의도 → 장면 한 장(0.21.0부터)**: 내 작품을 AI로 실사화한 뒤 `renderboss-intent`를 이름으로 불러 마지막 한 장을 만듭니다. 사람의 대조 결과를 기록합니다. [준비물·문구 조건·영상 확인](../README.md#intent-page)
+- **의도 → 장면 한 장(0.21.0부터)**: 내 작품을 AI로 실사화한 뒤 `renderboss-intent`를 이름으로 불러 마지막 한 장을 만듭니다. 사람의 대조 결과를 기록합니다. 0.22.0부터는 대화 글로 준 선 좌표로 선 그림을 직접 그립니다. [준비물·문구 조건·영상 확인](../README.md#intent-page)
 
 ## 필요한 것
 
@@ -821,11 +821,12 @@ python -B -X utf8 -m unittest discover -s tests
 
 ## 업데이트 내용 요약
 
-현재 판은 **Antigravity 0.21.0** 입니다. 판별 자세한 내용은 [변경 기록](../CHANGELOG.md)에 있습니다.
+현재 판은 **Antigravity 0.22.0** 입니다. 판별 자세한 내용은 [변경 기록](../CHANGELOG.md)에 있습니다.
 
 <details>
 <summary>Antigravity판이 들어간 업데이트 목록 (새것부터)</summary>
 
+- Claude Code판 0.23.0 · Codex판 0.23.0 · Antigravity판 0.22.0 (2027-01-02, Release v0.23.0) 선 좌표로 선 그림 넣기
 - Claude Code판 0.22.0 · Codex판 0.22.0 · Antigravity판 0.21.0 (2027-01-02, Release v0.22.0) 의도 → 장면 한 장과 영상 표본 확인
 - Claude Code판 0.21.0 · Codex판 0.21.0 · Antigravity판 0.20.0 (2027-01-01, Release v0.21.0) 검수 점검 네 가지
 - Claude Code판 0.20.0 · Codex판 0.20.0 · Antigravity판 0.19.0 (2027-01-01, Release v0.20.0) 썸네일 시안

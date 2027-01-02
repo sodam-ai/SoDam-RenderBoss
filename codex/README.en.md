@@ -23,7 +23,7 @@
 
 <a id="release-status"></a>
 
-> Documentation date: 2027-01-02 · Current Release: `v0.22.0 — 마지막 한 장 '의도 → 장면'과 네 칸 확인 (Claude 0.22.0 · Codex 0.22.0 · Antigravity 0.21.0)` (plugin version `0.22.0+codex.20270102022103`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
+> Documentation date: 2027-01-02 · Current Release: `v0.23.0 — 선 좌표를 받아 '의도 → 장면' 한 장에 직접 그리기 (Claude 0.23.0 · Codex 0.23.0 · Antigravity 0.22.0)` (plugin version `0.23.0+codex.20270102081059`) · folder `codex/` of `sodam-ai/SoDam-RenderBoss`
 
 This plugin helps you create or edit architectural images with **Codex's built-in image generation tool**. It prepares instructions to preserve the building and records checks on the result. **You do not need a user API key or Gemini.** You do need to sign in to Codex and have access to its built-in image tool in the current task. Running the Python command alone does not generate an image.
 
@@ -42,7 +42,7 @@ This plugin helps you create or edit architectural images with **Codex's built-i
 - **Less video shimmer (since v0.18.0):** a shimmering architecture video is made again from one photo, or redone with the installed Topaz Video AI, and the shimmer is measured. This is not AI video generation ([details](#video-steady)).
 - **Video titles and before/after (since v0.19.0):** puts your own title on a video or photo and makes a comparison video from two before/after pictures. Codex runs it directly ([details](#video-motion)).
 - **Thumbnail drafts (since v0.20.0):** two drafts for each place from your pictures and your own words. Codex runs it directly ([details](#thumbnail)).
-- **Intent to scene (since v0.22.0):** after finishing your own work with AI, call `renderboss-intent` by name to make its final page. Record what you saw in the two images. [What to prepare, caption rules, and video review](../README.en.md#intent-page)
+- **Intent to scene (since v0.22.0):** after finishing your own work with AI, call `renderboss-intent` by name to make its final page. Record what you saw in the two images. From v0.23.0 it also draws the line drawing from coordinates typed in the chat. [What to prepare, caption rules, and video review](../README.en.md#intent-page)
 
 **Limits:** The default `2K` is a request, not an output guarantee. The actual built-in-tool result is measured afterward. A live generation and edit on 2026-09-27 each produced `1672×941`. Exact pixels, perfect preservation of every building element, and streaming partial images are not guaranteed. You may upscale an approved result in another tool.
 
@@ -127,7 +127,7 @@ The command names and arguments below were checked in the help of Codex CLI 0.17
 
 | To do | Command | What was observed |
 |---|---|---|
-| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.22.0+codex.20270102022103`). |
+| Check installation | `codex plugin list -m architectural-render-guard` | Shows `installed, enabled` and the version (for example `0.23.0+codex.20270102081059`). |
 | See registered marketplaces | `codex plugin marketplace list` | Shows registered names and locations. |
 | Refresh the marketplace list (update step 1) | `codex plugin marketplace upgrade architectural-render-guard` | Works **only for marketplaces registered through Git**. For a marketplace registered from a local folder it fails with "not configured as a Git marketplace". |
 | Remove the plugin | `codex plugin remove architectural-render-guard@architectural-render-guard` | Removes the plugin and cleans its local cache. The marketplace registration stays. |
@@ -690,6 +690,7 @@ When reporting an issue, inspect the error message and job JSON field names, but
 <details>
 <summary>Expand: What changed in the current local keyless edition</summary>
 <div>
+<p><strong>0.23.0 (2027-01-02, Release v0.23.0)</strong> The intent-to-scene page now draws the line drawing from coordinates. Plugin files changed, so approve again only if <code>/hooks</code> shows 'modified'.</p>
 <p><strong>0.22.0 (2027-01-02, Release v0.22.0)</strong> Added the intent-to-scene page and first, middle, and last video frames for review.</p>
 <p><strong>0.21.0 (2027-01-01, Release v0.21.0)</strong> Added support, overlap, facing and shadow checks to the review of result pictures. How well they catch real cases is unverified. Plugin files changed, so approve again only if <code>/hooks</code> shows 'modified'.</p>
 <p><strong>0.20.0 (2027-01-01, Release v0.20.0)</strong> Added thumbnail drafts (<code>scripts/thumb_make.py</code>, skill <code>renderboss-thumbnail</code>). The hint hook was not changed, and whether a new conversation picks it up is unverified. The plugin files changed, so approve again under <code>/hooks</code> only if it shows as 'modified'.</p>
